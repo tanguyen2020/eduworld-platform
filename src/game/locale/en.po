@@ -826,10 +826,10 @@ msgid "ui.login.curfew_warning"
 msgstr "{minutes} minutes left before rest time"
 
 msgid "ui.login.forgot_password_dialog"
-msgstr "Ask your teacher or school staff to reset your password. EduWorld never sends passwords by email."
+msgstr "School students: ask your teacher or school staff to reset your password. EduWorld never sends passwords by email."
 
 msgid "ui.login.forgot_password_hint"
-msgstr "Forgot your password? Contact your school to reset it"
+msgstr "Forgot your password?"
 
 msgid "ui.login.hide_password"
 msgstr "Hide password"
@@ -5297,3 +5297,240 @@ msgstr "Name changed! Friends will see your new name."
 
 msgid "ui.profile.nickname.loading"
 msgstr "Loading your profile…"
+
+msgid "ui.login.create_account"
+msgstr "Create an account"
+
+msgid "ui.login.forgot.use_recovery"
+msgstr "Use my recovery code"
+
+msgid "ui.login.forgot.parent_link"
+msgstr "Send a link to my parent"
+
+msgid "ui.register.title"
+msgstr "Create an account"
+
+msgid "ui.register.step_of"
+msgstr "Step {n}/{total}: {name}"
+
+msgid "ui.register.step.grade"
+msgstr "Grade"
+
+msgid "ui.register.step.birth_date"
+msgstr "Date of birth"
+
+msgid "ui.register.step.account"
+msgstr "Account"
+
+msgid "ui.register.step.parent"
+msgstr "Parent"
+
+msgid "ui.register.step.code"
+msgstr "Recovery code"
+
+msgid "ui.register.voice.grade"
+msgstr "Which grade are you in? Tap your grade."
+
+msgid "ui.register.voice.birth_date"
+msgstr "Choose the day, month and year you were born. If you do not remember, ask your parents."
+
+msgid "ui.register.voice.account"
+msgstr "Choose a username and a password, then type the password once more."
+
+msgid "ui.register.voice.parent"
+msgstr "A parent reads the terms (press Read aloud if you like), then ticks the box to agree."
+
+msgid "ui.register.voice.code"
+msgstr "This is your recovery code. A parent should write it down or take a screenshot."
+
+msgid "ui.register.read_aloud"
+msgstr "Read aloud"
+
+msgid "ui.register.grade_label"
+msgstr "Which grade are you in?"
+
+msgid "ui.register.grade_n"
+msgstr "Grade {n}"
+
+msgid "ui.register.birth_label"
+msgstr "Your date of birth"
+
+msgid "ui.register.birth_private"
+msgstr "Your date of birth is only used to check your grade and is never shown to other players."
+
+msgid "ui.register.day"
+msgstr "Day"
+
+msgid "ui.register.month"
+msgstr "Month"
+
+msgid "ui.register.year"
+msgstr "Year"
+
+msgid "ui.register.month_n"
+msgstr "Month {n}"
+
+msgid "ui.register.username_label"
+msgstr "Username"
+
+msgid "ui.register.username_placeholder"
+msgstr "e.g. blue.cat"
+
+msgid "ui.register.password_again_label"
+msgstr "Type the password again"
+
+msgid "ui.register.parent_label"
+msgstr "For a parent"
+
+msgid "ui.register.consent"
+msgstr "I am a parent and I agree"
+
+msgid "ui.register.parent_email_label"
+msgstr "Parent email"
+
+msgid "ui.register.parent_email_optional"
+msgstr "Email is optional: with it a parent gets a confirmation letter and can reset the password more easily."
+
+msgid "ui.register.parent_email_placeholder"
+msgstr "email@example.com"
+
+msgid "ui.register.create"
+msgstr "Create account"
+
+msgid "ui.register.creating"
+msgstr "Creating your account…"
+
+msgid "ui.register.enter_game"
+msgstr "Enter the game"
+
+msgid "ui.register.hint.username"
+msgstr "A username has 3–32 characters: lowercase letters without accents, numbers and . _ -"
+
+msgid "ui.register.hint.password_mismatch"
+msgstr "The two passwords are not the same"
+
+msgid "ui.register.hint.birth_date"
+msgstr "That day does not exist, please choose again"
+
+msgid "ui.register.hint.parent_email"
+msgstr "This email does not look right, please check it"
+
+msgid "ui.register.error.username_taken"
+msgstr "That username is already used, please choose another one"
+
+msgid "ui.register.error.disabled"
+msgstr "New accounts cannot be created right now. Please come back later."
+
+msgid "ui.register.error.busy"
+msgstr "Lots of friends are signing up, please try again in a few minutes"
+
+msgid "ui.register.error.device_limit"
+msgstr "This device has created enough accounts today. Try again from {date}."
+
+msgid "ui.register.error.curfew"
+msgstr "It is rest time now, please create your account tomorrow."
+
+msgid "ui.register.error.unavailable"
+msgstr "We cannot connect right now, please try again in a few minutes"
+
+msgid "ui.register.error.grade"
+msgstr "Please choose your grade again"
+
+msgid "ui.register.error.birth_date"
+msgstr "This date of birth does not match the grade you chose, ask your parents to check"
+
+msgid "ui.register.error.username"
+msgstr "That username cannot be used, please choose another one"
+
+msgid "ui.register.error.password"
+msgstr "That password cannot be used, please try another one"
+
+msgid "ui.register.error.password_policy"
+msgstr "That password is not safe enough, try a longer one with letters and numbers"
+
+msgid "ui.register.error.consent"
+msgstr "A parent needs to tick the box first"
+
+msgid "ui.register.error.terms_changed"
+msgstr "The terms were just updated, a parent should read them and tick the box again"
+
+msgid "ui.register.error.parent_email"
+msgstr "The parent email is not right, check it or leave it empty"
+
+msgid "ui.register.error.generic"
+msgstr "We could not create the account, please try again"
+
+msgid "ui.recovery.title"
+msgstr "Forgot password"
+
+msgid "ui.recovery.recover_intro"
+msgstr "Type your username, the recovery code your parent wrote down, then a new password."
+
+msgid "ui.recovery.code_label"
+msgstr "Recovery code"
+
+msgid "ui.recovery.code_placeholder"
+msgstr "ABCD-EFGH-JKMN"
+
+msgid "ui.recovery.new_password_label"
+msgstr "New password"
+
+msgid "ui.recovery.parent_intro"
+msgstr "Type your username. EduWorld sends a reset link to a confirmed parent email."
+
+msgid "ui.recovery.submit"
+msgstr "Change password"
+
+msgid "ui.recovery.send_link"
+msgstr "Send link"
+
+msgid "ui.recovery.done"
+msgstr "Done"
+
+msgid "ui.recovery.recovered"
+msgstr "Password changed! Here is your new recovery code."
+
+msgid "ui.recovery.code_hint"
+msgstr "A parent should write down or take a screenshot of this code"
+
+msgid "ui.recovery.code_how_to"
+msgstr "Copy the code into a notebook or take a screenshot and keep it safe. It is shown only once and helps if you forget your password."
+
+msgid "ui.recovery.code_saved"
+msgstr "I wrote the code down"
+
+msgid "ui.recovery.code_redacted"
+msgstr "Your account was created. If the recovery code was not written down, a parent can ask EduWorld support to reset it."
+
+msgid "ui.recovery.error.invalid"
+msgstr "The username or the recovery code is not right, please check"
+
+msgid "ui.recovery.error.rate_limited"
+msgstr "You have tried many times, take a break and try again later"
+
+msgid "ui.recovery.parent_link_sent"
+msgstr "If the account has a confirmed parent email, the parent will get a letter to reset the password."
+
+msgid "ui.error.REGISTRATION_DISABLED"
+msgstr "New accounts cannot be created right now. Please come back later."
+
+msgid "ui.error.REGISTRATION_LIMIT_REACHED"
+msgstr "This device has created enough accounts today."
+
+msgid "ui.error.REGISTRATION_BUSY"
+msgstr "Lots of friends are signing up, please try again in a few minutes"
+
+msgid "ui.error.RECOVERY_INVALID"
+msgstr "The username or the recovery code is not right, please check"
+
+msgid "ui.error.USERNAME_TAKEN"
+msgstr "That username is already used, please choose another one"
+
+msgid "ui.error.LINK_EXPIRED"
+msgstr "The link has expired or was already used."
+
+msgid "ui.quest.empty_explore"
+msgstr "No school work for you yet. Let us explore the world together!"
+
+msgid "ui.register.read_terms"
+msgstr "Read the terms aloud"

@@ -3351,6 +3351,9 @@ msgstr ""
 msgid "ui.login.connecting"
 msgstr ""
 
+msgid "ui.login.create_account"
+msgstr ""
+
 msgid "ui.login.curfew"
 msgstr ""
 
@@ -3358,6 +3361,12 @@ msgid "ui.login.curfew_close"
 msgstr ""
 
 msgid "ui.login.curfew_warning"
+msgstr ""
+
+msgid "ui.login.forgot.parent_link"
+msgstr ""
+
+msgid "ui.login.forgot.use_recovery"
 msgstr ""
 
 msgid "ui.login.forgot_password_dialog"
@@ -4281,7 +4290,7 @@ msgstr ""
 msgid "ui.quest.due"
 msgstr ""
 
-msgid "ui.quest.empty"
+msgid "ui.quest.empty_explore"
 msgstr ""
 
 msgid "ui.quest.late_allowed"
@@ -4438,6 +4447,213 @@ msgid "ui.realtime.degraded"
 msgstr ""
 
 msgid "ui.realtime.reconnecting"
+msgstr ""
+
+msgid "ui.recovery.code_hint"
+msgstr ""
+
+msgid "ui.recovery.code_how_to"
+msgstr ""
+
+msgid "ui.recovery.code_label"
+msgstr ""
+
+msgid "ui.recovery.code_placeholder"
+msgstr ""
+
+msgid "ui.recovery.code_redacted"
+msgstr ""
+
+msgid "ui.recovery.code_saved"
+msgstr ""
+
+msgid "ui.recovery.done"
+msgstr ""
+
+msgid "ui.recovery.error.invalid"
+msgstr ""
+
+msgid "ui.recovery.error.rate_limited"
+msgstr ""
+
+msgid "ui.recovery.new_password_label"
+msgstr ""
+
+msgid "ui.recovery.parent_intro"
+msgstr ""
+
+msgid "ui.recovery.parent_link_sent"
+msgstr ""
+
+msgid "ui.recovery.recover_intro"
+msgstr ""
+
+msgid "ui.recovery.recovered"
+msgstr ""
+
+msgid "ui.recovery.send_link"
+msgstr ""
+
+msgid "ui.recovery.submit"
+msgstr ""
+
+msgid "ui.recovery.title"
+msgstr ""
+
+msgid "ui.register.birth_label"
+msgstr ""
+
+msgid "ui.register.birth_private"
+msgstr ""
+
+msgid "ui.register.consent"
+msgstr ""
+
+msgid "ui.register.create"
+msgstr ""
+
+msgid "ui.register.creating"
+msgstr ""
+
+msgid "ui.register.day"
+msgstr ""
+
+msgid "ui.register.enter_game"
+msgstr ""
+
+msgid "ui.register.error.birth_date"
+msgstr ""
+
+msgid "ui.register.error.busy"
+msgstr ""
+
+msgid "ui.register.error.consent"
+msgstr ""
+
+msgid "ui.register.error.curfew"
+msgstr ""
+
+msgid "ui.register.error.device_limit"
+msgstr ""
+
+msgid "ui.register.error.disabled"
+msgstr ""
+
+msgid "ui.register.error.generic"
+msgstr ""
+
+msgid "ui.register.error.grade"
+msgstr ""
+
+msgid "ui.register.error.parent_email"
+msgstr ""
+
+msgid "ui.register.error.password"
+msgstr ""
+
+msgid "ui.register.error.password_policy"
+msgstr ""
+
+msgid "ui.register.error.terms_changed"
+msgstr ""
+
+msgid "ui.register.error.unavailable"
+msgstr ""
+
+msgid "ui.register.error.username"
+msgstr ""
+
+msgid "ui.register.error.username_taken"
+msgstr ""
+
+msgid "ui.register.grade_label"
+msgstr ""
+
+msgid "ui.register.grade_n"
+msgstr ""
+
+msgid "ui.register.hint.birth_date"
+msgstr ""
+
+msgid "ui.register.hint.parent_email"
+msgstr ""
+
+msgid "ui.register.hint.password_mismatch"
+msgstr ""
+
+msgid "ui.register.hint.username"
+msgstr ""
+
+msgid "ui.register.month"
+msgstr ""
+
+msgid "ui.register.month_n"
+msgstr ""
+
+msgid "ui.register.parent_email_label"
+msgstr ""
+
+msgid "ui.register.parent_email_optional"
+msgstr ""
+
+msgid "ui.register.parent_email_placeholder"
+msgstr ""
+
+msgid "ui.register.parent_label"
+msgstr ""
+
+msgid "ui.register.password_again_label"
+msgstr ""
+
+msgid "ui.register.read_aloud"
+msgstr ""
+
+msgid "ui.register.read_terms"
+msgstr ""
+
+msgid "ui.register.step.account"
+msgstr ""
+
+msgid "ui.register.step.birth_date"
+msgstr ""
+
+msgid "ui.register.step.code"
+msgstr ""
+
+msgid "ui.register.step.grade"
+msgstr ""
+
+msgid "ui.register.step.parent"
+msgstr ""
+
+msgid "ui.register.step_of"
+msgstr ""
+
+msgid "ui.register.title"
+msgstr ""
+
+msgid "ui.register.username_label"
+msgstr ""
+
+msgid "ui.register.username_placeholder"
+msgstr ""
+
+msgid "ui.register.voice.account"
+msgstr ""
+
+msgid "ui.register.voice.birth_date"
+msgstr ""
+
+msgid "ui.register.voice.code"
+msgstr ""
+
+msgid "ui.register.voice.grade"
+msgstr ""
+
+msgid "ui.register.voice.parent"
+msgstr ""
+
+msgid "ui.register.year"
 msgstr ""
 
 msgid "ui.report.reason.nickname"

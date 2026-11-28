@@ -11,7 +11,7 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 - [x] T003 [P] Mã lỗi D2 (`REGISTRATION_DISABLED`, `REGISTRATION_LIMIT_REACHED`, `REGISTRATION_BUSY`, `RECOVERY_INVALID`, `LINK_EXPIRED`) — file: `docs/07-backend/API_DESIGN.md`, `scripts/specs/check-problem-codes.mjs` (dữ liệu)
 - [x] T004 [P] Delta event D3 (`user.provisioned.source` thêm `self_registration`) và cài đặt platform D4 — file: `specs/events/payloads/identity/user.provisioned.v1.schema.json`, `docs/07-backend/EVENT_DESIGN.md`, schema cài đặt platform
 - [x] T005 [P] Route APISIX công khai + rate limit + tắt log body (D5); khóa HMAC thiết bị `EW_IDENTITY_DEVICE_HASH_KEY` trong `.env.example` và SOPS — file: `deploy/apisix/`, `deploy/compose/.env.example`, `deploy/swarm/`
-- [ ] T006 [P] Khóa dịch `ui.register.*`, `ui.recovery.*`, `ui.error.<CODE>` (vi/en), mẫu thư `parent_email_confirm`, `parent_password_reset` (vi/en), văn bản điều khoản version đầu tiên (vi/en) để owner duyệt — file: `src/game/locale/{vi,en}.po`, `src/backend/modules/identity/internal/infrastructure/mail/templates/`, `src/backend/modules/identity/seed/registration_terms/`
+- [x] T006 [P] Khóa dịch `ui.register.*`, `ui.recovery.*`, `ui.error.<CODE>` (vi/en), mẫu thư `parent_email_confirm`, `parent_password_reset` (vi/en), văn bản điều khoản version đầu tiên (vi/en) để owner duyệt — file: `src/game/locale/{vi,en}.po`, `src/backend/modules/identity/internal/infrastructure/mail/templates/`, `src/backend/modules/identity/seed/registration_terms/` — **Bằng chứng (2026-11-29, phần client):** 80 khóa vi/en `ui.register.*`, `ui.recovery.*`, `ui.error.{REGISTRATION_DISABLED,REGISTRATION_LIMIT_REACHED,REGISTRATION_BUSY,RECOVERY_INVALID,USERNAME_TAKEN,LINK_EXPIRED}`, `ui.login.create_account`, `ui.login.forgot.*`, `ui.quest.empty_explore` (msgstr `ui.login.forgot_password_hint`/`_dialog` sửa theo ba lựa chọn); `messages.pot`, `xx_PS.po` sinh lại, `extract_pot --check`/`pseudo_locale --check` OK; mẫu thư + văn bản điều khoản đã có từ phần backend (T048 chờ owner duyệt)
 
 ## Phase 2: Foundational (chặn mọi user story)
 
@@ -19,7 +19,7 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 - [x] T008 Domain `selfreg` (AgeGradeRule, UsernamePolicy, RecoveryCode, ConsentEvidence, RegistrationLimits) + unit test — file: `src/backend/modules/identity/internal/domain/selfreg/`
 - [x] T009 Port + repo ent (write/read) và `DeviceHasher` có version khóa — file: `src/backend/modules/identity/internal/application/port/`, `src/backend/modules/identity/internal/infrastructure/persistence/`
 - [x] T010 Đăng ký route + handler khung trong `module.go` (binary `core-api`), `authz` cho API quản trị — file: `src/backend/modules/identity/module.go`, `src/backend/modules/identity/internal/presentation/http/selfreg_handler.go`
-- [ ] T011 [P] Godot: `RegistrationService`, `RecoveryService` khung + fixture contract sinh từ example (TEST DOUBLE) — file: `src/game/scripts/authentication/`, `src/game/tools/gen_fixtures.mjs`, `src/game/tests/fixtures/contract/`
+- [x] T011 [P] Godot: `RegistrationService`, `RecoveryService` khung + fixture contract sinh từ example (TEST DOUBLE) — file: `src/game/scripts/authentication/`, `src/game/tools/gen_fixtures.mjs`, `src/game/tests/fixtures/contract/` — **Bằng chứng (2026-11-29):** `RegistrationService` (terms + switch, `registerStudent` public, `Idempotency-Key` UUIDv7 theo dấu vân tay body trong RAM), `RecoveryService`, `RegistrationTermsModel`, `RegistrationFormModel`, `ForgotPasswordModel`; fixture contract `RegistrationTerms`, `SelfRegistrationResult`, `SelfRegistrationProblem`, `PasswordRecoveryResult`, `getRegistrationTerms.200`, `registerStudent.201`, `recoverStudentPassword.200` (commit riêng, `gen_fixtures --check` OK)
 
 **Checkpoint**: nền tảng sẵn sàng.
 
@@ -29,13 +29,13 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 - [x] T012 [P] [US1] Integration F135-AC-03, F135-AC-04, F135-AC-05: tạo đủ bản ghi + Keycloak thật, outbox `user.provisioned` `source = self_registration` + `student.placement_changed` không PII, bù Keycloak khi transaction lỗi (TC-AUTH-102, TC-AUTH-106) — file: `src/backend/modules/identity/tests/integration/self_registration_test.go` — phải FAIL trước khi code
 - [x] T013 [P] [US1] Unit + integration F135-AC-07, F135-AC-08, F135-AC-09: biên tuổi/khối, tiền tố dành riêng, trường lạ, trùng tên (khác hoa thường, tenant khác, soft-delete), giới nghiêm (TC-AUTH-103, TC-AUTH-092) — file: `src/backend/modules/identity/internal/domain/selfreg/age_grade_rule_test.go`, `src/backend/modules/identity/tests/integration/self_registration_validation_test.go` — phải FAIL trước khi code
-- [ ] T014 [P] [US1] Scene F135-AC-01, F135-AC-02, F135-AC-06: nút theo `enabled`, đủ 5 bước không ô họ tên, sau `201` gọi `gameLogin` và xóa mật khẩu khỏi RAM (TC-AUTH-102) — file: `src/game/tests/scene/auth/test_register_flow.gd`, `src/game/tests/unit/auth/test_registration_service.gd` — phải FAIL trước khi code
+- [x] T014 [P] [US1] Scene F135-AC-01, F135-AC-02, F135-AC-06: nút theo `enabled`, đủ 5 bước không ô họ tên, sau `201` gọi `gameLogin` và xóa mật khẩu khỏi RAM (TC-AUTH-102) — file: `src/game/tests/scene/auth/test_register_flow.gd`, `src/game/tests/unit/auth/test_registration_service.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** viết trước — đỏ: suite không nạp được (`Could not find type "RegisterScreen"`/`"RegistrationService"`/`"RegistrationFormModel"`) → `test_registration_service.gd` 6/6, `test_register_flow.gd` 5/5 PASS (file thật `tests/unit/authentication/`, thư mục unit có sẵn)
 
 ### Implementation cho User Story 1
 
 - [x] T015 [US1] Command `RegisterStudent` theo luồng plan.md (Keycloak trước transaction, bù, outbox, audit) + query `GetRegistrationTerms` — file: `src/backend/modules/identity/internal/application/command/selfreg/register_student.go`, `src/backend/modules/identity/internal/application/query/selfreg/get_registration_terms.go`
 - [x] T016 [US1] Handler `registerStudent`, `getRegistrationTerms` (`no-store`, Problem Details) — file: `src/backend/modules/identity/internal/presentation/http/selfreg_handler.go`
-- [ ] T017 [US1] Godot màn `Register` (bước khối, ngày sinh, tài khoản, phụ huynh — US2 điền nội dung bước), nút "Tạo tài khoản" trên S01, nối `AuthService.login` — file: `src/game/scenes/auth/Register.tscn`, `src/game/scenes/auth/register*.gd`, `src/game/scenes/auth/login_form.gd`
+- [x] T017 [US1] Godot màn `Register` (bước khối, ngày sinh, tài khoản, phụ huynh — US2 điền nội dung bước), nút "Tạo tài khoản" trên S01, nối `AuthService.login` — file: `src/game/scenes/auth/Register.tscn`, `src/game/scenes/auth/register*.gd`, `src/game/scenes/auth/login_form.gd` — **Bằng chứng (2026-11-29):** `Register.tscn` + `register_screen.gd` (một cửa sổ: thanh tiến độ "Bước n/5", Mây + hướng dẫn, 4 bước + mã, ✕ Đóng xóa mọi ô; các bước dựng trong một script thay vì `register_*_step.gd`), "Tạo tài khoản" trên S01 theo `getRegistrationTerms.enabled`, `CURFEW_ACTIVE` → `AuthService.show_curfew_notice`, "Vào game" → `AuthService.login` (mật khẩu RAM, xóa ngay)
 
 **Checkpoint**: US1 chạy và kiểm độc lập được.
 
@@ -44,13 +44,13 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 ### Tests cho User Story 2
 
 - [x] T018 [P] [US2] Integration F135-AC-11, F135-AC-12, F135-AC-13, F135-AC-14, F135-AC-15: bằng chứng (server time, version, HMAC, không IP/UA), email mã hóa + thư xếp hàng, link một lần/hết hạn `410`, giới hạn thư/địa chỉ, version điều khoản cũ `422` (TC-AUTH-104) — file: `src/backend/modules/identity/tests/integration/self_registration_evidence_test.go` — phải FAIL trước khi code
-- [ ] T019 [P] [US2] Scene F135-AC-10: ô đồng ý không đánh dấu sẵn, nút mờ, "Đọc to", gửi `terms_version` (TC-AUTH-104) — file: `src/game/tests/scene/auth/test_parent_step.gd` — phải FAIL trước khi code
+- [x] T019 [P] [US2] Scene F135-AC-10: ô đồng ý không đánh dấu sẵn, nút mờ, "Đọc to", gửi `terms_version` (TC-AUTH-104) — file: `src/game/tests/scene/auth/test_parent_step.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_parent_step.gd` viết trước — đỏ (`RegisterScreen`/`ReadAloud` chưa có) → 3/3 PASS
 - [x] T020 [P] [US2] Vitest trang công khai xác nhận email (thành công, `410`) — file: `src/cms/frontend/apps/portal/src/public/parent/ParentConfirmPage.test.tsx` — phải FAIL trước khi code
 
 ### Implementation cho User Story 2
 
 - [x] T021 [US2] Lưu bằng chứng + email (mã hóa, HMAC) trong `RegisterStudent`; command `ConfirmParentEmail`; mẫu thư qua hàng đợi F124 — file: `src/backend/modules/identity/internal/application/command/selfreg/confirm_parent_email.go`, `src/backend/modules/identity/internal/infrastructure/mail/templates/`
-- [ ] T022 [US2] Bước phụ huynh trong Godot (văn bản thuần, "Đọc to", ô email tùy chọn) — file: `src/game/scenes/auth/register_parent_step.gd`
+- [x] T022 [US2] Bước phụ huynh trong Godot (văn bản thuần, "Đọc to", ô email tùy chọn) — file: `src/game/scenes/auth/register_parent_step.gd` — **Bằng chứng (2026-11-29):** bước phụ huynh: điều khoản văn bản thuần (`auto_translate` tắt, ô cuộn riêng, ngắn hơn trên điện thoại), ô "Tôi là phụ huynh và đồng ý" (không đánh dấu sẵn) ngay dưới, "Đọc to điều khoản" (TTS `ReadAloud`), email phụ huynh tùy chọn (254, gợi ý định dạng); `422 parent_consent.terms_version` → tải lại điều khoản + bỏ đánh dấu (file thật `register_screen.gd`)
 - [x] T023 [US2] Trang công khai `/phu-huynh/xac-nhan` (shell công khai, không nạp workspace) — file: `src/cms/frontend/apps/portal/src/public/parent/ParentConfirmPage.tsx`, router công khai
 
 ## Phase 5: User Story 3 — Mã khôi phục và "Quên mật khẩu" (Priority: P1)
@@ -58,13 +58,13 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 ### Tests cho User Story 3
 
 - [x] T024 [P] [US3] Integration F135-AC-17, F135-AC-18, F135-AC-19, F135-AC-20: băm argon2id, replay không mã, khôi phục đổi mật khẩu + mã mới + thu hồi phiên + `user.access_revoked`, `401` chung thời gian không phân biệt, `429` không khóa đăng nhập, `202` luôn, link phụ huynh đặt lại (TC-AUTH-105) — file: `src/backend/modules/identity/tests/integration/password_recovery_test.go` — phải FAIL trước khi code
-- [ ] T025 [P] [US3] Scene F135-AC-16, F135-AC-21: màn mã (nhóm 4, "Đã ghi lại mã" bắt buộc, không lưu đĩa), "Quên mật khẩu?" ba lựa chọn, xóa ô sau mỗi lần gửi (TC-AUTH-105) — file: `src/game/tests/scene/auth/test_recovery_code_card.gd`, `src/game/tests/scene/auth/test_forgot_password.gd` — phải FAIL trước khi code
+- [x] T025 [P] [US3] Scene F135-AC-16, F135-AC-21: màn mã (nhóm 4, "Đã ghi lại mã" bắt buộc, không lưu đĩa), "Quên mật khẩu?" ba lựa chọn, xóa ô sau mỗi lần gửi (TC-AUTH-105) — file: `src/game/tests/scene/auth/test_recovery_code_card.gd`, `src/game/tests/scene/auth/test_forgot_password.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_recovery_code_card.gd` 3/3, `test_forgot_password.gd` 4/4 viết trước — đỏ (`RecoveryCodeCard`, `ForgotPasswordScreen` chưa có) → PASS
 - [x] T026 [P] [US3] Vitest trang công khai đặt lại mật khẩu qua link — file: `src/cms/frontend/apps/portal/src/public/parent/ParentResetPasswordPage.test.tsx` — phải FAIL trước khi code
 
 ### Implementation cho User Story 3
 
 - [x] T027 [US3] Commands `RecoverStudentPassword`, `RequestParentPasswordReset`, `ResetPasswordByParentLink` + handler — file: `src/backend/modules/identity/internal/application/command/selfreg/`, `src/backend/modules/identity/internal/presentation/http/selfreg_handler.go`
-- [ ] T028 [US3] Godot `RecoveryCodeCard`, `ForgotPassword` + `RecoveryService` — file: `src/game/scenes/auth/recovery_code_card.gd`, `src/game/scenes/auth/forgot_password.gd`, `src/game/scripts/authentication/recovery_service.gd`
+- [x] T028 [US3] Godot `RecoveryCodeCard`, `ForgotPassword` + `RecoveryService` — file: `src/game/scenes/auth/recovery_code_card.gd`, `src/game/scenes/auth/forgot_password.gd`, `src/game/scripts/authentication/recovery_service.gd` — **Bằng chứng (2026-11-29):** `RecoveryCodeCard` (mã nhóm 4 cỡ lớn, "Đọc to" từng ký tự, "Đã ghi lại mã" cạnh mã, hướng dẫn "Chép lại / chụp lại", replay → câu "Tài khoản đã tạo…"), `ForgotPassword.tscn` + `ForgotPasswordScreen` (khôi phục bằng mã → mã mới một lần; link phụ huynh luôn cùng một câu; xóa mã + mật khẩu sau mỗi lần gửi), `RecoveryService`; S01 "Quên mật khẩu?" mở ba lựa chọn
 - [x] T029 [US3] Trang `/phu-huynh/dat-lai-mat-khau` — file: `src/cms/frontend/apps/portal/src/public/parent/ParentResetPasswordPage.tsx`
 
 ## Phase 6: User Story 4 — Chống lạm dụng, idempotency, công tắc (Priority: P2)
@@ -83,12 +83,12 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 ### Tests cho User Story 5
 
 - [x] T033 [P] [US5] E2E chéo module F135-AC-27: cùng bộ kiểm quyền (chat policy, kết bạn, club, ghép trận, quest, luyện tập) cho học sinh `self_registration` và `platform_common` → cùng kết quả; quét mã: không nhánh nào đọc `account_source` ngoài màn quản trị (TC-AUTH-102, TC-CHAT-047) — file: `tests/e2e/self_registered_parity_test.go`, `src/backend/tools/archcheck/` — phải FAIL trước khi code — ✅ 2026-11-29: `src/backend/cmd/worker/self_registered_parity_integration_test.go::TestSelfRegisteredStudentParity` (vị trí theo Clarifications 2026-11-29) + quét mã `tests/contract/account_source_scope_test.go`
-- [ ] T034 [P] [US5] Scene F135-AC-28: "Nhà trường giao" rỗng thân thiện — file: `src/game/tests/scene/hub/test_school_tasks_empty.gd` — phải FAIL trước khi code
+- [x] T034 [P] [US5] Scene F135-AC-28: "Nhà trường giao" rỗng thân thiện — file: `src/game/tests/scene/hub/test_school_tasks_empty.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_school_tasks_empty.gd` viết trước — đỏ (1 lỗi + 1 thất bại: không có `EmptyCoach`) → 1/1 PASS
 - [ ] T035 [P] [US5] Integration F135-AC-29, F135-AC-30: saga gộp giữ XP/vật phẩm/quest/attempts (câu hỏi mở F135-2), dọn + ẩn danh hóa xóa ngày sinh/email/mã (TC-AUTH-107) — file: `src/backend/modules/identity/tests/integration/self_registered_lifecycle_test.go` — phải FAIL trước khi code — 2026-11-29: AC-30 ✅ (`TestSelfRegisteredCleanupLikeCommon`, `TestSelfRegisteredAnonymize`); AC-29 ❌ không đạt được bằng F045 — `TestSelfRegisteredMergeAcrossTenantsRefused` ghim hành vi từ chối an toàn, gộp chéo tenant cần feature + ADR riêng (F135-2, Clarifications 2026-11-29)
 
 ### Implementation cho User Story 5
 
-- [ ] T036 [US5] Ẩn danh hóa mở rộng (`self_registrations.parent_email_*`, `recovery_codes` revoke `anonymized`); trạng thái rỗng "Nhà trường giao" nếu thiếu — file: `src/backend/modules/identity/internal/application/command/lifecycle/anonymize_user.go`, `src/game/scenes/ui/hud/` — 2026-11-29: phần backend ✅ (`write/anonymize_repo.go`, `TestSelfRegisteredAnonymize`; API trả danh sách rỗng `data: []` cho "Nhà trường giao" — `TestSelfRegisteredStudentParity`); còn trạng thái rỗng phía Godot (slot Godot)
+- [x] T036 [US5] Ẩn danh hóa mở rộng (`self_registrations.parent_email_*`, `recovery_codes` revoke `anonymized`); trạng thái rỗng "Nhà trường giao" nếu thiếu — file: `src/backend/modules/identity/internal/application/command/lifecycle/anonymize_user.go`, `src/game/scenes/ui/hud/` — 2026-11-29: phần backend ✅ (`write/anonymize_repo.go`, `TestSelfRegisteredAnonymize`; API trả danh sách rỗng `data: []` cho "Nhà trường giao" — `TestSelfRegisteredStudentParity`); còn trạng thái rỗng phía Godot (slot Godot) — **Bằng chứng (2026-11-29, phần client):** tab "Nhà trường giao" rỗng → Mây + "Em chưa có bài nhà trường giao. Mình cùng khám phá thế giới nhé!" (`QuestJournal` `EmptyCoach`), cùng một màn cho mọi học sinh (không rẽ nhánh `account_source`)
 
 ## Phase 8: User Story 6 — System Admin quản lý (Priority: P2)
 
@@ -106,25 +106,25 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 ### Tests cho User Story 7
 
-- [ ] T041 [P] [US7] Ma trận khối + pseudo-locale F135-AC-34, F135-AC-35, F135-AC-36 cho mọi màn mới (TC-UI-003, TC-I18N-006) — file: `src/game/tests/scene/test_grade_band_matrix.gd`, `src/game/tests/scene/test_pseudo_locale.gd` — phải FAIL trước khi code
-- [ ] T042 [P] [US7] Unit F135-AC-37, F135-AC-38: quét log/telemetry/`user://` không mật khẩu/mã/ngày sinh/email; không WebView/trang Keycloak (TC-AUTH-100, TC-AUTH-001) — file: `src/game/tests/unit/auth/test_registration_privacy.gd`, `src/game/tests/unit/auth/test_auth_boundaries.gd` — phải FAIL trước khi code
+- [x] T041 [P] [US7] Ma trận khối + pseudo-locale F135-AC-34, F135-AC-35, F135-AC-36 cho mọi màn mới (TC-UI-003, TC-I18N-006) — file: `src/game/tests/scene/test_grade_band_matrix.gd`, `src/game/tests/scene/test_pseudo_locale.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_f135_band_matrix.gd` + `tests/fakes/f135_screens.gd` (12 màn × 4 khối × 4 cửa sổ + `en`/pseudo, nút chính + ô đồng ý + "Đã ghi lại mã" phải thấy không cần cuộn) viết trước — đỏ (`F135Screens` chưa có); các lần đỏ sau đó dẫn tới sửa: mã + nút chồng cao trên điện thoại, ô đồng ý dưới nếp gập, chữ dài pseudo → 4/4 PASS
+- [x] T042 [P] [US7] Unit F135-AC-37, F135-AC-38: quét log/telemetry/`user://` không mật khẩu/mã/ngày sinh/email; không WebView/trang Keycloak (TC-AUTH-100, TC-AUTH-001) — file: `src/game/tests/unit/auth/test_registration_privacy.gd`, `src/game/tests/unit/auth/test_auth_boundaries.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_registration_privacy.gd` viết trước — đỏ (`RegistrationFormModel` chưa có) → 2/2 PASS (log ring buffer, telemetry, file `user://` không có mật khẩu/mã/ngày sinh/email; script màn không mở trình duyệt/WebView/Keycloak, không ghi đĩa, không có bảng tuổi/khối hay tiền tố dành riêng)
 
 ### Implementation cho User Story 7
 
-- [ ] T043 [US7] Bố cục `compact` (F125), "Đọc to" mỗi bước, ✕ Đóng, lỗi cạnh ô có icon + chữ; sửa theo ma trận tới khi xanh — file: `src/game/scenes/auth/register*.gd`, `src/game/scenes/auth/forgot_password.gd`
+- [x] T043 [US7] Bố cục `compact` (F125), "Đọc to" mỗi bước, ✕ Đóng, lỗi cạnh ô có icon + chữ; sửa theo ma trận tới khi xanh — file: `src/game/scenes/auth/register*.gd`, `src/game/scenes/auth/forgot_password.gd` — **Bằng chứng (2026-11-29):** `compact`: Mây + bong bóng ẩn, "Đọc to" ở chân cửa sổ, ô điều khoản ngắn, mã dùng cỡ chữ lớn nhỏ hơn để "Đã ghi lại mã" nằm cạnh; lỗi cạnh bước bằng icon + chữ (`FieldErrorIcon`/`FieldError`); một ✕ Đóng đỏ mỗi cửa sổ; ma trận T041 xanh
 - [x] T044 [US7] Alert số đăng ký bất thường + runbook ngắn — file: `deploy/observability/prometheus/rules/identity.yml`, `docs/11-operations/runbooks/`
 
 ## Phase 10: Polish & Cross-Cutting
 
 - [x] T045 Chạy lệnh quickstart §3 (Go identity, specs, Godot, web) và ghi số pass/fail — file: `specs/135-game-self-registration/tasks.md`
-- [ ] T046 Chụp ảnh trước/sau theo F135-AC-36, xem từng ảnh, ghi bảng ở quickstart §5 — file: `specs/135-game-self-registration/screenshots/`, `specs/135-game-self-registration/quickstart.md`
+- [x] T046 Chụp ảnh trước/sau theo F135-AC-36, xem từng ảnh, ghi bảng ở quickstart §5 — file: `specs/135-game-self-registration/screenshots/`, `specs/135-game-self-registration/quickstart.md` — **Bằng chứng (2026-11-29):** 144 ảnh `screenshots/f135_*` (12 màn × 844×390/740×360 × 4 khối `vi` + 1280×720 `g1_3`/`g8_9` + mẫu `en`), xem từng nhóm, lỗi thấy → sửa ghi ở quickstart §5
 - [ ] T047 Chạy quickstart §2 với stack thật (Keycloak, Mailpit) và ghi kết quả — file: `specs/135-game-self-registration/quickstart.md`
 - [ ] T048 Owner duyệt văn bản điều khoản version đầu; ghi khuyến nghị pháp chế (câu hỏi mở F135-4) — file: `src/backend/modules/identity/seed/registration_terms/`, `docs/12-project/OPEN_QUESTIONS.md`
 - [x] T049 Cập nhật tài liệu sở hữu nếu triển khai đổi chi tiết (ACCOUNT_PROVISIONING §3.5, KEYCLOAK_SSO, CHILD_SAFETY §3.6, DATA_PRIVACY §2, STUDENT_GAME_UX_CORE S01), CODE_PLAN dòng F135, CHANGELOG — file: `docs/09-identity/ACCOUNT_PROVISIONING.md`, `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md`, `CHANGELOG.md`
 
 ## Bằng chứng triển khai backend + portal (2026-11-28/29)
 
-Phần Godot (T011, T014, T017, T019, T022, T025, T028, T034, T041, T042, T043, T046 và phần client của T006, T036) **chưa làm** — dành cho slot Godot. T033 (e2e chéo module) chỉ có phần quét mã; T035 chỉ có phần ẩn danh hóa (saga gộp = câu hỏi mở F135-2); T038 có Vitest, chưa có Playwright.
+Phần Godot (T011, T014, T017, T019, T022, T025, T028, T034, T041, T042, T043, T046 và phần client của T006, T036) **đã làm 2026-11-29** — xem mục "Bằng chứng triển khai client Godot" bên dưới. T033 (e2e chéo module) chỉ có phần quét mã; T035 chỉ có phần ẩn danh hóa (saga gộp = câu hỏi mở F135-2); T038 có Vitest, chưa có Playwright.
 
 | Test (viết trước) | Lần chạy đầu (FAIL) | Sau triển khai (PASS) |
 |---|---|---|
@@ -154,6 +154,24 @@ Chỉ thêm test + tài liệu (không đổi mã sản phẩm, contract, migrat
 | Playwright `tests/e2e/platform/self-registered.spec.ts` @F135 (T038, stack compose thật, portal dev của worktree) | 2 test trang công khai FAIL: kiểm "không API nào khác" bắt lời khôi phục phiên `token:refresh` của shell (đúng thiết kế F051) | trang công khai 2/2 PASS; công tắc `self_registration_enabled` tắt → bật lại PASS (đọc lại `registration-terms` `enabled = true`); test link Mailpit + nhãn/bộ lọc/bằng chứng + audit: xem T047 |
 
 Gate (2026-11-29): gofmt sạch; `go build ./...`; `go vet` ± `-tags integration` (`./...`); golangci-lint main + arch (`--build-tags integration`, `./cmd/... ./modules/identity/...`) 0 issue (lần đầu 4 issue trong test mới — `rowserrcheck`, `sqlclosecheck`, `unused` — đã sửa); archgen 750 package 0 vi phạm, allowedcallers/facadegen/infragen/routegroups `--check`, ewlint, routematrix 617 operation 0 vấn đề, entlint, tenancyguard; unit `./modules/identity/... ./cmd/...` + contract (`pkg/testkit/contract`, `cmd/internal/wiring`, `-run Facade ./modules/...`) 223 package ok; integration `TestSelfRegisteredStudentParity` PASS (56 s), identity 12 test F135 (`TestRegisterStudent*`, `TestSelfRegistration*`, `TestRecoverStudentPassword`, `TestParentEmailFlow`, `TestSelfRegistered*`, `TestSchoolScopedRoutes`) ok (139 s); check-features 108 feature 0 lỗi, check-cross-features 0 lỗi, docs check-links 0 hỏng, RTM khớp; portal ESLint sạch, `tsc` sạch, Vitest `ParentPages` + `SelfRegistered` + `SystemSettings` 3 file 16/16; Playwright `--list` 5 test @F135. Contract không đổi → không chạy specs-lint/oasdiff.
+
+## Bằng chứng triển khai client Godot (2026-11-29)
+
+Máy local, Godot 4.7.2 (headless cho GdUnit4, Compatibility/OpenGL cho ảnh), FakeHttp + fixture contract (TEST-ONLY, AGENTS R17).
+
+| Test (viết trước) | Lần chạy đầu (đỏ) | Sau triển khai (xanh) |
+|---|---|---|
+| `tests/unit/authentication/test_registration_service.gd` | không nạp được: `Could not find type "RegistrationService"`, `"RegistrationFormModel" not declared` | 6/6 |
+| `tests/unit/authentication/test_registration_privacy.gd` | không nạp được (`RegistrationFormModel`, `RecoveryService`) | 2/2 |
+| `tests/scene/auth/test_register_flow.gd` | không nạp được (`RegisterScreen`) | 5/5 (lần 2 đỏ 5/5 do `_on_show_password` gọi trước khi có ô nhập lại → sửa) |
+| `tests/scene/auth/test_parent_step.gd` | không nạp được (`RegisterScreen`, `ReadAloud`) | 3/3 |
+| `tests/scene/auth/test_recovery_code_card.gd` | không nạp được (`RecoveryCodeCard`) | 3/3 |
+| `tests/scene/auth/test_forgot_password.gd` | không nạp được (`ForgotPasswordScreen`) | 4/4 |
+| `tests/scene/hub/test_school_tasks_empty.gd` | 1 lỗi + 1 thất bại (không có `EmptyCoach`) | 1/1 |
+| `tests/scene/social/test_friends_disabled.gd` (ghi chú 1af7ff0a) | không nạp được (`SocialPolicyModel.friends_enabled()`) | 2/2 |
+| `tests/scene/test_f135_band_matrix.gd` + `tests/fakes/f135_screens.gd` | không nạp được (`F135Screens`); sau đó đỏ theo bố cục: mã + nút cao quá màn điện thoại, ô đồng ý và "Đã ghi lại mã" dưới nếp gập, chữ dài pseudo cắt từ | 4/4 |
+
+Test cũ sửa theo hành vi mới: `test_quest_journal_assigned.gd` (trạng thái rỗng = Mây + lời mời khám phá, F135-AC-28). GdUnit4 toàn bộ 1840 test, 16 skip — 1 test đỏ (test cũ ở trên) → sửa → các suite liên quan chạy lại 169/169 và 29/29 xanh. Lint Godot (check_typed, theme override, layers, signals, art, bake_art, brand_assets, extract_pot, pseudo_locale, gen_fixtures, no admin UI) xanh; check-features, check-cross-features, docs check-links 0 lỗi.
 
 ## Dependencies & Execution Order
 

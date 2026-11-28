@@ -826,10 +826,10 @@ msgid "ui.login.curfew_warning"
 msgstr "Còn {minutes} phút nữa là giờ nghỉ"
 
 msgid "ui.login.forgot_password_dialog"
-msgstr "Em hãy nhờ thầy cô hoặc cán bộ nhà trường đặt lại mật khẩu. EduWorld không gửi mật khẩu qua email."
+msgstr "Học sinh của trường: em nhờ thầy cô hoặc cán bộ nhà trường đặt lại mật khẩu. EduWorld không gửi mật khẩu qua email."
 
 msgid "ui.login.forgot_password_hint"
-msgstr "Quên mật khẩu? Liên hệ nhà trường để đặt lại"
+msgstr "Quên mật khẩu?"
 
 msgid "ui.login.hide_password"
 msgstr "Ẩn mật khẩu"
@@ -5297,3 +5297,240 @@ msgstr "Đã đổi tên! Các bạn sẽ thấy tên mới của em."
 
 msgid "ui.profile.nickname.loading"
 msgstr "Đang tải hồ sơ của em…"
+
+msgid "ui.login.create_account"
+msgstr "Tạo tài khoản"
+
+msgid "ui.login.forgot.use_recovery"
+msgstr "Dùng mã khôi phục"
+
+msgid "ui.login.forgot.parent_link"
+msgstr "Gửi link cho phụ huynh"
+
+msgid "ui.register.title"
+msgstr "Tạo tài khoản"
+
+msgid "ui.register.step_of"
+msgstr "Bước {n}/{total}: {name}"
+
+msgid "ui.register.step.grade"
+msgstr "Khối lớp"
+
+msgid "ui.register.step.birth_date"
+msgstr "Ngày sinh"
+
+msgid "ui.register.step.account"
+msgstr "Tài khoản"
+
+msgid "ui.register.step.parent"
+msgstr "Phụ huynh"
+
+msgid "ui.register.step.code"
+msgstr "Mã khôi phục"
+
+msgid "ui.register.voice.grade"
+msgstr "Em đang học lớp mấy? Chạm vào ô lớp của em nhé."
+
+msgid "ui.register.voice.birth_date"
+msgstr "Em chọn ngày, tháng và năm sinh. Nếu chưa nhớ, em hỏi bố mẹ nhé."
+
+msgid "ui.register.voice.account"
+msgstr "Em đặt tên đăng nhập và mật khẩu, rồi gõ lại mật khẩu một lần nữa."
+
+msgid "ui.register.voice.parent"
+msgstr "Phụ huynh đọc điều khoản (có thể bấm Đọc to), rồi đánh dấu đồng ý để tạo tài khoản."
+
+msgid "ui.register.voice.code"
+msgstr "Đây là mã khôi phục. Phụ huynh hãy ghi lại hoặc chụp màn hình mã này."
+
+msgid "ui.register.read_aloud"
+msgstr "Đọc to"
+
+msgid "ui.register.grade_label"
+msgstr "Em học lớp mấy?"
+
+msgid "ui.register.grade_n"
+msgstr "Lớp {n}"
+
+msgid "ui.register.birth_label"
+msgstr "Ngày sinh của em"
+
+msgid "ui.register.birth_private"
+msgstr "Ngày sinh chỉ để kiểm tra khối lớp, không bao giờ hiện cho bạn khác."
+
+msgid "ui.register.day"
+msgstr "Ngày"
+
+msgid "ui.register.month"
+msgstr "Tháng"
+
+msgid "ui.register.year"
+msgstr "Năm"
+
+msgid "ui.register.month_n"
+msgstr "Tháng {n}"
+
+msgid "ui.register.username_label"
+msgstr "Tên đăng nhập"
+
+msgid "ui.register.username_placeholder"
+msgstr "vd: meo.xanh"
+
+msgid "ui.register.password_again_label"
+msgstr "Gõ lại mật khẩu"
+
+msgid "ui.register.parent_label"
+msgstr "Phần dành cho phụ huynh"
+
+msgid "ui.register.consent"
+msgstr "Tôi là phụ huynh và đồng ý"
+
+msgid "ui.register.parent_email_label"
+msgstr "Email phụ huynh"
+
+msgid "ui.register.parent_email_optional"
+msgstr "Email không bắt buộc: có email thì phụ huynh nhận thư xác nhận và lấy lại mật khẩu dễ hơn."
+
+msgid "ui.register.parent_email_placeholder"
+msgstr "email@vidu.vn"
+
+msgid "ui.register.create"
+msgstr "Tạo tài khoản"
+
+msgid "ui.register.creating"
+msgstr "Đang tạo tài khoản…"
+
+msgid "ui.register.enter_game"
+msgstr "Vào game"
+
+msgid "ui.register.hint.username"
+msgstr "Tên đăng nhập dài 3–32 ký tự, chỉ dùng chữ thường không dấu, số và dấu . _ -"
+
+msgid "ui.register.hint.password_mismatch"
+msgstr "Hai mật khẩu chưa giống nhau"
+
+msgid "ui.register.hint.birth_date"
+msgstr "Ngày này chưa đúng, em chọn lại nhé"
+
+msgid "ui.register.hint.parent_email"
+msgstr "Email chưa đúng dạng, phụ huynh kiểm tra lại giúp nhé"
+
+msgid "ui.register.error.username_taken"
+msgstr "Tên đăng nhập đã có người dùng, em chọn tên khác nhé"
+
+msgid "ui.register.error.disabled"
+msgstr "Hiện chưa tạo được tài khoản mới. Em quay lại sau nhé."
+
+msgid "ui.register.error.busy"
+msgstr "Nhiều bạn đang đăng ký, em thử lại sau ít phút nhé"
+
+msgid "ui.register.error.device_limit"
+msgstr "Máy này đã tạo đủ tài khoản hôm nay. Em thử lại từ ngày {date} nhé."
+
+msgid "ui.register.error.curfew"
+msgstr "Đã đến giờ nghỉ rồi, em tạo tài khoản vào ngày mai nhé."
+
+msgid "ui.register.error.unavailable"
+msgstr "Chưa kết nối được, em thử lại sau ít phút nhé"
+
+msgid "ui.register.error.grade"
+msgstr "Em chọn lại khối lớp nhé"
+
+msgid "ui.register.error.birth_date"
+msgstr "Ngày sinh chưa khớp với khối em chọn, em nhờ bố mẹ kiểm tra giúp nhé"
+
+msgid "ui.register.error.username"
+msgstr "Tên đăng nhập này chưa dùng được, em chọn tên khác nhé"
+
+msgid "ui.register.error.password"
+msgstr "Mật khẩu chưa dùng được, em thử mật khẩu khác nhé"
+
+msgid "ui.register.error.password_policy"
+msgstr "Mật khẩu chưa đủ an toàn, em thử mật khẩu dài hơn, có cả chữ và số nhé"
+
+msgid "ui.register.error.consent"
+msgstr "Phụ huynh cần đánh dấu đồng ý trước nhé"
+
+msgid "ui.register.error.terms_changed"
+msgstr "Điều khoản vừa được cập nhật, phụ huynh đọc lại và đánh dấu đồng ý nhé"
+
+msgid "ui.register.error.parent_email"
+msgstr "Email phụ huynh chưa đúng, kiểm tra lại hoặc để trống nhé"
+
+msgid "ui.register.error.generic"
+msgstr "Chưa tạo được tài khoản, em thử lại nhé"
+
+msgid "ui.recovery.title"
+msgstr "Quên mật khẩu"
+
+msgid "ui.recovery.recover_intro"
+msgstr "Em nhập tên đăng nhập, mã khôi phục phụ huynh đã ghi lại, rồi đặt mật khẩu mới."
+
+msgid "ui.recovery.code_label"
+msgstr "Mã khôi phục"
+
+msgid "ui.recovery.code_placeholder"
+msgstr "ABCD-EFGH-JKMN"
+
+msgid "ui.recovery.new_password_label"
+msgstr "Mật khẩu mới"
+
+msgid "ui.recovery.parent_intro"
+msgstr "Em nhập tên đăng nhập. EduWorld gửi link đặt lại mật khẩu tới email phụ huynh đã xác nhận."
+
+msgid "ui.recovery.submit"
+msgstr "Đổi mật khẩu"
+
+msgid "ui.recovery.send_link"
+msgstr "Gửi link"
+
+msgid "ui.recovery.done"
+msgstr "Xong"
+
+msgid "ui.recovery.recovered"
+msgstr "Đã đổi mật khẩu! Đây là mã khôi phục mới của em."
+
+msgid "ui.recovery.code_hint"
+msgstr "Phụ huynh hãy ghi lại hoặc chụp màn hình mã này"
+
+msgid "ui.recovery.code_how_to"
+msgstr "Chép lại mã vào sổ hoặc chụp lại màn hình, cất ở nơi an toàn. Mã chỉ hiện một lần và dùng khi em quên mật khẩu."
+
+msgid "ui.recovery.code_saved"
+msgstr "Đã ghi lại mã"
+
+msgid "ui.recovery.code_redacted"
+msgstr "Tài khoản đã tạo. Nếu chưa ghi mã khôi phục, phụ huynh nhờ hỗ trợ EduWorld đặt lại nhé."
+
+msgid "ui.recovery.error.invalid"
+msgstr "Tên đăng nhập hoặc mã khôi phục chưa đúng, em kiểm tra lại nhé"
+
+msgid "ui.recovery.error.rate_limited"
+msgstr "Em đã thử nhiều lần rồi, em nghỉ một chút rồi thử lại sau nhé"
+
+msgid "ui.recovery.parent_link_sent"
+msgstr "Nếu tài khoản có email phụ huynh đã xác nhận, phụ huynh sẽ nhận thư để đặt lại mật khẩu."
+
+msgid "ui.error.REGISTRATION_DISABLED"
+msgstr "Hiện chưa tạo được tài khoản mới. Em quay lại sau nhé."
+
+msgid "ui.error.REGISTRATION_LIMIT_REACHED"
+msgstr "Máy này đã tạo đủ tài khoản hôm nay."
+
+msgid "ui.error.REGISTRATION_BUSY"
+msgstr "Nhiều bạn đang đăng ký, em thử lại sau ít phút nhé"
+
+msgid "ui.error.RECOVERY_INVALID"
+msgstr "Tên đăng nhập hoặc mã khôi phục chưa đúng, em kiểm tra lại nhé"
+
+msgid "ui.error.USERNAME_TAKEN"
+msgstr "Tên đăng nhập đã có người dùng, em chọn tên khác nhé"
+
+msgid "ui.error.LINK_EXPIRED"
+msgstr "Link đã hết hạn hoặc đã được dùng."
+
+msgid "ui.quest.empty_explore"
+msgstr "Em chưa có bài nhà trường giao. Mình cùng khám phá thế giới nhé!"
+
+msgid "ui.register.read_terms"
+msgstr "Đọc to điều khoản"

@@ -2318,6 +2318,9 @@ msgstr "[!! Ýöü áĺŕëáđý ĥávë ţĥïš ïñ ýöüŕ ŵáŕđŕöƀ�
 msgid "ui.error.ITEM_NOT_OWNED"
 msgstr "[!! Ýöü đöñ'ţ ĥávë ţĥïš ïţëɱ ýëţ. Pĺëášë þïçķ áñöţĥëŕ öñë. ~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.error.LINK_EXPIRED"
+msgstr "[!! Ţĥë ĺïñķ ĥáš ëxþïŕëđ öŕ ŵáš áĺŕëáđý üšëđ. ~~~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.error.LOGIN_QUEUE_BUSY"
 msgstr "[!! Ĵöïñïñğ ţĥë çĺášš… ~~~~~~~~ !!]"
 
@@ -2354,6 +2357,9 @@ msgstr "[!! Ýöü ĥávë ƀöüğĥţ áš ɱáñý öƒ ţĥïš áš ýöü 
 msgid "ui.error.RATE_LIMITED"
 msgstr "[!! Ţöö ɱáñý ţŕïëš. Pĺëášë ŵáïţ á ɱöɱëñţ áñđ ţŕý áğáïñ. ~~~~~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.error.RECOVERY_INVALID"
+msgstr "[!! Ţĥë üšëŕñáɱë öŕ ţĥë ŕëçövëŕý çöđë ïš ñöţ ŕïğĥţ, þĺëášë çĥëçķ ~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.error.REFRESH_TOKEN_DEVICE_MISMATCH"
 msgstr "[!! Ýöüŕ šëššïöñ ĥáš ëñđëđ, þĺëášë šïğñ ïñ áğáïñ. ~~~~~~~~~~~~~~~~~~ !!]"
 
@@ -2362,6 +2368,15 @@ msgstr "[!! Ýöüŕ šëššïöñ ĥáš ëñđëđ, þĺëášë šïğñ ï�
 
 msgid "ui.error.REFRESH_TOKEN_REUSED"
 msgstr "[!! Ýöüŕ šëššïöñ ĥáš ëñđëđ, þĺëášë šïğñ ïñ áğáïñ. ~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.error.REGISTRATION_BUSY"
+msgstr "[!! Ĺöţš öƒ ƒŕïëñđš áŕë šïğñïñğ üþ, þĺëášë ţŕý áğáïñ ïñ á ƒëŵ ɱïñüţëš ~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.error.REGISTRATION_DISABLED"
+msgstr "[!! Ñëŵ áççöüñţš çáññöţ ƀë çŕëáţëđ ŕïğĥţ ñöŵ. Pĺëášë çöɱë ƀáçķ ĺáţëŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.error.REGISTRATION_LIMIT_REACHED"
+msgstr "[!! Ţĥïš đëvïçë ĥáš çŕëáţëđ ëñöüğĥ áççöüñţš ţöđáý. ~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.error.ROOM_NOT_MEMBER"
 msgstr "[!! Ýöü áŕë ñö ĺöñğëŕ ïñ ţĥïš ƀáţţĺë. ~~~~~~~~~~~~~~ !!]"
@@ -2401,6 +2416,9 @@ msgstr "[!! Šïğñ-üþ ƒöŕ ţĥïš ţöüŕñáɱëñţ ĥáš çĺöšë
 
 msgid "ui.error.UNAVAILABLE"
 msgstr "[!! Ţĥë šýšţëɱ ïš ƀüšý. Pĺëášë ţŕý áğáïñ ïñ á ƒëŵ ɱïñüţëš. ~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.error.USERNAME_TAKEN"
+msgstr "[!! Ţĥáţ üšëŕñáɱë ïš áĺŕëáđý üšëđ, þĺëášë çĥööšë áñöţĥëŕ öñë ~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.error.VALIDATION_FAILED"
 msgstr "[!! Šöɱë ïñƒöŕɱáţïöñ ïš ñöţ váĺïđ. Pĺëášë çĥëçķ ïţ. ~~~~~~~~~~~~~~~~~~~ !!]"
@@ -3494,6 +3512,9 @@ msgstr "[!! Çáñçëĺ ~~~ !!]"
 msgid "ui.login.connecting"
 msgstr "[!! Çöññëçţïñğ… ~~~~~ !!]"
 
+msgid "ui.login.create_account"
+msgstr "[!! Çŕëáţë áñ áççöüñţ ~~~~~~~ !!]"
+
 msgid "ui.login.curfew"
 msgstr "[!! Ïţ ïš ŕëšţ ţïɱë! ẸđüŴöŕĺđ öþëñš áğáïñ áţ {time}. ~~~~~~~~~~~~~~~~~~~~ !!]"
 
@@ -3503,11 +3524,17 @@ msgstr "[!! Çĺöšë ~~ !!]"
 msgid "ui.login.curfew_warning"
 msgstr "[!! {minutes} ɱïñüţëš ĺëƒţ ƀëƒöŕë ŕëšţ ţïɱë ~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.login.forgot.parent_link"
+msgstr "[!! Šëñđ á ĺïñķ ţö ɱý þáŕëñţ ~~~~~~~~~~ !!]"
+
+msgid "ui.login.forgot.use_recovery"
+msgstr "[!! Üšë ɱý ŕëçövëŕý çöđë ~~~~~~~~ !!]"
+
 msgid "ui.login.forgot_password_dialog"
-msgstr "[!! Åšķ ýöüŕ ţëáçĥëŕ öŕ šçĥööĺ šţáƒƒ ţö ŕëšëţ ýöüŕ þáššŵöŕđ. ẸđüŴöŕĺđ ñëvëŕ šëñđš þáššŵöŕđš ƀý ëɱáïĺ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+msgstr "[!! Šçĥööĺ šţüđëñţš: ášķ ýöüŕ ţëáçĥëŕ öŕ šçĥööĺ šţáƒƒ ţö ŕëšëţ ýöüŕ þáššŵöŕđ. ẸđüŴöŕĺđ ñëvëŕ šëñđš þáššŵöŕđš ƀý ëɱáïĺ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.login.forgot_password_hint"
-msgstr "[!! Föŕğöţ ýöüŕ þáššŵöŕđ? Çöñţáçţ ýöüŕ šçĥööĺ ţö ŕëšëţ ïţ ~~~~~~~~~~~~~~~~~~~~~~ !!]"
+msgstr "[!! Föŕğöţ ýöüŕ þáššŵöŕđ? ~~~~~~~~~ !!]"
 
 msgid "ui.login.hide_password"
 msgstr "[!! Ĥïđë þáššŵöŕđ ~~~~~~ !!]"
@@ -4445,6 +4472,9 @@ msgstr "[!! Đüë: {date} {time} ~~~~~~~~ !!]"
 msgid "ui.quest.empty"
 msgstr "[!! Ýöüŕ šçĥööĺ ĥáš ñöţ áššïğñëđ áñýţĥïñğ ýëţ. ~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.quest.empty_explore"
+msgstr "[!! Ñö šçĥööĺ ŵöŕķ ƒöŕ ýöü ýëţ. Ĺëţ üš ëxþĺöŕë ţĥë ŵöŕĺđ ţöğëţĥëŕ! ~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.quest.late_allowed"
 msgstr "[!! ýöü çáñ šţïĺĺ đö ïţ ïƒ ĺáţë ŵöŕķ ïš áĺĺöŵëđ ~~~~~~~~~~~~~~~~~~ !!]"
 
@@ -4618,6 +4648,213 @@ msgstr "[!! Ţĥë çöññëçţïöñ ïš šĺöŵ; šöɱë ƒëáţüŕëš
 
 msgid "ui.realtime.reconnecting"
 msgstr "[!! Ŕëçöññëçţïñğ… ~~~~~~ !!]"
+
+msgid "ui.recovery.code_hint"
+msgstr "[!! Å þáŕëñţ šĥöüĺđ ŵŕïţë đöŵñ öŕ ţáķë á šçŕëëñšĥöţ öƒ ţĥïš çöđë ~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.code_how_to"
+msgstr "[!! Çöþý ţĥë çöđë ïñţö á ñöţëƀööķ öŕ ţáķë á šçŕëëñšĥöţ áñđ ķëëþ ïţ šáƒë. Ïţ ïš šĥöŵñ öñĺý öñçë áñđ ĥëĺþš ïƒ ýöü ƒöŕğëţ ýöüŕ þáššŵöŕđ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.code_label"
+msgstr "[!! Ŕëçövëŕý çöđë ~~~~~~ !!]"
+
+msgid "ui.recovery.code_placeholder"
+msgstr "[!! ÅƁÇĐ-ẸFĞĤ-ĴĶMÑ ~~~~~~ !!]"
+
+msgid "ui.recovery.code_redacted"
+msgstr "[!! Ýöüŕ áççöüñţ ŵáš çŕëáţëđ. Ïƒ ţĥë ŕëçövëŕý çöđë ŵáš ñöţ ŵŕïţţëñ đöŵñ, á þáŕëñţ çáñ ášķ ẸđüŴöŕĺđ šüþþöŕţ ţö ŕëšëţ ïţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.code_saved"
+msgstr "[!! Ï ŵŕöţë ţĥë çöđë đöŵñ ~~~~~~~~~ !!]"
+
+msgid "ui.recovery.done"
+msgstr "[!! Đöñë ~~ !!]"
+
+msgid "ui.recovery.error.invalid"
+msgstr "[!! Ţĥë üšëŕñáɱë öŕ ţĥë ŕëçövëŕý çöđë ïš ñöţ ŕïğĥţ, þĺëášë çĥëçķ ~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.error.rate_limited"
+msgstr "[!! Ýöü ĥávë ţŕïëđ ɱáñý ţïɱëš, ţáķë á ƀŕëáķ áñđ ţŕý áğáïñ ĺáţëŕ ~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.new_password_label"
+msgstr "[!! Ñëŵ þáššŵöŕđ ~~~~~ !!]"
+
+msgid "ui.recovery.parent_intro"
+msgstr "[!! Ţýþë ýöüŕ üšëŕñáɱë. ẸđüŴöŕĺđ šëñđš á ŕëšëţ ĺïñķ ţö á çöñƒïŕɱëđ þáŕëñţ ëɱáïĺ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.parent_link_sent"
+msgstr "[!! Ïƒ ţĥë áççöüñţ ĥáš á çöñƒïŕɱëđ þáŕëñţ ëɱáïĺ, ţĥë þáŕëñţ ŵïĺĺ ğëţ á ĺëţţëŕ ţö ŕëšëţ ţĥë þáššŵöŕđ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.recover_intro"
+msgstr "[!! Ţýþë ýöüŕ üšëŕñáɱë, ţĥë ŕëçövëŕý çöđë ýöüŕ þáŕëñţ ŵŕöţë đöŵñ, ţĥëñ á ñëŵ þáššŵöŕđ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.recovered"
+msgstr "[!! Páššŵöŕđ çĥáñğëđ! Ĥëŕë ïš ýöüŕ ñëŵ ŕëçövëŕý çöđë. ~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.recovery.send_link"
+msgstr "[!! Šëñđ ĺïñķ ~~~~ !!]"
+
+msgid "ui.recovery.submit"
+msgstr "[!! Çĥáñğë þáššŵöŕđ ~~~~~~ !!]"
+
+msgid "ui.recovery.title"
+msgstr "[!! Föŕğöţ þáššŵöŕđ ~~~~~~ !!]"
+
+msgid "ui.register.birth_label"
+msgstr "[!! Ýöüŕ đáţë öƒ ƀïŕţĥ ~~~~~~~~ !!]"
+
+msgid "ui.register.birth_private"
+msgstr "[!! Ýöüŕ đáţë öƒ ƀïŕţĥ ïš öñĺý üšëđ ţö çĥëçķ ýöüŕ ğŕáđë áñđ ïš ñëvëŕ šĥöŵñ ţö öţĥëŕ þĺáýëŕš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.consent"
+msgstr "[!! Ï áɱ á þáŕëñţ áñđ Ï áğŕëë ~~~~~~~~~~ !!]"
+
+msgid "ui.register.create"
+msgstr "[!! Çŕëáţë áççöüñţ ~~~~~~ !!]"
+
+msgid "ui.register.creating"
+msgstr "[!! Çŕëáţïñğ ýöüŕ áççöüñţ… ~~~~~~~~~ !!]"
+
+msgid "ui.register.day"
+msgstr "[!! Đáý ~~ !!]"
+
+msgid "ui.register.enter_game"
+msgstr "[!! Ẹñţëŕ ţĥë ğáɱë ~~~~~~ !!]"
+
+msgid "ui.register.error.birth_date"
+msgstr "[!! Ţĥïš đáţë öƒ ƀïŕţĥ đöëš ñöţ ɱáţçĥ ţĥë ğŕáđë ýöü çĥöšë, ášķ ýöüŕ þáŕëñţš ţö çĥëçķ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.busy"
+msgstr "[!! Ĺöţš öƒ ƒŕïëñđš áŕë šïğñïñğ üþ, þĺëášë ţŕý áğáïñ ïñ á ƒëŵ ɱïñüţëš ~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.consent"
+msgstr "[!! Å þáŕëñţ ñëëđš ţö ţïçķ ţĥë ƀöx ƒïŕšţ ~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.curfew"
+msgstr "[!! Ïţ ïš ŕëšţ ţïɱë ñöŵ, þĺëášë çŕëáţë ýöüŕ áççöüñţ ţöɱöŕŕöŵ. ~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.device_limit"
+msgstr "[!! Ţĥïš đëvïçë ĥáš çŕëáţëđ ëñöüğĥ áççöüñţš ţöđáý. Ţŕý áğáïñ ƒŕöɱ {date}. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.disabled"
+msgstr "[!! Ñëŵ áççöüñţš çáññöţ ƀë çŕëáţëđ ŕïğĥţ ñöŵ. Pĺëášë çöɱë ƀáçķ ĺáţëŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.generic"
+msgstr "[!! Ŵë çöüĺđ ñöţ çŕëáţë ţĥë áççöüñţ, þĺëášë ţŕý áğáïñ ~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.grade"
+msgstr "[!! Pĺëášë çĥööšë ýöüŕ ğŕáđë áğáïñ ~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.parent_email"
+msgstr "[!! Ţĥë þáŕëñţ ëɱáïĺ ïš ñöţ ŕïğĥţ, çĥëçķ ïţ öŕ ĺëávë ïţ ëɱþţý ~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.password"
+msgstr "[!! Ţĥáţ þáššŵöŕđ çáññöţ ƀë üšëđ, þĺëášë ţŕý áñöţĥëŕ öñë ~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.password_policy"
+msgstr "[!! Ţĥáţ þáššŵöŕđ ïš ñöţ šáƒë ëñöüğĥ, ţŕý á ĺöñğëŕ öñë ŵïţĥ ĺëţţëŕš áñđ ñüɱƀëŕš ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.terms_changed"
+msgstr "[!! Ţĥë ţëŕɱš ŵëŕë ĵüšţ üþđáţëđ, á þáŕëñţ šĥöüĺđ ŕëáđ ţĥëɱ áñđ ţïçķ ţĥë ƀöx áğáïñ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.unavailable"
+msgstr "[!! Ŵë çáññöţ çöññëçţ ŕïğĥţ ñöŵ, þĺëášë ţŕý áğáïñ ïñ á ƒëŵ ɱïñüţëš ~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.username"
+msgstr "[!! Ţĥáţ üšëŕñáɱë çáññöţ ƀë üšëđ, þĺëášë çĥööšë áñöţĥëŕ öñë ~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.error.username_taken"
+msgstr "[!! Ţĥáţ üšëŕñáɱë ïš áĺŕëáđý üšëđ, þĺëášë çĥööšë áñöţĥëŕ öñë ~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.grade_label"
+msgstr "[!! Ŵĥïçĥ ğŕáđë áŕë ýöü ïñ? ~~~~~~~~~~ !!]"
+
+msgid "ui.register.grade_n"
+msgstr "[!! Ğŕáđë {n} ~~~~ !!]"
+
+msgid "ui.register.hint.birth_date"
+msgstr "[!! Ţĥáţ đáý đöëš ñöţ ëxïšţ, þĺëášë çĥööšë áğáïñ ~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.hint.parent_email"
+msgstr "[!! Ţĥïš ëɱáïĺ đöëš ñöţ ĺööķ ŕïğĥţ, þĺëášë çĥëçķ ïţ ~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.hint.password_mismatch"
+msgstr "[!! Ţĥë ţŵö þáššŵöŕđš áŕë ñöţ ţĥë šáɱë ~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.hint.username"
+msgstr "[!! Å üšëŕñáɱë ĥáš 3–32 çĥáŕáçţëŕš: ĺöŵëŕçášë ĺëţţëŕš ŵïţĥöüţ áççëñţš, ñüɱƀëŕš áñđ . _ - ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.month"
+msgstr "[!! Möñţĥ ~~ !!]"
+
+msgid "ui.register.month_n"
+msgstr "[!! Möñţĥ {n} ~~~~ !!]"
+
+msgid "ui.register.parent_email_label"
+msgstr "[!! Páŕëñţ ëɱáïĺ ~~~~~ !!]"
+
+msgid "ui.register.parent_email_optional"
+msgstr "[!! Ẹɱáïĺ ïš öþţïöñáĺ: ŵïţĥ ïţ á þáŕëñţ ğëţš á çöñƒïŕɱáţïöñ ĺëţţëŕ áñđ çáñ ŕëšëţ ţĥë þáššŵöŕđ ɱöŕë ëášïĺý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.parent_email_placeholder"
+msgstr "[!! ëɱáïĺ@ëxáɱþĺë.çöɱ ~~~~~~~ !!]"
+
+msgid "ui.register.parent_label"
+msgstr "[!! Föŕ á þáŕëñţ ~~~~~ !!]"
+
+msgid "ui.register.password_again_label"
+msgstr "[!! Ţýþë ţĥë þáššŵöŕđ áğáïñ ~~~~~~~~~~ !!]"
+
+msgid "ui.register.read_aloud"
+msgstr "[!! Ŕëáđ áĺöüđ ~~~~ !!]"
+
+msgid "ui.register.read_terms"
+msgstr "[!! Ŕëáđ ţĥë ţëŕɱš áĺöüđ ~~~~~~~~ !!]"
+
+msgid "ui.register.step.account"
+msgstr "[!! Åççöüñţ ~~~ !!]"
+
+msgid "ui.register.step.birth_date"
+msgstr "[!! Đáţë öƒ ƀïŕţĥ ~~~~~~ !!]"
+
+msgid "ui.register.step.code"
+msgstr "[!! Ŕëçövëŕý çöđë ~~~~~~ !!]"
+
+msgid "ui.register.step.grade"
+msgstr "[!! Ğŕáđë ~~ !!]"
+
+msgid "ui.register.step.parent"
+msgstr "[!! Páŕëñţ ~~~ !!]"
+
+msgid "ui.register.step_of"
+msgstr "[!! Šţëþ {n}/{total}: {name} ~~~~~~~~~~ !!]"
+
+msgid "ui.register.title"
+msgstr "[!! Çŕëáţë áñ áççöüñţ ~~~~~~~ !!]"
+
+msgid "ui.register.username_label"
+msgstr "[!! Üšëŕñáɱë ~~~~ !!]"
+
+msgid "ui.register.username_placeholder"
+msgstr "[!! ë.ğ. ƀĺüë.çáţ ~~~~~~ !!]"
+
+msgid "ui.register.voice.account"
+msgstr "[!! Çĥööšë á üšëŕñáɱë áñđ á þáššŵöŕđ, ţĥëñ ţýþë ţĥë þáššŵöŕđ öñçë ɱöŕë. ~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.voice.birth_date"
+msgstr "[!! Çĥööšë ţĥë đáý, ɱöñţĥ áñđ ýëáŕ ýöü ŵëŕë ƀöŕñ. Ïƒ ýöü đö ñöţ ŕëɱëɱƀëŕ, ášķ ýöüŕ þáŕëñţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.voice.code"
+msgstr "[!! Ţĥïš ïš ýöüŕ ŕëçövëŕý çöđë. Å þáŕëñţ šĥöüĺđ ŵŕïţë ïţ đöŵñ öŕ ţáķë á šçŕëëñšĥöţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.voice.grade"
+msgstr "[!! Ŵĥïçĥ ğŕáđë áŕë ýöü ïñ? Ţáþ ýöüŕ ğŕáđë. ~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.voice.parent"
+msgstr "[!! Å þáŕëñţ ŕëáđš ţĥë ţëŕɱš (þŕëšš Ŕëáđ áĺöüđ ïƒ ýöü ĺïķë), ţĥëñ ţïçķš ţĥë ƀöx ţö áğŕëë. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.register.year"
+msgstr "[!! Ýëáŕ ~~ !!]"
 
 msgid "ui.report.reason.nickname"
 msgstr "[!! Üñšüïţáƀĺë ñáɱë ~~~~~~ !!]"

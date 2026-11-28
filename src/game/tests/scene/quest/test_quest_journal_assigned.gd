@@ -240,7 +240,9 @@ func test_error_shows_retry_and_keeps_the_previous_list() -> void:
 func test_empty_list_shows_the_empty_state() -> void:
 	var r: Array = await _open(AssignmentFixtures.empty())
 	var journal: Control = r[1] as Control
-	var state: Label = journal.find_child("StateLabel", true, false) as Label
-	assert_bool(state.visible).is_true()
-	assert_str(state.text).is_equal(tr("ui.quest.empty"))
+	# F135-AC-28: the empty state is Mây with an invitation to explore (STUDENT_GAME_UX §7), not a bare line.
+	var coach: Control = journal.find_child("EmptyCoach", true, false) as Control
+	assert_bool(coach.visible).is_true()
+	assert_str(tr((coach.find_child("EmptyLine", true, false) as Label).text)).is_equal(tr("ui.quest.empty_explore"))
+	assert_bool((journal.find_child("StateLabel", true, false) as Label).visible).is_false()
 	assert_int(_rows(journal).size()).is_equal(0)

@@ -31,6 +31,13 @@ func can_show_create() -> bool:
 	return student_club_creation != DISABLED and club_creation_eligible
 
 
+## F135 (F095-AC-23, CHILD_SAFETY §3.6): `feature_flags.social.friends_enabled` of the bootstrap; only an explicit
+## `false` (the incident switch of a tenant `common`) hides the ways to add a friend — absent = shown. Display only.
+static func friends_enabled(flags: Dictionary) -> bool:
+	var social: Dictionary = DataRead.dict_of(flags, "social")
+	return not (social.get("friends_enabled") is bool and not bool(social["friends_enabled"]))
+
+
 ## The school asked the student's own club to be approved first ("Club sẽ chờ nhà trường duyệt").
 func needs_approval() -> bool:
 	return student_club_creation == REQUIRES_APPROVAL

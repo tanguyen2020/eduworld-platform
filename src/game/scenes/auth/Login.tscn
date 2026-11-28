@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/auth/login.gd" id="1_login"]
 [ext_resource type="Script" path="res://scenes/ui/components/sky_backdrop.gd" id="2_backdrop"]
@@ -10,6 +10,9 @@
 [ext_resource type="Texture2D" path="res://resources/ui/icons/alert.svg" id="8_alert"]
 [ext_resource type="Texture2D" path="res://resources/ui/icons/help.svg" id="9_help"]
 [ext_resource type="Script" path="res://scenes/ui/components/busy_spinner.gd" id="10_spinner"]
+[ext_resource type="Texture2D" path="res://resources/ui/icons/invite.svg" id="11_invite"]
+[ext_resource type="Texture2D" path="res://resources/ui/icons/lock.svg" id="12_lock"]
+[ext_resource type="Texture2D" path="res://resources/ui/icons/send.svg" id="13_send"]
 
 [node name="Login" type="Control"]
 layout_mode = 3
@@ -258,6 +261,15 @@ theme_type_variation = &"SecondaryButton"
 text = "ui.login.cancel"
 autowrap_mode = 3
 
+[node name="CreateAccount" type="Button" parent="Safe/Columns/Scroll/Center/Card/Box"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SecondaryButton"
+text = "ui.login.create_account"
+icon = ExtResource("11_invite")
+autowrap_mode = 3
+
 [node name="Remember" type="CheckBox" parent="Safe/Columns/Scroll/Center/Card/Box"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -280,7 +292,29 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"InfoBannerPanel"
 
-[node name="ForgotHint" type="Label" parent="Safe/Columns/Scroll/Center/Card/Box/ForgotBox"]
+[node name="ForgotChoices" type="VBoxContainer" parent="Safe/Columns/Scroll/Center/Card/Box/ForgotBox"]
+layout_mode = 2
+theme_type_variation = &"FieldBox"
+
+[node name="UseRecovery" type="Button" parent="Safe/Columns/Scroll/Center/Card/Box/ForgotBox/ForgotChoices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryButton"
+text = "ui.login.forgot.use_recovery"
+icon = ExtResource("12_lock")
+alignment = 0
+autowrap_mode = 3
+
+[node name="ParentLink" type="Button" parent="Safe/Columns/Scroll/Center/Card/Box/ForgotBox/ForgotChoices"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryButton"
+text = "ui.login.forgot.parent_link"
+icon = ExtResource("13_send")
+alignment = 0
+autowrap_mode = 3
+
+[node name="ForgotHint" type="Label" parent="Safe/Columns/Scroll/Center/Card/Box/ForgotBox/ForgotChoices"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InfoBannerLabel"

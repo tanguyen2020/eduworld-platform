@@ -52,6 +52,18 @@
 - Q: Trang công khai `/phu-huynh/*` có được gọi API nào ngoài `/auth/parent/*`? → A: Chỉ thêm lời khôi phục phiên của shell (`refreshPortalToken`, chỉ cookie HttpOnly, F051-AC-28) — không token, không tenant, không tải chunk workspace, không trang Keycloak; Playwright kiểm đúng danh sách đó. [Confirmed — owner "chốt hết"]
 - Q: Playwright với link thật cần học sinh tự đăng ký trên stack — tạo bao nhiêu? → A: Không tự tạo trong spec: dùng **một** học sinh đăng ký trước (tiền tố `e2e-selfreg-`, email phụ huynh vào Mailpit) qua biến môi trường `EW_E2E_SELFREG_USERNAME`, `EW_E2E_SELFREG_PARENT_EMAIL`, `EW_E2E_MAILPIT_URL`, `EW_E2E_API_URL`; thiếu biến thì test đó skip. Công tắc `self_registration_enabled` luôn bật lại trong `finally`. [Confirmed — owner "chốt hết"]
 
+### Session 2026-11-29 (speckit.implement client Godot — [Confirmed — owner "chốt hết"]: điểm chưa nói rõ, phương án an toàn nhất)
+
+- Q: `Idempotency-Key` của `registerStudent` / `recoverStudentPassword` giữ đến khi nào? → A: Một UUIDv7 cho mỗi **thân request giống hệt** (dấu vân tay SHA-256 của body chỉ trong RAM): `503`/mất mạng → ApiClient tự gửi lại cùng key, em bấm lại cùng nội dung → cùng key; em sửa bất kỳ ô nào → key mới (tránh `409 IDEMPOTENCY_KEY_REUSED`); `201`/`200` → bỏ key. Không ghi key hay body xuống đĩa. [Confirmed — owner "chốt hết"]
+- Q: `platform` khi chạy bản desktop dev (Windows) mà enum `StudentSelfRegistration.platform` không có `windows`? → A: Bản phát hành chỉ Web/Android/iOS (ADR-0101); bản desktop dev gửi giá trị desktop chung `linux`. Thêm `windows` vào enum là delta server tùy chọn (ghi ở báo cáo), không chặn. [Confirmed — owner "chốt hết"]
+- Q: Bộ chọn ngày sinh? → A: Ba ô chọn Ngày / Tháng / Năm (không gõ tự do), **không chọn sẵn** giá trị nào; năm từ (năm nay − 5) về (năm nay − 16); số ngày theo tháng/năm nhuận; ngày không tồn tại hoặc tương lai chỉ có gợi ý, server kiểm khối/tuổi. [Confirmed — owner "chốt hết"]
+- Q: "Quên mật khẩu?" hiện cho ai khi S01 chưa biết loại tài khoản? → A: Luôn hiện ba lựa chọn ("Dùng mã khôi phục", "Gửi link cho phụ huynh", "Học sinh của trường: liên hệ nhà trường"), kể cả khi `enabled = false` (khôi phục vẫn chạy khi tắt đăng ký — F135-AC-25). [Confirmed — owner "chốt hết"]
+- Q: ✕ Đóng ở màn mã khôi phục? → A: Vẫn có (mỗi cửa sổ một nút đỏ); đóng = về S01, mã không hiện lại (như tắt game ở màn mã — Edge Cases). "Vào game" chỉ bật khi đã đánh dấu "Đã ghi lại mã"; replay không có mã → câu "Tài khoản đã tạo…", "Vào game" bật ngay. [Confirmed — owner "chốt hết"]
+- Q: Đọc to? → A: TTS hệ thống theo ngôn ngữ UI (khi dự án bật TTS, như F097); hướng dẫn mỗi bước ("Đọc to" cạnh Mây), toàn văn điều khoản ở bước phụ huynh và mã khôi phục đọc từng ký tự theo nhóm. Thiếu giọng đọc thì chữ vẫn hiện, không lỗi. [Confirmed — owner "chốt hết"]
+- Q: `CURFEW_ACTIVE` khi đăng ký? → A: Đóng cửa sổ đăng ký, xóa mọi ô, chuyển `CurfewNotice` với giờ mở lại như đăng nhập (`AuthService.show_curfew_notice`). [Confirmed — owner "chốt hết"]
+- Q: Công tắc sự cố kết bạn của tenant `common` ở client (ghi chú 1af7ff0a)? → A: Chỉ `feature_flags.social.friends_enabled = false` (tường minh) mới ẩn "Lời mời", "Tìm bạn" và nút "Tìm bạn" của danh sách rỗng; vắng = hiện; danh sách bạn, club, chặn vẫn có; server vẫn từ chối `SOCIAL_SCOPE_VIOLATION`. Cùng một quy tắc cho mọi học sinh (không rẽ nhánh theo nguồn tài khoản). [Confirmed — owner "chốt hết"]
+- Q: Mây trên điện thoại (`compact`)? → A: Ẩn hình Mây ở cửa sổ đăng ký trên điện thoại (giữ bong bóng hướng dẫn + "Đọc to") để ô nhập và nút chính thấy ngay. [Confirmed — owner "chốt hết"]
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Tự tạo tài khoản và vào game (Priority: P1) 🎯 MVP

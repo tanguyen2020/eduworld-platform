@@ -34,6 +34,9 @@ const ICON_TAB_CHOSEN: Texture2D = preload("res://resources/ui/icons/check.svg")
 @onready var _tab_available: Button = %TabAvailable
 @onready var _quest_scroll: ScrollContainer = %QuestScroll
 @onready var _quest_rows: VBoxContainer = %QuestRows
+## F135-AC-28 (STUDENT_GAME_UX §7): Mây + "Em chưa có bài nhà trường giao. Mình cùng khám phá thế giới nhé!" when the
+## student has no school work (a self-registered student of the tenant `common` has none) — never an error.
+var _empty_coach: Control = null
 
 
 func _ready() -> void:
@@ -47,6 +50,7 @@ func _ready() -> void:
 	var service: AssignmentService = _service()
 	if service != null:
 		service.state_changed.connect(_on_service_state_changed)
+	_build_empty_coach()
 	_tab_assigned.pressed.connect(_select_tab.bind(TAB_ASSIGNED))
 	_tab_active.pressed.connect(_select_tab.bind(TAB_ACTIVE))
 	_tab_available.pressed.connect(_select_tab.bind(TAB_AVAILABLE))
@@ -145,11 +149,10 @@ func _render_state() -> void:
 		_state.text = tr("ui.quest.load_failed")
 	elif state == AssignmentService.State.LOADING and empty:
 		_state.text = tr("ui.quest.loading")
-	elif empty:
-		_state.text = tr("ui.quest.empty")
 	else:
 		_state.text = ""
 	_state.visible = not _state.text.is_empty()
+	_empty_coach.visible = empty and state != AssignmentService.State.ERROR 			and not (state == AssignmentService.State.LOADING and empty)
 
 
 func _on_start_pressed(assignment: MyAssignmentModel) -> void:
@@ -183,6 +186,18 @@ func _service() -> AssignmentService:
 	return services.assignments if services != null else null
 
 
+func _build_empty_coach() -> void:
+	var coach: Dictionary = UiBuild.coach(CloudyMascot.Mood.HAPPY)
+	_empty_coach = coach["row"] as Control
+	_empty_coach.name = "EmptyCoach"
+	_empty_coach.visible = false
+	var line: Label = UiBuild.label("ui.quest.empty_explore", &"SpeechBubbleLabel")
+	line.name = "EmptyLine"
+	(coach["bubble_box"] as VBoxContainer).add_child(line)
+	_state.get_parent().add_child(_empty_coach)
+	_state.get_parent().move_child(_empty_coach, _state.get_index() + 1)
+
+
 func _select_tab(next: String) -> void:
 	tab = next
 	_tab_assigned.button_pressed = tab == TAB_ASSIGNED
@@ -192,6 +207,8 @@ func _select_tab(next: String) -> void:
 		b.icon = ICON_TAB_CHOSEN if b.button_pressed else null
 	var quest_tab: bool = tab != TAB_ASSIGNED
 	_scroll.visible = not quest_tab
+	if quest_tab and _empty_coach != null:
+		_empty_coach.visible = false
 	_quest_scroll.visible = quest_tab
 	if quest_tab:
 		_render_quests()

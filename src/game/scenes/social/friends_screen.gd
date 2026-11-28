@@ -128,11 +128,18 @@ func _load_find() -> void:
 		await social.load_relations()
 
 
+## F135 (F095-AC-23): with friends turned off for the tenant (`feature_flags.social.friends_enabled = false`) the
+## ways to add a friend — "Lời mời", "Tìm bạn", "Tìm bạn" of the empty list — are hidden; display only.
+func tab_allowed(id: String) -> bool:
+	return SocialPolicyModel.friends_enabled(AppState.feature_flags) or not id in [TAB_FIND, TAB_REQUESTS]
+
+
 func select_tab(next: String) -> void:
-	tab = next if _pages.has(next) else TAB_FRIENDS
+	tab = next if _pages.has(next) and tab_allowed(next) else TAB_FRIENDS
 	for spec: Array in TABS:
 		var id: String = String(spec[0])
 		var b: Button = _tabs[id] as Button
+		b.visible = tab_allowed(id)
 		b.theme_type_variation = &"TabButtonSelected" if id == tab else &"TabButton"
 		b.icon = UiBuild.icon(String(spec[3] if id == tab else spec[2]))
 		b.set_pressed_no_signal(id == tab)
@@ -308,6 +315,7 @@ func _render_friends() -> void:
 	_list.set_friends(s.online_friends(), s.offline_friends(), s.presence_unknown, selected_id)
 	_list.visible = not s.friends.is_empty()
 	_empty.visible = s.friends.is_empty() and s.friends_loaded
+	(_empty.find_child("GoFind", false, false) as Control).visible = tab_allowed(TAB_FIND)
 	_profile_scroll.visible = not s.friends.is_empty()
 	# Compact: the profile gets half of the page, so two action buttons fit on a line (fewer lines to scroll).
 	_profile_scroll.size_flags_stretch_ratio = 1.0 if AppState.compact else 0.8
@@ -637,6 +645,7 @@ func _build_friends(parent: Control) -> Control:
 	find.name = "GoFind"
 	find.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	find.pressed.connect(select_tab.bind(TAB_FIND))
+	find.visible = tab_allowed(TAB_FIND)
 	empty_box.add_child(find)
 	_empty = empty_box
 	_empty.visible = false

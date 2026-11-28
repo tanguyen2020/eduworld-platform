@@ -52,6 +52,10 @@ var sessions: GameSessionService = null
 ## given ApiClient (tests); the running app uses the session ServiceLocator's ProfileService (same ApiClient) so S02
 ## starts from the profile already read.
 var profiles: ProfileService = null
+## F135 (ADR-0104): self-registration and password recovery of a self-registered student — public routes on the same
+## ApiClient; after an account is created the screen signs in through `login()` (one sign-in path, R30).
+var registration: RegistrationService = null
+var recovery: RecoveryService = null
 var version_check: VersionCheck = VersionCheck.new()
 ## F092: the realtime connection of the game session (`RealtimeClient` autoload in the app, a test instance or null).
 var realtime: GameRealtimeClient = null
@@ -119,6 +123,8 @@ func configure(rest: RestApiClient, time_source: ClientClock, storage: SecureSto
 	sessions.heartbeat_ticked.connect(_on_heartbeat_ticked)
 	profiles = ProfileService.new(rest, _autoload("AppState"))
 	profiles.access_denied.connect(handle_access_denied)
+	registration = RegistrationService.new(rest, install_id, client_platform, version)
+	recovery = RecoveryService.new(rest, install_id)
 	_load_form_memory()
 
 
@@ -678,6 +684,13 @@ func _enter_curfew(result: ApiResult) -> void:
 	signed_in = false
 	# The stored session is kept (F061-AC-36); RAM tokens are dropped.
 	tokens.clear()
+	_set_state(STATE.CURFEW)
+
+
+## F135-AC-09: a registration refused in the curfew (`403 CURFEW_ACTIVE` + `reopen_at`) shows CurfewNotice like a sign-in.
+func show_curfew_notice(reopen_at: String) -> void:
+	reopen_text = CurfewWatcher.reopen_text_of(reopen_at)
+	form.end_submit("")
 	_set_state(STATE.CURFEW)
 
 

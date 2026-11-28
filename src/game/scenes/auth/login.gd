@@ -8,6 +8,9 @@ extends Control
 ## window is shorter than the card), language (right). Widths come from UiTokens (`component.form_card.*`), styles
 ## from the generated Theme (R32); the stretch mode keeps the logical width ≥ 1280 px so the columns always fit.
 ## F096-AC-16: after CANCEL_AFTER_SEC of "Đang vào…" a "Hủy" button appears (AuthService.cancel_login).
+## F135 (ADR-0104): "Tạo tài khoản" shows only when `getRegistrationTerms.enabled` (hidden on a failure — signing in
+## still works) and opens the registration window (Register); "Quên mật khẩu?" opens the choices "Dùng mã khôi phục",
+## "Gửi link cho phụ huynh" (ForgotPassword) and "Học sinh của trường: liên hệ nhà trường".
 
 const LOCALE_VI: String = "vi-VN"
 const LOCALE_EN: String = "en-US"
@@ -16,6 +19,8 @@ const ICON_EYE_OFF: Texture2D = preload("res://resources/ui/icons/eye_off.svg")
 const ICON_CHECK: Texture2D = preload("res://resources/ui/icons/check.svg")
 ## STUDENT_GAME_UX_CORE S01 §8: a slow sign-in can be cancelled after 10 s.
 const CANCEL_AFTER_SEC: float = 10.0
+const REGISTER_SCENE: String = "res://scenes/auth/Register.tscn"
+const FORGOT_SCENE: String = "res://scenes/auth/ForgotPassword.tscn"
 
 var _seen_clear_count: int = -1
 var _language_group: ButtonGroup = ButtonGroup.new()
@@ -31,6 +36,7 @@ var _timing_sign_in: bool = false
 @onready var _remember: CheckBox = %Remember
 @onready var _forgot: Button = %Forgot
 @onready var _forgot_box: Control = %ForgotBox
+@onready var _create_account: Button = %CreateAccount
 @onready var _banner_box: Control = %BannerBox
 @onready var _banner: Label = %Banner
 @onready var _error_box: Control = %ErrorBox
@@ -65,6 +71,9 @@ func _ready() -> void:
 	_cancel.pressed.connect(_on_cancel_pressed)
 	_remember.toggled.connect(_on_remember_toggled)
 	_forgot.pressed.connect(_on_forgot_pressed)
+	_create_account.pressed.connect(open_register)
+	(%UseRecovery as Button).pressed.connect(open_forgot.bind(ForgotPasswordScreen.MODE_RECOVER))
+	(%ParentLink as Button).pressed.connect(open_forgot.bind(ForgotPasswordScreen.MODE_PARENT))
 	_lang_vi.pressed.connect(_on_language_pressed.bind(LOCALE_VI))
 	_lang_en.pressed.connect(_on_language_pressed.bind(LOCALE_EN))
 	AuthService.form.changed.connect(_render)
@@ -75,6 +84,41 @@ func _ready() -> void:
 	resized.connect(_fit_brand_column, CONNECT_DEFERRED)
 	resized.connect(_fit_card_width, CONNECT_DEFERRED)
 	_fit_card_width.call_deferred()
+	_focus_first_field.call_deferred()
+	_load_registration_terms()
+
+
+## F135-AC-01: the switch and the terms (public route); the button stays hidden on `enabled = false` or a failure.
+func _load_registration_terms() -> void:
+	_create_account.visible = false
+	var service: RegistrationService = AuthService.registration
+	if service == null:
+		return
+	await service.fetch_terms()
+	if is_inside_tree():
+		_create_account.visible = service.terms.enabled
+
+
+## "Tạo tài khoản": the registration window over the form.
+func open_register() -> void:
+	var screen: RegisterScreen = (load(REGISTER_SCENE) as PackedScene).instantiate() as RegisterScreen
+	add_child(screen)
+	screen.closed.connect(_on_overlay_closed.bind(screen))
+	screen.open()
+
+
+## "Dùng mã khôi phục" / "Gửi link cho phụ huynh".
+func open_forgot(mode: StringName) -> void:
+	var screen: ForgotPasswordScreen = (load(FORGOT_SCENE) as PackedScene).instantiate() as ForgotPasswordScreen
+	add_child(screen)
+	screen.closed.connect(_on_overlay_closed.bind(screen))
+	screen.open(mode)
+
+
+func _on_overlay_closed(screen: Control) -> void:
+	screen.queue_free()
+	_username.text = AuthService.form.username if _username.text.is_empty() else _username.text
+	_render()
 	_focus_first_field.call_deferred()
 
 

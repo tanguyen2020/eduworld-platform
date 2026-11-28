@@ -64,3 +64,20 @@ make web-lint && make web-test
 Chưa tạo được tài khoản thật và chưa gọi `gameLogin` trên stack: giờ giới nghiêm platform (21:30–06:30) đang hiệu lực, và không đổi cài đặt của stack dùng chung vì một agent khác đang chạy E2E portal. Chạy lại kịch bản #2 sau 06:30 (T047).
 
 **2026-11-29 (T033, T035, T038)** — kịch bản #14 chạy tự động trong `TestSelfRegisteredStudentParity` (core-api + worker events thật, Keycloak TEST DOUBLE): cùng kết quả cho học sinh tự đăng ký và học sinh đối chứng `platform_common`, "Nhà trường giao" `data: []`; #16 **không đạt** — saga F045 chỉ gộp trong một tenant, `mergeUsers` từ chối `404` không ghi gì (`TestSelfRegisteredMergeAcrossTenantsRefused`, câu hỏi mở F135-2, spec Clarifications 2026-11-29); #17 phần dọn: `TestSelfRegisteredCleanupLikeCommon`. Playwright @F135 trên stack compose: trang công khai `/phu-huynh/*` với link sai 2/2 PASS, công tắc tự đăng ký tắt → bật lại PASS. Job `migrate` của compose (image dựng lại từ `main` 96c38848): exit 0 — identity đã ở `20270204000101` (F135), đồng bộ catalog 120 permission / 12 role / 294 grant, menu 298 mục; game và chat áp `20270204000136` (F136) còn treo.
+
+**Client Godot (2026-11-29)** — test viết trước đỏ → xanh, số liệu ở [tasks.md](tasks.md) (mục "Bằng chứng triển khai client Godot"). Kịch bản §2 phía client tự động hóa bằng FakeHttp: nút theo `enabled`, đủ bước không ô họ tên, `201` → mã → `gameLogin` (mật khẩu RAM xóa ngay), bước phụ huynh, mã + "Quên mật khẩu", giới nghiêm → `CurfewNotice`, "Nhà trường giao" rỗng.
+
+**Ảnh (`screenshots/`, `f135_<màn>-after-<cỡ>-<ngôn ngữ>-<khối>.png`):** 12 màn (`login`, `register_grade`, `register_birth`, `register_account`, `register_account_error`, `register_parent`, `register_code`, `register_code_redacted`, `forgot_recover`, `forgot_recover_error`, `forgot_code`, `forgot_parent_sent`) × {844×390, 740×360} × 4 khối `vi` + 1280×720 (`g1_3`, `g8_9`) + mẫu `en` `g1_3` (1280×720, 740×360) = 144 ảnh, đã xem từng nhóm.
+
+| Màn | Khối đã xem | Lỗi thấy khi xem ảnh / ma trận → đã sửa |
+|---|---|---|
+| `login` | g1_3, g8_9 | "Tạo tài khoản" (nút phụ, icon người) dưới "Đăng nhập"; ba lựa chọn "Quên mật khẩu?" mở trong thẻ; không lỗi |
+| `register_grade`, `register_birth`, `register_account` | mọi khối | Không lỗi chặn; điện thoại: "Gõ lại mật khẩu" cuộn mới thấy (nút "Tiếp" luôn thấy) |
+| `register_parent` | mọi khối | Ô "Tôi là phụ huynh và đồng ý" dưới nếp gập trên điện thoại → ô điều khoản ngắn hơn ở `compact`, ô đồng ý ngay dưới; hai nút "Đọc to" trùng tên → nút của điều khoản thành "Đọc to điều khoản"; chữ của ô đồng ý bị cắt từ ở 1280×720 → ô đồng ý cả hàng |
+| `register_code`, `forgot_code` | mọi khối | Mã cỡ 96 + nút xếp dọc tràn màn điện thoại → nút "Đọc to" + "Đã ghi lại mã" cạnh mã, cỡ mã lớn nhỏ hơn ở `compact`; Mây ẩn ở bước mã (bản pseudo tràn ngang); nút "Đọc to" của mã kéo cả cột → co theo chữ |
+| `register_code_redacted` | mọi khối | Dòng "Phụ huynh hãy ghi lại…" vẫn hiện khi không có mã → ẩn |
+| `forgot_*` | mọi khối | Thông báo có icon + chữ; "Xong" luôn thấy; không lỗi |
+| mẫu `en` | g1_3 | Không cắt chữ |
+
+**Kiểm tra sống một lần trên gateway `localhost:9080` (2026-11-29 06:31 ICT, sau giờ giới nghiêm)** — gửi đúng các request của client Godot (không đổi cài đặt platform, không đụng học sinh demo): `getRegistrationTerms` `200` (`enabled = true`, `2026-11-28`); `registerStudent` (tên `e2e-selfreg-mx11nj11`, khối 4, `Idempotency-Key` UUIDv7) `201`, có mã đúng dạng, `Cache-Control: no-store`; gửi lại cùng key → `201`, `recovery_code_redacted = true`, `Idempotent-Replayed: true`, không có mã; `gameLogin` `200` (bootstrap khối 4, `feature_flags.social` vắng = hiện kết bạn). `createGameSession` chưa kiểm sống: script kiểm đọc `tenant_id` ở `tokens` thay vì `bootstrap` nên gửi thiếu `X-Tenant-Id` (`400`) — lỗi của script kiểm, không phải client (client lấy tenant từ bootstrap, có test); không đăng nhập lần hai theo giới hạn một lần. T047 (kịch bản §2 đầy đủ với Mailpit, khôi phục, link phụ huynh) vẫn mở.
+
