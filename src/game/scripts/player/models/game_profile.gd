@@ -12,6 +12,10 @@ var xp_total: int = 0
 var setup_required: bool = true
 var avatar_config: AvatarConfigModel = null
 var avatar_config_hash: String = ""
+## F136-AC-07: changes left this calendar month (-1 = the server did not say: never locked by the client) and, when none
+## is left, the time it can change again (shown as a date in the locale, never a countdown — R19).
+var nickname_changes_left: int = -1
+var nickname_change_available_at: String = ""
 
 
 ## Parses a `GameProfile`; null when the body is not one (no `student_id` or no `setup_required`).
@@ -29,7 +33,20 @@ static func from_dict(data: Variant) -> GameProfileModel:
 	p.setup_required = bool(d["setup_required"])
 	p.avatar_config = AvatarConfigModel.from_dict(d.get("avatar_config"))
 	p.avatar_config_hash = String(d["avatar_config_hash"]) if d.get("avatar_config_hash") is String else ""
+	p.nickname_changes_left = _int(d.get("nickname_changes_left"), -1)
+	p.nickname_change_available_at = String(d["nickname_change_available_at"]) \
+			if d.get("nickname_change_available_at") is String else ""
 	return p
+
+
+## No nickname change left this month (only when the server says so).
+func nickname_locked() -> bool:
+	return nickname_changes_left == 0
+
+
+## F136-AC-23: the nickname was reset (or never saved) while the avatar exists → S02 asks for the name only.
+func needs_name_only() -> bool:
+	return setup_required and nickname.is_empty() and avatar_config != null
 
 
 ## Fields shown by the HUD (mirrored into `AppState.player.game_profile`).

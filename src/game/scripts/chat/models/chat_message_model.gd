@@ -69,7 +69,7 @@ static func from_dict(data: Variant) -> ChatMessageModel:
 	m.seq = WsEnvelope.as_int(d.get("seq"), 0)
 	var sender: Dictionary = DataRead.dict_of(d, "sender")
 	m.sender_id = DataRead.str_of(sender, "user_id")
-	m.sender_nickname = DataRead.str_of(sender, "nickname").left(NICKNAME_MAX)
+	m.sender_nickname = PlayerName.shown(DataRead.str_of(sender, "nickname").left(NICKNAME_MAX)) if not sender.is_empty() else ""
 	m.sender_avatar = (sender["avatar_config"] as Dictionary).duplicate(true) if sender.get("avatar_config") is Dictionary else {}
 	m.kind = DataRead.str_of(d, "kind")
 	if not Uuid.is_valid(m.message_id) or not Uuid.is_valid(m.channel_id) or m.seq <= 0:

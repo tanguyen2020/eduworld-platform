@@ -2,8 +2,8 @@ class_name ProfileService
 extends RefCounted
 ## Player profile, nickname and avatar of the signed-in student (F070, CHARACTER_SYSTEM §5, STUDENT_GAME_UX_CORE S02).
 ## Created by the ServiceLocator with ApiClient (tests inject FakeHttp through it); scenes call its intents only
-## (AGENTS R1). Routes: `getGameProfile`, `suggestNicknames`, `updateGameProfile` (JSON Merge Patch with
-## `nickname_option_id` only — no free-text nickname anywhere, F070-AC-10, R16), `updateAvatar`,
+## (AGENTS R1). Routes: `getGameProfile`, `suggestNicknames`, `updateGameProfile` (JSON Merge Patch with exactly one
+## of `nickname_option_id` or the typed `nickname` — F136, ADR-0105; the server moderates it), `updateAvatar`,
 ## `listAvatarPresets`, `saveAvatarPreset`. The server decides ownership, slots, uniqueness and the change limit; the
 ## client only shows the result. On `409 NICKNAME_UNAVAILABLE` new suggestions are fetched automatically
 ## (F070-AC-09). The nickname is never logged (R14).
@@ -87,6 +87,38 @@ func choose_nickname(option_id: String) -> ApiResult:
 	if result.status == 409 and result.code == CODE_NICKNAME_UNAVAILABLE:
 		await suggest_nicknames()
 	return result
+
+
+## Coroutine (F136, ADR-0105): `updateGameProfile` with `body` = exactly one of `{"nickname": <typed text>}` or
+## `{"nickname_option_id": …}` (NicknameEditorState.request_body). Anything else is refused before the network. The
+## server normalises and moderates the typed text and answers `422 NICKNAME_NOT_ALLOWED` (one generic code),
+## `409 NICKNAME_UNAVAILABLE` (new suggestions fetched here), `409 NICKNAME_CHANGE_LIMIT`, `429 RATE_LIMITED` (not
+## retried: the UI locks the button until `Retry-After`) or `503 UNAVAILABLE` (fail-closed). The text is never logged.
+func update_nickname(body: Dictionary) -> ApiResult:
+	var typed: bool = body.size() == 1 and body.get("nickname") is String and not String(body["nickname"]).is_empty()
+	var option: bool = body.size() == 1 and body.get("nickname_option_id") is String
+	if option:
+		return await choose_nickname(String(body["nickname_option_id"]))
+	if not typed:
+		return ApiResult.failure(CODE_INVALID_SLOT)
+	var req: ApiRequest = ApiRequest.make_patch(PATH_PROFILE, {"nickname": String(body["nickname"])})
+	req.max_rate_limit_retries = 0
+	var result: ApiResult = await _send(req)
+	req.body = null
+	if result.ok:
+		var parsed: GameProfileModel = GameProfileModel.from_dict(result.data)
+		if parsed != null:
+			_set_profile(parsed)
+			nickname_chosen.emit(parsed.nickname)
+		return result
+	if result.status == 409 and result.code == CODE_NICKNAME_UNAVAILABLE:
+		await suggest_nicknames()
+	return result
+
+
+## Coroutine: the typed nickname alone (convenience of `update_nickname`).
+func update_nickname_text(text: String) -> ApiResult:
+	return await update_nickname({"nickname": text})
 
 
 ## Coroutine: `updateAvatar` (PUT, idempotent). 422 `ITEM_NOT_OWNED` / `EQUIP_SLOT_INVALID` /

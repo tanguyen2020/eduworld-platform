@@ -127,7 +127,7 @@ msgid "ui.avatar.body_type"
 msgstr "Body shape"
 
 msgid "ui.avatar.choose_name"
-msgstr "Choose your name"
+msgstr "Name your character"
 
 msgid "ui.avatar.confirm"
 msgstr "Confirm"
@@ -154,7 +154,7 @@ msgid "ui.avatar.next_option"
 msgstr "Next"
 
 msgid "ui.avatar.nickname_taken"
-msgstr "Someone just took that name. Please pick another one!"
+msgstr "Someone already uses that name. Pick another one or a suggested name!"
 
 msgid "ui.avatar.option_n"
 msgstr "Style {n}"
@@ -211,7 +211,7 @@ msgid "ui.avatar.voice.hair_color"
 msgstr "Pick a hair colour."
 
 msgid "ui.avatar.voice.name"
-msgstr "Pick a name. Press More names to see new ones."
+msgstr "Type a name you like, or tap a suggested name. Press More names to see new ones."
 
 msgid "ui.avatar.voice.preset"
 msgstr "Pick a character you like."
@@ -2417,7 +2417,6 @@ msgstr "Your game is waiting. Turn sideways to keep playing."
 
 msgid "ui.rotate.desktop"
 msgstr "On a computer, make the window wider."
-
 
 msgid "ui.party.title"
 msgstr "Party: {name}"
@@ -5232,3 +5231,69 @@ msgstr "The info just changed, please check it again"
 
 msgid "ui.error.CHAT_NOT_ALLOWED"
 msgstr "You cannot send messages to this chat right now"
+
+msgid "ui.avatar.nickname.placeholder"
+msgstr "Type a name you like"
+
+msgid "ui.avatar.nickname.no_real_name"
+msgstr "Don't use your real name"
+
+msgid "ui.avatar.nickname.or_pick"
+msgstr "Or tap a suggested name:"
+
+msgid "ui.avatar.nickname.hint_short"
+msgstr "A name needs at least 3 letters"
+
+msgid "ui.avatar.nickname.hint_long"
+msgstr "A name can be up to 32 characters"
+
+msgid "ui.avatar.nickname.hint_chars"
+msgstr "Use only letters, numbers and spaces"
+
+msgid "ui.avatar.nickname.hint_digits"
+msgstr "Use at most 4 numbers in a name"
+
+msgid "ui.avatar.nickname.hint_letter"
+msgstr "A name needs at least one letter"
+
+msgid "ui.avatar.nickname.rate_limited"
+msgstr "Take a little break, then try again"
+
+msgid "ui.avatar.nickname.unavailable"
+msgstr "We can't check this name right now. Try again or pick a suggested name"
+
+msgid "ui.avatar.nickname.reset_notice"
+msgstr "Your name isn't quite right yet. Please choose a new one"
+
+msgid "ui.error.NICKNAME_NOT_ALLOWED"
+msgstr "This name can't be used. Try another one or pick a suggested name"
+
+msgid "ui.player.unnamed"
+msgstr "New friend"
+
+msgid "ui.report.reason.nickname"
+msgstr "Unsuitable name"
+
+msgid "ui.settings.tab.profile"
+msgstr "My profile"
+
+msgid "ui.profile.nickname.title"
+msgstr "Name in the game"
+
+msgid "ui.profile.nickname.current"
+msgstr "Current name: {nickname}"
+
+msgid "ui.profile.nickname.changes_left"
+msgstr "Name changes left this month: {n}"
+
+msgid "ui.profile.nickname.locked_until"
+msgstr "You changed your name this month. You can change it again from {date}"
+
+msgid "ui.profile.nickname.save"
+msgstr "Change name"
+
+msgid "ui.profile.nickname.saved"
+msgstr "Name changed! Friends will see your new name."
+
+msgid "ui.profile.nickname.loading"
+msgstr "Loading your profile…"

@@ -8,10 +8,14 @@ extends RefCounted
 ##   with "Bỏ qua tùy chỉnh" (preset → name).
 ## - Every choice edits the draft and emits `draft_changed` — no request (F070-AC-06); options come from the catalog
 ##   (InventoryService), never from lists in code (R2).
-## - The name step uses `suggestNicknames` (+ "Gợi ý khác"); there is no free-text nickname (R16).
-## - Confirm: `updateAvatar` (skipped when this draft is already saved) then `updateGameProfile` with the option id.
-##   `409 NICKNAME_UNAVAILABLE` → ProfileService already fetched new names; back to the name step with a notice
-##   (F070-AC-09). `422 VALIDATION_FAILED` (catalog changed meanwhile) → reload the catalog. Choices are kept on error.
+## - The name step (F136, ADR-0105): a typed nickname (NicknameEditorState: friendly hints only, the server moderates)
+##   or a chip of `suggestNicknames` (+ "Gợi ý khác"); one chip tap is enough for every grade (AC-UX-0201).
+## - Confirm: `updateAvatar` (skipped when this draft is already saved) then `updateGameProfile` with exactly one of
+##   `nickname` / `nickname_option_id`. A nickname refusal (`422 NICKNAME_NOT_ALLOWED`, `409 NICKNAME_UNAVAILABLE` —
+##   ProfileService already fetched new names —, `429`, `503`) stays READY on the name step with one generic notice,
+##   the text kept (F136-AC-05, F070-AC-09). `422 VALIDATION_FAILED` of the avatar (catalog changed meanwhile) → reload
+##   the catalog. Choices are kept on error.
+## - After a nickname reset (avatar kept, no nickname, F136-AC-23) only the name step opens (`renaming`).
 
 signal draft_changed(config: AvatarConfigModel)
 signal step_changed(step: StringName)
@@ -46,11 +50,20 @@ var steps: Array[StringName] = []
 var step_index: int = 0
 var draft: AvatarConfigModel = null
 var preset_code: String = ""
-var selected_option_id: String = ""
 ## Problem/transport code of the last failure (UI shows `ui.error.<CODE>`).
 var error_code: String = ""
 ## False when the profile already has a nickname (only the avatar is missing): no name step, no PATCH.
 var needs_nickname: bool = true
+## F136-AC-23: the nickname was reset (the avatar exists): only the name step, with "Tên của em chưa phù hợp…".
+var renaming: bool = false
+## The nickname being chosen (typed text or a chip).
+var editor: NicknameEditorState = NicknameEditorState.new()
+## Option id of the chip in use ("" when the text was typed or edited).
+var selected_option_id: String:
+	get:
+		return editor.option_id if editor.uses_option() else ""
+## Monotonic clock of the rate-limit lock (tests replace it).
+var now_msec: Callable = func() -> int: return Time.get_ticks_msec()
 var _saved: AvatarConfigModel = null
 
 
@@ -79,6 +92,8 @@ func start() -> bool:
 		creation_completed.emit()
 		return true
 	needs_nickname = profiles.profile.nickname.is_empty()
+	renaming = profiles.profile.needs_name_only()
+	editor.reset()
 	steps = _steps_for()
 	step_index = 0
 	var current: AvatarConfigModel = profiles.avatar_config()
@@ -112,13 +127,13 @@ func can_skip_customize() -> bool:
 	return STEP_CUSTOMIZE in steps and current_step() == STEP_PRESET
 
 
-## Name step needs a chosen suggestion before moving on / confirming.
+## Name step needs a chip or a text without hint (and no rate-limit lock) before moving on / confirming.
 func can_advance() -> bool:
-	return state == State.READY and (current_step() != STEP_NAME or not selected_option_id.is_empty())
+	return state == State.READY and (current_step() != STEP_NAME or editor.can_submit(int(now_msec.call())))
 
 
 func can_confirm() -> bool:
-	return is_last_step() and can_advance() and (not needs_nickname or not selected_option_id.is_empty())
+	return is_last_step() and can_advance() and (not needs_nickname or editor.can_submit(int(now_msec.call())))
 
 
 func next() -> bool:
@@ -199,16 +214,30 @@ func cycle_outfit(direction: int) -> void:
 func choose_nickname(option_id: String) -> void:
 	for option: NicknameOption in profiles.suggestions:
 		if option.option_id == option_id:
-			selected_option_id = option_id
+			editor.choose_option(option)
 			nickname_selected.emit(option_id)
 			return
 
 
-## Coroutine: "Gợi ý khác" — new server suggestions; the previous choice is dropped.
+## The text of the name field (F136-AC-02): hints only, no request.
+func set_nickname_text(text: String) -> void:
+	var had_option: bool = editor.uses_option()
+	editor.set_text(text)
+	if had_option != editor.uses_option():
+		nickname_selected.emit(selected_option_id)
+
+
+## Ends an elapsed rate-limit lock (the scene calls it every frame while locked).
+func tick() -> void:
+	if editor.tick(int(now_msec.call())):
+		state_changed.emit(state)
+
+
+## Coroutine: "Gợi ý khác" — new server suggestions; a previous chip is dropped (a typed text stays).
 func refresh_suggestions() -> bool:
 	var result: ApiResult = await profiles.suggest_nicknames()
 	if result.ok:
-		selected_option_id = ""
+		editor.drop_option()
 		nickname_selected.emit("")
 	return result.ok
 
@@ -228,14 +257,14 @@ func confirm() -> bool:
 			return _fail(avatar.code)
 		_saved = draft.copy()
 	if needs_nickname:
-		var named: ApiResult = await profiles.choose_nickname(selected_option_id)
+		var named: ApiResult = await profiles.update_nickname(editor.request_body())
 		if not named.ok:
-			if named.code == ProfileService.CODE_NICKNAME_UNAVAILABLE:
-				selected_option_id = ""
-				nickname_selected.emit("")
+			if _is_name_refusal(named):
+				editor.apply_refusal(named, int(now_msec.call()))
+				nickname_selected.emit(selected_option_id)
 				_set_state(State.READY)
 				_go(steps.find(STEP_NAME))
-				notice_shown.emit(NOTICE_NICKNAME_TAKEN)
+				notice_shown.emit(editor.notice_key)
 				return false
 			return _fail(named.code)
 	_set_state(State.DONE)
@@ -253,6 +282,9 @@ func dismiss_error() -> void:
 
 func _steps_for() -> Array[StringName]:
 	var out: Array[StringName] = []
+	if renaming:
+		out.append(STEP_NAME)
+		return out
 	if is_short_flow():
 		out = [STEP_PRESET, STEP_HAIR_COLOR]
 		if needs_nickname:
@@ -281,6 +313,11 @@ func _fill_emotes() -> void:
 		for code: String in inventory.catalog.default_emote_ids:
 			if draft.emote_slots.size() < AvatarConfigModel.MAX_EMOTE_SLOTS:
 				draft.emote_slots.append(code)
+
+
+## A refusal of the nickname itself (handled on the name step) rather than a failure of the whole screen.
+static func _is_name_refusal(result: ApiResult) -> bool:
+	return result.code in NicknameEditorState.REFUSAL_KEYS or NicknameEditorState.is_unavailable(result)
 
 
 func _fail(code: String) -> bool:

@@ -119,11 +119,12 @@ static func epoch_ms(value: Variant) -> int:
 static func _base(id: Variant, nick: Variant) -> PartyMemberModel:
 	if not id is String or not Uuid.is_valid(String(id)):
 		return null
-	if not nick is String or (nick as String).is_empty() or (nick as String).length() > NICKNAME_MAX_LENGTH:
+	var shown: String = PlayerName.of_card(nick, NICKNAME_MAX_LENGTH)
+	if shown.is_empty():
 		return null
 	var m: PartyMemberModel = PartyMemberModel.new()
 	m.student_id = String(id)
-	m.nickname = String(nick)
+	m.nickname = shown
 	return m
 
 

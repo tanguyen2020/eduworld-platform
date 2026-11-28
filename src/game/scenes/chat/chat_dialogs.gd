@@ -28,6 +28,8 @@ const ACT_READERS: StringName = &"readers"
 const ACT_MUTE: StringName = &"mute"
 const ACT_BLOCK: StringName = &"block"
 const ACT_REPORT: StringName = &"report"
+## F136-AC-17: "Tên không phù hợp" — first chip of the report sheet; sent as a user report of the nickname.
+const REASON_NICKNAME: String = "nickname"
 const ACT_SEND: StringName = &"send"
 const ACT_CONFIRM: StringName = &"confirm"
 ## Menu entries: action, label key, icon.
@@ -44,6 +46,7 @@ const SAFETY_ITEMS: Array = [
 ]
 ## Report reasons (ReportService.REASONS) → label key and picture.
 const REASON_ITEMS: Dictionary = {
+	REASON_NICKNAME: ["ui.report.reason.nickname", "edit"],
 	"rude_language": ["ui.chat.report.reason.rude_language", "report_rude"],
 	"bullying": ["ui.chat.report.reason.bullying", "emoji_sad"],
 	"asked_personal_info": ["ui.chat.report.reason.asked_personal_info", "lock"],
@@ -274,7 +277,9 @@ func open_report(target_type: String, target_id: String, nickname: String, user_
 	grid.name = "Reasons"
 	body.add_child(grid)
 	var group: ButtonGroup = ButtonGroup.new()
-	for reason: String in ReportService.REASONS:
+	var reasons: PackedStringArray = [REASON_NICKNAME]
+	reasons.append_array(ReportService.REASONS)
+	for reason: String in reasons:
 		var spec: Array = REASON_ITEMS[reason] as Array
 		var chip: Button = UiBuild.button(String(spec[0]), String(spec[1]), &"ChoiceChip")
 		chip.name = "Reason_" + reason
@@ -323,7 +328,12 @@ func relation(act: StringName, user_id: String, nickname: String) -> bool:
 func _send_report() -> void:
 	if reports == null or _reason.is_empty():
 		return
-	var result: ApiResult = await reports.create_report(String(_target["type"]), String(_target["id"]), _reason, context)
+	var result: ApiResult = null
+	if _reason == REASON_NICKNAME:
+		# The nickname of the player (also from a message menu: the sender), never the message.
+		result = await reports.report_nickname(String(_target["user_id"]), context)
+	else:
+		result = await reports.create_report(String(_target["type"]), String(_target["id"]), _reason, context)
 	if not result.ok:
 		var fb: Dictionary = ChatFeedbackMapper.for_code(result.code)
 		notice_requested.emit(String(fb["key"]), fb["args"] as Dictionary, String(fb["tone"]))

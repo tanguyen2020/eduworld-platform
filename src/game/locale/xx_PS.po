@@ -627,7 +627,7 @@ msgid "ui.avatar.body_type"
 msgstr "[!! Ɓöđý šĥáþë ~~~~ !!]"
 
 msgid "ui.avatar.choose_name"
-msgstr "[!! Çĥööšë ýöüŕ ñáɱë ~~~~~~~ !!]"
+msgstr "[!! Ñáɱë ýöüŕ çĥáŕáçţëŕ ~~~~~~~~ !!]"
 
 msgid "ui.avatar.confirm"
 msgstr "[!! Çöñƒïŕɱ ~~~ !!]"
@@ -653,8 +653,41 @@ msgstr "[!! Ñëxţ ~~ !!]"
 msgid "ui.avatar.next_option"
 msgstr "[!! Ñëxţ ~~ !!]"
 
+msgid "ui.avatar.nickname.hint_chars"
+msgstr "[!! Üšë öñĺý ĺëţţëŕš, ñüɱƀëŕš áñđ šþáçëš ~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.hint_digits"
+msgstr "[!! Üšë áţ ɱöšţ 4 ñüɱƀëŕš ïñ á ñáɱë ~~~~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.hint_letter"
+msgstr "[!! Å ñáɱë ñëëđš áţ ĺëášţ öñë ĺëţţëŕ ~~~~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.hint_long"
+msgstr "[!! Å ñáɱë çáñ ƀë üþ ţö 32 çĥáŕáçţëŕš ~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.hint_short"
+msgstr "[!! Å ñáɱë ñëëđš áţ ĺëášţ 3 ĺëţţëŕš ~~~~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.no_real_name"
+msgstr "[!! Đöñ'ţ üšë ýöüŕ ŕëáĺ ñáɱë ~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.or_pick"
+msgstr "[!! Öŕ ţáþ á šüğğëšţëđ ñáɱë: ~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.placeholder"
+msgstr "[!! Ţýþë á ñáɱë ýöü ĺïķë ~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.rate_limited"
+msgstr "[!! Ţáķë á ĺïţţĺë ƀŕëáķ, ţĥëñ ţŕý áğáïñ ~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.reset_notice"
+msgstr "[!! Ýöüŕ ñáɱë ïšñ'ţ qüïţë ŕïğĥţ ýëţ. Pĺëášë çĥööšë á ñëŵ öñë ~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.avatar.nickname.unavailable"
+msgstr "[!! Ŵë çáñ'ţ çĥëçķ ţĥïš ñáɱë ŕïğĥţ ñöŵ. Ţŕý áğáïñ öŕ þïçķ á šüğğëšţëđ ñáɱë ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.avatar.nickname_taken"
-msgstr "[!! Šöɱëöñë ĵüšţ ţööķ ţĥáţ ñáɱë. Pĺëášë þïçķ áñöţĥëŕ öñë! ~~~~~~~~~~~~~~~~~~~~~~ !!]"
+msgstr "[!! Šöɱëöñë áĺŕëáđý üšëš ţĥáţ ñáɱë. Pïçķ áñöţĥëŕ öñë öŕ á šüğğëšţëđ ñáɱë! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.avatar.option_n"
 msgstr "[!! Šţýĺë {n} ~~~~ !!]"
@@ -711,7 +744,7 @@ msgid "ui.avatar.voice.hair_color"
 msgstr "[!! Pïçķ á ĥáïŕ çöĺöüŕ. ~~~~~~~~ !!]"
 
 msgid "ui.avatar.voice.name"
-msgstr "[!! Pïçķ á ñáɱë. Pŕëšš Möŕë ñáɱëš ţö šëë ñëŵ öñëš. ~~~~~~~~~~~~~~~~~~~ !!]"
+msgstr "[!! Ţýþë á ñáɱë ýöü ĺïķë, öŕ ţáþ á šüğğëšţëđ ñáɱë. Pŕëšš Möŕë ñáɱëš ţö šëë ñëŵ öñëš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.avatar.voice.preset"
 msgstr "[!! Pïçķ á çĥáŕáçţëŕ ýöü ĺïķë. ~~~~~~~~~~~ !!]"
@@ -2296,6 +2329,9 @@ msgstr "[!! ẸđüŴöŕĺđ ïš üñđëŕ ɱáïñţëñáñçë. Pĺëáš�
 
 msgid "ui.error.NICKNAME_CHANGE_LIMIT"
 msgstr "[!! Ýöü ĥávë áĺŕëáđý çĥáñğëđ ýöüŕ ñáɱë ţĥïš ɱöñţĥ. Ţŕý áğáïñ ĺáţëŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.error.NICKNAME_NOT_ALLOWED"
+msgstr "[!! Ţĥïš ñáɱë çáñ'ţ ƀë üšëđ. Ţŕý áñöţĥëŕ öñë öŕ þïçķ á šüğğëšţëđ ñáɱë ~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.error.NICKNAME_UNAVAILABLE"
 msgstr "[!! Ţĥáţ ñáɱë ïš ñö ĺöñğëŕ áváïĺáƀĺë. Pĺëášë þïçķ áñöţĥëŕ öñë. ~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
@@ -4244,6 +4280,30 @@ msgstr "[!! Šţüđý þáŕţý ~~~~~ !!]"
 msgid "ui.party.wait_leader"
 msgstr "[!! Ţĥë ĺëáđëŕ šţáŕţš ŵĥëñ ëvëŕýöñë ïš ŕëáđý ~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.player.unnamed"
+msgstr "[!! Ñëŵ ƒŕïëñđ ~~~~ !!]"
+
+msgid "ui.profile.nickname.changes_left"
+msgstr "[!! Ñáɱë çĥáñğëš ĺëƒţ ţĥïš ɱöñţĥ: {n} ~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.profile.nickname.current"
+msgstr "[!! Çüŕŕëñţ ñáɱë: {nickname} ~~~~~~~~~~ !!]"
+
+msgid "ui.profile.nickname.loading"
+msgstr "[!! Ĺöáđïñğ ýöüŕ þŕöƒïĺë… ~~~~~~~~~ !!]"
+
+msgid "ui.profile.nickname.locked_until"
+msgstr "[!! Ýöü çĥáñğëđ ýöüŕ ñáɱë ţĥïš ɱöñţĥ. Ýöü çáñ çĥáñğë ïţ áğáïñ ƒŕöɱ {date} ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.profile.nickname.save"
+msgstr "[!! Çĥáñğë ñáɱë ~~~~~ !!]"
+
+msgid "ui.profile.nickname.saved"
+msgstr "[!! Ñáɱë çĥáñğëđ! Fŕïëñđš ŵïĺĺ šëë ýöüŕ ñëŵ ñáɱë. ~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.profile.nickname.title"
+msgstr "[!! Ñáɱë ïñ ţĥë ğáɱë ~~~~~~~ !!]"
+
 msgid "ui.progression.level"
 msgstr "[!! Ĺëvëĺ {level} ~~~~~~ !!]"
 
@@ -4559,6 +4619,9 @@ msgstr "[!! Ţĥë çöññëçţïöñ ïš šĺöŵ; šöɱë ƒëáţüŕëš
 msgid "ui.realtime.reconnecting"
 msgstr "[!! Ŕëçöññëçţïñğ… ~~~~~~ !!]"
 
+msgid "ui.report.reason.nickname"
+msgstr "[!! Üñšüïţáƀĺë ñáɱë ~~~~~~ !!]"
+
 msgid "ui.result.back_to_quest"
 msgstr "[!! Ɓáçķ ţö qüëšţ ~~~~~~ !!]"
 
@@ -4756,6 +4819,9 @@ msgstr "[!! Ĺáñğüáğë ~~~~ !!]"
 
 msgid "ui.settings.tab.notifications"
 msgstr "[!! Ñöţïƒïçáţïöñš ~~~~~~ !!]"
+
+msgid "ui.settings.tab.profile"
+msgstr "[!! Mý þŕöƒïĺë ~~~~ !!]"
 
 msgid "ui.settings.tab.sound"
 msgstr "[!! Šöüñđ ~~ !!]"

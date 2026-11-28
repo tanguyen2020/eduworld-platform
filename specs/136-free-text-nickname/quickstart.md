@@ -53,4 +53,18 @@ make web-lint && make web-test
 
 ## 5. Bằng chứng
 
-Chưa có — ghi khi triển khai (T041–T044).
+2026-11-29, phần Godot client — máy local, Godot 4.7.2 (headless cho GdUnit4, Compatibility/OpenGL cho ảnh), FakeHttp + fixture contract/profile (TEST-ONLY, AGENTS R17) — **chưa** chạy với backend thật (T042).
+
+**Test (viết trước, đỏ → xanh — chi tiết ở [tasks.md](tasks.md)):** 7 suite mới F136 = 31 test xanh (`test_nickname_editor_state` 8, `test_character_creation_nickname` 7, `test_nickname_reset_flow` 2, `test_profile_nickname` 3, `test_report_nickname` 3, `test_nickname_plain_text` 3, `test_f136_band_matrix` 5); GdUnit4 toàn bộ 1810 test, 16 skip — lần chạy toàn bộ còn 1 đỏ (pseudo `g1_3` 740×360: ô gõ dưới nếp gập sau từ chối/đặt lại) → sửa (cuộn ô vào tầm nhìn khi mở bước Tên và sau thông báo) → chạy lại các suite liên quan 137/137 và 59/59 xanh; lint Godot (check_typed, theme override, layers, signals, art, bake_art, brand_assets, extract_pot, pseudo_locale, gen_fixtures, no admin UI) xanh.
+
+**Kịch bản §2 tự động hóa bằng fake:** 1–3, 5 (`test_character_creation_nickname`), 2 (gợi ý, không gọi API), 6 (một câu chung, chuỗi giữ — phía client), 7–9 (409/503/429 phía client), 10 (`test_profile_nickname`), 12 (`test_report_nickname`), 13 phía client (`test_nickname_reset_flow`), 15–16 (`test_f136_band_matrix`), 17 (`test_nickname_plain_text`). Bước 4, 8 (dừng chat), 11, 14, 18–20 cần stack thật/backend — đã có test backend (tasks T013–T039).
+
+**Ảnh (`screenshots/`, `f136_<màn>-after-<cỡ>-<ngôn ngữ>-<khối>.png`):** 9 màn (`name_empty`, `name_typing`, `name_hint`, `name_suggest`, `name_not_allowed`, `name_unavailable`, `name_reset`, `profile_left`, `profile_locked`) × {1280×720, 844×390, 740×360} × `vi` × {`g1_3`, `g6_7`, `g8_9`} + mẫu `en` `g1_3` (1280×720, 740×360) = 99 ảnh, đã xem từng nhóm.
+
+| Màn | Khối đã xem | Lỗi thấy khi xem ảnh → đã sửa |
+|---|---|---|
+| `name_*` | g1_3, g6_7, g8_9 | Nhãn bước "Chọn mẫu", "Màu tóc" dính nhau ở đầu cửa sổ → hàng bước dùng `ToolbarBox` (có khoảng cách) |
+| `name_not_allowed`, `name_unavailable` | mọi khối | Thông báo có icon cảnh báo đỏ + chữ; "Gợi ý khác" thành nút xanh chính; trên 740×360 khu chọn nhỏ (dải lời Mây của `g1_3`) nhưng ô gõ, thông báo và "Xác nhận" thấy ngay |
+| `name_reset` | mọi khối | Chỉ bước "Tên", dải "Tên của em chưa phù hợp, em chọn tên mới nhé" trên cùng; không lỗi |
+| `profile_*` | g1_3, g6_7, g8_9 | Tab "Hồ sơ của em" mất icon khi đang chọn (icon bút nét xanh trên nền xanh) → icon tab trắng `tab_team`; "Đổi tên" nằm dưới nếp gập trên điện thoại (ma trận báo) → đặt cạnh ô gõ |
+| mẫu `en` | g1_3 | Không cắt chữ; "Don't use your real name" một dòng |

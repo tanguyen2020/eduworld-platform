@@ -127,7 +127,7 @@ msgid "ui.avatar.body_type"
 msgstr "Dáng người"
 
 msgid "ui.avatar.choose_name"
-msgstr "Chọn tên của em"
+msgstr "Đặt tên cho nhân vật của em"
 
 msgid "ui.avatar.confirm"
 msgstr "Xác nhận"
@@ -154,7 +154,7 @@ msgid "ui.avatar.next_option"
 msgstr "Mẫu sau"
 
 msgid "ui.avatar.nickname_taken"
-msgstr "Tên này vừa có bạn chọn rồi. Em chọn tên khác nhé!"
+msgstr "Tên này đã có bạn dùng rồi. Em chọn tên khác hoặc tên gợi ý nhé!"
 
 msgid "ui.avatar.option_n"
 msgstr "Mẫu {n}"
@@ -211,7 +211,7 @@ msgid "ui.avatar.voice.hair_color"
 msgstr "Em hãy chọn màu tóc."
 
 msgid "ui.avatar.voice.name"
-msgstr "Em hãy chọn một cái tên. Bấm Gợi ý khác để xem tên mới."
+msgstr "Em gõ một cái tên em thích, hoặc chạm vào một tên gợi ý. Bấm Gợi ý khác để xem tên mới."
 
 msgid "ui.avatar.voice.preset"
 msgstr "Em hãy chọn một nhân vật mà em thích."
@@ -2417,7 +2417,6 @@ msgstr "Trò chơi đang chờ em. Xoay ngang là chơi tiếp ngay."
 
 msgid "ui.rotate.desktop"
 msgstr "Trên máy tính, em kéo cửa sổ rộng ra nhé."
-
 
 msgid "ui.party.title"
 msgstr "Nhóm: {name}"
@@ -5232,3 +5231,69 @@ msgstr "Thông tin vừa thay đổi, em xem lại nhé"
 
 msgid "ui.error.CHAT_NOT_ALLOWED"
 msgstr "Em chưa gửi được tin vào kênh này lúc này"
+
+msgid "ui.avatar.nickname.placeholder"
+msgstr "Gõ tên em thích"
+
+msgid "ui.avatar.nickname.no_real_name"
+msgstr "Đừng dùng tên thật của em"
+
+msgid "ui.avatar.nickname.or_pick"
+msgstr "Hoặc chạm vào một tên gợi ý:"
+
+msgid "ui.avatar.nickname.hint_short"
+msgstr "Tên cần ít nhất 3 chữ nhé"
+
+msgid "ui.avatar.nickname.hint_long"
+msgstr "Tên dài tối đa 32 chữ nhé"
+
+msgid "ui.avatar.nickname.hint_chars"
+msgstr "Em chỉ dùng chữ cái, chữ số và dấu cách nhé"
+
+msgid "ui.avatar.nickname.hint_digits"
+msgstr "Tên chỉ có tối đa 4 chữ số thôi nhé"
+
+msgid "ui.avatar.nickname.hint_letter"
+msgstr "Tên cần có ít nhất một chữ cái nhé"
+
+msgid "ui.avatar.nickname.rate_limited"
+msgstr "Em nghỉ một chút rồi thử lại nhé"
+
+msgid "ui.avatar.nickname.unavailable"
+msgstr "Chưa kiểm tra được tên lúc này, em thử lại hoặc chọn tên gợi ý"
+
+msgid "ui.avatar.nickname.reset_notice"
+msgstr "Tên của em chưa phù hợp, em chọn tên mới nhé"
+
+msgid "ui.error.NICKNAME_NOT_ALLOWED"
+msgstr "Tên này chưa dùng được, em thử tên khác hoặc chọn tên gợi ý nhé"
+
+msgid "ui.player.unnamed"
+msgstr "Bạn mới"
+
+msgid "ui.report.reason.nickname"
+msgstr "Tên không phù hợp"
+
+msgid "ui.settings.tab.profile"
+msgstr "Hồ sơ của em"
+
+msgid "ui.profile.nickname.title"
+msgstr "Tên trong game"
+
+msgid "ui.profile.nickname.current"
+msgstr "Tên hiện tại: {nickname}"
+
+msgid "ui.profile.nickname.changes_left"
+msgstr "Tháng này em còn {n} lần đổi tên"
+
+msgid "ui.profile.nickname.locked_until"
+msgstr "Tháng này em đã đổi tên rồi. Em đổi lại được từ ngày {date}"
+
+msgid "ui.profile.nickname.save"
+msgstr "Đổi tên"
+
+msgid "ui.profile.nickname.saved"
+msgstr "Đã đổi tên! Các bạn sẽ thấy tên mới của em."
+
+msgid "ui.profile.nickname.loading"
+msgstr "Đang tải hồ sơ của em…"

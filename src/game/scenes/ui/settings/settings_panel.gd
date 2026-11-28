@@ -8,19 +8,20 @@ extends Control
 ## the game version. Every change applies at once through Settings and is saved locally. The first opening in a session
 ## shows Ngôn ngữ (its bilingual title helps a student who switched language by mistake), later openings the tab used
 ## last. Esc / Back closes the logout confirmation first, then the licences page, then the window (F114-AC-13).
-## The chosen chip is yellow with a tick (F114-AC-05: never colour only). UI only.
+## The chosen chip is yellow with a tick (F114-AC-05: never colour only). F136: the tab "Hồ sơ của em" holds the
+## nickname of the student (ProfileNicknamePanel — current nickname, field + chips, changes left this month). UI only.
 
 signal closed()
 
 const LOCALE_VI: String = "vi-VN"
 const LOCALE_EN: String = "en-US"
-const TABS: PackedStringArray = ["language", "graphics", "sound", "access", "notifications", "info"]
+const TABS: PackedStringArray = ["language", "profile", "graphics", "sound", "access", "notifications", "info"]
 const TAB_NODES: Dictionary = {
-	"language": "TabLanguage", "graphics": "TabGraphics", "sound": "TabSound", "access": "TabAccess",
+	"language": "TabLanguage", "profile": "TabProfile", "graphics": "TabGraphics", "sound": "TabSound", "access": "TabAccess",
 	"notifications": "TabNotifications", "info": "TabInfo",
 }
 const PAGE_NODES: Dictionary = {
-	"language": "PageLanguage", "graphics": "PageGraphics", "sound": "PageSound", "access": "PageAccess",
+	"language": "PageLanguage", "profile": "PageProfile", "graphics": "PageGraphics", "sound": "PageSound", "access": "PageAccess",
 	"notifications": "PageNotifications", "info": "PageInfo",
 }
 const FIRST_TAB: String = "language"
@@ -233,6 +234,8 @@ func _show_page(tab: String) -> void:
 	for key: String in TABS:
 		var selected: bool = key == tab
 		(_pages[key] as Control).visible = selected
+		if selected and key == "profile" and visible:
+			(%ProfileNickname as ProfileNicknamePanel).open()
 		(_tabs[key] as Button).theme_type_variation = &"TabButtonSelected" if selected else &"TabButton"
 	_link_focus(tab)
 

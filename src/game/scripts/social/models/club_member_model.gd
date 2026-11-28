@@ -15,8 +15,8 @@ static func from_dict(data: Variant) -> ClubMemberModel:
 		return null
 	var d: Dictionary = data as Dictionary
 	var id: String = DataRead.str_of(d, "user_id")
-	var nick: String = DataRead.str_of(d, "nickname")
-	if not Uuid.is_valid(id) or nick.is_empty() or nick.length() > FriendModel.NICKNAME_MAX_LENGTH:
+	var nick: String = PlayerName.of_card(d.get("nickname"), FriendModel.NICKNAME_MAX_LENGTH)
+	if not Uuid.is_valid(id) or nick.is_empty():
 		return null
 	var m: ClubMemberModel = ClubMemberModel.new()
 	m.user_id = id

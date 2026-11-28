@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
 ## F070-AC-05, F070-AC-06, F070-AC-09 (client part) on the S02 scene (T013, T018, T025; STUDENT_GAME_UX_CORE S02):
 ## `g1_3` finishes with buttons only — 3 steps, touch targets ≥ the `g1_3` density (64 dp), a voice hint per step that
-## does not crash without a recorded clip, no text input anywhere (R16); every choice redraws the 3D preview without
-## a request; the name step shows the server's suggestions as chips with "Gợi ý khác"; confirm saves the avatar then
-## the nickname option. Strings come from `ui.avatar.*` keys, catalog names from the catalog.
+## does not crash without a recorded clip, no typing needed (F136: the only field is the optional nickname); every choice redraws the 3D preview without
+## a request; the name step shows the server's suggestions as chips with "Gợi ý khác" (F136: plus an optional text field —
+## one chip tap still finishes the step, no typing needed); confirm saves the avatar then the nickname option. Strings come from `ui.avatar.*` keys, catalog names from the catalog.
 
 const SCENE: String = "res://scenes/character/CharacterCreation.tscn"
 const BenchmarkScript := preload("res://tests/perf/main_hub_benchmark.gd")
@@ -78,7 +78,10 @@ func test_g1_3_finishes_with_three_steps_large_buttons_and_no_typing() -> void:
 	var model: CharacterCreationModel = _model(screen)
 	assert_int(model.state).is_equal(CharacterCreationModel.State.READY)
 	assert_int((screen.find_child("StepIndicator", true, false) as Control).get_child_count()).is_equal(3)
-	assert_int(screen.find_children("*", "LineEdit", true, false).size()).is_equal(0)
+	# F136 (ADR-0105): the only text field is the optional nickname of the name step; this test finishes without typing.
+	var edits: Array[Node] = screen.find_children("*", "LineEdit", true, false)
+	assert_int(edits.size()).is_equal(1)
+	assert_str(String(edits[0].name)).is_equal("NicknameInput")
 	assert_int(screen.find_children("*", "TextEdit", true, false).size()).is_equal(0)
 	var minimum: float = float(UiTokens.DENSITY_BUTTON_MIN_HEIGHT["g1_3"])
 	assert_float(minimum).is_greater_equal(64.0)

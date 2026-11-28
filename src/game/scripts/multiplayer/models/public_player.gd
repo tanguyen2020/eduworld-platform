@@ -12,18 +12,21 @@ var avatar_config: Dictionary = {}
 var level: int = 1
 
 
-## Parses a `PublicPlayer`; null when `user_id` or `nickname` is missing or invalid.
+## Parses a `PublicPlayer`; null when `user_id` is missing or invalid or `nickname` is too long (null / "" = no nickname
+## yet → ui.player.unnamed).
 static func from_dict(data: Variant) -> PublicPlayerModel:
 	if not data is Dictionary:
 		return null
 	var d: Dictionary = data as Dictionary
 	if not d.get("user_id") is String or not Uuid.is_valid(String(d["user_id"])):
 		return null
-	if not d.get("nickname") is String or String(d["nickname"]).length() > NICKNAME_MAX_LENGTH:
+	# F136-AC-23: a player without a nickname (reset) is kept and shown as ui.player.unnamed.
+	var nick: String = PlayerName.of_card(d.get("nickname"), NICKNAME_MAX_LENGTH)
+	if nick.is_empty():
 		return null
 	var p: PublicPlayerModel = PublicPlayerModel.new()
 	p.user_id = String(d["user_id"])
-	p.nickname = String(d["nickname"])
+	p.nickname = nick
 	p.avatar_config = (d["avatar_config"] as Dictionary).duplicate(true) if d.get("avatar_config") is Dictionary else {}
 	p.level = maxi(1, WsEnvelope.as_int(d.get("level"), 1))
 	return p

@@ -5,6 +5,8 @@ extends GameApiService
 ## (AGENTS R10), and exactly the fields of `ReportCreate` — target, reason, context (`channel_id`, `match_id`,
 ## `party_id`). No message text, no nickname and no note is sent: the Safety Team reads the evidence on the server
 ## (recalled / edited messages included, MODERATION §6.1). The reporter is never shown to the reported player.
+## F136-AC-17: a nickname report is a `user` report with `reason = inappropriate_content` and
+## `context.reported_field = nickname` — the server snapshots the current nickname itself (no nickname in the body, R5).
 
 ## The reason codes of `ReportCreate.reason` (MODERATION §5), in the order of the report dialog.
 const REASONS: PackedStringArray = ["rude_language", "bullying", "asked_personal_info", "spam", "inappropriate_content",
@@ -12,6 +14,9 @@ const REASONS: PackedStringArray = ["rude_language", "bullying", "asked_personal
 const TARGET_MESSAGE: String = "message"
 const TARGET_USER: String = "user"
 const PATH_REPORTS: String = "/chat/reports"
+## `ReportCreate.context.reported_field` (enum of one value) and the reason it goes with.
+const REPORTED_FIELD_NICKNAME: String = "nickname"
+const REASON_NICKNAME: String = "inappropriate_content"
 
 var _intent_keys: Dictionary = {}
 
@@ -25,6 +30,8 @@ func create_report(target_type: String, target_id: String, reason: String, conte
 		var v: String = String(context.get(k, ""))
 		if Uuid.is_valid(v):
 			ctx[k] = v
+	if target_type == TARGET_USER and reason == REASON_NICKNAME 			and String(context.get("reported_field", "")) == REPORTED_FIELD_NICKNAME:
+		ctx["reported_field"] = REPORTED_FIELD_NICKNAME
 	var body: Dictionary = {"target_type": target_type, "target_id": target_id, "reason": reason}
 	if not ctx.is_empty():
 		body["context"] = ctx
@@ -37,6 +44,13 @@ func create_report(target_type: String, target_id: String, reason: String, conte
 	if not result.network_error and not result.is_server_unavailable():
 		_intent_keys.erase(intent)
 	return result
+
+
+## Coroutine: "Tên không phù hợp" — reports the nickname of `user_id` (F136-AC-17).
+func report_nickname(user_id: String, context: Dictionary = {}) -> ApiResult:
+	var ctx: Dictionary = context.duplicate()
+	ctx["reported_field"] = REPORTED_FIELD_NICKNAME
+	return await create_report(TARGET_USER, user_id, REASON_NICKNAME, ctx)
 
 
 func clear() -> void:

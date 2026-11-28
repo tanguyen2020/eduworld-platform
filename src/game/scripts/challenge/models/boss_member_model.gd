@@ -19,8 +19,8 @@ static func from_dict(data: Variant) -> BossMemberModel:
 		return null
 	var d: Dictionary = data as Dictionary
 	var id: String = DataRead.str_of(d, "student_id")
-	var nick: String = DataRead.str_of(d, "nickname")
-	if not Uuid.is_valid(id) or nick.is_empty() or nick.length() > NICKNAME_MAX_LENGTH:
+	var nick: String = PlayerName.of_card(d.get("nickname"), NICKNAME_MAX_LENGTH)
+	if not Uuid.is_valid(id) or nick.is_empty():
 		return null
 	var m: BossMemberModel = BossMemberModel.new()
 	m.student_id = id

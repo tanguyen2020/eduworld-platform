@@ -2,7 +2,10 @@ extends Control
 ## S02 "Tạo nhân vật của em" (STUDENT_GAME_UX_CORE S02, CHARACTER_SYSTEM §5.0; F070-AC-05, F070-AC-06, F070-AC-09).
 ## Renders CharacterCreationModel: StepIndicator, AvatarPreview3D (SubViewport, drag/buttons to rotate, wave on the
 ## preview step and when done), PresetGrid, SwatchPicker (skin tone, hair colour), OptionCarousel (hair, outfit),
-## NicknameChoiceChips + "Gợi ý khác" (no text input anywhere, R16), the g1_3 voice hint (VoiceOverPlayer; a missing
+## the name step (F136, ADR-0105): a text field with a counter to 32 and friendly hints (icon + words), the fixed line
+## "Đừng dùng tên thật của em", NicknameChoiceChips + "Gợi ý khác" (one chip tap is enough), a server refusal shown as
+## one generic notice (icon + words) with "Gợi ý khác" lit up, and after a nickname reset the name step alone with
+## "Tên của em chưa phù hợp…"; on a phone the field stays above the virtual keyboard; the g1_3 voice hint (VoiceOverPlayer; a missing
 ## clip shows the caption only) and loading/error/"Thử lại" states. Every choice redraws the preview locally; the only
 ## requests are the model's (catalog, profile, suggestions, confirm). UI only: no rules, no network (AGENTS R1).
 ## Style from the generated Theme; touch targets from the UiTokens density of the grade band (g1_3 ≥ 64 dp).
@@ -36,6 +39,9 @@ var _target: float = 0.0
 var _built: bool = false
 var _profile: ProfileService = null
 var _manual_until_msec: int = 0
+## Height kept free for the virtual keyboard under the options (F136-AC-25).
+var keyboard_room: float = 0.0
+var _keyboard_spacer: Control = null
 
 @onready var _steps: HBoxContainer = %StepIndicator
 @onready var _preview: SubViewportContainer = %Preview
@@ -53,6 +59,14 @@ var _manual_until_msec: int = 0
 @onready var _hair_name: Label = %HairName
 @onready var _outfit_name: Label = %OutfitName
 @onready var _chips: HFlowContainer = %NicknameChoiceChips
+@onready var _input: LineEdit = %NicknameInput
+@onready var _counter: Label = %NicknameCounter
+@onready var _hint_row: Control = %HintRow
+@onready var _hint: Label = %NicknameHint
+@onready var _reset_box: Control = %ResetBox
+@onready var _more_names: Button = %MoreNames
+@onready var _status_icon: TextureRect = %StatusIcon
+@onready var _options: ScrollContainer = $Window/Box/Body/Options as ScrollContainer
 @onready var _voice: PanelContainer = %VoiceOver
 @onready var _status: Label = %StatusLabel
 @onready var _retry: Button = %Retry
@@ -81,7 +95,12 @@ func _ready() -> void:
 	_skip.pressed.connect(_on_skip)
 	_confirm.pressed.connect(_on_confirm)
 	_retry.pressed.connect(_on_retry)
-	(%MoreNames as Button).pressed.connect(_on_more_names)
+	_more_names.pressed.connect(_on_more_names)
+	_input.text_changed.connect(_on_nickname_text_changed)
+	_input.text_submitted.connect(func(_t: String) -> void: _on_nickname_submitted())
+	_input.focus_entered.connect(_keep_input_in_view)
+	for icon: TextureRect in [%NicknameHintIcon as TextureRect, _status_icon]:
+		icon.custom_minimum_size = Vector2(UiTokens.COMPONENT_ICON_SIZE, UiTokens.COMPONENT_ICON_SIZE)
 	(%HairPrev as Button).pressed.connect(func() -> void: model.cycle_hair(-1))
 	(%HairNext as Button).pressed.connect(func() -> void: model.cycle_hair(1))
 	(%OutfitPrev as Button).pressed.connect(func() -> void: model.cycle_outfit(-1))
@@ -108,6 +127,9 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if model != null and model.editor.locked_until_msec > 0:
+		model.tick()
+	_follow_keyboard()
 	if model == null or model.state != CharacterCreationModel.State.READY or bool(Settings.reduce_motion):
 		return
 	if Time.get_ticks_msec() < _manual_until_msec:
@@ -138,6 +160,9 @@ func _on_step_changed(step: StringName) -> void:
 	_present_voice()
 	if step == CharacterCreationModel.STEP_PREVIEW:
 		_wave()
+	elif step == CharacterCreationModel.STEP_NAME:
+		# The field is in view when the name step opens (a long reset line or hint above it on a phone).
+		_keep_input_in_view.call_deferred()
 
 
 func _on_draft_changed(config: AvatarConfigModel) -> void:
@@ -147,7 +172,24 @@ func _on_draft_changed(config: AvatarConfigModel) -> void:
 
 func _on_nickname_selected(_option_id: String) -> void:
 	_mark_chips()
+	if _input.text != model.editor.text:
+		_input.text = model.editor.text
+		_input.caret_column = _input.text.length()
 	_render()
+
+
+func _on_nickname_text_changed(text: String) -> void:
+	notice_key = ""
+	model.set_nickname_text(text)
+	_render()
+
+
+## Enter in the field: next step / confirm when allowed.
+func _on_nickname_submitted() -> void:
+	if not model.is_last_step() and model.can_advance():
+		model.next()
+	elif model.can_confirm():
+		model.confirm()
 
 
 func _on_suggestions_updated(_count: int) -> void:
@@ -158,6 +200,8 @@ func _on_suggestions_updated(_count: int) -> void:
 func _on_notice_shown(key: String) -> void:
 	notice_key = key
 	_render()
+	# After a refusal the text stays in the field: keep it in view to fix it.
+	_keep_input_in_view.call_deferred()
 
 
 func _on_completed() -> void:
@@ -359,6 +403,23 @@ func _render() -> void:
 		_:
 			_status.text = tr(notice_key) if not notice_key.is_empty() else ""
 	_status.visible = not _status.text.is_empty()
+	# F136-AC-25: a refusal or an error has an icon beside its words (never colour alone).
+	_status_icon.visible = _status.visible and (model.state == CharacterCreationModel.State.ERROR or not notice_key.is_empty())
+	_render_name()
+
+
+## F136: the name field, its counter and hint, the reset line and "Gợi ý khác" lit up after a refusal.
+func _render_name() -> void:
+	var editor: NicknameEditorState = model.editor
+	if _input.text != editor.text:
+		_input.text = editor.text
+	_counter.text = editor.counter_text()
+	var hint: String = editor.hint_key()
+	_hint.text = tr(hint) if not hint.is_empty() else ""
+	_hint_row.visible = not hint.is_empty()
+	_reset_box.visible = model.renaming
+	_input.editable = model.state == CharacterCreationModel.State.READY
+	_more_names.theme_type_variation = &"" if editor.highlight_more else &"SecondaryButton"
 
 
 func _render_steps() -> void:
@@ -396,6 +457,40 @@ func _wave() -> bool:
 	var emote: String = catalog.default_emote_ids[0]
 	var visual: ItemVisual = ItemVisual.load_item(emote)
 	return _anim.play_emote(emote, visual.emote_clip if visual != null else null)
+
+
+## F136-AC-25 (compact phone): while the virtual keyboard is open the options scroll keeps room under the field and
+## scrolls it into view, so the field never sits under the keyboard.
+func _follow_keyboard() -> void:
+	var height: int = DisplayServer.virtual_keyboard_get_height() if _input.has_focus() else 0
+	keyboard_inset(float(height))
+
+
+## Room (px of the window) the virtual keyboard takes at the bottom; 0 = closed. A spacer at the end of the options
+## scroll gets that height so the field can scroll above the keyboard.
+func keyboard_inset(height: float) -> void:
+	var room: float = 0.0
+	if height > 0.0:
+		room = height * get_viewport().get_visible_rect().size.y / maxf(1.0, float(DisplayServer.window_get_size().y))
+	if is_equal_approx(keyboard_room, room):
+		return
+	keyboard_room = room
+	if _keyboard_spacer == null:
+		_keyboard_spacer = Control.new()
+		_keyboard_spacer.name = "KeyboardSpacer"
+		_keyboard_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_options.get_child(0).add_child(_keyboard_spacer)
+	_keyboard_spacer.custom_minimum_size.y = room
+	_keyboard_spacer.visible = room > 0.0
+	if room > 0.0:
+		_keep_input_in_view.call_deferred()
+
+
+func _keep_input_in_view() -> void:
+	# After the containers sorted (the step / notice just changed the layout).
+	await get_tree().process_frame
+	if is_inside_tree() and _input.is_visible_in_tree():
+		_options.ensure_control_visible(_input)
 
 
 func _size_buttons() -> void:

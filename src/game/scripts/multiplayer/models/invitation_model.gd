@@ -32,8 +32,8 @@ static func from_dict(data: Variant) -> InvitationModel:
 	var id: String = DataRead.str_of(d, "invitation_id")
 	var party: String = DataRead.str_of(d, "party_id")
 	var inviter: Dictionary = DataRead.dict_of(d, "inviter")
-	var nick: String = DataRead.str_of(inviter, "nickname")
-	if not Uuid.is_valid(id) or not Uuid.is_valid(party) or nick.is_empty() or nick.length() > NICKNAME_MAX_LENGTH:
+	var nick: String = PlayerName.of_card(inviter.get("nickname"), NICKNAME_MAX_LENGTH)
+	if not Uuid.is_valid(id) or not Uuid.is_valid(party) or nick.is_empty():
 		return null
 	var m: InvitationModel = InvitationModel.new()
 	m.invitation_id = id

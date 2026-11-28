@@ -18,8 +18,8 @@ static func from_dict(data: Variant, relation_kind: String) -> RelationModel:
 		return null
 	var d: Dictionary = data as Dictionary
 	var id: String = DataRead.str_of(d, "user_id")
-	var nick: String = DataRead.str_of(d, "nickname")
-	if not Uuid.is_valid(id) or nick.is_empty() or nick.length() > 32:
+	var nick: String = PlayerName.of_card(d.get("nickname"), 32)
+	if not Uuid.is_valid(id) or nick.is_empty():
 		return null
 	var m: RelationModel = RelationModel.new()
 	m.kind = relation_kind

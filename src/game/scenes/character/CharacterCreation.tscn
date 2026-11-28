@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/character/character_creation_screen.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/character/AvatarRig.tscn" id="2_rig"]
@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" path="res://resources/ui/icons/arrow_right.svg" id="9_next"]
 [ext_resource type="Texture2D" path="res://resources/ui/icons/next_light.svg" id="10_go"]
 [ext_resource type="Texture2D" path="res://resources/ui/icons/check.svg" id="11_ok"]
+[ext_resource type="Texture2D" path="res://resources/ui/icons/info.svg" id="12_info"]
+[ext_resource type="Texture2D" path="res://resources/ui/icons/alert.svg" id="13_alert"]
 
 [node name="CharacterCreation" type="Control"]
 layout_mode = 3
@@ -53,10 +55,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeadingLabel"
 text = "ui.avatar.title"
+autowrap_mode = 3
 
 [node name="StepIndicator" type="HBoxContainer" parent="Window/Box/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"ToolbarBox"
 
 [node name="Body" type="HBoxContainer" parent="Window/Box"]
 layout_mode = 2
@@ -262,10 +266,77 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"FieldBox"
 
+[node name="ResetBox" type="PanelContainer" parent="Window/Box/Body/Options/OptionsBox/NameSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"InfoBannerPanel"
+
+[node name="NicknameReset" type="Label" parent="Window/Box/Body/Options/OptionsBox/NameSection/ResetBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InfoBannerLabel"
+text = "ui.avatar.nickname.reset_notice"
+autowrap_mode = 3
+
 [node name="NameLabel" type="Label" parent="Window/Box/Body/Options/OptionsBox/NameSection"]
 layout_mode = 2
 theme_type_variation = &"InstructionLabel"
 text = "ui.avatar.choose_name"
+autowrap_mode = 3
+
+[node name="NicknameRow" type="HBoxContainer" parent="Window/Box/Body/Options/OptionsBox/NameSection"]
+layout_mode = 2
+theme_type_variation = &"ToolbarBox"
+
+[node name="NicknameInput" type="LineEdit" parent="Window/Box/Body/Options/OptionsBox/NameSection/NicknameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "ui.avatar.nickname.placeholder"
+max_length = 32
+virtual_keyboard_enabled = true
+clear_button_enabled = true
+
+[node name="NicknameCounter" type="Label" parent="Window/Box/Body/Options/OptionsBox/NameSection/NicknameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+auto_translate_mode = 2
+
+[node name="HintRow" type="HBoxContainer" parent="Window/Box/Body/Options/OptionsBox/NameSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ToolbarBox"
+
+[node name="NicknameHintIcon" type="TextureRect" parent="Window/Box/Body/Options/OptionsBox/NameSection/HintRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("12_info")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NicknameHint" type="Label" parent="Window/Box/Body/Options/OptionsBox/NameSection/HintRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
+
+[node name="NoRealName" type="Label" parent="Window/Box/Body/Options/OptionsBox/NameSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InstructionLabel"
+text = "ui.avatar.nickname.no_real_name"
+autowrap_mode = 3
+
+[node name="OrPick" type="Label" parent="Window/Box/Body/Options/OptionsBox/NameSection"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "ui.avatar.nickname.or_pick"
+autowrap_mode = 3
 
 [node name="NicknameChoiceChips" type="HFlowContainer" parent="Window/Box/Body/Options/OptionsBox/NameSection"]
 unique_name_in_owner = true
@@ -278,12 +349,6 @@ layout_mode = 2
 size_flags_horizontal = 0
 theme_type_variation = &"SecondaryButton"
 text = "ui.avatar.more_names"
-
-[node name="NameHint" type="Label" parent="Window/Box/Body/Options/OptionsBox/NameSection"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "ui.avatar.name_hint"
-autowrap_mode = 3
 
 [node name="PreviewSection" type="VBoxContainer" parent="Window/Box/Body/Options/OptionsBox"]
 unique_name_in_owner = true
@@ -302,6 +367,15 @@ layout_mode = 2
 
 [node name="Status" type="HBoxContainer" parent="Window/Box"]
 layout_mode = 2
+
+[node name="StatusIcon" type="TextureRect" parent="Window/Box/Status"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("13_alert")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="StatusLabel" type="Label" parent="Window/Box/Status"]
 unique_name_in_owner = true

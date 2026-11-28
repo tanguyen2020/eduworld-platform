@@ -38,8 +38,8 @@ static func from_card(data: Variant) -> FriendModel:
 		return null
 	var d: Dictionary = data as Dictionary
 	var id: String = DataRead.str_of(d, "user_id")
-	var nick: String = DataRead.str_of(d, "nickname")
-	if not Uuid.is_valid(id) or nick.is_empty() or nick.length() > NICKNAME_MAX_LENGTH:
+	var nick: String = PlayerName.of_card(d.get("nickname"), NICKNAME_MAX_LENGTH)
+	if not Uuid.is_valid(id) or nick.is_empty():
 		return null
 	var f: FriendModel = FriendModel.new()
 	f.user_id = id

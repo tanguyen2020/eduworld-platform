@@ -48,7 +48,8 @@ func test_right_click_then_report_opens_the_report_sheet_in_two_actions() -> voi
 	assert_object(_sheet_button("Act_block")).is_not_null()
 	_sheet_button("Act_report").pressed.emit()
 	assert_str(String(dock.dialogs().view)).is_equal("report")
-	assert_int(dock.sheet().find_child("Reasons", true, false).get_child_count()).is_equal(7)
+	# F136-AC-17: "Tên không phù hợp" + the seven reasons of ReportService.
+	assert_int(dock.sheet().find_child("Reasons", true, false).get_child_count()).is_equal(8)
 
 
 func test_long_press_and_the_menu_button_open_the_same_menu() -> void:
