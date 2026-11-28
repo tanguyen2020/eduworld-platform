@@ -10,6 +10,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/write"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/gamelogin"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/selfreg"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/user"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/audit"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
@@ -27,6 +28,8 @@ type StudentPasswordResetResult struct {
 	PasswordTemporary bool      `json:"password_temporary"`
 	PasswordRedacted  bool      `json:"password_redacted"`
 	ResetAt           time.Time `json:"reset_at"`
+	// RecoveryCode is the new recovery code of a self-registered student (F135-AC-33), first answer only.
+	RecoveryCode string `json:"recovery_code,omitempty"`
 }
 
 // ResetStudentPassword implements resetStudentPassword (F016-AC-25..AC-27, ACCOUNT_PROVISIONING §6d): School
@@ -42,6 +45,9 @@ type ResetStudentPassword struct {
 	Audit    write.Auditor
 	Issuers  []string
 	Clock    func() time.Time
+	// SelfReg and Crypto rotate the recovery code of a self-registered student (F135-AC-33); nil: no rotation.
+	SelfReg write.SelfRegistrationRepository
+	Crypto  port.SelfRegistrationCrypto
 }
 
 // Handle resets the password of studentID.
@@ -105,7 +111,31 @@ func (h ResetStudentPassword) Handle(ctx context.Context, studentID uuid.UUID, r
 	out = StudentPasswordResetResult{StudentID: studentID, Username: target.Username, InitialPassword: password,
 		PasswordTemporary: temporary, ResetAt: now}
 	tenant := *p.TenantID
+	var code, codeHash string
+	if h.SelfReg != nil && h.Crypto != nil && h.Crypto.Ready() {
+		if code, err = selfreg.NewRecoveryCode(); err == nil {
+			codeHash, err = h.Crypto.HashRecoveryCode(code)
+		}
+		if err != nil {
+			return out, unavailable(err)
+		}
+	}
 	err = h.UoW.Do(ctx, func(ctx context.Context) error {
+		if codeHash != "" {
+			reg, err := h.SelfReg.ByUser(ctx, studentID)
+			if err != nil {
+				return err
+			}
+			if reg != nil { // self-registered: the old code is revoked, a new one is returned once
+				if _, err := h.SelfReg.RevokeRecoveryCodes(ctx, studentID, write.RecoveryRevokeAdminReset, now); err != nil {
+					return err
+				}
+				if err := h.SelfReg.InsertRecoveryCode(ctx, studentID, codeHash); err != nil {
+					return err
+				}
+				out.RecoveryCode = selfreg.FormatRecoveryCode(code)
+			}
+		}
 		if err := h.Events.Publish(ctx, write.Event{Type: "user.access_revoked", SubjectType: "user", SubjectID: studentID.String(),
 			TenantID: &tenant, Payload: map[string]any{"user_id": studentID, "reason": "password_changed", "tenant_id": tenant}}); err != nil {
 			return err
@@ -119,7 +149,7 @@ func (h ResetStudentPassword) Handle(ctx context.Context, studentID uuid.UUID, r
 			return err
 		}
 		red := out
-		red.InitialPassword, red.PasswordRedacted = "", true
+		red.InitialPassword, red.PasswordRedacted, red.RecoveryCode = "", true, ""
 		return idempotency.SetResult(ctx, red) // a replay never carries the password
 	})
 	if err != nil {

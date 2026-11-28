@@ -103,6 +103,7 @@ const (
 	ItemAlreadyOwned                 Code = "ITEM_ALREADY_OWNED"
 	ItemNotOwned                     Code = "ITEM_NOT_OWNED"
 	ItemRefInvalid                   Code = "ITEM_REF_INVALID"
+	LinkExpired                      Code = "LINK_EXPIRED"
 	LoginQueueBusy                   Code = "LOGIN_QUEUE_BUSY"
 	LoginTicketInvalid               Code = "LOGIN_TICKET_INVALID"
 	Maintenance                      Code = "MAINTENANCE"
@@ -147,9 +148,13 @@ const (
 	QuestPrerequisiteNotMet          Code = "QUEST_PREREQUISITE_NOT_MET"
 	QuestStepAttemptLimit            Code = "QUEST_STEP_ATTEMPT_LIMIT"
 	RateLimited                      Code = "RATE_LIMITED"
+	RecoveryInvalid                  Code = "RECOVERY_INVALID"
 	RefreshTokenDeviceMismatch       Code = "REFRESH_TOKEN_DEVICE_MISMATCH"
 	RefreshTokenInvalid              Code = "REFRESH_TOKEN_INVALID"
 	RefreshTokenReused               Code = "REFRESH_TOKEN_REUSED"
+	RegistrationBusy                 Code = "REGISTRATION_BUSY"
+	RegistrationDisabled             Code = "REGISTRATION_DISABLED"
+	RegistrationLimitReached         Code = "REGISTRATION_LIMIT_REACHED"
 	ResourceNotAssigned              Code = "RESOURCE_NOT_ASSIGNED"
 	ResponseTooLong                  Code = "RESPONSE_TOO_LONG"
 	RetentionBelowMinimum            Code = "RETENTION_BELOW_MINIMUM"
@@ -291,6 +296,7 @@ var statusByCode = map[Code]int{
 	ItemAlreadyOwned:                 409,
 	ItemNotOwned:                     422,
 	ItemRefInvalid:                   422,
+	LinkExpired:                      410,
 	LoginQueueBusy:                   429,
 	LoginTicketInvalid:               401,
 	Maintenance:                      503,
@@ -335,9 +341,13 @@ var statusByCode = map[Code]int{
 	QuestPrerequisiteNotMet:          403,
 	QuestStepAttemptLimit:            409,
 	RateLimited:                      429,
+	RecoveryInvalid:                  401,
 	RefreshTokenDeviceMismatch:       401,
 	RefreshTokenInvalid:              401,
 	RefreshTokenReused:               401,
+	RegistrationBusy:                 429,
+	RegistrationDisabled:             403,
+	RegistrationLimitReached:         429,
 	ResourceNotAssigned:              403,
 	ResponseTooLong:                  422,
 	RetentionBelowMinimum:            422,
@@ -479,6 +489,7 @@ var allCodes = []Code{
 	ItemAlreadyOwned,
 	ItemNotOwned,
 	ItemRefInvalid,
+	LinkExpired,
 	LoginQueueBusy,
 	LoginTicketInvalid,
 	Maintenance,
@@ -523,9 +534,13 @@ var allCodes = []Code{
 	QuestPrerequisiteNotMet,
 	QuestStepAttemptLimit,
 	RateLimited,
+	RecoveryInvalid,
 	RefreshTokenDeviceMismatch,
 	RefreshTokenInvalid,
 	RefreshTokenReused,
+	RegistrationBusy,
+	RegistrationDisabled,
+	RegistrationLimitReached,
 	ResourceNotAssigned,
 	ResponseTooLong,
 	RetentionBelowMinimum,

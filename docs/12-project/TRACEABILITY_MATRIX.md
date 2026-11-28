@@ -13,7 +13,7 @@
 
 | Domain | Module sở hữu | FR | FR có tài liệu tường minh | FR có operation tường minh | Operation suy luận | FR có TC tường minh | TC suy luận | US | AC | FR / AC mở rộng ở tài liệu sở hữu |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `AUTH` Identity & Authentication | module identity | 36 | 36 | 10 | 16 | 1 | AUTH (85) | 3 | 36 | 0 / 56 |
+| `AUTH` Identity & Authentication | module identity | 36 | 36 | 10 | 22 | 1 | AUTH (85) | 3 | 36 | 0 / 56 |
 | `ORG` Organization & Multi-tenancy | module identity | 18 | 18 | 0 | 49 | 0 | ORG (9), TEN (24) | 0 | 7 | 0 / 21 |
 | `SIS` SIS Integration | module identity | 9 | 9 | 0 | 16 | 0 | SIS (7) | 2 | 0 | 0 / 0 |
 | `CUR` Curriculum | module learning | 12 | 12 | 1 | 7 | 0 | LRN (18) | 0 | 0 | 0 / 0 |
@@ -45,8 +45,8 @@
 | `CMS` CMS | module learning · module game (game-admin) | 18 | 17 | 1 | 135 | 0 | CMS (4) | 2 | 5 | 0 / 0 |
 | `LMS` LMS | module learning | 10 | 10 | 1 | 34 | 0 | LMS (3), DASH (10) | 11 | 0 | 0 / 17 |
 | `AUD` Audit | module identity | 2 | 2 | 0 | 28 | 0 | AUD (5) | 0 | 0 | 0 / 4 |
-| `OPS` Vận hành | src/backend/pkg/ (platform kit) · mọi module | 5 | 5 | 0 | 20 | 0 | SVC (17), PERF (26) | 0 | 0 | 0 / 0 |
-| **Tổng** | | **353** | 352 | 23 | 608 op trong spec | 1 | 422 TC | 43 | 112 | 0 / 477 |
+| `OPS` Vận hành | src/backend/pkg/ (platform kit) · mọi module | 5 | 5 | 0 | 22 | 0 | SVC (17), PERF (26) | 0 | 0 | 0 / 0 |
+| **Tổng** | | **353** | 352 | 23 | 617 op trong spec | 1 | 422 TC | 43 | 112 | 0 / 477 |
 
 ## 3. Ma trận FR
 
@@ -60,42 +60,42 @@ Mở rộng ở tài liệu sở hữu: 0 FR, 56 AC, 0 US — [ACCOUNT_PROVISION
 
 | FR | Yêu cầu | Phase | Tài liệu thiết kế | Operation | TC |
 |---|---|---|---|---|---|
-| FR-AUTH-001 | Học sinh dùng tài khoản do nhà trường cấp (SIS) hoặc do platform tạo trong tenant chung; ngoài ra học sinh… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-001 | Học sinh dùng tài khoản do nhà trường cấp (SIS) hoặc do platform tạo trong tenant chung; ngoài ra học sinh… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
 | FR-AUTH-002 | Godot đăng nhập bằng form username/password trong game, gửi qua HTTPS tới POST /api/v1/auth/game/login; mod… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | `gameLogin` | _suy luận:_ TC-AUTH |
-| FR-AUTH-003 | EduWorld không lưu mật khẩu học sinh; xác thực ở Keycloak/IdP. Mật khẩu đi qua game và module identity (ADR… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-004 | Backend xác minh token (chữ ký JWKS, iss, aud=eduworld-api, exp) độc lập với APISIX (ADR-0008, ADR-0009) | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-005 | Định danh ngoài bằng (issuer, subject); không dùng email/tên hiển thị làm khóa | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-006 | Just-in-Time provisioning khi đăng nhập lần đầu qua IdP trường, chỉ khi khớp bản ghi SIS — ngoài Release 1.… | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-003 | EduWorld không lưu mật khẩu học sinh; xác thực ở Keycloak/IdP. Mật khẩu đi qua game và module identity (ADR… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-004 | Backend xác minh token (chữ ký JWKS, iss, aud=eduworld-api, exp) độc lập với APISIX (ADR-0008, ADR-0009) | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-005 | Định danh ngoài bằng (issuer, subject); không dùng email/tên hiển thị làm khóa | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-006 | Just-in-Time provisioning khi đăng nhập lần đầu qua IdP trường, chỉ khi khớp bản ghi SIS — ngoài Release 1.… | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
 | FR-AUTH-007 | POST /api/v1/auth/game/login (game) trả bootstrap: tenant_id của phiên, profile, school, grade, feature fla… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | `gameLogin` · `getMyPermissions` · `listMyTenants` · `portalLogin` | _suy luận:_ TC-AUTH |
 | FR-AUTH-008 | Giữ phiên game bằng refresh token (ADR-0086, thay một phần ADR-0064): sau đăng nhập, game lưu refresh token… | P1 | [STUDENT_GAME_UX_CORE](../05-ux/STUDENT_GAME_UX_CORE.md) · [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | `refreshGameToken` | _suy luận:_ TC-AUTH |
 | FR-AUTH-009 | Đăng xuất chủ động (nút "Đăng xuất" trong game, ADR-0086 mục 6): kết thúc game session (:end) → POST /api/v… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | `gameLogout` | _suy luận:_ TC-AUTH |
-| FR-AUTH-010 | Tài khoản bị khóa/vô hiệu hóa: từ chối request REST, cắt kết nối realtime qua event user.access_revoked | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-011 | Realtime ticket dùng 1 lần, TTL 60 giây để mở WebSocket /realtime/v1 (ADR-0008) | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-012 | Cấu hình realm/client/issuer qua environment, không hardcode | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-013 | Keycloak clients: eduworld-game-backend (confidential, chỉ Direct Access Grants, secret chỉ ở module identi… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-014 | Hỗ trợ nhiều issuer (multi-realm sau này) nhờ khóa (issuer, subject) | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-015 | Device Authorization Grant cho máy dùng chung trong lớp — ngoài Release 1.0 (ADR-0063) | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0095-bo-khai-niem-lop-hoc-sinh-theo-khoi](../adr/ADR-0095-bo-khai-niem-lop-hoc-sinh-theo-khoi.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-016 | Authorization theo Permission (trong code) → Role (DB, identity.roles) → UserRole (DB, identity.user_roles:… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-010 | Tài khoản bị khóa/vô hiệu hóa: từ chối request REST, cắt kết nối realtime qua event user.access_revoked | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-011 | Realtime ticket dùng 1 lần, TTL 60 giây để mở WebSocket /realtime/v1 (ADR-0008) | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-012 | Cấu hình realm/client/issuer qua environment, không hardcode | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-013 | Keycloak clients: eduworld-game-backend (confidential, chỉ Direct Access Grants, secret chỉ ở module identi… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-014 | Hỗ trợ nhiều issuer (multi-realm sau này) nhờ khóa (issuer, subject) | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-015 | Device Authorization Grant cho máy dùng chung trong lớp — ngoài Release 1.0 (ADR-0063) | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0095-bo-khai-niem-lop-hoc-sinh-theo-khoi](../adr/ADR-0095-bo-khai-niem-lop-hoc-sinh-theo-khoi.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-016 | Authorization theo Permission (trong code) → Role (DB, identity.roles) → UserRole (DB, identity.user_roles:… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
 | FR-AUTH-017 | Đăng nhập username + password, không chọn trường (ADR-0063, ADR-0068): form đăng nhập vẽ trong game gồm log… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | `selectGameLoginTenant` | _suy luận:_ TC-AUTH |
 | FR-AUTH-018 | Backend xác định và kiểm tra chéo tenant khi tạo phiên và ở mọi request theo membership trong DB. Mọi reque… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | `createAuthSession` · `gameLogin` · `getClientConfig` · `listMyTenants` · `selectGameLoginTenant` | _suy luận:_ TC-AUTH |
-| FR-AUTH-019 | Mỗi phiên có đúng một tenant; người thuộc nhiều tenant đổi tenant bằng header X-Tenant-Id mới được kiểm tra… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-020 | Trang đăng nhập Keycloak hiển thị tên/logo và IdP của tenant được gợi ý trước đăng nhập — ngoài Release 1.0… | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-021 | Tenant chung: tài khoản học sinh trong tenant chung common do platform (System Admin) tạo/import có chủ đíc… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-019 | Mỗi phiên có đúng một tenant; người thuộc nhiều tenant đổi tenant bằng header X-Tenant-Id mới được kiểm tra… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-020 | Trang đăng nhập Keycloak hiển thị tên/logo và IdP của tenant được gợi ý trước đăng nhập — ngoài Release 1.0… | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-021 | Tenant chung: tài khoản học sinh trong tenant chung common do platform (System Admin) tạo/import có chủ đíc… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
 | FR-AUTH-022 | Chỉ học sinh được đăng nhập game: đăng nhập qua /auth/game/login (client eduworld-game-backend) của nhân sự… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [EDU_FIT_REVIEW](EDU_FIT_REVIEW.md) | `gameLogin` | _suy luận:_ TC-AUTH |
-| FR-AUTH-023 | Một thiết bị cho mỗi tài khoản học sinh: tối đa 1 game session active; đăng nhập thiết bị khác → hộp thoại… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-024 | Dọn học sinh không đăng nhập game: worker soft-delete học sinh có last_login_at (hoặc provisioned_at nếu ch… | P2 | [ACCOUNT_PROVISIONING](../09-identity/ACCOUNT_PROVISIONING.md) · [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0085-don-hoc-sinh-giu-user-keycloak](../adr/ADR-0085-don-hoc-sinh-giu-user-keycloak.md) | _suy luận:_ 16 op | TC-AUTH-020 |
-| FR-AUTH-025 | Không làm mã QR lớp + PIN 4 số, thẻ QR cá nhân, mật khẩu hình ảnh cho lớp 1–3 (ADR-0076 Rejected 2026-11-17… | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-026 | ~~Phiên game dài trên thiết bị~~ — gộp vào FR-AUTH-008 theo ADR-0086 (refresh token trong kho bảo mật của t… | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-023 | Một thiết bị cho mỗi tài khoản học sinh: tối đa 1 game session active; đăng nhập thiết bị khác → hộp thoại… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-024 | Dọn học sinh không đăng nhập game: worker soft-delete học sinh có last_login_at (hoặc provisioned_at nếu ch… | P2 | [ACCOUNT_PROVISIONING](../09-identity/ACCOUNT_PROVISIONING.md) · [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0085-don-hoc-sinh-giu-user-keycloak](../adr/ADR-0085-don-hoc-sinh-giu-user-keycloak.md) | _suy luận:_ 22 op | TC-AUTH-020 |
+| FR-AUTH-025 | Không làm mã QR lớp + PIN 4 số, thẻ QR cá nhân, mật khẩu hình ảnh cho lớp 1–3 (ADR-0076 Rejected 2026-11-17… | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-026 | ~~Phiên game dài trên thiết bị~~ — gộp vào FR-AUTH-008 theo ADR-0086 (refresh token trong kho bảo mật của t… | — | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
 | FR-AUTH-027 | Hàng chờ đăng nhập: khi vượt ngưỡng toàn cục, POST /auth/game/login trả 429 LOGIN_QUEUE_BUSY + Retry-After,… | P4 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | `gameLogin` | _suy luận:_ TC-AUTH |
-| FR-AUTH-028 | Bảo vệ đăng nhập game qua backend (ADR-0068): rate limit 10 lần/phút theo thiết bị và 10 lần/phút theo user… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-028 | Bảo vệ đăng nhập game qua backend (ADR-0068): rate limit 10 lần/phút theo thiết bị và 10 lần/phút theo user… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
 | FR-AUTH-029 | Admin Portal có màn đăng nhập riêng do portal tự vẽ, qua backend (ADR-0091, thay luồng chuyển hướng OIDC củ… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0091-dang-nhap-portal-bang-form-rieng-qua-backend](../adr/ADR-0091-dang-nhap-portal-bang-form-rieng-qua-backend.md) · [ADR-0094-bo-mfa-totp-cho-dang-nhap-admin-portal](../adr/ADR-0094-bo-mfa-totp-cho-dang-nhap-admin-portal.md) | `portalLogin` | _suy luận:_ TC-AUTH |
 | FR-AUTH-030 | Portal không chọn tenant trước đăng nhập (ADR-0067): role platform → phạm vi platform; 1 tenant → vào thẳng… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | `listMyTenants` | _suy luận:_ TC-AUTH |
-| FR-AUTH-031 | Username và email không trùng trong cùng tenant; trên SSO một người một tài khoản (username/email duy nhất… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-032 | Quản lý Role/UserRole trên portal (ADR-0066): Tenant Admin quản lý role tùy biến [Confirmed] và UserRole tr… | P3 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-033 | Học sinh tự đăng ký trong game (ADR-0104): màn "Tạo tài khoản" vẽ bằng Godot (mở từ S01) gồm tên đăng nhập,… | P5 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-034 | Xác nhận của phụ huynh khi tự đăng ký (ADR-0104): bước phụ huynh trên màn đăng ký — điều khoản ngắn tiếng V… | P5 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-035 | Khôi phục tài khoản tự đăng ký không cần email (ADR-0104): mã khôi phục dùng một lần hiện một lần ở cuối đă… | P5 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
-| FR-AUTH-036 | Chống lạm dụng và quản trị tài khoản tự đăng ký (ADR-0104): giới hạn số tài khoản mỗi thiết bị (bản cài, de… | P5 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 16 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-031 | Username và email không trùng trong cùng tenant; trên SSO một người một tài khoản (username/email duy nhất… | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-032 | Quản lý Role/UserRole trên portal (ADR-0066): Tenant Admin quản lý role tùy biến [Confirmed] và UserRole tr… | P3 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-033 | Học sinh tự đăng ký trong game (ADR-0104): màn "Tạo tài khoản" vẽ bằng Godot (mở từ S01) gồm tên đăng nhập,… | P5 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-034 | Xác nhận của phụ huynh khi tự đăng ký (ADR-0104): bước phụ huynh trên màn đăng ký — điều khoản ngắn tiếng V… | P5 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-035 | Khôi phục tài khoản tự đăng ký không cần email (ADR-0104): mã khôi phục dùng một lần hiện một lần ở cuối đă… | P5 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
+| FR-AUTH-036 | Chống lạm dụng và quản trị tài khoản tự đăng ký (ADR-0104): giới hạn số tài khoản mỗi thiết bị (bản cài, de… | P5 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) · [ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung](../adr/ADR-0104-hoc-sinh-tu-dang-ky-trong-game-vao-tenant-chung.md) | _suy luận:_ 22 op | _suy luận:_ TC-AUTH |
 
 ### 3.2. `ORG` Organization & Multi-tenancy
 
@@ -714,11 +714,11 @@ Service: src/backend/pkg/ (platform kit) · mọi module · Tài liệu sở h�
 
 | FR | Yêu cầu | Phase | Tài liệu thiết kế | Operation | TC |
 |---|---|---|---|---|---|
-| FR-OPS-001 | Health, readiness, liveness endpoint cho mọi binary | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 20 op | _suy luận:_ TC-SVC, TC-PERF |
-| FR-OPS-002 | Docker + Docker Compose local; environment example; migration; backup script; deployment docs | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 20 op | _suy luận:_ TC-SVC, TC-PERF |
-| FR-OPS-003 | Metrics: online players, active sessions, matchmaking queue, match duration, API latency, error rate, chat… | P1–P6 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 20 op | _suy luận:_ TC-SVC, TC-PERF |
-| FR-OPS-004 | Không commit secrets; secret qua secret manager/Docker secrets | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 20 op | _suy luận:_ TC-SVC, TC-PERF |
-| FR-OPS-005 | CI: lint, test, spec lint/breaking check, build Go/Godot/Web theo path | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 20 op | _suy luận:_ TC-SVC, TC-PERF |
+| FR-OPS-001 | Health, readiness, liveness endpoint cho mọi binary | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-SVC, TC-PERF |
+| FR-OPS-002 | Docker + Docker Compose local; environment example; migration; backup script; deployment docs | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-SVC, TC-PERF |
+| FR-OPS-003 | Metrics: online players, active sessions, matchmaking queue, match duration, API latency, error rate, chat… | P1–P6 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-SVC, TC-PERF |
+| FR-OPS-004 | Không commit secrets; secret qua secret manager/Docker secrets | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-SVC, TC-PERF |
+| FR-OPS-005 | CI: lint, test, spec lint/breaking check, build Go/Godot/Web theo path | P1 | [CODE_PLAN_CMS_LMS_FIRST](CODE_PLAN_CMS_LMS_FIRST.md) | _suy luận:_ 22 op | _suy luận:_ TC-SVC, TC-PERF |
 
 ## 4. Acceptance criteria → TC
 

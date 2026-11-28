@@ -130,6 +130,9 @@ secrets:
     services: [core-api, worker-events, worker-jobs]
   - match: '^identity_(login_ticket_key|login_ip_hash_key)$'
     services: [core-api]
+  # F135: HMAC of device ids/usernames/parent emails and column encryption of self-registration (worker-jobs: parent emails)
+  - match: '^identity_(device_hash_key|pii_key)$'
+    services: [core-api, worker-jobs]
   - match: '^game_ip_hash_key$'
     services: [core-api]
   - match: '^game_analytics_player_keys$'

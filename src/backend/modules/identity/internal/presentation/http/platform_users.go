@@ -49,7 +49,7 @@ func RegisterPlatformUsers(s *httpx.Server, h PlatformUserHandlers) error {
 func (h PlatformUserHandlers) listPlatformUsers(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	out, err := h.List.List(r.Context(), query.PlatformUsersInput{ListInput: list(r), Q: q.Get("q"), UserType: q.Get("user_type"),
-		Status: q.Get("status"), RoleCode: q.Get("role_code"), TenantFilter: q.Get("tenant_ids") != ""})
+		Status: q.Get("status"), RoleCode: q.Get("role_code"), AccountSource: q.Get("account_source"), TenantFilter: q.Get("tenant_ids") != ""})
 	if err != nil {
 		fail(w, r, err)
 		return

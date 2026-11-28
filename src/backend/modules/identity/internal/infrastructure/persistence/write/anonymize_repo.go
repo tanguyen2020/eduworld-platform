@@ -53,6 +53,19 @@ func (AnonymizeRepo) AnonymizeUser(ctx context.Context, userID uuid.UUID, at tim
 		national_id_hash = NULL, status = 'inactive', updated_at = $2, version = version + 1 WHERE student_id = $1`, userID, at); err != nil {
 		return false, fmt.Errorf("anonymize student: %w", err)
 	}
+	// F135-AC-30: a self-registered account loses its parent email and recovery code hashes; the consent evidence
+	// (terms_version, consented_at) stays.
+	// tenancyguard:ok platform scope (identity_platform): the evidence of one user, PII cleared, never deleted
+	if _, err := tx.ExecContext(ctx, `UPDATE identity.self_registrations SET parent_email_enc = NULL, parent_email_hash = NULL,
+		updated_at = $2, version = version + 1 WHERE user_id = $1 AND (parent_email_enc IS NOT NULL OR parent_email_hash IS NOT NULL)`, userID, at); err != nil {
+		return false, fmt.Errorf("anonymize self-registration: %w", err)
+	}
+	// tenancyguard:ok platform scope (identity_platform): the recovery codes of one user, hash overwritten, never deleted
+	if _, err := tx.ExecContext(ctx, `UPDATE identity.recovery_codes SET code_hash = 'anonymized', revoked_at = coalesce(revoked_at, $2),
+		revoke_reason = coalesce(revoke_reason, 'anonymized'), updated_at = $2, version = version + 1
+		WHERE user_id = $1 AND code_hash <> 'anonymized'`, userID, at); err != nil {
+		return false, fmt.Errorf("anonymize recovery codes: %w", err)
+	}
 	return true, nil
 }
 

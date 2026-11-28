@@ -19,14 +19,18 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/externalidentity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/gameauthsession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/loginevent"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/parentlinktoken"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/permission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/portalpasswordresettoken"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/province"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/provincesuccession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/reconciliationissue"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/recoveryattempt"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/recoverycode"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/role"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/rolepermission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/school"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/selfregistration"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnectionschool"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisidentitylink"
@@ -108,14 +112,18 @@ func checkColumn(t, c string) error {
 			externalidentity.Table:         externalidentity.ValidColumn,
 			gameauthsession.Table:          gameauthsession.ValidColumn,
 			loginevent.Table:               loginevent.ValidColumn,
+			parentlinktoken.Table:          parentlinktoken.ValidColumn,
 			permission.Table:               permission.ValidColumn,
 			portalpasswordresettoken.Table: portalpasswordresettoken.ValidColumn,
 			province.Table:                 province.ValidColumn,
 			provincesuccession.Table:       provincesuccession.ValidColumn,
 			reconciliationissue.Table:      reconciliationissue.ValidColumn,
+			recoveryattempt.Table:          recoveryattempt.ValidColumn,
+			recoverycode.Table:             recoverycode.ValidColumn,
 			role.Table:                     role.ValidColumn,
 			rolepermission.Table:           rolepermission.ValidColumn,
 			school.Table:                   school.ValidColumn,
+			selfregistration.Table:         selfregistration.ValidColumn,
 			sisconnection.Table:            sisconnection.ValidColumn,
 			sisconnectionschool.Table:      sisconnectionschool.ValidColumn,
 			sisidentitylink.Table:          sisidentitylink.ValidColumn,

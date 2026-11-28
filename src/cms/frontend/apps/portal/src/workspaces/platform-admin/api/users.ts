@@ -23,6 +23,8 @@ export interface PlatformUserFilter {
   q?: string;
   userType?: UserType;
   status?: UserStatus;
+  /** F135-AC-31: e.g. self_registration ("Tự đăng ký"). */
+  accountSource?: Schemas['AccountSource'];
 }
 
 const toCursorPage = (p: { items: User[]; page: PageInfo }): CursorPage<User> => ({ data: p.items, page: p.page });
@@ -35,7 +37,12 @@ const invalidateAccounts = (qc: ReturnType<typeof useQueryClient>) => {
 export function usePlatformUsers(f: PlatformUserFilter) {
   const api = usePlatformApi();
   const scope = useCrossTenantScope();
-  const query = scope.listQuery({ ...(f.q ? { q: f.q } : {}), ...(f.userType ? { user_type: f.userType } : {}), ...(f.status ? { status: f.status } : {}) });
+  const query = scope.listQuery({
+    ...(f.q ? { q: f.q } : {}),
+    ...(f.userType ? { user_type: f.userType } : {}),
+    ...(f.status ? { status: f.status } : {}),
+    ...(f.accountSource ? { account_source: f.accountSource } : {}),
+  });
   const list = useCursorList<User>(['platform', 'platform-users', query], async (cursor) =>
     toCursorPage(await api.call(api.client.GET('/admin/users', { params: { query: { ...query, ...pageQuery(cursor) } } }))),
   );

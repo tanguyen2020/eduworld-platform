@@ -15,6 +15,10 @@ const (
 	TemplateSchoolReminder     = "school_safety_reminder"
 	TemplateOncallPage         = "moderation_oncall_page"
 	TemplateBreakGlassRequest  = "break_glass_request"
+	// Parent emails of self-registered students (F135, ADR-0104): the recipient id is the student; the address is read
+	// (decrypted) when sending and the one-time link is issued then — never stored in the delivery.
+	TemplateParentEmailConfirm  = "parent_email_confirm"
+	TemplateParentPasswordReset = "parent_password_reset"
 )
 
 // Statuses of a delivery.
@@ -35,10 +39,12 @@ const (
 
 // allowed lists the parameters each template may store and render (F124-AC-09): no case id in the school emails.
 var allowed = map[string][]string{
-	TemplateSchoolNotification: {"school_id", "notification_id", "ack_due_at"},
-	TemplateSchoolReminder:     {"school_id", "notification_id", "ack_due_at", "reminder_no"},
-	TemplateOncallPage:         {"case_id", "severity", "level"},
-	TemplateBreakGlassRequest:  {"grant_id"},
+	TemplateSchoolNotification:  {"school_id", "notification_id", "ack_due_at"},
+	TemplateSchoolReminder:      {"school_id", "notification_id", "ack_due_at", "reminder_no"},
+	TemplateOncallPage:          {"case_id", "severity", "level"},
+	TemplateBreakGlassRequest:   {"grant_id"},
+	TemplateParentEmailConfirm:  {},
+	TemplateParentPasswordReset: {},
 }
 
 // Known reports a template.
@@ -58,6 +64,11 @@ func Params(template string, in map[string]string) map[string]string {
 // School reports a template addressed to the staff of a school (tenant data) rather than to platform staff.
 func School(template string) bool {
 	return template == TemplateSchoolNotification || template == TemplateSchoolReminder
+}
+
+// Parent reports a template addressed to the parent email of a self-registered student (F135).
+func Parent(template string) bool {
+	return template == TemplateParentEmailConfirm || template == TemplateParentPasswordReset
 }
 
 // Backoff returns the wait before attempt n+1 after n failed attempts: 1, 2, 4 … minutes, at most one hour

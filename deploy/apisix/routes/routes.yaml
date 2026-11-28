@@ -45,6 +45,35 @@ routes:
     sensitive: true
     priority: 300
 
+  # F135 (ADR-0104): student self-registration and password recovery in the game — public like the login, rate limited
+  # per device and per username (never per IP, R30), body never logged (passwords, recovery codes, birth dates, emails).
+  - id: auth-game-selfreg
+    gateway: public
+    cors: game
+    uris: [/api/v1/auth/game/register, /api/v1/auth/game/password*]
+    methods: [POST]
+    upstream: core-api
+    modules: [identity]
+    auth: none
+    tenant_header: none
+    login: game
+    body_max: 4096
+    sensitive: true
+    priority: 300
+
+  - id: auth-game-registration-terms
+    gateway: public
+    cors: game
+    uris: [/api/v1/auth/game/registration-terms]
+    methods: [GET]
+    upstream: core-api
+    modules: [identity]
+    auth: none
+    tenant_header: none
+    body_max: 1024
+    sensitive: true
+    priority: 300
+
   - id: auth-game-token
     gateway: public
     cors: game
@@ -78,6 +107,22 @@ routes:
     gateway: public
     host: ${EW_PORTAL_HOST}
     uris: [/api/v1/auth/portal/*]
+    upstream: core-api
+    modules: [identity]
+    auth: none
+    tenant_header: none
+    login: portal
+    body_max: 4096
+    sensitive: true
+    priority: 300
+
+  # F135: public parent pages of the portal (/phu-huynh/xac-nhan, /phu-huynh/dat-lai-mat-khau) — one-time link token in the
+  # body, rate limited per device like the portal login, body never logged.
+  - id: auth-parent
+    gateway: public
+    host: ${EW_PORTAL_HOST}
+    uris: [/api/v1/auth/parent/*]
+    methods: [POST]
     upstream: core-api
     modules: [identity]
     auth: none

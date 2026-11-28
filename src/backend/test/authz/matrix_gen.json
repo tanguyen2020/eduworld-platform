@@ -523,6 +523,14 @@
     ]
   },
   {
+    "operation_id": "confirmParentEmail",
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/parent/email:confirm",
+    "public": true,
+    "required": []
+  },
+  {
     "operation_id": "confirmTournamentEntries",
     "module": "competition",
     "method": "POST",
@@ -2787,6 +2795,14 @@
     ]
   },
   {
+    "operation_id": "getRegistrationTerms",
+    "module": "identity",
+    "method": "GET",
+    "path": "/auth/game/registration-terms",
+    "public": true,
+    "required": []
+  },
+  {
     "operation_id": "getRegradeRequest",
     "module": "learning",
     "method": "GET",
@@ -2924,6 +2940,27 @@
     "tenant_scoped": true,
     "required": [
       "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
+    "operation_id": "getSelfRegistrationEvidence",
+    "module": "identity",
+    "method": "GET",
+    "path": "/admin/common-tenant/students/{student_id}/self-registration",
+    "tenant_scoped": true,
+    "has_id_param": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
+    "operation_id": "getSelfRegistrationSettings",
+    "module": "identity",
+    "method": "GET",
+    "path": "/admin/settings/self-registration",
+    "required": [
       "role_denied"
     ]
   },
@@ -5328,6 +5365,15 @@
     ]
   },
   {
+    "operation_id": "putSelfRegistrationSettings",
+    "module": "identity",
+    "method": "PUT",
+    "path": "/admin/settings/self-registration",
+    "required": [
+      "role_denied"
+    ]
+  },
+  {
     "operation_id": "putStudentCleanupSettings",
     "module": "identity",
     "method": "PUT",
@@ -5363,6 +5409,14 @@
     ]
   },
   {
+    "operation_id": "recoverStudentPassword",
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/game/password:recover",
+    "public": true,
+    "required": []
+  },
+  {
     "operation_id": "redeemFriendCode",
     "module": "chat",
     "method": "POST",
@@ -5387,6 +5441,14 @@
     "module": "identity",
     "method": "POST",
     "path": "/auth/portal/token:refresh",
+    "public": true,
+    "required": []
+  },
+  {
+    "operation_id": "registerStudent",
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/game/register",
     "public": true,
     "required": []
   },
@@ -5605,6 +5667,22 @@
       "cross_tenant",
       "role_denied"
     ]
+  },
+  {
+    "operation_id": "requestParentPasswordReset",
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/game/password:parent-link",
+    "public": true,
+    "required": []
+  },
+  {
+    "operation_id": "resetPasswordByParentLink",
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/parent/password:reset",
+    "public": true,
+    "required": []
   },
   {
     "operation_id": "resetPortalPassword",

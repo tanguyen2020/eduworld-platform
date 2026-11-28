@@ -26,6 +26,7 @@ var migrations = map[string][]string{
 	"20261121000001_f012_authz.sql":               {"permissions", "portal_password_reset_tokens", "role_permissions", "roles", "user_roles"},
 	"20261122000001_f013_game_login.sql":          {"game_auth_sessions"},
 	"20261202000001_f124_account_locks_email.sql": {"account_locks", "email_deliveries"},
+	"20270204000101_f135_self_registration.sql":   {"parent_link_tokens", "recovery_attempts", "recovery_codes", "self_registrations"},
 }
 
 // added lists, per migration file, the columns and indexes it adds to ent tables created by an earlier
@@ -47,6 +48,9 @@ var added = map[string][]addition{
 		{"sis_connections", []string{"webhook_secret_ref", "capabilities", "last_health_at", "last_success_at", "consecutive_failed_runs", "status_reason"},
 			[]string{"sis_connections_schedule_idx"}},
 		{"sync_runs", []string{"requested_by", "delivery_id"}, nil},
+	},
+	"20270204000101_f135_self_registration.sql": {
+		{"users", []string{"account_source"}, nil},
 	},
 }
 
@@ -79,6 +83,8 @@ func schemas() map[string]string {
 		"permissions": c.Permission, "roles": c.Role, "role_permissions": c.RolePermission, "user_roles": c.UserRole,
 		"portal_password_reset_tokens": c.PortalPasswordResetToken, "login_events": c.LoginEvent, "game_auth_sessions": c.GameAuthSession,
 		"account_locks": c.AccountLock, "email_deliveries": c.EmailDelivery,
+		"self_registrations": c.SelfRegistration, "recovery_codes": c.RecoveryCode, "recovery_attempts": c.RecoveryAttempt,
+		"parent_link_tokens": c.ParentLinkToken,
 	}
 }
 

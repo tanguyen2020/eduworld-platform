@@ -22,8 +22,9 @@ func spec(t *testing.T) *openapi3.T {
 	return doc
 }
 
-// F010-AC-26 (TC-TEN-014): no endpoint lets a game client self-register or create a student account;
-// accounts are created only by the school (SIS/portal) or the platform, under /admin or /tenant.
+// F010-AC-26 (TC-TEN-014), amended by ADR-0104 (F135): the only self-registration is registerStudent at
+// /auth/game/register — public, idempotent, into the common tenant only; every other account creation stays under /admin,
+// /tenant or /sis with authentication.
 func TestNoSelfRegistration(t *testing.T) {
 	doc := spec(t)
 	selfReg := regexp.MustCompile(`(?i)(^|[^a-z])(register|sign-?up|self[-_]?enrol)`)
@@ -34,7 +35,9 @@ func TestNoSelfRegistration(t *testing.T) {
 			n++
 			// Registering an entry of a tournament (registerTournamentEntry, F107) enrols an existing student, never an account.
 			tournamentEntry := strings.HasPrefix(path, "/competition/tournaments/") && strings.HasSuffix(path, "/entries")
-			if (selfReg.MatchString(path) || selfReg.MatchString(op.OperationID)) && !tournamentEntry {
+			// The student self-registration of ADR-0104 (F135) is the one allowed route.
+			selfRegistration := path == "/auth/game/register" && method == "POST" && op.OperationID == "registerStudent"
+			if (selfReg.MatchString(path) || selfReg.MatchString(op.OperationID)) && !tournamentEntry && !selfRegistration {
 				t.Errorf("%s %s (%s): self-registration route", method, path, op.OperationID)
 			}
 			if !createsAccount.MatchString(op.OperationID) {
@@ -50,6 +53,19 @@ func TestNoSelfRegistration(t *testing.T) {
 	}
 	if n < 100 {
 		t.Fatalf("only %d operations read from the merged spec", n)
+	}
+	reg := doc.Paths.Find("/auth/game/register")
+	if reg == nil || reg.Post == nil || reg.Post.OperationID != "registerStudent" || reg.Post.Security == nil || len(*reg.Post.Security) != 0 {
+		t.Fatal("registerStudent must be the public POST /auth/game/register (ADR-0104)")
+	}
+	idem := false
+	for _, p := range reg.Post.Parameters {
+		if p.Value != nil && p.Value.Name == "Idempotency-Key" && p.Value.Required {
+			idem = true
+		}
+	}
+	if !idem {
+		t.Fatal("registerStudent must require Idempotency-Key (F135-AC-24)")
 	}
 	op := doc.Paths.Find("/admin/common-tenant/students")
 	if op == nil || op.Post == nil || op.Post.OperationID != "createCommonTenantStudents" {

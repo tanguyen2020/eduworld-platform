@@ -143,13 +143,13 @@ func TestSchoolScopedRoutes(t *testing.T) {
 		second["last_login_at"] != nil || second["days_since_last_login"] != nil {
 		t.Fatalf("second = %v", second)
 	}
-	// R16: exactly the GradeStudent fields, never the real name, birth date or contacts.
+	// R16: exactly the GradeStudent fields, never the real name, birth date or contacts (account_source: F135-AC-31).
 	var fields []string
 	for k := range first {
 		fields = append(fields, k)
 	}
 	sort.Strings(fields)
-	if got := strings.Join(fields, ","); got != "days_since_last_login,display_name,grade_level,last_login_at,source,status,student_code,student_id,username" {
+	if got := strings.Join(fields, ","); got != "account_source,days_since_last_login,display_name,grade_level,last_login_at,source,status,student_code,student_id,username" {
 		t.Fatalf("GradeStudent fields = %s", got)
 	}
 	if strings.Contains(r.raw, "Hoc Sinh") || strings.Contains(r.raw, "date_of_birth") || strings.Contains(r.raw, "email") {

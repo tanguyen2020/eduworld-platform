@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/write"
@@ -361,4 +362,22 @@ func (h Settings) checkTenantPatch(ctx context.Context, p authz.Principal, patch
 		}
 	}
 	return nil
+}
+
+// SelfRegistration returns self_registration (defaults when not configured).
+func (h Settings) SelfRegistration(s write.StoredSetting) (dto.SelfRegistrationSettings, error) {
+	return dto.SelfRegistrationOf(h.Defaults, s.Value, s.Version, s.UpdatedAt)
+}
+
+// PutSelfRegistration implements putSelfRegistrationSettings (F135-AC-25): System Admin only (platform.settings.write),
+// reason required, audit with before/after and platform_settings.changed in the same transaction.
+func (h Settings) PutSelfRegistration(ctx context.Context, v settings.SelfRegistration, reason string, expected int64) (out dto.SelfRegistrationSettings, err error) {
+	ctx, done := observability.UseCase(ctx, "identity.command.PutSelfRegistrationSettings")
+	defer func() { done(err) }()
+	ver, err := h.putPlatform(ctx, settings.KeySelfRegistration, v, reason, expected, nil, func(s write.StoredSetting) (any, error) {
+		o, err := h.SelfRegistration(s)
+		return settings.SelfRegistration{Enabled: o.Enabled}, err
+	})
+	now := time.Now().UTC()
+	return dto.SelfRegistrationSettings{Enabled: v.Enabled, Version: ver, UpdatedAt: &now}, err
 }

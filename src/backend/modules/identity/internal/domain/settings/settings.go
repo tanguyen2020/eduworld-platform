@@ -18,7 +18,14 @@ const (
 	KeyStudentCleanup = "student_cleanup"
 	KeyChatRetention  = "chat_retention"
 	KeyPlatformCurfew = "platform_curfew"
+	// KeySelfRegistration is self_registration_enabled (F135, ADR-0104): the platform switch of student self-registration.
+	KeySelfRegistration = "self_registration"
 )
+
+// SelfRegistration is the value of self_registration (ADR-0104).
+type SelfRegistration struct {
+	Enabled bool `json:"enabled"`
+}
 
 // StudentCleanup is the value of student_cleanup (ADR-0032). DefaultDays nil disables the cleanup.
 type StudentCleanup struct {
@@ -45,10 +52,11 @@ type Curfew struct {
 type Defaults struct {
 	StudentCleanup       StudentCleanup
 	ChatRetention        ChatRetention
-	ChatMinimumDays      int    // gameplay_chat_retention_days minimum (3)
-	PlatformCurfew       Curfew // platform_curfew (21:30–06:30)
-	CurfewWarningMinutes int    // curfew_warning_minutes (10)
-	TimeZone             string // Asia/Ho_Chi_Minh
+	ChatMinimumDays      int              // gameplay_chat_retention_days minimum (3)
+	PlatformCurfew       Curfew           // platform_curfew (21:30–06:30)
+	CurfewWarningMinutes int              // curfew_warning_minutes (10)
+	TimeZone             string           // Asia/Ho_Chi_Minh
+	SelfRegistration     SelfRegistration // self_registration_enabled (true)
 }
 
 // ErrInvalid is a rule violation of a value (422 VALIDATION_FAILED with the field).

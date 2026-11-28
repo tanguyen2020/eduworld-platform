@@ -15,6 +15,21 @@
     "service": "core-api"
   },
   {
+    "prefix": "/api/v1/auth/game/password",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
+    "prefix": "/api/v1/auth/game/register",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
+    "prefix": "/api/v1/auth/game/registration-terms",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
     "prefix": "/api/v1/auth/game/tenant:select",
     "gateway": "public",
     "service": "core-api"
@@ -26,6 +41,11 @@
   },
   {
     "prefix": "/api/v1/auth/me",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
+    "prefix": "/api/v1/auth/parent/",
     "gateway": "public",
     "service": "core-api"
   },

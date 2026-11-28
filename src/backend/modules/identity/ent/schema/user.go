@@ -33,6 +33,9 @@ func (User) Fields() []ent.Field {
 		field.Time("anonymized_at").Optional().Nillable(),
 		field.Time("provisioned_at").Default(nowUTC),
 		field.Time("last_login_at").Optional().Nillable(),
+		// account_source (F135): platform_common | self_registration for accounts of the common tenant; NULL otherwise
+		// (SIS / manual derived from the identity links). Admin screens only — no feature reads it (F135-AC-27).
+		field.String("account_source").MaxLen(24).Optional().Nillable(),
 	}
 }
 func (User) Indexes() []ent.Index {

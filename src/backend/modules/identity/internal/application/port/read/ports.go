@@ -85,8 +85,10 @@ type GradeStudentFilter struct {
 	SchoolID uuid.UUID
 	Grade    int
 	Q        string // display name, username or student code (case-insensitive substring)
-	After    *page.Cursor
-	Limit    int
+	// AccountSource filters by account source (sis, manual, platform_common, self_registration; "" = all — F135-AC-31).
+	AccountSource string
+	After         *page.Cursor
+	Limit         int
 }
 
 // SnapshotEntityTypes are the entities of listProjectionSnapshot.

@@ -297,7 +297,13 @@
     "curfewFormat": "Enter the time as HH:MM (00:00–23:59).",
     "curfewConfirmTitle": "Save the platform curfew?",
     "curfewConfirmContent": "During this window every student of every tenant is blocked from game sign-in, game sessions and chat.",
-    "readOnly": "You can only view the settings."
+    "readOnly": "You can only view the settings.",
+    "selfRegTitle": "Student self-registration in the game",
+    "selfRegEnabled": "Allow self-registration",
+    "selfRegHint": "Turn off during abuse: the \"Create account\" button disappears in the game; password recovery keeps working.",
+    "selfRegConfirmTitle": "Change the self-registration switch?",
+    "selfRegConfirmOn": "Students will be able to create an account in the game (common tenant).",
+    "selfRegConfirmOff": "Students will not be able to create a new account in the game until it is turned on again."
   },
   "access": {
     "tabUsers": "Users",
@@ -467,7 +473,24 @@
       "lock": "Account locked.",
       "unlock": "Account unlocked.",
       "deactivate": "Account deactivated."
-    }
+    },
+    "selfRegistered": "Self-registered",
+    "accountSource": "Account source",
+    "allAccountSources": "All account sources",
+    "accountSourceKind": {
+      "self_registration": "Self-registered",
+      "platform_common": "Common tenant (created by System Admin)",
+      "sis": "SIS",
+      "manual": "Manual"
+    },
+    "evidenceTitle": "Parent consent evidence",
+    "evidenceTerms": "Terms version",
+    "evidenceConsentedAt": "Consented at",
+    "evidenceClient": "Platform · game version",
+    "evidenceParentEmail": "Parent email (masked)",
+    "evidenceNoEmail": "None",
+    "evidenceConfirmedAt": "Parent confirmed the email",
+    "evidenceNotConfirmed": "Not confirmed"
   },
   "audit": {
     "tabSystem": "System-wide",

@@ -53,6 +53,10 @@ x-module-env: &module-env
   EW_GAME_LOGIN_TICKET_KEY: ${EW_GAME_LOGIN_TICKET_KEY:-}
   EW_LOGIN_IP_HASH_KEY: ${EW_LOGIN_IP_HASH_KEY:-change-me-local-login-ip-hash-key-0123}
   EW_GAME_IP_HASH_KEY: ${EW_GAME_IP_HASH_KEY:-change-me-local-game-ip-hash-key-01234}
+  # F135 self-registration: HMAC key ring "v:base64[,v:base64]" (≥ 32 bytes) and AES-256 key (32 bytes) of the
+  # birth date / parent email columns. Local placeholders only; unset in an environment = self-registration disabled.
+  EW_IDENTITY_DEVICE_HASH_KEY: ${EW_IDENTITY_DEVICE_HASH_KEY:-1:text:change-me-local-selfreg-device-hash-key-0123}
+  EW_IDENTITY_PII_KEY: ${EW_IDENTITY_PII_KEY:-1:text:change-me-local-identity-pii-k32}
   EW_GAME_MIN_CLIENT_VERSION: ${EW_GAME_MIN_CLIENT_VERSION:-0.1.0}
   EW_GAME_LOGIN_URL: http://localhost:9080/api/v1/auth/game/login
   EW_PORTAL_BASE_URL: http://localhost:5173

@@ -14,14 +14,18 @@ type SchemaConfig struct {
 	ExternalIdentity         string // ExternalIdentity table.
 	GameAuthSession          string // GameAuthSession table.
 	LoginEvent               string // LoginEvent table.
+	ParentLinkToken          string // ParentLinkToken table.
 	Permission               string // Permission table.
 	PortalPasswordResetToken string // PortalPasswordResetToken table.
 	Province                 string // Province table.
 	ProvinceSuccession       string // ProvinceSuccession table.
 	ReconciliationIssue      string // ReconciliationIssue table.
+	RecoveryAttempt          string // RecoveryAttempt table.
+	RecoveryCode             string // RecoveryCode table.
 	Role                     string // Role table.
 	RolePermission           string // RolePermission table.
 	School                   string // School table.
+	SelfRegistration         string // SelfRegistration table.
 	SisConnection            string // SisConnection table.
 	SisConnectionSchool      string // SisConnectionSchool table.
 	SisIdentityLink          string // SisIdentityLink table.

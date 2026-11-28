@@ -5,6 +5,7 @@
 import { Outlet, type RouteObject } from 'react-router-dom';
 import { AccountSetupPage, ForgotPasswordPage, ResetPasswordPage } from '../auth/AccountRecoveryPages';
 import { LoginPage } from '../auth/LoginPage';
+import { ParentConfirmPage, ParentResetPasswordPage } from '../auth/ParentPages';
 import { WORKSPACE_CATALOG } from '../generated/menu-catalog';
 import { WorkspaceGate } from '../permissions/RequirePermission';
 import { workspaceLoaders, type WorkspaceLoaders } from '../permissions/workspaceRegistry';
@@ -30,6 +31,9 @@ export function createRoutes(loaders: WorkspaceLoaders = workspaceLoaders): Rout
         { path: '/forgot-password', element: <ForgotPasswordPage /> },
         { path: '/reset-password', element: <ResetPasswordPage /> },
         { path: '/account-setup', element: <AccountSetupPage /> },
+        // F135 (ADR-0104): public pages of the parent email links — no sign-in, no workspace chunk
+        { path: '/phu-huynh/xac-nhan', element: <ParentConfirmPage /> },
+        { path: '/phu-huynh/dat-lai-mat-khau', element: <ParentResetPasswordPage /> },
         { path: '/select-tenant', element: <TenantSelectPage /> },
         {
           element: <RequireSession />,

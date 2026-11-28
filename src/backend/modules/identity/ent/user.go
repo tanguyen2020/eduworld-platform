@@ -57,8 +57,10 @@ type User struct {
 	// ProvisionedAt holds the value of the "provisioned_at" field.
 	ProvisionedAt time.Time `json:"provisioned_at,omitempty"`
 	// LastLoginAt holds the value of the "last_login_at" field.
-	LastLoginAt  *time.Time `json:"last_login_at,omitempty"`
-	selectValues sql.SelectValues
+	LastLoginAt *time.Time `json:"last_login_at,omitempty"`
+	// AccountSource holds the value of the "account_source" field.
+	AccountSource *string `json:"account_source,omitempty"`
+	selectValues  sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -70,7 +72,7 @@ func (*User) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case user.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case user.FieldDeleteReason, user.FieldUserType, user.FieldStatus, user.FieldUsername, user.FieldEmail, user.FieldDisplayName, user.FieldLocale:
+		case user.FieldDeleteReason, user.FieldUserType, user.FieldStatus, user.FieldUsername, user.FieldEmail, user.FieldDisplayName, user.FieldLocale, user.FieldAccountSource:
 			values[i] = new(sql.NullString)
 		case user.FieldCreatedAt, user.FieldUpdatedAt, user.FieldDeletedAt, user.FieldDeactivatedAt, user.FieldAnonymizedAt, user.FieldProvisionedAt, user.FieldLastLoginAt:
 			values[i] = new(sql.NullTime)
@@ -229,6 +231,13 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				_m.LastLoginAt = new(time.Time)
 				*_m.LastLoginAt = value.Time
 			}
+		case user.FieldAccountSource:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field account_source", values[i])
+			} else if value.Valid {
+				_m.AccountSource = new(string)
+				*_m.AccountSource = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -344,6 +353,11 @@ func (_m *User) String() string {
 	if v := _m.LastLoginAt; v != nil {
 		builder.WriteString("last_login_at=")
 		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.AccountSource; v != nil {
+		builder.WriteString("account_source=")
+		builder.WriteString(*v)
 	}
 	builder.WriteByte(')')
 	return builder.String()

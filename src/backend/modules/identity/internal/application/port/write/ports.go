@@ -102,6 +102,10 @@ type NewStudentAccount struct {
 	Issuer      string // OIDC issuer of the local Keycloak realm
 	Subject     string // Keycloak user id
 	ExternalRef string // optional, stored as issuer platform_common
+	// AccountSource is identity.users.account_source (platform_common, self_registration; "" = NULL). F135
+	AccountSource string
+	// DateOfBirthEnc is org.students.date_of_birth_enc (column-encrypted, self-registration only).
+	DateOfBirthEnc []byte
 }
 
 // AccountRepository creates platform-provisioned accounts (identity.users, org.students,

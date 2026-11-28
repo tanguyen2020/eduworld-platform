@@ -61,6 +61,8 @@ type StaffMail struct {
 	Links       MailLinks
 	MaxAttempts int // email_delivery_max_attempts (0: default 8)
 	Now         func() time.Time
+	// Parents prepares the parent emails of self-registered students (F135); nil: such deliveries are skipped.
+	Parents *ParentMail
 }
 
 func (h StaffMail) now() time.Time {
@@ -289,7 +291,12 @@ func (h StaffMail) SendDue(ctx context.Context) (n int, err error) {
 	}
 	for _, d := range due {
 		var p prepared
-		if err := h.UoW.Do(ctx, func(ctx context.Context) error {
+		if staffmail.Parent(d.Template) {
+			var err error
+			if p, err = h.prepareParent(ctx, d); err != nil {
+				return n, err
+			}
+		} else if err := h.UoW.Do(ctx, func(ctx context.Context) error {
 			ok, err := h.eligible(ctx, d)
 			if err != nil {
 				return err
@@ -358,6 +365,32 @@ func (h StaffMail) SendDue(ctx context.Context) (n int, err error) {
 		}
 	}
 	return n, nil
+}
+
+// prepareParent prepares a parent delivery under the scope of its tenant (the common tenant): address decrypted and link
+// issued now; without a preparer, a tenant or an address the delivery is skipped.
+func (h StaffMail) prepareParent(ctx context.Context, d write.EmailDelivery) (prepared, error) {
+	if h.Parents == nil || d.TenantID == nil {
+		return prepared{skip: true, skipWhy: "no_contact"}, nil
+	}
+	sc, err := authz.EventScope(*d.TenantID)
+	if err != nil {
+		return prepared{}, err
+	}
+	var p prepared
+	err = h.UoW.Do(tenancy.WithScope(ctx, sc), func(ctx context.Context) error {
+		to, link, ok, err := h.Parents.Prepare(ctx, d)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			p.skip, p.skipWhy = true, "no_contact"
+			return nil
+		}
+		p.mail = port.StaffMail{To: to, Locale: d.Locale, Template: d.Template, Params: d.Params, Link: link}
+		return nil
+	})
+	return p, err
 }
 
 // errorCode keeps a short code of a send error (the SMTP adapter already reduces replies to their code, R14).

@@ -20,6 +20,20 @@ groups:
           runbook_url: "docs/11-operations/runbooks/SchoolSafetyNotificationNoRecipient.md"
           source: "docs/11-operations/MONITORING.md#5-alert-rules--confirmed"
 
+  - name: identity-self-registration
+    rules:
+      - alert: SelfRegistrationSpike
+        expr: |
+          sum(increase(eduworld_self_registration_total{result="created"}[1h])) > 30
+          and
+          sum(increase(eduworld_self_registration_total{result="created"}[1h]))
+            > 3 * sum(increase(eduworld_self_registration_total{result="created"}[7d] offset 1h)) / 168
+        labels: { severity: warning, module: identity }
+        annotations:
+          summary: "Self-registrations in the last hour above 3x the 7-day hourly average"
+          runbook_url: "docs/11-operations/runbooks/SelfRegistrationSpike.md"
+          source: "docs/11-operations/MONITORING.md#5-alert-rules--confirmed"
+
   - name: identity-login
     rules:
       - alert: LoginLatencyHigh

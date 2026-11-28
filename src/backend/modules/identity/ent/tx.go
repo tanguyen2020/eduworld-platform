@@ -26,6 +26,8 @@ type Tx struct {
 	GameAuthSession *GameAuthSessionClient
 	// LoginEvent is the client for interacting with the LoginEvent builders.
 	LoginEvent *LoginEventClient
+	// ParentLinkToken is the client for interacting with the ParentLinkToken builders.
+	ParentLinkToken *ParentLinkTokenClient
 	// Permission is the client for interacting with the Permission builders.
 	Permission *PermissionClient
 	// PortalPasswordResetToken is the client for interacting with the PortalPasswordResetToken builders.
@@ -36,12 +38,18 @@ type Tx struct {
 	ProvinceSuccession *ProvinceSuccessionClient
 	// ReconciliationIssue is the client for interacting with the ReconciliationIssue builders.
 	ReconciliationIssue *ReconciliationIssueClient
+	// RecoveryAttempt is the client for interacting with the RecoveryAttempt builders.
+	RecoveryAttempt *RecoveryAttemptClient
+	// RecoveryCode is the client for interacting with the RecoveryCode builders.
+	RecoveryCode *RecoveryCodeClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
 	// RolePermission is the client for interacting with the RolePermission builders.
 	RolePermission *RolePermissionClient
 	// School is the client for interacting with the School builders.
 	School *SchoolClient
+	// SelfRegistration is the client for interacting with the SelfRegistration builders.
+	SelfRegistration *SelfRegistrationClient
 	// SisConnection is the client for interacting with the SisConnection builders.
 	SisConnection *SisConnectionClient
 	// SisConnectionSchool is the client for interacting with the SisConnectionSchool builders.
@@ -208,14 +216,18 @@ func (tx *Tx) init() {
 	tx.ExternalIdentity = NewExternalIdentityClient(tx.config)
 	tx.GameAuthSession = NewGameAuthSessionClient(tx.config)
 	tx.LoginEvent = NewLoginEventClient(tx.config)
+	tx.ParentLinkToken = NewParentLinkTokenClient(tx.config)
 	tx.Permission = NewPermissionClient(tx.config)
 	tx.PortalPasswordResetToken = NewPortalPasswordResetTokenClient(tx.config)
 	tx.Province = NewProvinceClient(tx.config)
 	tx.ProvinceSuccession = NewProvinceSuccessionClient(tx.config)
 	tx.ReconciliationIssue = NewReconciliationIssueClient(tx.config)
+	tx.RecoveryAttempt = NewRecoveryAttemptClient(tx.config)
+	tx.RecoveryCode = NewRecoveryCodeClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
 	tx.RolePermission = NewRolePermissionClient(tx.config)
 	tx.School = NewSchoolClient(tx.config)
+	tx.SelfRegistration = NewSelfRegistrationClient(tx.config)
 	tx.SisConnection = NewSisConnectionClient(tx.config)
 	tx.SisConnectionSchool = NewSisConnectionSchoolClient(tx.config)
 	tx.SisIdentityLink = NewSisIdentityLinkClient(tx.config)

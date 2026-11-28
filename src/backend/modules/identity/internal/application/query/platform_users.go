@@ -25,6 +25,7 @@ type PlatformUsers struct {
 type PlatformUsersInput struct {
 	ListInput
 	Q, UserType, Status, RoleCode string
+	AccountSource                 string // F135-AC-31
 	TenantFilter                  bool
 }
 
@@ -56,13 +57,17 @@ func (q PlatformUsers) List(ctx context.Context, in PlatformUsersInput) (out Use
 	if !userStatuses[in.Status] {
 		pe.AddField("status", problem.SubInvalid, "pending, active, locked or deactivated")
 	}
+	if !accountSources[in.AccountSource] {
+		pe.AddField("account_source", problem.SubInvalid, "sis, manual, platform_common or self_registration")
+	}
 	if len(in.RoleCode) > 64 {
 		pe.AddField("role_code", problem.SubMaxLength, "at most 64 characters")
 	}
 	if len(pe.Fields) > 0 {
 		return out, pe
 	}
-	f := read.PlatformUserFilter{Q: in.Q, UserType: in.UserType, Status: in.Status, RoleCode: in.RoleCode, Limit: page.Limit(in.Limit)}
+	f := read.PlatformUserFilter{Q: in.Q, UserType: in.UserType, Status: in.Status, RoleCode: in.RoleCode, AccountSource: in.AccountSource,
+		Limit: page.Limit(in.Limit)}
 	if sc, ok := tenancy.ScopeFrom(ctx); ok {
 		if cs, cross := sc.(tenancy.CrossTenantScope); cross {
 			f.TenantIDs = cs.TenantIDs()

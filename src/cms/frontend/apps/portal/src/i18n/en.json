@@ -176,6 +176,21 @@
         "gradeProgress": "Assign work by grade & follow progress",
         "safety": "Safety & community moderation"
       }
+    },
+    "parent": {
+      "confirmTitle": "Confirm the parent email",
+      "confirming": "Confirming…",
+      "confirmed": "Thank you for confirming",
+      "confirmedDescription": "Your email is confirmed. You can use it to reset your child's password when needed.",
+      "expiredTitle": "The link has expired or was already used",
+      "expiredDescription": "This link can no longer be used. If needed, ask your child to choose \"Forgot password?\" in the game.",
+      "resetTitle": "Set a new password for your child",
+      "resetDescription": "Enter a new password for your child's EduWorld account.",
+      "resetSubmit": "Set the new password",
+      "resetDone": "New password set",
+      "resetDoneDescription": "Your child can sign in to the game with the new password. The old recovery code no longer works; please write down or take a picture of the new code below (shown only once).",
+      "recoveryCode": "New recovery code",
+      "username": "Username"
     }
   },
   "error": {

@@ -55,6 +55,8 @@ const (
 	FieldProvisionedAt = "provisioned_at"
 	// FieldLastLoginAt holds the string denoting the last_login_at field in the database.
 	FieldLastLoginAt = "last_login_at"
+	// FieldAccountSource holds the string denoting the account_source field in the database.
+	FieldAccountSource = "account_source"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 )
@@ -82,6 +84,7 @@ var Columns = []string{
 	FieldAnonymizedAt,
 	FieldProvisionedAt,
 	FieldLastLoginAt,
+	FieldAccountSource,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -130,6 +133,8 @@ var (
 	LocaleValidator func(string) error
 	// DefaultProvisionedAt holds the default value on creation for the "provisioned_at" field.
 	DefaultProvisionedAt func() time.Time
+	// AccountSourceValidator is a validator for the "account_source" field. It is called by the builders before save.
+	AccountSourceValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -240,4 +245,9 @@ func ByProvisionedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByLastLoginAt orders the results by the last_login_at field.
 func ByLastLoginAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastLoginAt, opts...).ToFunc()
+}
+
+// ByAccountSource orders the results by the account_source field.
+func ByAccountSource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccountSource, opts...).ToFunc()
 }

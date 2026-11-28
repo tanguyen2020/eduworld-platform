@@ -1959,7 +1959,7 @@ workspaces:
             label_key: portal.action.platform_admin.access_control.view_users
             title: Xem người dùng mọi tenant
             required_permissions: [platform.user.manage]
-            operation_ids: [listPlatformUsers, getUserMerge]
+            operation_ids: [listPlatformUsers, getUserMerge, getSelfRegistrationEvidence]
             can_disable: false
           - key: action.platform_admin.access_control.edit_users
             label_key: portal.action.platform_admin.access_control.edit_users
@@ -2121,13 +2121,13 @@ workspaces:
             label_key: portal.action.platform_admin.system_settings.view
             title: Xem cấu hình và lịch sử dọn học sinh
             required_permissions: [platform.settings.write]
-            operation_ids: [getStudentCleanupSettings, getChatRetentionSettings, getPlatformCurfewSettings, listStudentCleanupRuns]
+            operation_ids: [getStudentCleanupSettings, getChatRetentionSettings, getPlatformCurfewSettings, getSelfRegistrationSettings, listStudentCleanupRuns]
             can_disable: true
           - key: action.platform_admin.system_settings.edit
             label_key: portal.action.platform_admin.system_settings.edit
             title: Sửa cấu hình
             required_permissions: [platform.settings.write]
-            operation_ids: [putStudentCleanupSettings, putChatRetentionSettings, putPlatformCurfewSettings]
+            operation_ids: [putStudentCleanupSettings, putChatRetentionSettings, putPlatformCurfewSettings, putSelfRegistrationSettings]
             can_disable: true
           - key: action.platform_admin.system_settings.approve_cleanup
             label_key: portal.action.platform_admin.system_settings.approve_cleanup

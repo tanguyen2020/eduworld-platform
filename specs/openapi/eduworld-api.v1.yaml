@@ -506,6 +506,244 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/game/registration-terms:
+    get:
+      x-service: identity
+      tags: [auth]
+      operationId: getRegistrationTerms
+      summary: Điều khoản bước phụ huynh của màn tự đăng ký + công tắc self_registration_enabled — ADR-0104
+      description: |
+        Public, **không** cần token và `X-Tenant-Id` (F135-AC-01, AC-10, AC-15). `enabled = false` khi System Admin tắt
+        `self_registration_enabled`, tenant `common` bị tắt hoặc server thiếu khóa mã hóa/HMAC của tự đăng ký → game ẩn nút "Tạo tài khoản".
+        `text` là văn bản thuần có version bất biến (seed module identity, đổi nội dung = version mới); client gửi lại `terms_version`
+        trong `registerStudent`. Ngôn ngữ theo `Accept-Language` (mặc định tiếng Việt).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationTerms' }
+              example:
+                enabled: true
+                terms_version: '2026-11-28'
+                locale: vi
+                text: "Điều khoản dùng thử EduWorld cho học sinh tự đăng ký (phiên bản 2026-11-28)\n\n1. EduWorld chỉ thu tên đăng nhập, mật khẩu, khối và ngày sinh của em."
+                max_lengths: { username: 32, password: 128, parent_email: 254 }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/game/register:
+    post:
+      x-service: identity
+      tags: [auth]
+      operationId: registerStudent
+      summary: Học sinh tự đăng ký trong game vào tenant chung (bước phụ huynh, mã khôi phục) — ADR-0104
+      description: |
+        Public, **không** cần token và `X-Tenant-Id`; tenant luôn là tenant `common` do server cố định (F135-AC-03). Chỉ học sinh, chỉ trong game;
+        realm Keycloak giữ `registrationAllowed = false` — module identity tạo user qua Admin API (role `student`, member Organization `common`,
+        `temporary = false`), rồi trong một transaction ghi `identity.users` (`account_source = self_registration`, `display_name = null`),
+        `org.students` (School ảo, khối đã chọn, `full_name = null`, ngày sinh mã hóa cột), ExternalIdentity, bằng chứng đồng ý của phụ huynh,
+        băm argon2id của mã khôi phục, audit `user.self_registered`, outbox `user.provisioned` (`source = self_registration`) và
+        `student.placement_changed` — không có ngày sinh, email phụ huynh, `device_id` trong payload (F135-AC-04). Lỗi sau khi đã tạo user Keycloak →
+        bù `enabled = false`, `503` (F135-AC-05).
+
+        **Không** trả token: client giữ mật khẩu trong RAM rồi gọi `gameLogin` (một đường đăng nhập, R30). `recovery_code` chỉ có ở lần trả đầu
+        (`Cache-Control: no-store`); replay cùng `Idempotency-Key` trả kết quả đã lưu với `recovery_code_redacted = true` (F135-AC-17, AC-24).
+        Giới hạn đếm trong PostgreSQL theo HMAC `device_id` mỗi ngày ICT (`self_registration_device_daily_limit` → `429 REGISTRATION_LIMIT_REACHED` +
+        `retry_after`) và trần toàn cục 60 phút (`self_registration_global_hourly_limit` → `429 REGISTRATION_BUSY` + `Retry-After`); **không** theo IP,
+        không CAPTCHA (F135-AC-22, AC-23). Trong giờ giới nghiêm → `403 CURFEW_ACTIVE` + `reopen_at` (F135-AC-09). Body **không bao giờ log**.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentSelfRegistration' }
+            example:
+              username: lan.choi
+              password: Mat-khau-cua-Lan-2026
+              grade_level: 4
+              date_of_birth: '2017-03-01'
+              device_id: 0192f0a0-7b1c-7cde-8f00-000000000135
+              platform: android
+              client_version: 0.9.0
+              parent_consent: { accepted: true, terms_version: '2026-11-28' }
+      responses:
+        '201':
+          description: Đã tạo tài khoản — client hiện mã khôi phục rồi gọi `gameLogin`
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SelfRegistrationResult' }
+              example:
+                user_id: 0192f0a0-7b1c-7cde-8f00-0000000001a1
+                username: lan.choi
+                recovery_code: ABCD-EFGH-JKMN
+                recovery_code_redacted: false
+        '403':
+          description: REGISTRATION_DISABLED (công tắc `self_registration_enabled` tắt hoặc tenant `common` bị tắt), CURFEW_ACTIVE (kèm `reopen_at`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/SelfRegistrationProblem' }
+        '409':
+          description: USERNAME_TAKEN ("Tên đăng nhập đã có người dùng" — không nêu tài khoản thuộc đâu), IDEMPOTENCY_KEY_REUSED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429':
+          description: REGISTRATION_LIMIT_REACHED (thiết bị đã đạt giới hạn ngày, kèm `retry_after` = 00:00 ICT hôm sau), REGISTRATION_BUSY (trần toàn cục, `Retry-After`), RATE_LIMITED
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/SelfRegistrationProblem' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/game/password:recover:
+    post:
+      x-service: identity
+      tags: [auth]
+      operationId: recoverStudentPassword
+      summary: Quên mật khẩu bằng tên đăng nhập + mã khôi phục (học sinh tự đăng ký) — ADR-0104
+      description: |
+        Public. Tên + mã đúng + mật khẩu mới hợp lệ → module identity đặt mật khẩu qua Keycloak Admin API, vô hiệu mã cũ, trả mã mới **một lần**
+        (`no-store`), thu hồi mọi `game_auth_sessions` + phiên Keycloak, phát `user.access_revoked` (`reason = password_changed`), audit không có mật khẩu/mã
+        (F135-AC-18). Tên không tồn tại, không phải tài khoản tự đăng ký, mã sai hoặc đã dùng → cùng một `401 RECOVERY_INVALID`, thời gian phản hồi
+        không phân biệt được; quá `recovery_attempt_limit` theo tên đăng nhập hoặc thiết bị (đếm trong PostgreSQL) → `429 RATE_LIMITED` + `Retry-After`;
+        không khóa đăng nhập bằng mật khẩu (F135-AC-19). Mật khẩu không qua password policy → `422` (`errors[].code = PASSWORD_POLICY_VIOLATION`),
+        mã **không** bị tiêu thụ. Replay cùng `Idempotency-Key` → kết quả đã lưu, `recovery_code_redacted = true`. Body không bao giờ log.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordRecoveryRequest' }
+            example: { username: lan.choi, recovery_code: ABCD-EFGH-JKMN, new_password: Mat-khau-moi-2027, device_id: 0192f0a0-7b1c-7cde-8f00-000000000135 }
+      responses:
+        '200':
+          description: Đã đặt mật khẩu mới; mã khôi phục mới (một lần)
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PasswordRecoveryResult' }
+              example: { username: lan.choi, recovery_code: PQRS-TVWX-YZ23, recovery_code_redacted: false }
+        '401':
+          description: RECOVERY_INVALID — một thông điệp chung (tên, nguồn tài khoản hay mã không được phân biệt)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/game/password:parent-link:
+    post:
+      x-service: identity
+      tags: [auth]
+      operationId: requestParentPasswordReset
+      summary: Gửi link đặt lại mật khẩu tới email phụ huynh đã xác nhận — luôn 202
+      description: |
+        Public. **Luôn `202`** với cùng nội dung (F135-AC-20). Chỉ khi tên đăng nhập là tài khoản tự đăng ký có email phụ huynh đã xác nhận, module identity
+        xếp một thư vào hàng đợi email (mẫu `parent_password_reset`, link một lần hạn `parent_reset_link_ttl` tới `/phu-huynh/dat-lai-mat-khau`);
+        tối đa `parent_email_daily_send_limit` thư/địa chỉ/ngày. Rate limit theo thiết bị và tên đăng nhập.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParentLinkRequest' }
+            example: { username: lan.choi, device_id: 0192f0a0-7b1c-7cde-8f00-000000000135 }
+      responses:
+        '202': { description: Đã tiếp nhận (không cho biết có gửi thư hay không) }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/parent/email:confirm:
+    post:
+      x-service: identity
+      x-portal-shell: true
+      tags: [auth]
+      operationId: confirmParentEmail
+      summary: Phụ huynh xác nhận email bằng link một lần (trang công khai /phu-huynh/xac-nhan)
+      description: |
+        Public, không đăng nhập, không `X-Tenant-Id` (F135-AC-13). Token so khớp theo SHA-256, dùng một lần (`used_at` nguyên tử), hạn `parent_email_confirm_ttl`;
+        đặt `parent_email_confirmed_at`. Token sai, hết hạn hoặc đã dùng → `410 LINK_EXPIRED` với một câu chung (không cho biết tài khoản nào).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParentTokenConfirm' }
+            example: { token: 9vJ3kq0e1Yh2-Xw8bLm4Pz7sTn6uRc5aGd0fHi1jKl2 }
+      responses:
+        '204': { description: Đã xác nhận email phụ huynh }
+        '410':
+          description: LINK_EXPIRED — link sai, hết hạn hoặc đã dùng
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /auth/parent/password:reset:
+    post:
+      x-service: identity
+      x-portal-shell: true
+      tags: [auth]
+      operationId: resetPasswordByParentLink
+      summary: Phụ huynh đặt mật khẩu mới cho con bằng link trong email (trang công khai /phu-huynh/dat-lai-mat-khau)
+      description: |
+        Public. Token một lần (SHA-256, hạn `parent_reset_link_ttl`); sai/hết hạn/đã dùng → `410 LINK_EXPIRED`. module identity đặt mật khẩu qua Keycloak Admin API
+        (password policy của realm; không đạt → `422`, token **không** bị tiêu thụ), vô hiệu mã khôi phục cũ, trả mã mới **một lần**, thu hồi mọi phiên
+        như `recoverStudentPassword` (F135-AC-20). Replay cùng `Idempotency-Key` → kết quả đã lưu không có mã. Body không bao giờ log.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParentPasswordReset' }
+            example: { token: 9vJ3kq0e1Yh2-Xw8bLm4Pz7sTn6uRc5aGd0fHi1jKl2, new_password: Mat-khau-moi-2027, device_id: 0192f0a0-7b1c-7cde-8f00-000000000136 }
+      responses:
+        '200':
+          description: Đã đặt mật khẩu mới; mã khôi phục mới (một lần)
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PasswordRecoveryResult' }
+              example: { username: lan.choi, recovery_code: PQRS-TVWX-YZ23, recovery_code_redacted: false }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '410':
+          description: LINK_EXPIRED — link sai, hết hạn hoặc đã dùng
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /auth/session:
     post:
       x-service: identity
@@ -11332,7 +11570,7 @@ paths:
       summary: System Admin tạo học sinh tenant chung (một hoặc lô ≤ common_student_batch_max) — mật khẩu ban đầu trả một lần
       description: |
         Quyền `platform.user.manage` (token `eduworld-portal`, gateway nội bộ). Header `X-Tenant-Id` = tenant `common` (tenant khác → `422`).
-        Không có tự đăng ký (F010-AC-26). Quy tắc nguồn: ACCOUNT_PROVISIONING §3.4.
+        Học sinh tự đăng ký trong game dùng `registerStudent` (ADR-0104, ACCOUNT_PROVISIONING §3.5); không có tự đăng ký nào khác (F010-AC-26). Quy tắc nguồn: ACCOUNT_PROVISIONING §3.4.
 
         - Mỗi dòng xử lý **độc lập** (thành công một phần): `200` kèm `results[]` theo `row_no` và số đếm. Dòng trùng `username` với tài khoản khác
           (sau chuẩn hóa trim/NFC/chữ thường, ADR-0067, ADR-0069) → `status = failed`, `error_code = USERNAME_TAKEN` (không tạo reconciliation issue).
@@ -11636,6 +11874,11 @@ paths:
           required: false
           description: Người có UserRole hiệu lực mang role này (role platform khi không có tenant_ids, role tenant trong các tenant lọc)
           schema: { $ref: '#/components/schemas/RoleCode' }
+        - name: account_source
+          in: query
+          required: false
+          description: Lọc theo nguồn tài khoản (vd. `self_registration` — nhãn "Tự đăng ký", F135-AC-31)
+          schema: { $ref: '#/components/schemas/AccountSource' }
         - $ref: '#/components/parameters/TenantIds'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -12423,6 +12666,11 @@ paths:
           required: false
           description: Tìm theo tên hiển thị, username hoặc mã học sinh
           schema: { type: string, minLength: 2, maxLength: 100 }
+        - name: account_source
+          in: query
+          required: false
+          description: Lọc theo nguồn tài khoản (vd. `self_registration` — nhãn "Tự đăng ký", F135-AC-31)
+          schema: { $ref: '#/components/schemas/AccountSource' }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -13276,6 +13524,102 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /admin/common-tenant/students/{student_id}/self-registration:
+    get:
+      x-service: identity
+      tags: [admin]
+      operationId: getSelfRegistrationEvidence
+      x-portal-action: action.platform_admin.access_control.view_users
+      summary: Bằng chứng đồng ý của phụ huynh của một học sinh tự đăng ký (System Admin) — ADR-0104
+      description: |
+        Quyền `platform.user.manage` (token `eduworld-portal`, gateway nội bộ), `X-Tenant-Id` = tenant `common` (F135-AC-32). Trả `terms_version`, `consented_at`,
+        nền tảng, `client_version`, email phụ huynh **đã che** và `parent_email_confirmed_at`; không bao giờ trả HMAC thiết bị hay email rõ. Mỗi lần xem ghi audit
+        `self_registration.evidence_viewed`. Học sinh không tự đăng ký, ngoài tenant `common` hoặc không tồn tại → `404`; role tenant → `403`/`404`.
+      x-internal: true
+      security:
+        - keycloakAdminBearer: []
+      parameters:
+        - { $ref: '#/components/parameters/TenantIdHeader' }
+        - $ref: '#/components/parameters/StudentId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SelfRegistrationEvidence' }
+              example:
+                student_id: 0192f0a0-7b1c-7cde-8f00-0000000001a1
+                terms_version: '2026-11-28'
+                terms_locale: vi
+                consented_at: '2026-11-28T09:15:00Z'
+                platform: android
+                client_version: 0.9.0
+                parent_email_masked: m***@g***.com
+                parent_email_confirmed_at: null
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/settings/self-registration:
+    get:
+      x-service: identity
+      tags: [admin]
+      operationId: getSelfRegistrationSettings
+      x-portal-action: action.platform_admin.system_settings.view
+      summary: Công tắc tự đăng ký của học sinh self_registration_enabled (ADR-0104)
+      description: Chưa cấu hình → giá trị mặc định `self_registration_enabled` của CONFIG_DEFAULTS với `is_default = true` (F135-AC-25).
+      x-internal: true
+      security:
+        - keycloakAdminBearer: []
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SelfRegistrationSettings' }
+              example: { enabled: true, is_default: true, updated_at: null }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      x-service: identity
+      tags: [admin]
+      operationId: putSelfRegistrationSettings
+      x-portal-action: action.platform_admin.system_settings.edit
+      summary: Bật/tắt nhanh tự đăng ký (bắt buộc reason, audit, phát platform_settings.changed)
+      description: |
+        Chỉ `platform.settings.write` (System Admin, gateway nội bộ); role tenant → `403 PERMISSION_DENIED` (F135-AC-25). Tắt → `getRegistrationTerms.enabled = false`
+        và `registerStudent` `403 REGISTRATION_DISABLED` (không cache dài hơn một request); luồng khôi phục mật khẩu vẫn chạy.
+      x-internal: true
+      security:
+        - keycloakAdminBearer: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SelfRegistrationSettings' }
+            example: { enabled: false, reason: Tạm dừng tự đăng ký khi có đăng ký bất thường }
+      responses:
+        '200':
+          description: Đã cập nhật
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SelfRegistrationSettings' }
+              example: { enabled: false, is_default: false, updated_at: '2026-11-28T10:00:00Z' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
   /admin/settings/chat-retention:
     get:
       x-service: identity
@@ -21099,6 +21443,11 @@ components:
         - ACCOUNT_SETUP_REQUIRED
         - SETUP_TICKET_INVALID
         - PASSWORD_RESET_TOKEN_INVALID
+        - REGISTRATION_DISABLED
+        - REGISTRATION_LIMIT_REACHED
+        - REGISTRATION_BUSY
+        - RECOVERY_INVALID
+        - LINK_EXPIRED
         - CSRF_TOKEN_INVALID
         - USERNAME_TAKEN
         - EMAIL_TAKEN
@@ -25949,6 +26298,11 @@ components:
         password_temporary: { type: boolean, description: 'true nếu học sinh phải đổi mật khẩu khi đăng nhập lần đầu (khối 6–9, [Proposed])' }
         password_redacted: { type: boolean, description: true khi response là replay theo `Idempotency-Key` }
         reset_at: { $ref: '#/components/schemas/Timestamp' }
+        recovery_code:
+          type: string
+          maxLength: 14
+          pattern: '^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$'
+          description: Chỉ với học sinh tự đăng ký (ADR-0104) — mã khôi phục mới, mã cũ bị vô hiệu; chỉ ở lần xử lý đầu, không có khi replay (F135-AC-33)
     SisProviderKind:
       type: string
       enum: [contract_v1, csv_import]
@@ -29817,6 +30171,154 @@ components:
         client_version: { type: string, maxLength: 32, pattern: '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]{1,20})?$' }
         platform: { type: string, enum: [windows, macos, linux, android, ios, web] }
         locale: { $ref: '#/components/schemas/Locale' }
+    # ---------- tự đăng ký của học sinh (F135, ADR-0104)
+    RegistrationTerms:
+      type: object
+      required: [enabled, terms_version, locale, text, max_lengths]
+      additionalProperties: false
+      description: Văn bản điều khoản bước phụ huynh (văn bản thuần, version bất biến) và công tắc tự đăng ký (F135-AC-01, AC-10, AC-15).
+      properties:
+        enabled: { type: boolean, description: 'false: game ẩn nút "Tạo tài khoản" (đăng nhập vẫn dùng được)' }
+        terms_version: { type: string, maxLength: 32, description: Version đang hiệu lực; gửi lại trong parent_consent.terms_version }
+        locale: { type: string, enum: [vi, en] }
+        text: { type: string, maxLength: 8000, description: 'Văn bản thuần (không HTML/Markdown hiển thị), đọc to bằng TTS của client' }
+        max_lengths:
+          type: object
+          required: [username, password, parent_email]
+          additionalProperties: false
+          properties:
+            username: { type: integer, minimum: 3, maximum: 32 }
+            password: { type: integer, minimum: 8, maximum: 128 }
+            parent_email: { type: integer, minimum: 6, maximum: 254 }
+    ParentConsent:
+      type: object
+      required: [accepted, terms_version]
+      additionalProperties: false
+      description: Ô "Tôi là phụ huynh và đồng ý" (không đánh dấu sẵn) trên version điều khoản đã hiện (F135-AC-10).
+      properties:
+        accepted: { type: boolean, description: Phải là true }
+        terms_version: { type: string, minLength: 1, maxLength: 32 }
+    StudentSelfRegistration:
+      type: object
+      required: [username, password, grade_level, date_of_birth, device_id, platform, client_version, parent_consent]
+      additionalProperties: false
+      description: |
+        Body của `registerStudent`. **Không** có họ tên, trường, số điện thoại, ảnh (F135-AC-02, AC-07 — trường lạ → `422`). **Không bao giờ log.**
+        `username` được server chuẩn hóa (trim, NFC, chữ thường) trước khi kiểm `^[a-z0-9._-]{3,32}$` và tiền tố dành riêng.
+      properties:
+        username: { type: string, minLength: 3, maxLength: 32 }
+        password: { type: string, format: password, minLength: 1, maxLength: 128, writeOnly: true }
+        grade_level: { $ref: '#/components/schemas/GradeLevel' }
+        date_of_birth: { type: string, format: date, description: 'Không vào token, event, log, analytics; không hiển thị cho người chơi khác (R16)' }
+        device_id: { $ref: '#/components/schemas/Uuid', description: UUID của bản cài game (như gameLogin); server chỉ lưu HMAC }
+        platform: { type: string, enum: [android, ios, web, macos, linux] }
+        client_version: { type: string, maxLength: 32, pattern: '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]{1,20})?$' }
+        parent_consent: { $ref: '#/components/schemas/ParentConsent' }
+        parent_email:
+          description: Tùy chọn — có thì gửi link xác nhận; không bắt buộc để chơi (F135-AC-12, AC-14)
+          oneOf:
+            - { type: string, format: email, maxLength: 254 }
+            - type: 'null'
+    SelfRegistrationResult:
+      type: object
+      required: [user_id, username, recovery_code_redacted]
+      additionalProperties: false
+      properties:
+        user_id: { $ref: '#/components/schemas/Uuid' }
+        username: { type: string, maxLength: 32 }
+        recovery_code:
+          type: string
+          maxLength: 14
+          pattern: '^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$'
+          description: Mã khôi phục (Crockford base32, nhóm 4) — chỉ ở lần trả đầu; không lưu xuống đĩa, không log
+        recovery_code_redacted: { type: boolean, description: true khi response là replay theo Idempotency-Key (không có mã) }
+    SelfRegistrationProblem:
+      description: Problem của `registerStudent` — `reopen_at` khi `CURFEW_ACTIVE`, `retry_after` khi `REGISTRATION_LIMIT_REACHED`.
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            reopen_at: { $ref: '#/components/schemas/Timestamp' }
+            retry_after: { $ref: '#/components/schemas/Timestamp' }
+    PasswordRecoveryRequest:
+      type: object
+      required: [username, recovery_code, new_password, device_id]
+      additionalProperties: false
+      description: Body của `recoverStudentPassword`. **Không bao giờ log.**
+      properties:
+        username: { type: string, minLength: 1, maxLength: 128 }
+        recovery_code: { type: string, minLength: 12, maxLength: 20, writeOnly: true, description: Không phân biệt hoa thường; dấu gạch và khoảng trắng được bỏ qua }
+        new_password: { type: string, format: password, minLength: 1, maxLength: 128, writeOnly: true }
+        device_id: { $ref: '#/components/schemas/Uuid' }
+    PasswordRecoveryResult:
+      type: object
+      required: [username, recovery_code_redacted]
+      additionalProperties: false
+      properties:
+        username: { type: string, maxLength: 128 }
+        recovery_code:
+          type: string
+          maxLength: 14
+          pattern: '^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$'
+          description: Mã khôi phục mới — chỉ ở lần trả đầu
+        recovery_code_redacted: { type: boolean }
+    ParentLinkRequest:
+      type: object
+      required: [username, device_id]
+      additionalProperties: false
+      properties:
+        username: { type: string, minLength: 1, maxLength: 128 }
+        device_id: { $ref: '#/components/schemas/Uuid' }
+    ParentTokenConfirm:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token: { type: string, minLength: 16, maxLength: 128, writeOnly: true }
+    ParentPasswordReset:
+      type: object
+      required: [token, new_password, device_id]
+      additionalProperties: false
+      description: Body của `resetPasswordByParentLink`. **Không bao giờ log.**
+      properties:
+        token: { type: string, minLength: 16, maxLength: 128, writeOnly: true }
+        new_password: { type: string, format: password, minLength: 1, maxLength: 128, writeOnly: true }
+        device_id: { $ref: '#/components/schemas/Uuid', description: Mã trình duyệt của trang công khai (như resetPortalPassword) }
+    SelfRegistrationEvidence:
+      type: object
+      required: [student_id, terms_version, terms_locale, consented_at, platform, client_version, parent_email_masked, parent_email_confirmed_at]
+      additionalProperties: false
+      description: Bằng chứng đồng ý (F135-AC-32) — không có HMAC thiết bị, email rõ, IP hay user-agent.
+      properties:
+        student_id: { $ref: '#/components/schemas/Uuid' }
+        terms_version: { type: string, maxLength: 32 }
+        terms_locale: { type: string, maxLength: 8 }
+        consented_at: { $ref: '#/components/schemas/Timestamp' }
+        platform: { type: string, maxLength: 16 }
+        client_version: { type: string, maxLength: 32 }
+        parent_email_masked: { type: [string, 'null'], maxLength: 254 }
+        parent_email_confirmed_at:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+    SelfRegistrationSettings:
+      type: object
+      required: [enabled, reason]
+      additionalProperties: false
+      description: self_registration_enabled (CONFIG_DEFAULTS, ADR-0104) — công tắc platform của tự đăng ký.
+      properties:
+        enabled: { type: boolean }
+        is_default: { type: boolean, readOnly: true, description: true khi chưa cấu hình (giá trị CONFIG_DEFAULTS) }
+        updated_at:
+          readOnly: true
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        reason: { type: string, minLength: 3, maxLength: 500, writeOnly: true }
+    AccountSource:
+      type: string
+      enum: [sis, platform_common, self_registration, manual]
+      description: Nguồn tài khoản (chỉ để quản trị — không điều kiện tính năng nào đọc giá trị này, F135-AC-27)
     GameTenantSelectRequest:
       type: object
       required: [login_ticket, tenant_id, device_id]
@@ -30292,6 +30794,7 @@ components:
         display_name: { type: string, maxLength: 128 }
         locale: { $ref: '#/components/schemas/Locale' }
         source: { type: string, enum: [sis, manual, import] }
+        account_source: { $ref: '#/components/schemas/AccountSource' }
         last_login_at:
           oneOf:
             - $ref: '#/components/schemas/Timestamp'
@@ -30543,6 +31046,7 @@ components:
         username: { type: string, maxLength: 128 }
         status: { type: string, enum: [pending, active, locked, deactivated], description: Trạng thái tài khoản (identity.users) }
         source: { type: string, enum: [sis, manual, import] }
+        account_source: { $ref: '#/components/schemas/AccountSource' }
         grade_level: { $ref: '#/components/schemas/GradeLevel' }
         last_login_at:
           oneOf:

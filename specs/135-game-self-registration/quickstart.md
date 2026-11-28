@@ -50,4 +50,15 @@ make web-lint && make web-test
 
 ## 5. Bằng chứng
 
-Chưa có — ghi khi triển khai (T045–T048).
+**Backend + portal (2026-11-28/29)** — số liệu test và gate ở [tasks.md](tasks.md) (mục "Bằng chứng triển khai backend + portal"). Kịch bản §2 chạy tự động trong integration (Keycloak và SMTP là TEST DOUBLE gắn nhãn, PostgreSQL thật): #2–#4, #6, #7, #9–#13, #15, #17 (ẩn danh hóa). Chưa chạy: #1, #5, #18 (màn Godot), #8 phiên trên thiết bị khác, #14 so quyền chéo module (chỉ có quét mã F135-AC-27), #16 saga gộp (câu hỏi mở F135-2).
+
+**Stack compose thật (2026-11-29 01:05 ICT)** — image `core-api`/`worker`/`realtime` dựng lại từ nhánh (commit `de10869c`), `migrate --module=identity` (1 migration, 51 câu lệnh; authz catalog 119 permission). Gọi thẳng `core-api` (`localhost:8100/api/v1`) vì APISIX của stack đọc file route từ bản checkout `main` (route F135 có hiệu lực khi bản checkout đó cập nhật):
+
+| Gọi | Kết quả |
+|---|---|
+| `GET /auth/game/registration-terms` | `200`, `enabled = true`, `terms_version = 2026-11-28`, văn bản vi |
+| `POST /auth/game/register` lúc 01:05 ICT | `403 CURFEW_ACTIVE`, `reopen_at = 2026-11-28T23:30:00Z` (06:30 ICT), `Cache-Control: no-store`, không tạo user Keycloak hay bản ghi DB (F135-AC-09) |
+| `POST /auth/game/password:recover` (mã sai) | `401 RECOVERY_INVALID` chung |
+| `POST /auth/game/password:parent-link` | `202` |
+
+Chưa tạo được tài khoản thật và chưa gọi `gameLogin` trên stack: giờ giới nghiêm platform (21:30–06:30) đang hiệu lực, và không đổi cài đặt của stack dùng chung vì một agent khác đang chạy E2E portal. Chạy lại kịch bản #2 sau 06:30 (T047).

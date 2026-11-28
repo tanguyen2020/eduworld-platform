@@ -62,12 +62,16 @@ func (m PrincipalModel) PlatformUsers(ctx context.Context, f read.PlatformUserFi
 				WHERE ur.user_id = u.user_id AND `+roleTenant+` AND ur.deleted_at IS NULL AND r.deleted_at IS NULL AND r.code = `+arg(f.RoleCode)+`
 				AND ur.valid_from <= now() AND (ur.valid_to IS NULL OR ur.valid_to > now()))`)
 		}
+		acct := "coalesce(u.account_source, CASE WHEN " + sis + " THEN 'sis' WHEN u.user_type = 'student' THEN 'manual' ELSE '' END)"
+		if f.AccountSource != "" {
+			conds = append(conds, acct+" = "+arg(f.AccountSource))
+		}
 		if f.AfterID != nil {
 			conds = append(conds, "u.user_id < "+arg(*f.AfterID))
 		}
 		// tenancyguard:ok platform staff (primary_tenant_id IS NULL) or members of the explicit tenant_ids (CrossTenantScope); deleted_at filtered
 		rows, err := tx.QueryContext(ctx, `SELECT u.user_id, u.user_type, u.primary_tenant_id, u.status, u.username, u.email, coalesce(u.display_name, ''),
-				u.locale, u.last_login_at, u.version, `+sis+`, `+tenants+`
+				u.locale, u.last_login_at, u.version, `+sis+`, `+tenants+`, `+acct+`
 			FROM `+from+`
 			WHERE `+strings.Join(conds, " AND ")+` ORDER BY u.user_id DESC LIMIT `+arg(f.Limit+1), args...)
 		if err != nil {
@@ -82,7 +86,7 @@ func (m PrincipalModel) PlatformUsers(ctx context.Context, f read.PlatformUserFi
 			var fromSIS bool
 			var tenantList string
 			if err := rows.Scan(&v.UserID, &v.UserType, &home, &v.Status, &v.Username, &email, &v.DisplayName, &v.Locale, &last, &v.Version,
-				&fromSIS, &tenantList); err != nil {
+				&fromSIS, &tenantList, &v.AccountSource); err != nil {
 				return err
 			}
 			v.PrimaryTenantID = nullID(home)

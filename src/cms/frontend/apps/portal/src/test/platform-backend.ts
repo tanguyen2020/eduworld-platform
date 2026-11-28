@@ -73,6 +73,7 @@ export interface PlatformState {
   cleanup: Record<string, unknown>;
   chat: Record<string, unknown>;
   curfew: Record<string, unknown>;
+  selfRegistration: Record<string, unknown>;
   runs: Record<string, unknown>[];
   /** Idempotency-Key → run id of a cancelStudentCleanupRun already applied (replay answers 204 again). */
   cancels: Map<string, string>;
@@ -98,6 +99,7 @@ export function platformState(): PlatformState {
     cleanup: { default_days: 180, notice_days: 14, allow_tenant_override: true, approval_threshold_percent: 10 },
     chat: { gameplay_chat_retention_days: 7, minimum_days: 3, ephemeral_retention_hours: 24, allow_tenant_override: true },
     curfew: { start: '22:00', end: '06:00', timezone: 'Asia/Ho_Chi_Minh', warning_minutes: 10, is_default: true, updated_at: null },
+    selfRegistration: { enabled: true, is_default: true, updated_at: null },
     runs: [
       { run_id: IDS.runAwaiting, tenant_id: TENANTS.thDemoA.tenant_id, status: 'awaiting_approval', candidates: 42, cleaned: 0, excluded: 3, skipped_active: 1, started_at: '2026-11-19T02:00:00Z', finished_at: null },
       { run_id: IDS.runDone, tenant_id: TENANTS.pgdDemo.tenant_id, status: 'completed', candidates: 5, cleaned: 5, excluded: 0, skipped_active: 0, started_at: '2026-11-18T02:00:00Z', finished_at: '2026-11-18T02:05:00Z' },
@@ -287,7 +289,7 @@ export function withPlatformMock(backend: MockPortalBackend, state: PlatformStat
       });
     }
     // settings (GET → ETag, PUT needs If-Match)
-    const settings: Record<string, keyof PlatformState> = { '/admin/settings/student-cleanup': 'cleanup', '/admin/settings/chat-retention': 'chat', '/admin/settings/curfew': 'curfew' };
+    const settings: Record<string, keyof PlatformState> = { '/admin/settings/student-cleanup': 'cleanup', '/admin/settings/chat-retention': 'chat', '/admin/settings/curfew': 'curfew', '/admin/settings/self-registration': 'selfRegistration' };
     const sk = settings[rec.path];
     if (sk && rec.method === 'GET') return json(200, s[sk], { ETag: `W/"${s.versions.get(rec.path) ?? 1}"` });
     if (sk && rec.method === 'PUT') {
@@ -296,7 +298,7 @@ export function withPlatformMock(backend: MockPortalBackend, state: PlatformStat
       if (sk === 'chat' && Number(body.gameplay_chat_retention_days) < 3) return problem(422, 'RETENTION_BELOW_MINIMUM');
       const { reason: _r, ...rest } = body;
       void _r;
-      Object.assign(s[sk] as object, rest, sk === 'curfew' ? { is_default: false } : {});
+      Object.assign(s[sk] as object, rest, sk === 'curfew' || sk === 'selfRegistration' ? { is_default: false } : {});
       const v = (s.versions.get(rec.path) ?? 1) + 1;
       s.versions.set(rec.path, v);
       return json(200, s[sk], { ETag: `W/"${v}"` });

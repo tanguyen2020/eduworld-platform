@@ -34,6 +34,17 @@
 - Q: Phụ huynh muốn rút đồng ý / xóa tài khoản? → A: Không có API tự phục vụ trong F135 (mô hình consent chung vẫn hoãn theo ADR-0077/ADR-0082); điều khoản ghi kênh liên hệ hỗ trợ, System Admin khóa tài khoản bằng luồng khóa sẵn có (F016) có lý do + audit. [Confirmed — owner "chốt hết"]
 - Q: Khối thay đổi theo năm học? → A: Không tự đổi; System Admin sửa bằng chức năng sẵn có. Câu hỏi mở F135-1. [Confirmed — owner "chốt hết"]
 
+### Session 2026-11-28 (triển khai backend + portal — điểm chưa nói rõ, chốt phương án an toàn nhất theo "chốt hết")
+
+- Q: `org.students.full_name` khi không thu họ tên? → A: Chuỗi rỗng (cột NOT NULL từ F010, không đổi cấu trúc bảng dùng chung); `identity.users.display_name` = NULL; danh sách quản trị hiện tên đăng nhập. [Confirmed — owner "chốt hết"]
+- Q: Khóa bí mật? → A: `EW_IDENTITY_DEVICE_HASH_KEY` (chuỗi khóa có version, HMAC thiết bị/tên đăng nhập/email) và `EW_IDENTITY_PII_KEY` (AES-256-GCM ngày sinh + email phụ huynh) qua Docker secret cho `core-api` và `worker-jobs`; thiếu khóa → tự đăng ký **tắt** (`enabled = false`), không bao giờ lưu dạng rõ. [Confirmed — owner "chốt hết"]
+- Q: Link email phụ huynh sinh lúc nào? → A: Lúc job `email-sender` gửi (token mới, chỉ lưu SHA-256, thay token chưa dùng cùng loại); hàng đợi chỉ giữ id học sinh, không giữ địa chỉ hay token. [Confirmed — owner "chốt hết"]
+- Q: Idempotency của route công khai (không có token)? → A: Bản ghi idempotency khóa theo UUIDv5 của `device_id` trong body (`registerStudent`, `recoverStudentPassword`, `resetPasswordByParentLink`); replay từ thiết bị khác không đọc được kết quả. Gửi lại cùng key sau khi đã bù Keycloak: module identity tìm lại user Keycloak của chính request đó (thuộc tính `ew_selfreg_request` = HMAC key + thiết bị), đặt lại mật khẩu, bật lại và hoàn tất (F135-AC-05). [Confirmed — owner "chốt hết"]
+- Q: Mật khẩu không qua password policy có để lại user Keycloak? → A: Không: user tạo cùng mật khẩu trong một lời gọi Admin API, Keycloak từ chối thì không tạo gì (F135-AC-07). [Confirmed — owner "chốt hết"]
+- Q: Giới hạn "Gửi link cho phụ huynh"? → A: Mỗi yêu cầu tính như một lần thử khôi phục (`recovery_attempt_limit` theo tên đăng nhập và thiết bị); vượt → `429` + `Retry-After` 1 giờ; không khóa đăng nhập. [Confirmed — owner "chốt hết"]
+- Q: Văn bản điều khoản đặt ở đâu? → A: `src/backend/modules/identity/internal/infrastructure/regterms/text/<version>.<locale>.txt` (nhúng vào binary, review như mã; version mới = file mới); version đầu `2026-11-28` chờ owner duyệt (T048, câu hỏi mở F135-4). [Confirmed — owner "chốt hết"]
+- Q: Route APISIX? → A: `/api/v1/auth/game/register` + `/api/v1/auth/game/password*` theo profile đăng nhập `game` (thiết bị + tên đăng nhập, không theo IP), `/api/v1/auth/parent/*` trên host portal theo profile `portal`, `registration-terms` không auth; mọi route `sensitive: true` (không log body). [Confirmed — owner "chốt hết"]
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Tự tạo tài khoản và vào game (Priority: P1) 🎯 MVP

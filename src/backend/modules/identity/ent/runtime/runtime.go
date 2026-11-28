@@ -13,15 +13,19 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/externalidentity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/gameauthsession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/loginevent"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/parentlinktoken"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/permission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/portalpasswordresettoken"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/province"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/provincesuccession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/reconciliationissue"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/recoveryattempt"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/recoverycode"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/role"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/rolepermission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/schema"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/school"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/selfregistration"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnectionschool"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisidentitylink"
@@ -413,6 +417,45 @@ func init() {
 	logineventDescID := logineventMixinFields0[0].Descriptor()
 	// loginevent.DefaultID holds the default value on creation for the id field.
 	loginevent.DefaultID = logineventDescID.Default.(func() uuid.UUID)
+	parentlinktokenMixin := schema.ParentLinkToken{}.Mixin()
+	parentlinktokenMixinHooks0 := parentlinktokenMixin[0].Hooks()
+	parentlinktoken.Hooks[0] = parentlinktokenMixinHooks0[0]
+	parentlinktokenMixinInters0 := parentlinktokenMixin[0].Interceptors()
+	parentlinktoken.Interceptors[0] = parentlinktokenMixinInters0[0]
+	parentlinktokenMixinFields0 := parentlinktokenMixin[0].Fields()
+	_ = parentlinktokenMixinFields0
+	parentlinktokenFields := schema.ParentLinkToken{}.Fields()
+	_ = parentlinktokenFields
+	// parentlinktokenDescCreatedAt is the schema descriptor for created_at field.
+	parentlinktokenDescCreatedAt := parentlinktokenMixinFields0[2].Descriptor()
+	// parentlinktoken.DefaultCreatedAt holds the default value on creation for the created_at field.
+	parentlinktoken.DefaultCreatedAt = parentlinktokenDescCreatedAt.Default.(func() time.Time)
+	// parentlinktokenDescUpdatedAt is the schema descriptor for updated_at field.
+	parentlinktokenDescUpdatedAt := parentlinktokenMixinFields0[4].Descriptor()
+	// parentlinktoken.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	parentlinktoken.DefaultUpdatedAt = parentlinktokenDescUpdatedAt.Default.(func() time.Time)
+	// parentlinktoken.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	parentlinktoken.UpdateDefaultUpdatedAt = parentlinktokenDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// parentlinktokenDescDeleteReason is the schema descriptor for delete_reason field.
+	parentlinktokenDescDeleteReason := parentlinktokenMixinFields0[8].Descriptor()
+	// parentlinktoken.DeleteReasonValidator is a validator for the "delete_reason" field. It is called by the builders before save.
+	parentlinktoken.DeleteReasonValidator = parentlinktokenDescDeleteReason.Validators[0].(func(string) error)
+	// parentlinktokenDescVersion is the schema descriptor for version field.
+	parentlinktokenDescVersion := parentlinktokenMixinFields0[9].Descriptor()
+	// parentlinktoken.DefaultVersion holds the default value on creation for the version field.
+	parentlinktoken.DefaultVersion = parentlinktokenDescVersion.Default.(int64)
+	// parentlinktokenDescKind is the schema descriptor for kind field.
+	parentlinktokenDescKind := parentlinktokenFields[1].Descriptor()
+	// parentlinktoken.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	parentlinktoken.KindValidator = parentlinktokenDescKind.Validators[0].(func(string) error)
+	// parentlinktokenDescTokenHash is the schema descriptor for token_hash field.
+	parentlinktokenDescTokenHash := parentlinktokenFields[2].Descriptor()
+	// parentlinktoken.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
+	parentlinktoken.TokenHashValidator = parentlinktokenDescTokenHash.Validators[0].(func(string) error)
+	// parentlinktokenDescID is the schema descriptor for id field.
+	parentlinktokenDescID := parentlinktokenMixinFields0[0].Descriptor()
+	// parentlinktoken.DefaultID holds the default value on creation for the id field.
+	parentlinktoken.DefaultID = parentlinktokenDescID.Default.(func() uuid.UUID)
 	permissionMixin := schema.Permission{}.Mixin()
 	permissionMixinHooks0 := permissionMixin[0].Hooks()
 	permission.Hooks[0] = permissionMixinHooks0[0]
@@ -686,6 +729,78 @@ func init() {
 	reconciliationissueDescID := reconciliationissueMixinFields0[0].Descriptor()
 	// reconciliationissue.DefaultID holds the default value on creation for the id field.
 	reconciliationissue.DefaultID = reconciliationissueDescID.Default.(func() uuid.UUID)
+	recoveryattemptMixin := schema.RecoveryAttempt{}.Mixin()
+	recoveryattemptMixinHooks0 := recoveryattemptMixin[0].Hooks()
+	recoveryattempt.Hooks[0] = recoveryattemptMixinHooks0[0]
+	recoveryattemptMixinInters0 := recoveryattemptMixin[0].Interceptors()
+	recoveryattempt.Interceptors[0] = recoveryattemptMixinInters0[0]
+	recoveryattemptMixinFields0 := recoveryattemptMixin[0].Fields()
+	_ = recoveryattemptMixinFields0
+	recoveryattemptFields := schema.RecoveryAttempt{}.Fields()
+	_ = recoveryattemptFields
+	// recoveryattemptDescCreatedAt is the schema descriptor for created_at field.
+	recoveryattemptDescCreatedAt := recoveryattemptMixinFields0[2].Descriptor()
+	// recoveryattempt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	recoveryattempt.DefaultCreatedAt = recoveryattemptDescCreatedAt.Default.(func() time.Time)
+	// recoveryattemptDescUsernameNormHash is the schema descriptor for username_norm_hash field.
+	recoveryattemptDescUsernameNormHash := recoveryattemptFields[0].Descriptor()
+	// recoveryattempt.UsernameNormHashValidator is a validator for the "username_norm_hash" field. It is called by the builders before save.
+	recoveryattempt.UsernameNormHashValidator = recoveryattemptDescUsernameNormHash.Validators[0].(func(string) error)
+	// recoveryattemptDescDeviceIDHash is the schema descriptor for device_id_hash field.
+	recoveryattemptDescDeviceIDHash := recoveryattemptFields[1].Descriptor()
+	// recoveryattempt.DeviceIDHashValidator is a validator for the "device_id_hash" field. It is called by the builders before save.
+	recoveryattempt.DeviceIDHashValidator = recoveryattemptDescDeviceIDHash.Validators[0].(func(string) error)
+	// recoveryattemptDescKind is the schema descriptor for kind field.
+	recoveryattemptDescKind := recoveryattemptFields[3].Descriptor()
+	// recoveryattempt.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	recoveryattempt.KindValidator = recoveryattemptDescKind.Validators[0].(func(string) error)
+	// recoveryattemptDescResult is the schema descriptor for result field.
+	recoveryattemptDescResult := recoveryattemptFields[4].Descriptor()
+	// recoveryattempt.ResultValidator is a validator for the "result" field. It is called by the builders before save.
+	recoveryattempt.ResultValidator = recoveryattemptDescResult.Validators[0].(func(string) error)
+	// recoveryattemptDescID is the schema descriptor for id field.
+	recoveryattemptDescID := recoveryattemptMixinFields0[0].Descriptor()
+	// recoveryattempt.DefaultID holds the default value on creation for the id field.
+	recoveryattempt.DefaultID = recoveryattemptDescID.Default.(func() uuid.UUID)
+	recoverycodeMixin := schema.RecoveryCode{}.Mixin()
+	recoverycodeMixinHooks0 := recoverycodeMixin[0].Hooks()
+	recoverycode.Hooks[0] = recoverycodeMixinHooks0[0]
+	recoverycodeMixinInters0 := recoverycodeMixin[0].Interceptors()
+	recoverycode.Interceptors[0] = recoverycodeMixinInters0[0]
+	recoverycodeMixinFields0 := recoverycodeMixin[0].Fields()
+	_ = recoverycodeMixinFields0
+	recoverycodeFields := schema.RecoveryCode{}.Fields()
+	_ = recoverycodeFields
+	// recoverycodeDescCreatedAt is the schema descriptor for created_at field.
+	recoverycodeDescCreatedAt := recoverycodeMixinFields0[2].Descriptor()
+	// recoverycode.DefaultCreatedAt holds the default value on creation for the created_at field.
+	recoverycode.DefaultCreatedAt = recoverycodeDescCreatedAt.Default.(func() time.Time)
+	// recoverycodeDescUpdatedAt is the schema descriptor for updated_at field.
+	recoverycodeDescUpdatedAt := recoverycodeMixinFields0[4].Descriptor()
+	// recoverycode.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	recoverycode.DefaultUpdatedAt = recoverycodeDescUpdatedAt.Default.(func() time.Time)
+	// recoverycode.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	recoverycode.UpdateDefaultUpdatedAt = recoverycodeDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// recoverycodeDescDeleteReason is the schema descriptor for delete_reason field.
+	recoverycodeDescDeleteReason := recoverycodeMixinFields0[8].Descriptor()
+	// recoverycode.DeleteReasonValidator is a validator for the "delete_reason" field. It is called by the builders before save.
+	recoverycode.DeleteReasonValidator = recoverycodeDescDeleteReason.Validators[0].(func(string) error)
+	// recoverycodeDescVersion is the schema descriptor for version field.
+	recoverycodeDescVersion := recoverycodeMixinFields0[9].Descriptor()
+	// recoverycode.DefaultVersion holds the default value on creation for the version field.
+	recoverycode.DefaultVersion = recoverycodeDescVersion.Default.(int64)
+	// recoverycodeDescCodeHash is the schema descriptor for code_hash field.
+	recoverycodeDescCodeHash := recoverycodeFields[1].Descriptor()
+	// recoverycode.CodeHashValidator is a validator for the "code_hash" field. It is called by the builders before save.
+	recoverycode.CodeHashValidator = recoverycodeDescCodeHash.Validators[0].(func(string) error)
+	// recoverycodeDescRevokeReason is the schema descriptor for revoke_reason field.
+	recoverycodeDescRevokeReason := recoverycodeFields[4].Descriptor()
+	// recoverycode.RevokeReasonValidator is a validator for the "revoke_reason" field. It is called by the builders before save.
+	recoverycode.RevokeReasonValidator = recoverycodeDescRevokeReason.Validators[0].(func(string) error)
+	// recoverycodeDescID is the schema descriptor for id field.
+	recoverycodeDescID := recoverycodeMixinFields0[0].Descriptor()
+	// recoverycode.DefaultID holds the default value on creation for the id field.
+	recoverycode.DefaultID = recoverycodeDescID.Default.(func() uuid.UUID)
 	roleMixin := schema.Role{}.Mixin()
 	roleMixinHooks0 := roleMixin[0].Hooks()
 	role.Hooks[0] = roleMixinHooks0[0]
@@ -877,6 +992,61 @@ func init() {
 	schoolDescID := schoolMixinFields0[0].Descriptor()
 	// school.DefaultID holds the default value on creation for the id field.
 	school.DefaultID = schoolDescID.Default.(func() uuid.UUID)
+	selfregistrationMixin := schema.SelfRegistration{}.Mixin()
+	selfregistrationMixinHooks0 := selfregistrationMixin[0].Hooks()
+	selfregistration.Hooks[0] = selfregistrationMixinHooks0[0]
+	selfregistrationMixinInters0 := selfregistrationMixin[0].Interceptors()
+	selfregistration.Interceptors[0] = selfregistrationMixinInters0[0]
+	selfregistrationMixinFields0 := selfregistrationMixin[0].Fields()
+	_ = selfregistrationMixinFields0
+	selfregistrationFields := schema.SelfRegistration{}.Fields()
+	_ = selfregistrationFields
+	// selfregistrationDescCreatedAt is the schema descriptor for created_at field.
+	selfregistrationDescCreatedAt := selfregistrationMixinFields0[2].Descriptor()
+	// selfregistration.DefaultCreatedAt holds the default value on creation for the created_at field.
+	selfregistration.DefaultCreatedAt = selfregistrationDescCreatedAt.Default.(func() time.Time)
+	// selfregistrationDescUpdatedAt is the schema descriptor for updated_at field.
+	selfregistrationDescUpdatedAt := selfregistrationMixinFields0[4].Descriptor()
+	// selfregistration.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	selfregistration.DefaultUpdatedAt = selfregistrationDescUpdatedAt.Default.(func() time.Time)
+	// selfregistration.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	selfregistration.UpdateDefaultUpdatedAt = selfregistrationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// selfregistrationDescDeleteReason is the schema descriptor for delete_reason field.
+	selfregistrationDescDeleteReason := selfregistrationMixinFields0[8].Descriptor()
+	// selfregistration.DeleteReasonValidator is a validator for the "delete_reason" field. It is called by the builders before save.
+	selfregistration.DeleteReasonValidator = selfregistrationDescDeleteReason.Validators[0].(func(string) error)
+	// selfregistrationDescVersion is the schema descriptor for version field.
+	selfregistrationDescVersion := selfregistrationMixinFields0[9].Descriptor()
+	// selfregistration.DefaultVersion holds the default value on creation for the version field.
+	selfregistration.DefaultVersion = selfregistrationDescVersion.Default.(int64)
+	// selfregistrationDescTermsVersion is the schema descriptor for terms_version field.
+	selfregistrationDescTermsVersion := selfregistrationFields[1].Descriptor()
+	// selfregistration.TermsVersionValidator is a validator for the "terms_version" field. It is called by the builders before save.
+	selfregistration.TermsVersionValidator = selfregistrationDescTermsVersion.Validators[0].(func(string) error)
+	// selfregistrationDescTermsLocale is the schema descriptor for terms_locale field.
+	selfregistrationDescTermsLocale := selfregistrationFields[2].Descriptor()
+	// selfregistration.TermsLocaleValidator is a validator for the "terms_locale" field. It is called by the builders before save.
+	selfregistration.TermsLocaleValidator = selfregistrationDescTermsLocale.Validators[0].(func(string) error)
+	// selfregistrationDescDeviceIDHash is the schema descriptor for device_id_hash field.
+	selfregistrationDescDeviceIDHash := selfregistrationFields[4].Descriptor()
+	// selfregistration.DeviceIDHashValidator is a validator for the "device_id_hash" field. It is called by the builders before save.
+	selfregistration.DeviceIDHashValidator = selfregistrationDescDeviceIDHash.Validators[0].(func(string) error)
+	// selfregistrationDescPlatform is the schema descriptor for platform field.
+	selfregistrationDescPlatform := selfregistrationFields[6].Descriptor()
+	// selfregistration.PlatformValidator is a validator for the "platform" field. It is called by the builders before save.
+	selfregistration.PlatformValidator = selfregistrationDescPlatform.Validators[0].(func(string) error)
+	// selfregistrationDescClientVersion is the schema descriptor for client_version field.
+	selfregistrationDescClientVersion := selfregistrationFields[7].Descriptor()
+	// selfregistration.ClientVersionValidator is a validator for the "client_version" field. It is called by the builders before save.
+	selfregistration.ClientVersionValidator = selfregistrationDescClientVersion.Validators[0].(func(string) error)
+	// selfregistrationDescParentEmailHash is the schema descriptor for parent_email_hash field.
+	selfregistrationDescParentEmailHash := selfregistrationFields[9].Descriptor()
+	// selfregistration.ParentEmailHashValidator is a validator for the "parent_email_hash" field. It is called by the builders before save.
+	selfregistration.ParentEmailHashValidator = selfregistrationDescParentEmailHash.Validators[0].(func(string) error)
+	// selfregistrationDescID is the schema descriptor for id field.
+	selfregistrationDescID := selfregistrationMixinFields0[0].Descriptor()
+	// selfregistration.DefaultID holds the default value on creation for the id field.
+	selfregistration.DefaultID = selfregistrationDescID.Default.(func() uuid.UUID)
 	sisconnectionMixin := schema.SisConnection{}.Mixin()
 	sisconnectionMixinHooks0 := sisconnectionMixin[0].Hooks()
 	sisconnection.Hooks[0] = sisconnectionMixinHooks0[0]
@@ -1598,6 +1768,10 @@ func init() {
 	userDescProvisionedAt := userFields[10].Descriptor()
 	// user.DefaultProvisionedAt holds the default value on creation for the provisioned_at field.
 	user.DefaultProvisionedAt = userDescProvisionedAt.Default.(func() time.Time)
+	// userDescAccountSource is the schema descriptor for account_source field.
+	userDescAccountSource := userFields[12].Descriptor()
+	// user.AccountSourceValidator is a validator for the "account_source" field. It is called by the builders before save.
+	user.AccountSourceValidator = userDescAccountSource.Validators[0].(func(string) error)
 	// userDescID is the schema descriptor for id field.
 	userDescID := userMixinFields0[0].Descriptor()
 	// user.DefaultID holds the default value on creation for the id field.

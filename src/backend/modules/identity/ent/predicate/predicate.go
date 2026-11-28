@@ -27,6 +27,9 @@ type GameAuthSession func(*sql.Selector)
 // LoginEvent is the predicate function for loginevent builders.
 type LoginEvent func(*sql.Selector)
 
+// ParentLinkToken is the predicate function for parentlinktoken builders.
+type ParentLinkToken func(*sql.Selector)
+
 // Permission is the predicate function for permission builders.
 type Permission func(*sql.Selector)
 
@@ -42,6 +45,12 @@ type ProvinceSuccession func(*sql.Selector)
 // ReconciliationIssue is the predicate function for reconciliationissue builders.
 type ReconciliationIssue func(*sql.Selector)
 
+// RecoveryAttempt is the predicate function for recoveryattempt builders.
+type RecoveryAttempt func(*sql.Selector)
+
+// RecoveryCode is the predicate function for recoverycode builders.
+type RecoveryCode func(*sql.Selector)
+
 // Role is the predicate function for role builders.
 type Role func(*sql.Selector)
 
@@ -50,6 +59,9 @@ type RolePermission func(*sql.Selector)
 
 // School is the predicate function for school builders.
 type School func(*sql.Selector)
+
+// SelfRegistration is the predicate function for selfregistration builders.
+type SelfRegistration func(*sql.Selector)
 
 // SisConnection is the predicate function for sisconnection builders.
 type SisConnection func(*sql.Selector)

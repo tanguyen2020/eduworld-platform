@@ -294,6 +294,45 @@ var (
 		Columns:    LoginEventsColumns,
 		PrimaryKey: []*schema.Column{LoginEventsColumns[0]},
 	}
+	// ParentLinkTokensColumns holds the columns for the "parent_link_tokens" table.
+	ParentLinkTokensColumns = []*schema.Column{
+		{Name: "parent_link_token_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "delete_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeString, Size: 24},
+		{Name: "token_hash", Type: field.TypeString, Size: 64},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "used_at", Type: field.TypeTime, Nullable: true},
+	}
+	// ParentLinkTokensTable holds the schema information for the "parent_link_tokens" table.
+	ParentLinkTokensTable = &schema.Table{
+		Name:       "parent_link_tokens",
+		Columns:    ParentLinkTokensColumns,
+		PrimaryKey: []*schema.Column{ParentLinkTokensColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "parent_link_tokens_hash_uq",
+				Unique:  true,
+				Columns: []*schema.Column{ParentLinkTokensColumns[12]},
+			},
+			{
+				Name:    "parent_link_tokens_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{ParentLinkTokensColumns[10], ParentLinkTokensColumns[11]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "used_at IS NULL AND deleted_at IS NULL",
+				},
+			},
+		},
+	}
 	// PermissionsColumns holds the columns for the "permissions" table.
 	PermissionsColumns = []*schema.Column{
 		{Name: "permission_code", Type: field.TypeString, Size: 64},
@@ -462,6 +501,70 @@ var (
 			},
 		},
 	}
+	// RecoveryAttemptsColumns holds the columns for the "recovery_attempts" table.
+	RecoveryAttemptsColumns = []*schema.Column{
+		{Name: "recovery_attempt_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "username_norm_hash", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "device_id_hash", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "attempted_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeString, Size: 16},
+		{Name: "result", Type: field.TypeString, Size: 16},
+	}
+	// RecoveryAttemptsTable holds the schema information for the "recovery_attempts" table.
+	RecoveryAttemptsTable = &schema.Table{
+		Name:       "recovery_attempts",
+		Columns:    RecoveryAttemptsColumns,
+		PrimaryKey: []*schema.Column{RecoveryAttemptsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "recovery_attempts_username_idx",
+				Unique:  false,
+				Columns: []*schema.Column{RecoveryAttemptsColumns[4], RecoveryAttemptsColumns[6]},
+			},
+			{
+				Name:    "recovery_attempts_device_idx",
+				Unique:  false,
+				Columns: []*schema.Column{RecoveryAttemptsColumns[5], RecoveryAttemptsColumns[6]},
+			},
+		},
+	}
+	// RecoveryCodesColumns holds the columns for the "recovery_codes" table.
+	RecoveryCodesColumns = []*schema.Column{
+		{Name: "recovery_code_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "delete_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "code_hash", Type: field.TypeString, Size: 128},
+		{Name: "used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "revoke_reason", Type: field.TypeString, Nullable: true, Size: 32},
+	}
+	// RecoveryCodesTable holds the schema information for the "recovery_codes" table.
+	RecoveryCodesTable = &schema.Table{
+		Name:       "recovery_codes",
+		Columns:    RecoveryCodesColumns,
+		PrimaryKey: []*schema.Column{RecoveryCodesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "recovery_codes_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RecoveryCodesColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "used_at IS NULL AND revoked_at IS NULL AND deleted_at IS NULL",
+				},
+			},
+		},
+	}
 	// RolesColumns holds the columns for the "roles" table.
 	RolesColumns = []*schema.Column{
 		{Name: "role_id", Type: field.TypeUUID},
@@ -604,6 +707,64 @@ var (
 				Columns: []*schema.Column{SchoolsColumns[1], SchoolsColumns[20]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "deleted_at IS NULL",
+				},
+			},
+		},
+	}
+	// SelfRegistrationsColumns holds the columns for the "self_registrations" table.
+	SelfRegistrationsColumns = []*schema.Column{
+		{Name: "self_registration_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "delete_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "terms_version", Type: field.TypeString, Size: 32},
+		{Name: "terms_locale", Type: field.TypeString, Size: 8},
+		{Name: "consented_at", Type: field.TypeTime},
+		{Name: "device_id_hash", Type: field.TypeString, Size: 64},
+		{Name: "device_hash_key_version", Type: field.TypeInt16},
+		{Name: "platform", Type: field.TypeString, Size: 16},
+		{Name: "client_version", Type: field.TypeString, Size: 32},
+		{Name: "parent_email_enc", Type: field.TypeBytes, Nullable: true},
+		{Name: "parent_email_hash", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "parent_email_confirmed_at", Type: field.TypeTime, Nullable: true},
+	}
+	// SelfRegistrationsTable holds the schema information for the "self_registrations" table.
+	SelfRegistrationsTable = &schema.Table{
+		Name:       "self_registrations",
+		Columns:    SelfRegistrationsColumns,
+		PrimaryKey: []*schema.Column{SelfRegistrationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "self_registrations_user_uq",
+				Unique:  true,
+				Columns: []*schema.Column{SelfRegistrationsColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "self_registrations_device_idx",
+				Unique:  false,
+				Columns: []*schema.Column{SelfRegistrationsColumns[14], SelfRegistrationsColumns[2]},
+			},
+			{
+				Name:    "self_registrations_created_idx",
+				Unique:  false,
+				Columns: []*schema.Column{SelfRegistrationsColumns[2]},
+			},
+			{
+				Name:    "self_registrations_email_idx",
+				Unique:  false,
+				Columns: []*schema.Column{SelfRegistrationsColumns[19]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "parent_email_hash IS NOT NULL AND deleted_at IS NULL",
 				},
 			},
 		},
@@ -1082,6 +1243,7 @@ var (
 		{Name: "anonymized_at", Type: field.TypeTime, Nullable: true},
 		{Name: "provisioned_at", Type: field.TypeTime},
 		{Name: "last_login_at", Type: field.TypeTime, Nullable: true},
+		{Name: "account_source", Type: field.TypeString, Nullable: true, Size: 24},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
@@ -1163,14 +1325,18 @@ var (
 		ExternalIdentitiesTable,
 		GameAuthSessionsTable,
 		LoginEventsTable,
+		ParentLinkTokensTable,
 		PermissionsTable,
 		PortalPasswordResetTokensTable,
 		ProvincesTable,
 		ProvinceSuccessionsTable,
 		ReconciliationIssuesTable,
+		RecoveryAttemptsTable,
+		RecoveryCodesTable,
 		RolesTable,
 		RolePermissionsTable,
 		SchoolsTable,
+		SelfRegistrationsTable,
 		SisConnectionsTable,
 		SisConnectionSchoolsTable,
 		SisIdentityLinksTable,
@@ -1210,6 +1376,9 @@ func init() {
 	LoginEventsTable.Annotation = &entsql.Annotation{
 		Table: "login_events",
 	}
+	ParentLinkTokensTable.Annotation = &entsql.Annotation{
+		Table: "parent_link_tokens",
+	}
 	PermissionsTable.Annotation = &entsql.Annotation{
 		Table: "permissions",
 	}
@@ -1225,6 +1394,12 @@ func init() {
 	ReconciliationIssuesTable.Annotation = &entsql.Annotation{
 		Table: "reconciliation_issues",
 	}
+	RecoveryAttemptsTable.Annotation = &entsql.Annotation{
+		Table: "recovery_attempts",
+	}
+	RecoveryCodesTable.Annotation = &entsql.Annotation{
+		Table: "recovery_codes",
+	}
 	RolesTable.Annotation = &entsql.Annotation{
 		Table: "roles",
 	}
@@ -1233,6 +1408,9 @@ func init() {
 	}
 	SchoolsTable.Annotation = &entsql.Annotation{
 		Table: "schools",
+	}
+	SelfRegistrationsTable.Annotation = &entsql.Annotation{
+		Table: "self_registrations",
 	}
 	SisConnectionsTable.Annotation = &entsql.Annotation{
 		Table: "sis_connections",

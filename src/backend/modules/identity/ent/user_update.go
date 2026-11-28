@@ -333,6 +333,26 @@ func (_u *UserUpdate) ClearLastLoginAt() *UserUpdate {
 	return _u
 }
 
+// SetAccountSource sets the "account_source" field.
+func (_u *UserUpdate) SetAccountSource(v string) *UserUpdate {
+	_u.mutation.SetAccountSource(v)
+	return _u
+}
+
+// SetNillableAccountSource sets the "account_source" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableAccountSource(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetAccountSource(*v)
+	}
+	return _u
+}
+
+// ClearAccountSource clears the value of the "account_source" field.
+func (_u *UserUpdate) ClearAccountSource() *UserUpdate {
+	_u.mutation.ClearAccountSource()
+	return _u
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -410,6 +430,11 @@ func (_u *UserUpdate) check() error {
 	if v, ok := _u.mutation.Locale(); ok {
 		if err := user.LocaleValidator(v); err != nil {
 			return &ValidationError{Name: "locale", err: fmt.Errorf(`ent: validator failed for field "User.locale": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.AccountSource(); ok {
+		if err := user.AccountSourceValidator(v); err != nil {
+			return &ValidationError{Name: "account_source", err: fmt.Errorf(`ent: validator failed for field "User.account_source": %w`, err)}
 		}
 	}
 	return nil
@@ -516,6 +541,12 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.LastLoginAtCleared() {
 		_spec.ClearField(user.FieldLastLoginAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AccountSource(); ok {
+		_spec.SetField(user.FieldAccountSource, field.TypeString, value)
+	}
+	if _u.mutation.AccountSourceCleared() {
+		_spec.ClearField(user.FieldAccountSource, field.TypeString)
 	}
 	_spec.Node.Schema = _u.schemaConfig.User
 	ctx = internal.NewSchemaConfigContext(ctx, _u.schemaConfig)
@@ -842,6 +873,26 @@ func (_u *UserUpdateOne) ClearLastLoginAt() *UserUpdateOne {
 	return _u
 }
 
+// SetAccountSource sets the "account_source" field.
+func (_u *UserUpdateOne) SetAccountSource(v string) *UserUpdateOne {
+	_u.mutation.SetAccountSource(v)
+	return _u
+}
+
+// SetNillableAccountSource sets the "account_source" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableAccountSource(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetAccountSource(*v)
+	}
+	return _u
+}
+
+// ClearAccountSource clears the value of the "account_source" field.
+func (_u *UserUpdateOne) ClearAccountSource() *UserUpdateOne {
+	_u.mutation.ClearAccountSource()
+	return _u
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -932,6 +983,11 @@ func (_u *UserUpdateOne) check() error {
 	if v, ok := _u.mutation.Locale(); ok {
 		if err := user.LocaleValidator(v); err != nil {
 			return &ValidationError{Name: "locale", err: fmt.Errorf(`ent: validator failed for field "User.locale": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.AccountSource(); ok {
+		if err := user.AccountSourceValidator(v); err != nil {
+			return &ValidationError{Name: "account_source", err: fmt.Errorf(`ent: validator failed for field "User.account_source": %w`, err)}
 		}
 	}
 	return nil
@@ -1055,6 +1111,12 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if _u.mutation.LastLoginAtCleared() {
 		_spec.ClearField(user.FieldLastLoginAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.AccountSource(); ok {
+		_spec.SetField(user.FieldAccountSource, field.TypeString, value)
+	}
+	if _u.mutation.AccountSourceCleared() {
+		_spec.ClearField(user.FieldAccountSource, field.TypeString)
 	}
 	_spec.Node.Schema = _u.schemaConfig.User
 	ctx = internal.NewSchemaConfigContext(ctx, _u.schemaConfig)

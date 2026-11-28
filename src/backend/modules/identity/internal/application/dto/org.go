@@ -41,6 +41,7 @@ type GradeStudent struct {
 	Username           string     `json:"username"`
 	Status             string     `json:"status"`
 	Source             string     `json:"source"`
+	AccountSource      string     `json:"account_source"` // F135-AC-31: admin screens only, no feature reads it
 	LastLoginAt        *time.Time `json:"last_login_at"`
 	DaysSinceLastLogin *int       `json:"days_since_last_login"`
 	GradeLevel         int        `json:"grade_level"`

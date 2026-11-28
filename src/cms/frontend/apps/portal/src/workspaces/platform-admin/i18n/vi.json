@@ -297,7 +297,13 @@
     "curfewFormat": "Nhập giờ dạng HH:MM (00:00–23:59).",
     "curfewConfirmTitle": "Lưu giờ giới nghiêm platform?",
     "curfewConfirmContent": "Trong khung giờ này, mọi học sinh của mọi tenant bị chặn đăng nhập game, game session và chat.",
-    "readOnly": "Bạn chỉ có quyền xem cấu hình."
+    "readOnly": "Bạn chỉ có quyền xem cấu hình.",
+    "selfRegTitle": "Học sinh tự đăng ký trong game",
+    "selfRegEnabled": "Cho phép tự đăng ký",
+    "selfRegHint": "Tắt khi có đăng ký bất thường: nút \"Tạo tài khoản\" trong game ẩn đi, khôi phục mật khẩu vẫn dùng được.",
+    "selfRegConfirmTitle": "Đổi công tắc tự đăng ký?",
+    "selfRegConfirmOn": "Học sinh sẽ tạo được tài khoản trong game (tenant chung).",
+    "selfRegConfirmOff": "Học sinh sẽ không tạo được tài khoản mới trong game cho tới khi bật lại."
   },
   "access": {
     "tabUsers": "Người dùng",
@@ -467,7 +473,24 @@
       "lock": "Đã khóa tài khoản.",
       "unlock": "Đã mở khóa tài khoản.",
       "deactivate": "Đã vô hiệu hóa tài khoản."
-    }
+    },
+    "selfRegistered": "Tự đăng ký",
+    "accountSource": "Nguồn tài khoản",
+    "allAccountSources": "Mọi nguồn tài khoản",
+    "accountSourceKind": {
+      "self_registration": "Tự đăng ký",
+      "platform_common": "Tenant chung (System Admin tạo)",
+      "sis": "SIS",
+      "manual": "Thủ công"
+    },
+    "evidenceTitle": "Bằng chứng đồng ý của phụ huynh",
+    "evidenceTerms": "Phiên bản điều khoản",
+    "evidenceConsentedAt": "Thời điểm đồng ý",
+    "evidenceClient": "Nền tảng · phiên bản game",
+    "evidenceParentEmail": "Email phụ huynh (đã che)",
+    "evidenceNoEmail": "Không có",
+    "evidenceConfirmedAt": "Phụ huynh xác nhận email",
+    "evidenceNotConfirmed": "Chưa xác nhận"
   },
   "audit": {
     "tabSystem": "Toàn hệ thống",

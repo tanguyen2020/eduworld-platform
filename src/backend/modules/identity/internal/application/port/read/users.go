@@ -29,7 +29,8 @@ type UserView struct {
 	DisplayName     string         `json:"display_name,omitempty"`
 	Locale          string         `json:"locale,omitempty"`
 	Source          string         `json:"source"`
-	LockSources     []string       `json:"lock_sources,omitempty"` // F124-AC-06: sources of the active locks (never the case or the reason)
+	AccountSource   string         `json:"account_source,omitempty"` // F135-AC-31 (students only; admin screens only)
+	LockSources     []string       `json:"lock_sources,omitempty"`   // F124-AC-06: sources of the active locks (never the case or the reason)
 	LastLoginAt     *time.Time     `json:"last_login_at,omitempty"`
 	TenantIDs       []uuid.UUID    `json:"tenant_ids,omitempty"` // listPlatformUsers with tenant_ids only (F059-1)
 	UserRoles       []UserRoleView `json:"user_roles"`
@@ -50,8 +51,10 @@ type PlatformUserFilter struct {
 	UserType  string
 	Status    string
 	RoleCode  string // a valid user role of this code (platform roles, or tenant roles of TenantIDs)
-	AfterID   *uuid.UUID
-	Limit     int
+	// AccountSource filters by account source (F135-AC-31; "" = all).
+	AccountSource string
+	AfterID       *uuid.UUID
+	Limit         int
 }
 
 // PlatformUserReader lists accounts for System Admin; UserView.TenantIDs holds the memberships within

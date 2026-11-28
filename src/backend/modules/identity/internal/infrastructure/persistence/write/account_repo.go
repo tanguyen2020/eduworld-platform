@@ -38,12 +38,23 @@ func (AccountRepo) ExternalRefTaken(ctx context.Context, issuer, subject string)
 // CreateStudent inserts user, student (school and grade — ADR-0095 mục 2) and identities.
 func (AccountRepo) CreateStudent(ctx context.Context, a write.NewStudentAccount) error {
 	c := client(ctx)
-	if _, err := c.User.Create().SetID(a.UserID).SetUserType("student").SetStatus("active").SetUsername(a.Username).
-		SetDisplayName(a.DisplayName).SetPrimaryTenantID(a.TenantID).SetPrimarySchoolID(a.SchoolID).Save(ctx); err != nil {
+	uc := c.User.Create().SetID(a.UserID).SetUserType("student").SetStatus("active").SetUsername(a.Username).
+		SetPrimaryTenantID(a.TenantID).SetPrimarySchoolID(a.SchoolID)
+	if a.DisplayName != "" { // self-registration collects no name: display_name stays NULL (F135, ADR-0104)
+		uc.SetDisplayName(a.DisplayName)
+	}
+	if a.AccountSource != "" {
+		uc.SetAccountSource(a.AccountSource)
+	}
+	if _, err := uc.Save(ctx); err != nil {
 		return mapAccountErr(err)
 	}
-	if _, err := c.Student.Create().SetID(a.UserID).SetTenantID(a.TenantID).SetSchoolID(a.SchoolID).SetGradeLevel(int16(a.Grade)).
-		SetFullName(a.DisplayName).Save(ctx); err != nil {
+	sc := c.Student.Create().SetID(a.UserID).SetTenantID(a.TenantID).SetSchoolID(a.SchoolID).SetGradeLevel(int16(a.Grade)).
+		SetFullName(a.DisplayName) // "" when no name was collected (column NOT NULL since F010)
+	if a.DateOfBirthEnc != nil {
+		sc.SetDateOfBirthEnc(a.DateOfBirthEnc)
+	}
+	if _, err := sc.Save(ctx); err != nil {
 		return mapAccountErr(err)
 	}
 	if _, err := c.ExternalIdentity.Create().SetIssuer(a.Issuer).SetSubject(a.Subject).SetUserID(a.UserID).Save(ctx); err != nil {

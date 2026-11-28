@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
@@ -81,18 +82,28 @@ func Idempotency(store *idempotency.Store, op Operation) func(http.Handler) http
 				WriteError(w, r, err)
 				return
 			}
-			p, ok := authz.PrincipalFrom(r.Context())
-			if !ok {
-				WriteError(w, r, unauthenticated(""))
-				return
-			}
 			body, err := io.ReadAll(io.LimitReader(r.Body, maxIdemBody+1))
 			if err != nil || len(body) > maxIdemBody {
 				WriteError(w, r, problem.New(problem.BadRequest, "request body too large or unreadable"))
 				return
 			}
 			r.Body = io.NopCloser(bytes.NewReader(body))
-			k := idempotency.Key{UserID: p.UserID, Method: r.Method, Route: BasePath + op.Pattern, Key: key, IssuedOn: issued}
+			var subject uuid.UUID
+			if op.Public {
+				// Public operation: the record is keyed by a subject derived from the body (no token, F135).
+				if subject, err = op.PublicIdempotencySubject(body); err != nil {
+					WriteError(w, r, err)
+					return
+				}
+			} else {
+				p, ok := authz.PrincipalFrom(r.Context())
+				if !ok {
+					WriteError(w, r, unauthenticated(""))
+					return
+				}
+				subject = p.UserID
+			}
+			k := idempotency.Key{UserID: subject, Method: r.Method, Route: BasePath + op.Pattern, Key: key, IssuedOn: issued}
 			hash := idempotency.Hash(body)
 
 			lookup := func() (*idempotency.Record, bool) {

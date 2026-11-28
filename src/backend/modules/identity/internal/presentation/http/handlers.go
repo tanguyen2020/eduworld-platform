@@ -96,7 +96,7 @@ func (h Handlers) listTenantGradeStudents(w http.ResponseWriter, r *http.Request
 		return
 	}
 	out, err := h.Org.ListTenantGradeStudents(r.Context(), query.GradeStudentsInput{ListInput: list(r), SchoolID: school, Grade: grade,
-		Q: r.URL.Query().Get("q")})
+		Q: r.URL.Query().Get("q"), AccountSource: r.URL.Query().Get("account_source")})
 	if err != nil {
 		fail(w, r, err)
 		return

@@ -176,6 +176,21 @@
         "gradeProgress": "Giao bài theo khối & theo dõi tiến bộ",
         "safety": "An toàn & kiểm duyệt cộng đồng"
       }
+    },
+    "parent": {
+      "confirmTitle": "Xác nhận email phụ huynh",
+      "confirming": "Đang xác nhận…",
+      "confirmed": "Cảm ơn phụ huynh đã xác nhận",
+      "confirmedDescription": "Email của phụ huynh đã được xác nhận. Phụ huynh có thể dùng email này để đặt lại mật khẩu cho con khi cần.",
+      "expiredTitle": "Link đã hết hạn hoặc đã được dùng",
+      "expiredDescription": "Link này không còn dùng được. Nếu cần, hãy để con chọn \"Quên mật khẩu?\" trong game.",
+      "resetTitle": "Đặt mật khẩu mới cho con",
+      "resetDescription": "Nhập mật khẩu mới cho tài khoản EduWorld của con.",
+      "resetSubmit": "Đặt mật khẩu mới",
+      "resetDone": "Đã đặt mật khẩu mới",
+      "resetDoneDescription": "Con có thể đăng nhập game bằng mật khẩu mới. Mã khôi phục cũ không còn dùng được; phụ huynh hãy ghi lại hoặc chụp mã mới dưới đây (mã chỉ hiện một lần).",
+      "recoveryCode": "Mã khôi phục mới",
+      "username": "Tên đăng nhập"
     }
   },
   "error": {

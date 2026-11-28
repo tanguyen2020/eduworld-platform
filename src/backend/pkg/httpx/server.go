@@ -12,6 +12,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/trace"
 
@@ -63,6 +64,10 @@ type Operation struct {
 	// answer first: the CSRF double-submit of /auth/portal/token:refresh and /logout must be 403
 	// CSRF_TOKEN_INVALID, not 422, and a missing refresh cookie 401 (ADR-0091 §4, F012-AC-30).
 	PreValidate func(http.Handler) http.Handler
+	// PublicIdempotencySubject (public idempotent operations only) derives the subject that keys the idempotency record
+	// from the request body, in place of the user of the token: e.g. a UUIDv5 of the device id of registerStudent (F135).
+	// Required when a public operation declares Idempotency; it never sees a password (only the fields it reads).
+	PublicIdempotencySubject func(body []byte) (uuid.UUID, error)
 }
 
 var (
@@ -230,8 +235,8 @@ func (s *Server) chain(op Operation, h http.Handler) (http.Handler, error) {
 		if st, ok := s.d.IdempotencyStores[op.Module]; ok {
 			store = st
 		}
-		if store == nil || op.Public {
-			return nil, fmt.Errorf("httpx: operation %s is idempotent but the server has no idempotency store (or is public)", op.ID)
+		if store == nil || (op.Public && op.PublicIdempotencySubject == nil) {
+			return nil, fmt.Errorf("httpx: operation %s is idempotent but the server has no idempotency store (or is public without PublicIdempotencySubject)", op.ID)
 		}
 		chain = Idempotency(store, op)(chain)
 	}

@@ -182,3 +182,25 @@ describe('Giờ giới nghiêm platform (F057-AC-23)', () => {
     expect(within(c).getByText('Mã truy vết: trace-version_mismatch')).toBeInTheDocument();
   });
 });
+
+describe('Học sinh tự đăng ký (F135-AC-25)', () => {
+  it('switch off: reason mandatory, confirmation, PUT with If-Match and only enabled + reason', async () => {
+    const { backend, user } = await open();
+    const c = card('Học sinh tự đăng ký trong game');
+    expect(within(c).getByText('Mặc định')).toBeInTheDocument();
+    const sw = within(c).getByRole('switch', { name: 'Cho phép tự đăng ký' });
+    expect(sw).toBeChecked();
+    await user.click(sw);
+    await user.click(within(c).getByRole('button', { name: 'Lưu' }));
+    expect(await within(c).findByText('Trường này bắt buộc.')).toBeInTheDocument();
+    fireEvent.change(within(c).getByLabelText('Lý do'), { target: { value: 'Đăng ký bất thường' } });
+    await user.click(within(c).getByRole('button', { name: 'Lưu' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Học sinh sẽ không tạo được tài khoản mới trong game cho tới khi bật lại.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Xác nhận' }));
+    await waitFor(() => expect(backend.calls('PUT', '/admin/settings/self-registration')).toHaveLength(1));
+    const req = backend.calls('PUT', '/admin/settings/self-registration')[0]!;
+    expect(req.headers['if-match']).toBe('W/"1"');
+    expect(req.body).toEqual({ enabled: false, reason: 'Đăng ký bất thường' });
+  });
+});

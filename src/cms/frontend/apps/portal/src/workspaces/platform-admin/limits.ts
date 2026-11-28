@@ -42,6 +42,7 @@ export const LIMITS = {
   cancelRunReason: { source: 'paths./admin/student-cleanup/runs/{run_id}:cancel.post.requestBody.reason', minLength: 3, maxLength: 500 },
   curfewTime: { source: 'components.schemas.PlatformCurfewSettings.properties.start', maxLength: 5, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
   curfewReason: { source: 'components.schemas.PlatformCurfewSettings.properties.reason', minLength: 3, maxLength: 500 },
+  selfRegistrationReason: { source: 'components.schemas.SelfRegistrationSettings.properties.reason', minLength: 3, maxLength: 500 },
   pageSize: { source: 'components.parameters.Limit', minimum: 1, maximum: 100 },
   // F059 (F059-AC-27): permission catalog, roles, UserRoles, accounts, audit, feature flags
   permissionSearch: { source: 'components.schemas.Permission.properties.code', maxLength: 64 },

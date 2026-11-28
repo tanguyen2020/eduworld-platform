@@ -14,5 +14,13 @@
   "break_glass_request": {
     "subject": "A break-glass request needs a second approver",
     "body": "A System Admin has requested break-glass access. Another System Admin must review it and approve or reject it in the Admin Portal.\r\n\r\n{{.Link}}\r\n"
+  },
+  "parent_email_confirm": {
+    "subject": "Please confirm the parent email of your child's EduWorld account",
+    "body": "Hello,\r\n\r\nYour child has just created an EduWorld account and entered this address as the parent email.\r\nPlease open the link below to confirm it (single use, time limited):\r\n\r\n{{.Link}}\r\n\r\nIf you do not know this account, ignore this email; you can also contact EduWorld support to lock it.\r\n"
+  },
+  "parent_password_reset": {
+    "subject": "Reset the EduWorld password of your child",
+    "body": "Hello,\r\n\r\nSomeone asked to reset the password of your child's EduWorld account. Open the link below to set a new password (single use, time limited):\r\n\r\n{{.Link}}\r\n\r\nIf you did not ask for it, ignore this email; the current password does not change.\r\n"
   }
 }

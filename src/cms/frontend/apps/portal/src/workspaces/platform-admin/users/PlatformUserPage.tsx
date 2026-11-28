@@ -1,7 +1,7 @@
 // Accounts (F059 T034, F059-AC-11…14, FR-AUTH-032, FR-AUTH-010): listPlatformUsers (OQ F059-1). With no tenant in the
 // tenant filter the list holds the platform staff only (the backend never lists every account without `tenant_ids`,
 // AGENTS R8); with tenants selected it holds the members of those tenants, with their memberships (`tenant_ids`).
-// Filters: `q` 2–100, account type, status; columns: name, username, email, home tenant, memberships, status, "SIS"
+// Filters: `q` 2–100, account type, status, account source (F135: "Tự đăng ký"); columns: name, username, email, home tenant, memberships, status, "SIS"
 // tag. Students are read only (no role button). Lookup of any account by id (detail drawer: UserRoles of every
 // tenant, lock/unlock/deactivate), "Tạo nhân sự" (platform staff or school staff, CreateUserDialog). Display only:
 // the backend authorizes every call (AGENTS R7, R20).
@@ -15,6 +15,7 @@ import { usePermissions } from '../../../permissions/usePermissions';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { TenantFilter } from '../../../shell/TenantControls';
 import { useTenantDirectory } from '../api/tenants';
+import { ACCOUNT_SOURCES, type AccountSource } from '../api/selfRegistration';
 import { USER_STATUSES, USER_TYPES, usePlatformUsers, type PlatformUserFilter, type User, type UserStatus, type UserType } from '../api/users';
 import { isUuid, LIMITS } from '../limits';
 import { limitInputProps, TenantCell, useLargeScreen } from '../ui';
@@ -79,6 +80,7 @@ export function PlatformUserPage() {
         <Space size="small">
           <Tag>{t(`platform.users.status.${u.status}`)}</Tag>
           {u.source === 'sis' ? <Tag color="processing">{t('platform.users.sis')}</Tag> : null}
+          {u.account_source === 'self_registration' ? <Tag color="warning">{t('platform.users.selfRegistered')}</Tag> : null}
         </Space>
       ),
     },
@@ -121,6 +123,14 @@ export function PlatformUserPage() {
           value={filter.status}
           onChange={(status?: UserStatus) => setFilter((f) => ({ ...f, status }))}
           options={USER_STATUSES.map((x) => ({ value: x, label: t(`platform.users.status.${x}`) }))}
+        />
+        <SearchSelect
+          aria-label={t('platform.users.accountSource')}
+          placeholder={t('platform.users.allAccountSources')}
+          allowClear
+          value={filter.accountSource}
+          onChange={(accountSource?: AccountSource) => setFilter((f) => ({ ...f, accountSource }))}
+          options={ACCOUNT_SOURCES.map((x) => ({ value: x, label: t(`platform.users.accountSourceKind.${x}`) }))}
         />
         <Input.Search aria-label={t('platform.users.search')} placeholder={t('platform.users.search')} allowClear onSearch={onSearch} {...limitInputProps(LIMITS.platformUserSearch)} />
         {large ? (

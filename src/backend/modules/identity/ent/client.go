@@ -22,14 +22,18 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/externalidentity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/gameauthsession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/loginevent"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/parentlinktoken"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/permission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/portalpasswordresettoken"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/province"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/provincesuccession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/reconciliationissue"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/recoveryattempt"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/recoverycode"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/role"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/rolepermission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/school"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/selfregistration"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnectionschool"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisidentitylink"
@@ -67,6 +71,8 @@ type Client struct {
 	GameAuthSession *GameAuthSessionClient
 	// LoginEvent is the client for interacting with the LoginEvent builders.
 	LoginEvent *LoginEventClient
+	// ParentLinkToken is the client for interacting with the ParentLinkToken builders.
+	ParentLinkToken *ParentLinkTokenClient
 	// Permission is the client for interacting with the Permission builders.
 	Permission *PermissionClient
 	// PortalPasswordResetToken is the client for interacting with the PortalPasswordResetToken builders.
@@ -77,12 +83,18 @@ type Client struct {
 	ProvinceSuccession *ProvinceSuccessionClient
 	// ReconciliationIssue is the client for interacting with the ReconciliationIssue builders.
 	ReconciliationIssue *ReconciliationIssueClient
+	// RecoveryAttempt is the client for interacting with the RecoveryAttempt builders.
+	RecoveryAttempt *RecoveryAttemptClient
+	// RecoveryCode is the client for interacting with the RecoveryCode builders.
+	RecoveryCode *RecoveryCodeClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
 	// RolePermission is the client for interacting with the RolePermission builders.
 	RolePermission *RolePermissionClient
 	// School is the client for interacting with the School builders.
 	School *SchoolClient
+	// SelfRegistration is the client for interacting with the SelfRegistration builders.
+	SelfRegistration *SelfRegistrationClient
 	// SisConnection is the client for interacting with the SisConnection builders.
 	SisConnection *SisConnectionClient
 	// SisConnectionSchool is the client for interacting with the SisConnectionSchool builders.
@@ -129,14 +141,18 @@ func (c *Client) init() {
 	c.ExternalIdentity = NewExternalIdentityClient(c.config)
 	c.GameAuthSession = NewGameAuthSessionClient(c.config)
 	c.LoginEvent = NewLoginEventClient(c.config)
+	c.ParentLinkToken = NewParentLinkTokenClient(c.config)
 	c.Permission = NewPermissionClient(c.config)
 	c.PortalPasswordResetToken = NewPortalPasswordResetTokenClient(c.config)
 	c.Province = NewProvinceClient(c.config)
 	c.ProvinceSuccession = NewProvinceSuccessionClient(c.config)
 	c.ReconciliationIssue = NewReconciliationIssueClient(c.config)
+	c.RecoveryAttempt = NewRecoveryAttemptClient(c.config)
+	c.RecoveryCode = NewRecoveryCodeClient(c.config)
 	c.Role = NewRoleClient(c.config)
 	c.RolePermission = NewRolePermissionClient(c.config)
 	c.School = NewSchoolClient(c.config)
+	c.SelfRegistration = NewSelfRegistrationClient(c.config)
 	c.SisConnection = NewSisConnectionClient(c.config)
 	c.SisConnectionSchool = NewSisConnectionSchoolClient(c.config)
 	c.SisIdentityLink = NewSisIdentityLinkClient(c.config)
@@ -253,14 +269,18 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ExternalIdentity:         NewExternalIdentityClient(cfg),
 		GameAuthSession:          NewGameAuthSessionClient(cfg),
 		LoginEvent:               NewLoginEventClient(cfg),
+		ParentLinkToken:          NewParentLinkTokenClient(cfg),
 		Permission:               NewPermissionClient(cfg),
 		PortalPasswordResetToken: NewPortalPasswordResetTokenClient(cfg),
 		Province:                 NewProvinceClient(cfg),
 		ProvinceSuccession:       NewProvinceSuccessionClient(cfg),
 		ReconciliationIssue:      NewReconciliationIssueClient(cfg),
+		RecoveryAttempt:          NewRecoveryAttemptClient(cfg),
+		RecoveryCode:             NewRecoveryCodeClient(cfg),
 		Role:                     NewRoleClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
 		School:                   NewSchoolClient(cfg),
+		SelfRegistration:         NewSelfRegistrationClient(cfg),
 		SisConnection:            NewSisConnectionClient(cfg),
 		SisConnectionSchool:      NewSisConnectionSchoolClient(cfg),
 		SisIdentityLink:          NewSisIdentityLinkClient(cfg),
@@ -301,14 +321,18 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ExternalIdentity:         NewExternalIdentityClient(cfg),
 		GameAuthSession:          NewGameAuthSessionClient(cfg),
 		LoginEvent:               NewLoginEventClient(cfg),
+		ParentLinkToken:          NewParentLinkTokenClient(cfg),
 		Permission:               NewPermissionClient(cfg),
 		PortalPasswordResetToken: NewPortalPasswordResetTokenClient(cfg),
 		Province:                 NewProvinceClient(cfg),
 		ProvinceSuccession:       NewProvinceSuccessionClient(cfg),
 		ReconciliationIssue:      NewReconciliationIssueClient(cfg),
+		RecoveryAttempt:          NewRecoveryAttemptClient(cfg),
+		RecoveryCode:             NewRecoveryCodeClient(cfg),
 		Role:                     NewRoleClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
 		School:                   NewSchoolClient(cfg),
+		SelfRegistration:         NewSelfRegistrationClient(cfg),
 		SisConnection:            NewSisConnectionClient(cfg),
 		SisConnectionSchool:      NewSisConnectionSchoolClient(cfg),
 		SisIdentityLink:          NewSisIdentityLinkClient(cfg),
@@ -353,12 +377,13 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AcademicYear, c.AccountLock, c.Country, c.EmailDelivery, c.ExternalIdentity,
-		c.GameAuthSession, c.LoginEvent, c.Permission, c.PortalPasswordResetToken,
-		c.Province, c.ProvinceSuccession, c.ReconciliationIssue, c.Role,
-		c.RolePermission, c.School, c.SisConnection, c.SisConnectionSchool,
-		c.SisIdentityLink, c.SisImport, c.SisLink, c.StagingRecord, c.Student,
-		c.StudentLoginKey, c.SyncRecordError, c.SyncRun, c.SyncedStudent, c.Tenant,
-		c.User, c.UserRole,
+		c.GameAuthSession, c.LoginEvent, c.ParentLinkToken, c.Permission,
+		c.PortalPasswordResetToken, c.Province, c.ProvinceSuccession,
+		c.ReconciliationIssue, c.RecoveryAttempt, c.RecoveryCode, c.Role,
+		c.RolePermission, c.School, c.SelfRegistration, c.SisConnection,
+		c.SisConnectionSchool, c.SisIdentityLink, c.SisImport, c.SisLink,
+		c.StagingRecord, c.Student, c.StudentLoginKey, c.SyncRecordError, c.SyncRun,
+		c.SyncedStudent, c.Tenant, c.User, c.UserRole,
 	} {
 		n.Use(hooks...)
 	}
@@ -369,12 +394,13 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AcademicYear, c.AccountLock, c.Country, c.EmailDelivery, c.ExternalIdentity,
-		c.GameAuthSession, c.LoginEvent, c.Permission, c.PortalPasswordResetToken,
-		c.Province, c.ProvinceSuccession, c.ReconciliationIssue, c.Role,
-		c.RolePermission, c.School, c.SisConnection, c.SisConnectionSchool,
-		c.SisIdentityLink, c.SisImport, c.SisLink, c.StagingRecord, c.Student,
-		c.StudentLoginKey, c.SyncRecordError, c.SyncRun, c.SyncedStudent, c.Tenant,
-		c.User, c.UserRole,
+		c.GameAuthSession, c.LoginEvent, c.ParentLinkToken, c.Permission,
+		c.PortalPasswordResetToken, c.Province, c.ProvinceSuccession,
+		c.ReconciliationIssue, c.RecoveryAttempt, c.RecoveryCode, c.Role,
+		c.RolePermission, c.School, c.SelfRegistration, c.SisConnection,
+		c.SisConnectionSchool, c.SisIdentityLink, c.SisImport, c.SisLink,
+		c.StagingRecord, c.Student, c.StudentLoginKey, c.SyncRecordError, c.SyncRun,
+		c.SyncedStudent, c.Tenant, c.User, c.UserRole,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -397,6 +423,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GameAuthSession.mutate(ctx, m)
 	case *LoginEventMutation:
 		return c.LoginEvent.mutate(ctx, m)
+	case *ParentLinkTokenMutation:
+		return c.ParentLinkToken.mutate(ctx, m)
 	case *PermissionMutation:
 		return c.Permission.mutate(ctx, m)
 	case *PortalPasswordResetTokenMutation:
@@ -407,12 +435,18 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ProvinceSuccession.mutate(ctx, m)
 	case *ReconciliationIssueMutation:
 		return c.ReconciliationIssue.mutate(ctx, m)
+	case *RecoveryAttemptMutation:
+		return c.RecoveryAttempt.mutate(ctx, m)
+	case *RecoveryCodeMutation:
+		return c.RecoveryCode.mutate(ctx, m)
 	case *RoleMutation:
 		return c.Role.mutate(ctx, m)
 	case *RolePermissionMutation:
 		return c.RolePermission.mutate(ctx, m)
 	case *SchoolMutation:
 		return c.School.mutate(ctx, m)
+	case *SelfRegistrationMutation:
+		return c.SelfRegistration.mutate(ctx, m)
 	case *SisConnectionMutation:
 		return c.SisConnection.mutate(ctx, m)
 	case *SisConnectionSchoolMutation:
@@ -1391,6 +1425,141 @@ func (c *LoginEventClient) mutate(ctx context.Context, m *LoginEventMutation) (V
 	}
 }
 
+// ParentLinkTokenClient is a client for the ParentLinkToken schema.
+type ParentLinkTokenClient struct {
+	config
+}
+
+// NewParentLinkTokenClient returns a client for the ParentLinkToken from the given config.
+func NewParentLinkTokenClient(c config) *ParentLinkTokenClient {
+	return &ParentLinkTokenClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `parentlinktoken.Hooks(f(g(h())))`.
+func (c *ParentLinkTokenClient) Use(hooks ...Hook) {
+	c.hooks.ParentLinkToken = append(c.hooks.ParentLinkToken, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `parentlinktoken.Intercept(f(g(h())))`.
+func (c *ParentLinkTokenClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ParentLinkToken = append(c.inters.ParentLinkToken, interceptors...)
+}
+
+// Create returns a builder for creating a ParentLinkToken entity.
+func (c *ParentLinkTokenClient) Create() *ParentLinkTokenCreate {
+	mutation := newParentLinkTokenMutation(c.config, OpCreate)
+	return &ParentLinkTokenCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ParentLinkToken entities.
+func (c *ParentLinkTokenClient) CreateBulk(builders ...*ParentLinkTokenCreate) *ParentLinkTokenCreateBulk {
+	return &ParentLinkTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ParentLinkTokenClient) MapCreateBulk(slice any, setFunc func(*ParentLinkTokenCreate, int)) *ParentLinkTokenCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ParentLinkTokenCreateBulk{err: fmt.Errorf("calling to ParentLinkTokenClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ParentLinkTokenCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ParentLinkTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ParentLinkToken.
+func (c *ParentLinkTokenClient) Update() *ParentLinkTokenUpdate {
+	mutation := newParentLinkTokenMutation(c.config, OpUpdate)
+	return &ParentLinkTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ParentLinkTokenClient) UpdateOne(_m *ParentLinkToken) *ParentLinkTokenUpdateOne {
+	mutation := newParentLinkTokenMutation(c.config, OpUpdateOne, withParentLinkToken(_m))
+	return &ParentLinkTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ParentLinkTokenClient) UpdateOneID(id uuid.UUID) *ParentLinkTokenUpdateOne {
+	mutation := newParentLinkTokenMutation(c.config, OpUpdateOne, withParentLinkTokenID(id))
+	return &ParentLinkTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ParentLinkToken.
+func (c *ParentLinkTokenClient) Delete() *ParentLinkTokenDelete {
+	mutation := newParentLinkTokenMutation(c.config, OpDelete)
+	return &ParentLinkTokenDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ParentLinkTokenClient) DeleteOne(_m *ParentLinkToken) *ParentLinkTokenDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ParentLinkTokenClient) DeleteOneID(id uuid.UUID) *ParentLinkTokenDeleteOne {
+	builder := c.Delete().Where(parentlinktoken.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ParentLinkTokenDeleteOne{builder}
+}
+
+// Query returns a query builder for ParentLinkToken.
+func (c *ParentLinkTokenClient) Query() *ParentLinkTokenQuery {
+	return &ParentLinkTokenQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeParentLinkToken},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ParentLinkToken entity by its id.
+func (c *ParentLinkTokenClient) Get(ctx context.Context, id uuid.UUID) (*ParentLinkToken, error) {
+	return c.Query().Where(parentlinktoken.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ParentLinkTokenClient) GetX(ctx context.Context, id uuid.UUID) *ParentLinkToken {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ParentLinkTokenClient) Hooks() []Hook {
+	hooks := c.hooks.ParentLinkToken
+	return append(hooks[:len(hooks):len(hooks)], parentlinktoken.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ParentLinkTokenClient) Interceptors() []Interceptor {
+	inters := c.inters.ParentLinkToken
+	return append(inters[:len(inters):len(inters)], parentlinktoken.Interceptors[:]...)
+}
+
+func (c *ParentLinkTokenClient) mutate(ctx context.Context, m *ParentLinkTokenMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ParentLinkTokenCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ParentLinkTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ParentLinkTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ParentLinkTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ParentLinkToken mutation op: %q", m.Op())
+	}
+}
+
 // PermissionClient is a client for the Permission schema.
 type PermissionClient struct {
 	config
@@ -2066,6 +2235,276 @@ func (c *ReconciliationIssueClient) mutate(ctx context.Context, m *Reconciliatio
 	}
 }
 
+// RecoveryAttemptClient is a client for the RecoveryAttempt schema.
+type RecoveryAttemptClient struct {
+	config
+}
+
+// NewRecoveryAttemptClient returns a client for the RecoveryAttempt from the given config.
+func NewRecoveryAttemptClient(c config) *RecoveryAttemptClient {
+	return &RecoveryAttemptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `recoveryattempt.Hooks(f(g(h())))`.
+func (c *RecoveryAttemptClient) Use(hooks ...Hook) {
+	c.hooks.RecoveryAttempt = append(c.hooks.RecoveryAttempt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `recoveryattempt.Intercept(f(g(h())))`.
+func (c *RecoveryAttemptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RecoveryAttempt = append(c.inters.RecoveryAttempt, interceptors...)
+}
+
+// Create returns a builder for creating a RecoveryAttempt entity.
+func (c *RecoveryAttemptClient) Create() *RecoveryAttemptCreate {
+	mutation := newRecoveryAttemptMutation(c.config, OpCreate)
+	return &RecoveryAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RecoveryAttempt entities.
+func (c *RecoveryAttemptClient) CreateBulk(builders ...*RecoveryAttemptCreate) *RecoveryAttemptCreateBulk {
+	return &RecoveryAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RecoveryAttemptClient) MapCreateBulk(slice any, setFunc func(*RecoveryAttemptCreate, int)) *RecoveryAttemptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RecoveryAttemptCreateBulk{err: fmt.Errorf("calling to RecoveryAttemptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RecoveryAttemptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RecoveryAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RecoveryAttempt.
+func (c *RecoveryAttemptClient) Update() *RecoveryAttemptUpdate {
+	mutation := newRecoveryAttemptMutation(c.config, OpUpdate)
+	return &RecoveryAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RecoveryAttemptClient) UpdateOne(_m *RecoveryAttempt) *RecoveryAttemptUpdateOne {
+	mutation := newRecoveryAttemptMutation(c.config, OpUpdateOne, withRecoveryAttempt(_m))
+	return &RecoveryAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RecoveryAttemptClient) UpdateOneID(id uuid.UUID) *RecoveryAttemptUpdateOne {
+	mutation := newRecoveryAttemptMutation(c.config, OpUpdateOne, withRecoveryAttemptID(id))
+	return &RecoveryAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RecoveryAttempt.
+func (c *RecoveryAttemptClient) Delete() *RecoveryAttemptDelete {
+	mutation := newRecoveryAttemptMutation(c.config, OpDelete)
+	return &RecoveryAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RecoveryAttemptClient) DeleteOne(_m *RecoveryAttempt) *RecoveryAttemptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RecoveryAttemptClient) DeleteOneID(id uuid.UUID) *RecoveryAttemptDeleteOne {
+	builder := c.Delete().Where(recoveryattempt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RecoveryAttemptDeleteOne{builder}
+}
+
+// Query returns a query builder for RecoveryAttempt.
+func (c *RecoveryAttemptClient) Query() *RecoveryAttemptQuery {
+	return &RecoveryAttemptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRecoveryAttempt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RecoveryAttempt entity by its id.
+func (c *RecoveryAttemptClient) Get(ctx context.Context, id uuid.UUID) (*RecoveryAttempt, error) {
+	return c.Query().Where(recoveryattempt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RecoveryAttemptClient) GetX(ctx context.Context, id uuid.UUID) *RecoveryAttempt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RecoveryAttemptClient) Hooks() []Hook {
+	hooks := c.hooks.RecoveryAttempt
+	return append(hooks[:len(hooks):len(hooks)], recoveryattempt.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *RecoveryAttemptClient) Interceptors() []Interceptor {
+	inters := c.inters.RecoveryAttempt
+	return append(inters[:len(inters):len(inters)], recoveryattempt.Interceptors[:]...)
+}
+
+func (c *RecoveryAttemptClient) mutate(ctx context.Context, m *RecoveryAttemptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RecoveryAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RecoveryAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RecoveryAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RecoveryAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RecoveryAttempt mutation op: %q", m.Op())
+	}
+}
+
+// RecoveryCodeClient is a client for the RecoveryCode schema.
+type RecoveryCodeClient struct {
+	config
+}
+
+// NewRecoveryCodeClient returns a client for the RecoveryCode from the given config.
+func NewRecoveryCodeClient(c config) *RecoveryCodeClient {
+	return &RecoveryCodeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `recoverycode.Hooks(f(g(h())))`.
+func (c *RecoveryCodeClient) Use(hooks ...Hook) {
+	c.hooks.RecoveryCode = append(c.hooks.RecoveryCode, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `recoverycode.Intercept(f(g(h())))`.
+func (c *RecoveryCodeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RecoveryCode = append(c.inters.RecoveryCode, interceptors...)
+}
+
+// Create returns a builder for creating a RecoveryCode entity.
+func (c *RecoveryCodeClient) Create() *RecoveryCodeCreate {
+	mutation := newRecoveryCodeMutation(c.config, OpCreate)
+	return &RecoveryCodeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RecoveryCode entities.
+func (c *RecoveryCodeClient) CreateBulk(builders ...*RecoveryCodeCreate) *RecoveryCodeCreateBulk {
+	return &RecoveryCodeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RecoveryCodeClient) MapCreateBulk(slice any, setFunc func(*RecoveryCodeCreate, int)) *RecoveryCodeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RecoveryCodeCreateBulk{err: fmt.Errorf("calling to RecoveryCodeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RecoveryCodeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RecoveryCodeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RecoveryCode.
+func (c *RecoveryCodeClient) Update() *RecoveryCodeUpdate {
+	mutation := newRecoveryCodeMutation(c.config, OpUpdate)
+	return &RecoveryCodeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RecoveryCodeClient) UpdateOne(_m *RecoveryCode) *RecoveryCodeUpdateOne {
+	mutation := newRecoveryCodeMutation(c.config, OpUpdateOne, withRecoveryCode(_m))
+	return &RecoveryCodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RecoveryCodeClient) UpdateOneID(id uuid.UUID) *RecoveryCodeUpdateOne {
+	mutation := newRecoveryCodeMutation(c.config, OpUpdateOne, withRecoveryCodeID(id))
+	return &RecoveryCodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RecoveryCode.
+func (c *RecoveryCodeClient) Delete() *RecoveryCodeDelete {
+	mutation := newRecoveryCodeMutation(c.config, OpDelete)
+	return &RecoveryCodeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RecoveryCodeClient) DeleteOne(_m *RecoveryCode) *RecoveryCodeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RecoveryCodeClient) DeleteOneID(id uuid.UUID) *RecoveryCodeDeleteOne {
+	builder := c.Delete().Where(recoverycode.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RecoveryCodeDeleteOne{builder}
+}
+
+// Query returns a query builder for RecoveryCode.
+func (c *RecoveryCodeClient) Query() *RecoveryCodeQuery {
+	return &RecoveryCodeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRecoveryCode},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RecoveryCode entity by its id.
+func (c *RecoveryCodeClient) Get(ctx context.Context, id uuid.UUID) (*RecoveryCode, error) {
+	return c.Query().Where(recoverycode.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RecoveryCodeClient) GetX(ctx context.Context, id uuid.UUID) *RecoveryCode {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RecoveryCodeClient) Hooks() []Hook {
+	hooks := c.hooks.RecoveryCode
+	return append(hooks[:len(hooks):len(hooks)], recoverycode.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *RecoveryCodeClient) Interceptors() []Interceptor {
+	inters := c.inters.RecoveryCode
+	return append(inters[:len(inters):len(inters)], recoverycode.Interceptors[:]...)
+}
+
+func (c *RecoveryCodeClient) mutate(ctx context.Context, m *RecoveryCodeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RecoveryCodeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RecoveryCodeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RecoveryCodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RecoveryCodeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RecoveryCode mutation op: %q", m.Op())
+	}
+}
+
 // RoleClient is a client for the Role schema.
 type RoleClient struct {
 	config
@@ -2468,6 +2907,141 @@ func (c *SchoolClient) mutate(ctx context.Context, m *SchoolMutation) (Value, er
 		return (&SchoolDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown School mutation op: %q", m.Op())
+	}
+}
+
+// SelfRegistrationClient is a client for the SelfRegistration schema.
+type SelfRegistrationClient struct {
+	config
+}
+
+// NewSelfRegistrationClient returns a client for the SelfRegistration from the given config.
+func NewSelfRegistrationClient(c config) *SelfRegistrationClient {
+	return &SelfRegistrationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `selfregistration.Hooks(f(g(h())))`.
+func (c *SelfRegistrationClient) Use(hooks ...Hook) {
+	c.hooks.SelfRegistration = append(c.hooks.SelfRegistration, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `selfregistration.Intercept(f(g(h())))`.
+func (c *SelfRegistrationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SelfRegistration = append(c.inters.SelfRegistration, interceptors...)
+}
+
+// Create returns a builder for creating a SelfRegistration entity.
+func (c *SelfRegistrationClient) Create() *SelfRegistrationCreate {
+	mutation := newSelfRegistrationMutation(c.config, OpCreate)
+	return &SelfRegistrationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SelfRegistration entities.
+func (c *SelfRegistrationClient) CreateBulk(builders ...*SelfRegistrationCreate) *SelfRegistrationCreateBulk {
+	return &SelfRegistrationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SelfRegistrationClient) MapCreateBulk(slice any, setFunc func(*SelfRegistrationCreate, int)) *SelfRegistrationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SelfRegistrationCreateBulk{err: fmt.Errorf("calling to SelfRegistrationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SelfRegistrationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SelfRegistrationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SelfRegistration.
+func (c *SelfRegistrationClient) Update() *SelfRegistrationUpdate {
+	mutation := newSelfRegistrationMutation(c.config, OpUpdate)
+	return &SelfRegistrationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SelfRegistrationClient) UpdateOne(_m *SelfRegistration) *SelfRegistrationUpdateOne {
+	mutation := newSelfRegistrationMutation(c.config, OpUpdateOne, withSelfRegistration(_m))
+	return &SelfRegistrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SelfRegistrationClient) UpdateOneID(id uuid.UUID) *SelfRegistrationUpdateOne {
+	mutation := newSelfRegistrationMutation(c.config, OpUpdateOne, withSelfRegistrationID(id))
+	return &SelfRegistrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SelfRegistration.
+func (c *SelfRegistrationClient) Delete() *SelfRegistrationDelete {
+	mutation := newSelfRegistrationMutation(c.config, OpDelete)
+	return &SelfRegistrationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SelfRegistrationClient) DeleteOne(_m *SelfRegistration) *SelfRegistrationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SelfRegistrationClient) DeleteOneID(id uuid.UUID) *SelfRegistrationDeleteOne {
+	builder := c.Delete().Where(selfregistration.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SelfRegistrationDeleteOne{builder}
+}
+
+// Query returns a query builder for SelfRegistration.
+func (c *SelfRegistrationClient) Query() *SelfRegistrationQuery {
+	return &SelfRegistrationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSelfRegistration},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SelfRegistration entity by its id.
+func (c *SelfRegistrationClient) Get(ctx context.Context, id uuid.UUID) (*SelfRegistration, error) {
+	return c.Query().Where(selfregistration.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SelfRegistrationClient) GetX(ctx context.Context, id uuid.UUID) *SelfRegistration {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SelfRegistrationClient) Hooks() []Hook {
+	hooks := c.hooks.SelfRegistration
+	return append(hooks[:len(hooks):len(hooks)], selfregistration.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *SelfRegistrationClient) Interceptors() []Interceptor {
+	inters := c.inters.SelfRegistration
+	return append(inters[:len(inters):len(inters)], selfregistration.Interceptors[:]...)
+}
+
+func (c *SelfRegistrationClient) mutate(ctx context.Context, m *SelfRegistrationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SelfRegistrationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SelfRegistrationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SelfRegistrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SelfRegistrationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SelfRegistration mutation op: %q", m.Op())
 	}
 }
 
@@ -4363,16 +4937,18 @@ func (c *UserRoleClient) mutate(ctx context.Context, m *UserRoleMutation) (Value
 type (
 	hooks struct {
 		AcademicYear, AccountLock, Country, EmailDelivery, ExternalIdentity,
-		GameAuthSession, LoginEvent, Permission, PortalPasswordResetToken, Province,
-		ProvinceSuccession, ReconciliationIssue, Role, RolePermission, School,
+		GameAuthSession, LoginEvent, ParentLinkToken, Permission,
+		PortalPasswordResetToken, Province, ProvinceSuccession, ReconciliationIssue,
+		RecoveryAttempt, RecoveryCode, Role, RolePermission, School, SelfRegistration,
 		SisConnection, SisConnectionSchool, SisIdentityLink, SisImport, SisLink,
 		StagingRecord, Student, StudentLoginKey, SyncRecordError, SyncRun,
 		SyncedStudent, Tenant, User, UserRole []ent.Hook
 	}
 	inters struct {
 		AcademicYear, AccountLock, Country, EmailDelivery, ExternalIdentity,
-		GameAuthSession, LoginEvent, Permission, PortalPasswordResetToken, Province,
-		ProvinceSuccession, ReconciliationIssue, Role, RolePermission, School,
+		GameAuthSession, LoginEvent, ParentLinkToken, Permission,
+		PortalPasswordResetToken, Province, ProvinceSuccession, ReconciliationIssue,
+		RecoveryAttempt, RecoveryCode, Role, RolePermission, School, SelfRegistration,
 		SisConnection, SisConnectionSchool, SisIdentityLink, SisImport, SisLink,
 		StagingRecord, Student, StudentLoginKey, SyncRecordError, SyncRun,
 		SyncedStudent, Tenant, User, UserRole []ent.Interceptor
@@ -4389,14 +4965,18 @@ var (
 		ExternalIdentity:         tableSchemas[1],
 		GameAuthSession:          tableSchemas[1],
 		LoginEvent:               tableSchemas[1],
+		ParentLinkToken:          tableSchemas[1],
 		Permission:               tableSchemas[1],
 		PortalPasswordResetToken: tableSchemas[1],
 		Province:                 tableSchemas[0],
 		ProvinceSuccession:       tableSchemas[0],
 		ReconciliationIssue:      tableSchemas[4],
+		RecoveryAttempt:          tableSchemas[1],
+		RecoveryCode:             tableSchemas[1],
 		Role:                     tableSchemas[1],
 		RolePermission:           tableSchemas[1],
 		School:                   tableSchemas[2],
+		SelfRegistration:         tableSchemas[1],
 		SisConnection:            tableSchemas[4],
 		SisConnectionSchool:      tableSchemas[4],
 		SisIdentityLink:          tableSchemas[1],

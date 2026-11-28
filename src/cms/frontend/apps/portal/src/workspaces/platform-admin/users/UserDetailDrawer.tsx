@@ -10,6 +10,7 @@ import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { useTenantDirectory } from '../api/tenants';
 import { groupByTenant, useUserRolesOf } from '../api/userRoles';
+import { useSelfRegistrationEvidence } from '../api/selfRegistration';
 import { ACCOUNT_ACTIONS, useAccountAction, type AccountAction, type User } from '../api/users';
 import { LIMITS, type FieldLimit } from '../limits';
 import { formatTime, TenantCell, useLargeScreen } from '../ui';
@@ -29,6 +30,8 @@ export function UserDetailDrawer({ userId, user, onClose }: { userId: string; us
   const [pending, setPending] = useState<AccountAction | null>(null);
   const [granting, setGranting] = useState(false);
   const student = user?.user_type === 'student';
+  const selfRegistered = user?.account_source === 'self_registration';
+  const evidence = useSelfRegistrationEvidence(userId, user?.primary_tenant_id, selfRegistered);
 
   return (
     <Drawer open title={t('platform.users.detailTitle')} width={720} onClose={onClose} destroyOnHidden>
@@ -51,6 +54,27 @@ export function UserDetailDrawer({ userId, user, onClose }: { userId: string; us
           </>
         ) : null}
       </Descriptions>
+      {selfRegistered ? (
+        <section aria-label={t('platform.users.evidenceTitle')}>
+          <Typography.Title level={2}>{t('platform.users.evidenceTitle')}</Typography.Title>
+          {evidence.error ? <ProblemMessage error={evidence.error} /> : null}
+          {evidence.data ? (
+            <Descriptions column={1} size="small" bordered>
+              <Descriptions.Item label={t('platform.users.evidenceTerms')}>
+                <Typography.Text code>{evidence.data.terms_version}</Typography.Text> ({evidence.data.terms_locale})
+              </Descriptions.Item>
+              <Descriptions.Item label={t('platform.users.evidenceConsentedAt')}>{formatTime(evidence.data.consented_at)}</Descriptions.Item>
+              <Descriptions.Item label={t('platform.users.evidenceClient')}>
+                {evidence.data.platform} · {evidence.data.client_version}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('platform.users.evidenceParentEmail')}>{evidence.data.parent_email_masked ?? t('platform.users.evidenceNoEmail')}</Descriptions.Item>
+              <Descriptions.Item label={t('platform.users.evidenceConfirmedAt')}>
+                {evidence.data.parent_email_confirmed_at ? formatTime(evidence.data.parent_email_confirmed_at) : t('platform.users.evidenceNotConfirmed')}
+              </Descriptions.Item>
+            </Descriptions>
+          ) : null}
+        </section>
+      ) : null}
       {large ? (
         <Space wrap>
           <ActionGate actionKey="action.platform_admin.access_control.lock_user">

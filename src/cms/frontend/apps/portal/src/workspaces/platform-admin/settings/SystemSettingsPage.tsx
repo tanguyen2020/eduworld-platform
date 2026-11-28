@@ -1,5 +1,5 @@
 // Menu "Cấu hình hệ thống" (F057 US6, ADMIN_PORTAL §3.10): student cleanup settings, cleanup runs awaiting approval,
-// gameplay chat retention and the platform curfew. Viewing needs `action.platform_admin.system_settings.view`;
+// gameplay chat retention, the platform curfew and the self-registration switch (F135). Viewing needs `action.platform_admin.system_settings.view`;
 // editing (forms enabled, Save shown) `…system_settings.edit`; approving a run `…approve_cleanup`.
 import { Alert, Space } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import { PageTitle } from '../ui';
 import { ChatRetentionCard } from './ChatRetentionPage';
 import { CleanupRunsCard } from './CleanupRunsPage';
 import { PlatformCurfewSettingsCard } from './PlatformCurfewSettingsCard';
+import { SelfRegistrationSettingsCard } from './SelfRegistrationSettingsCard';
 import { StudentCleanupSettingsCard } from './StudentCleanupSettingsPage';
 
 export function SystemSettingsPage({ title }: { title: string }) {
@@ -27,6 +28,7 @@ export function SystemSettingsPage({ title }: { title: string }) {
         <CleanupRunsCard />
         <ChatRetentionCard canEdit={canEdit} />
         <PlatformCurfewSettingsCard canEdit={canEdit} />
+        <SelfRegistrationSettingsCard canEdit={canEdit} />
       </Space>
     </section>
   );

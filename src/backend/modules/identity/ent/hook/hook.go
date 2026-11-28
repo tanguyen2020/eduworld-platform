@@ -93,6 +93,18 @@ func (f LoginEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoginEventMutation", m)
 }
 
+// The ParentLinkTokenFunc type is an adapter to allow the use of ordinary
+// function as ParentLinkToken mutator.
+type ParentLinkTokenFunc func(context.Context, *ent.ParentLinkTokenMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ParentLinkTokenFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ParentLinkTokenMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ParentLinkTokenMutation", m)
+}
+
 // The PermissionFunc type is an adapter to allow the use of ordinary
 // function as Permission mutator.
 type PermissionFunc func(context.Context, *ent.PermissionMutation) (ent.Value, error)
@@ -153,6 +165,30 @@ func (f ReconciliationIssueFunc) Mutate(ctx context.Context, m ent.Mutation) (en
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReconciliationIssueMutation", m)
 }
 
+// The RecoveryAttemptFunc type is an adapter to allow the use of ordinary
+// function as RecoveryAttempt mutator.
+type RecoveryAttemptFunc func(context.Context, *ent.RecoveryAttemptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RecoveryAttemptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RecoveryAttemptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RecoveryAttemptMutation", m)
+}
+
+// The RecoveryCodeFunc type is an adapter to allow the use of ordinary
+// function as RecoveryCode mutator.
+type RecoveryCodeFunc func(context.Context, *ent.RecoveryCodeMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RecoveryCodeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RecoveryCodeMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RecoveryCodeMutation", m)
+}
+
 // The RoleFunc type is an adapter to allow the use of ordinary
 // function as Role mutator.
 type RoleFunc func(context.Context, *ent.RoleMutation) (ent.Value, error)
@@ -187,6 +223,18 @@ func (f SchoolFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SchoolMutation", m)
+}
+
+// The SelfRegistrationFunc type is an adapter to allow the use of ordinary
+// function as SelfRegistration mutator.
+type SelfRegistrationFunc func(context.Context, *ent.SelfRegistrationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SelfRegistrationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SelfRegistrationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SelfRegistrationMutation", m)
 }
 
 // The SisConnectionFunc type is an adapter to allow the use of ordinary

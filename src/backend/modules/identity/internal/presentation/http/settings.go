@@ -30,41 +30,45 @@ type SettingsHandlers struct {
 
 // SettingsOperations are the F015 operations; the contract test checks them against the merged spec.
 var SettingsOperations = map[string]httpx.Operation{
-	"listTenantAuditLogs":       portalOp2("listTenantAuditLogs", http.MethodGet, "/tenant/audit-logs", httpx.TenantRequired, httpx.IdempotencyNone, 200),
-	"listPlatformAuditLogs":     portalOp2("listPlatformAuditLogs", http.MethodGet, "/admin/audit-logs", httpx.TenantNone, httpx.IdempotencyNone, 200),
-	"getStudentCleanupSettings": portalOp2("getStudentCleanupSettings", http.MethodGet, "/admin/settings/student-cleanup", httpx.TenantNone, httpx.IdempotencyNone, 200),
-	"putStudentCleanupSettings": portalOp2("putStudentCleanupSettings", http.MethodPut, "/admin/settings/student-cleanup", httpx.TenantOptional, httpx.IdempotencyNone, 200),
-	"getChatRetentionSettings":  portalOp2("getChatRetentionSettings", http.MethodGet, "/admin/settings/chat-retention", httpx.TenantNone, httpx.IdempotencyNone, 200),
-	"putChatRetentionSettings":  portalOp2("putChatRetentionSettings", http.MethodPut, "/admin/settings/chat-retention", httpx.TenantOptional, httpx.IdempotencyNone, 200),
-	"getPlatformCurfewSettings": portalOp2("getPlatformCurfewSettings", http.MethodGet, "/admin/settings/curfew", httpx.TenantNone, httpx.IdempotencyNone, 200),
-	"putPlatformCurfewSettings": portalOp2("putPlatformCurfewSettings", http.MethodPut, "/admin/settings/curfew", httpx.TenantNone, httpx.IdempotencyNone, 200),
-	"getTenantSettings":         portalOp2("getTenantSettings", http.MethodGet, "/tenant/settings", httpx.TenantRequired, httpx.IdempotencyNone, 200),
-	"updateTenantSettings":      portalOp2("updateTenantSettings", http.MethodPatch, "/tenant/settings", httpx.TenantRequired, httpx.IdempotencyNone, 200),
-	"getSchoolSettings":         portalOp2("getSchoolSettings", http.MethodGet, "/schools/{school_id}/settings", httpx.TenantRequired, httpx.IdempotencyNone, 200),
-	"updateSchoolSettings":      portalOp2("updateSchoolSettings", http.MethodPatch, "/schools/{school_id}/settings", httpx.TenantRequired, httpx.IdempotencyNone, 200),
-	"listFeatureFlags":          portalOp2("listFeatureFlags", http.MethodGet, "/admin/feature-flags", httpx.TenantNone, httpx.IdempotencyNone, 200),
-	"putFeatureFlag":            portalOp2("putFeatureFlag", http.MethodPut, "/admin/feature-flags/{flag_key}", httpx.TenantOptional, httpx.IdempotencyNone, 200),
-	"listPortalMenuCatalog":     portalOp2("listPortalMenuCatalog", http.MethodGet, "/admin/portal-menu-catalog", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"listTenantAuditLogs":         portalOp2("listTenantAuditLogs", http.MethodGet, "/tenant/audit-logs", httpx.TenantRequired, httpx.IdempotencyNone, 200),
+	"listPlatformAuditLogs":       portalOp2("listPlatformAuditLogs", http.MethodGet, "/admin/audit-logs", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"getStudentCleanupSettings":   portalOp2("getStudentCleanupSettings", http.MethodGet, "/admin/settings/student-cleanup", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"putStudentCleanupSettings":   portalOp2("putStudentCleanupSettings", http.MethodPut, "/admin/settings/student-cleanup", httpx.TenantOptional, httpx.IdempotencyNone, 200),
+	"getChatRetentionSettings":    portalOp2("getChatRetentionSettings", http.MethodGet, "/admin/settings/chat-retention", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"putChatRetentionSettings":    portalOp2("putChatRetentionSettings", http.MethodPut, "/admin/settings/chat-retention", httpx.TenantOptional, httpx.IdempotencyNone, 200),
+	"getPlatformCurfewSettings":   portalOp2("getPlatformCurfewSettings", http.MethodGet, "/admin/settings/curfew", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"putPlatformCurfewSettings":   portalOp2("putPlatformCurfewSettings", http.MethodPut, "/admin/settings/curfew", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"getSelfRegistrationSettings": portalOp2("getSelfRegistrationSettings", http.MethodGet, "/admin/settings/self-registration", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"putSelfRegistrationSettings": portalOp2("putSelfRegistrationSettings", http.MethodPut, "/admin/settings/self-registration", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"getTenantSettings":           portalOp2("getTenantSettings", http.MethodGet, "/tenant/settings", httpx.TenantRequired, httpx.IdempotencyNone, 200),
+	"updateTenantSettings":        portalOp2("updateTenantSettings", http.MethodPatch, "/tenant/settings", httpx.TenantRequired, httpx.IdempotencyNone, 200),
+	"getSchoolSettings":           portalOp2("getSchoolSettings", http.MethodGet, "/schools/{school_id}/settings", httpx.TenantRequired, httpx.IdempotencyNone, 200),
+	"updateSchoolSettings":        portalOp2("updateSchoolSettings", http.MethodPatch, "/schools/{school_id}/settings", httpx.TenantRequired, httpx.IdempotencyNone, 200),
+	"listFeatureFlags":            portalOp2("listFeatureFlags", http.MethodGet, "/admin/feature-flags", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"putFeatureFlag":              portalOp2("putFeatureFlag", http.MethodPut, "/admin/feature-flags/{flag_key}", httpx.TenantOptional, httpx.IdempotencyNone, 200),
+	"listPortalMenuCatalog":       portalOp2("listPortalMenuCatalog", http.MethodGet, "/admin/portal-menu-catalog", httpx.TenantNone, httpx.IdempotencyNone, 200),
 }
 
 // RegisterSettings mounts the F015 operations.
 func RegisterSettings(s *httpx.Server, h SettingsHandlers) error {
 	routes := map[string]http.HandlerFunc{
-		"listTenantAuditLogs":       h.listTenantAuditLogs,
-		"listPlatformAuditLogs":     h.listPlatformAuditLogs,
-		"getStudentCleanupSettings": h.getStudentCleanupSettings,
-		"putStudentCleanupSettings": h.putStudentCleanupSettings,
-		"getChatRetentionSettings":  h.getChatRetentionSettings,
-		"putChatRetentionSettings":  h.putChatRetentionSettings,
-		"getPlatformCurfewSettings": h.getPlatformCurfewSettings,
-		"putPlatformCurfewSettings": h.putPlatformCurfewSettings,
-		"getTenantSettings":         h.getTenantSettings,
-		"updateTenantSettings":      h.updateTenantSettings,
-		"getSchoolSettings":         h.getSchoolSettings,
-		"updateSchoolSettings":      h.updateSchoolSettings,
-		"listFeatureFlags":          h.listFeatureFlags,
-		"putFeatureFlag":            h.putFeatureFlag,
-		"listPortalMenuCatalog":     h.listPortalMenuCatalog,
+		"listTenantAuditLogs":         h.listTenantAuditLogs,
+		"listPlatformAuditLogs":       h.listPlatformAuditLogs,
+		"getStudentCleanupSettings":   h.getStudentCleanupSettings,
+		"putStudentCleanupSettings":   h.putStudentCleanupSettings,
+		"getChatRetentionSettings":    h.getChatRetentionSettings,
+		"putChatRetentionSettings":    h.putChatRetentionSettings,
+		"getPlatformCurfewSettings":   h.getPlatformCurfewSettings,
+		"putPlatformCurfewSettings":   h.putPlatformCurfewSettings,
+		"getSelfRegistrationSettings": h.getSelfRegistrationSettings,
+		"putSelfRegistrationSettings": h.putSelfRegistrationSettings,
+		"getTenantSettings":           h.getTenantSettings,
+		"updateTenantSettings":        h.updateTenantSettings,
+		"getSchoolSettings":           h.getSchoolSettings,
+		"updateSchoolSettings":        h.updateSchoolSettings,
+		"listFeatureFlags":            h.listFeatureFlags,
+		"putFeatureFlag":              h.putFeatureFlag,
+		"listPortalMenuCatalog":       h.listPortalMenuCatalog,
 	}
 	for id, fn := range routes {
 		o, ok := SettingsOperations[id]
@@ -251,6 +255,38 @@ func (h SettingsHandlers) putPlatformCurfewSettings(w http.ResponseWriter, r *ht
 		return
 	}
 	out, err := h.Settings.PutPlatformCurfew(r.Context(), b.Curfew, b.Reason, v)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeVersioned(w, out.Version, out)
+}
+
+// getSelfRegistrationSettings serves self_registration_enabled (F135-AC-25).
+func (h SettingsHandlers) getSelfRegistrationSettings(w http.ResponseWriter, r *http.Request) {
+	out, err := h.SettingsGet.SelfRegistration(r.Context())
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeVersioned(w, out.Version, out)
+}
+
+func (h SettingsHandlers) putSelfRegistrationSettings(w http.ResponseWriter, r *http.Request) {
+	v, err := settingsVersion(r)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	var b struct {
+		Enabled bool   `json:"enabled"`
+		Reason  string `json:"reason"`
+	}
+	if err := decode(r, &b); err != nil {
+		fail(w, r, err)
+		return
+	}
+	out, err := h.Settings.PutSelfRegistration(r.Context(), settings.SelfRegistration{Enabled: b.Enabled}, b.Reason, v)
 	if err != nil {
 		fail(w, r, err)
 		return

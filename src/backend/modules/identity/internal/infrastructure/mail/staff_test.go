@@ -28,7 +28,8 @@ func TestStaffMailTemplates(t *testing.T) {
 	vi, en := StaffTemplateCodes("vi"), StaffTemplateCodes("en")
 	slices.Sort(vi)
 	slices.Sort(en)
-	want := []string{"break_glass_request", "moderation_oncall_page", "school_safety_notification", "school_safety_reminder"}
+	want := []string{"break_glass_request", "moderation_oncall_page", "parent_email_confirm", "parent_password_reset", "school_safety_notification",
+		"school_safety_reminder"} // + the parent emails of self-registration (F135)
 	if !slices.Equal(vi, want) || !slices.Equal(en, want) {
 		t.Fatalf("templates vi=%v en=%v", vi, en)
 	}
@@ -91,5 +92,26 @@ func TestStaffMailTemplates(t *testing.T) {
 	if err := s.SendStaffMail(ctx, port.StaffMail{To: "secret.person@school.test", Template: "break_glass_request", Link: "https://p/x"}); err == nil ||
 		strings.Contains(err.Error(), "secret.person") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// F135-AC-12, AC-20: the parent emails carry the one-time link only (no username, no student data), in vi and en.
+func TestParentMailTemplates(t *testing.T) {
+	s := newSMTP(t, newFakeSMTP(t))
+	link := "https://portal.test/phu-huynh/xac-nhan?token=abc"
+	for _, tc := range []struct{ template, locale, want string }{
+		{"parent_email_confirm", "vi", "Xác nhận email phụ huynh"},
+		{"parent_email_confirm", "en", "confirm the parent email"},
+		{"parent_password_reset", "vi", "Đặt lại mật khẩu"},
+		{"parent_password_reset", "en", "Reset the EduWorld password"},
+	} {
+		subject, body, err := s.RenderStaffMail(port.StaffMail{To: "me@example.vn", Locale: tc.locale, Template: tc.template, Link: link,
+			Params: map[string]string{"username": "lan.choi", "date_of_birth": "2017-03-01"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(subject, tc.want) || !strings.Contains(body, link) || strings.Contains(body, "lan.choi") || strings.Contains(body, "2017") {
+			t.Fatalf("%s/%s: %q %q", tc.template, tc.locale, subject, body)
+		}
 	}
 }

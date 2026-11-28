@@ -14,5 +14,13 @@
   "break_glass_request": {
     "subject": "Có yêu cầu break-glass cần người thứ hai duyệt",
     "body": "Một System Admin vừa gửi yêu cầu break-glass. Yêu cầu cần một System Admin khác xem và duyệt hoặc từ chối trong Admin Portal.\r\n\r\n{{.Link}}\r\n"
+  },
+  "parent_email_confirm": {
+    "subject": "Xác nhận email phụ huynh cho tài khoản EduWorld của con",
+    "body": "Chào phụ huynh,\r\n\r\nCon của phụ huynh vừa tạo tài khoản EduWorld và nhập email này làm email phụ huynh.\r\nVui lòng bấm link dưới đây để xác nhận (link dùng một lần, có hạn):\r\n\r\n{{.Link}}\r\n\r\nNếu phụ huynh không biết tài khoản này, hãy bỏ qua thư; con vẫn chơi được và phụ huynh có thể liên hệ hỗ trợ EduWorld để khóa tài khoản.\r\n"
+  },
+  "parent_password_reset": {
+    "subject": "Đặt lại mật khẩu EduWorld của con",
+    "body": "Chào phụ huynh,\r\n\r\nCó yêu cầu đặt lại mật khẩu cho tài khoản EduWorld của con. Vui lòng bấm link dưới đây để đặt mật khẩu mới (link dùng một lần, có hạn):\r\n\r\n{{.Link}}\r\n\r\nNếu phụ huynh không yêu cầu, hãy bỏ qua thư này; mật khẩu hiện tại không thay đổi.\r\n"
   }
 }

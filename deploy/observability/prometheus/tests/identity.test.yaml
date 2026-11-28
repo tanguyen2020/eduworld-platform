@@ -159,6 +159,25 @@ tests:
               summary: Login load beyond Keycloak capacity (over 110/s, or successes halved while errors grow)
               runbook_url: docs/11-operations/runbooks/LoginRateOverCapacity.md
               source: docs/11-operations/MONITORING.md#5-alert-rules--confirmed
+  - name: SelfRegistrationSpike
+    interval: 10m
+    input_series:
+      - series: eduworld_self_registration_total{result="created"}
+        values: 1+1x1008 1009+20x12
+    alert_rule_test:
+      - eval_time: 100h
+        alertname: SelfRegistrationSpike
+        exp_alerts: []
+      - eval_time: 170h
+        alertname: SelfRegistrationSpike
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              module: identity
+            exp_annotations:
+              summary: Self-registrations in the last hour above 3x the 7-day hourly average
+              runbook_url: docs/11-operations/runbooks/SelfRegistrationSpike.md
+              source: docs/11-operations/MONITORING.md#5-alert-rules--confirmed
   - name: AccountNotProvisionedSpike
     interval: 1m
     input_series:

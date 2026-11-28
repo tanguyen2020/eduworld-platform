@@ -49,7 +49,12 @@ type GradeStudentsInput struct {
 	SchoolID uuid.UUID
 	Grade    int
 	Q        string
+	// AccountSource filters by account source (F135-AC-31: self_registration = "Tự đăng ký").
+	AccountSource string
 }
+
+// accountSources are the values of AccountSource ("" = all).
+var accountSources = map[string]bool{"": true, "sis": true, "manual": true, "platform_common": true, "self_registration": true}
 
 // ListTenantGradeStudents is listTenantGradeStudents (ADR-0095, owner F010): the read-only list of the effective
 // students of one grade of a school with the last game login. tenant.student.read (Tenant Admin) or lms.student.read
@@ -68,12 +73,16 @@ func (q Org) ListTenantGradeStudents(ctx context.Context, in GradeStudentsInput)
 	if n := utf8.RuneCountInString(in.Q); in.Q != "" && (n < 2 || n > 100) {
 		return out, problem.Invalid("q", problem.SubInvalid, "must be 2 to 100 characters")
 	}
+	if !accountSources[in.AccountSource] {
+		return out, problem.Invalid("account_source", problem.SubInvalid, "sis, manual, platform_common or self_registration")
+	}
 	after, err := q.cursor(in.Cursor)
 	if err != nil {
 		return out, err
 	}
 	limit := page.Limit(in.Limit)
-	rows, err := q.Model.GradeStudents(ctx, read.GradeStudentFilter{SchoolID: in.SchoolID, Grade: in.Grade, Q: in.Q, After: after, Limit: limit})
+	rows, err := q.Model.GradeStudents(ctx, read.GradeStudentFilter{SchoolID: in.SchoolID, Grade: in.Grade, Q: in.Q, After: after, Limit: limit,
+		AccountSource: in.AccountSource})
 	if err != nil {
 		return out, err
 	}

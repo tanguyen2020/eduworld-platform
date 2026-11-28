@@ -30,8 +30,11 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/persistence/write"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/portalcatalog"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/portalmetrics"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/regterms"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/safetymetrics"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/scanner"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/selfregcfg"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/selfregcrypto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/settingscfg"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/sis/contract"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/sis/contractv1client"
@@ -338,8 +341,35 @@ func build(r *module.Registry, m *Module, in Imports) error {
 	if err != nil {
 		return err
 	}
+	// F135: student self-registration in the game (common tenant, ADR-0104) — keys, terms, limits, metrics.
+	selfCrypto, err := selfregcrypto.FromConfig(cfg)
+	if err != nil {
+		return err
+	}
+	terms, err := regterms.Load()
+	if err != nil {
+		return err
+	}
+	selfCfg, err := selfregcfg.ConfigFrom(cfg, policy.Location())
+	if err != nil {
+		return err
+	}
+	selfMetrics, err := selfregcfg.NewMetrics(reg)
+	if err != nil {
+		return err
+	}
+	settingsGet := query.Settings{Reader: read.SettingsModel{Session: core.ReadSession}, Defaults: defaults}
+	selfReg := command.SelfRegistration{UoW: core.UoW, Tenants: write.TenantRepo{}, Accounts: write.AccountRepo{}, Students: write.StudentRepo{},
+		Repo: write.SelfRegistrationRepo{}, Deliveries: write.EmailDeliveryRepo{}, KC: kc, Sessions: gameAuth, Crypto: selfCrypto, Terms: terms,
+		Switch: settingsGet, Curfew: policy, Events: events, Audit: auditor, Metrics: selfMetrics, LocalIssuer: localIssuer, Issuers: issuers,
+		Cfg: selfCfg}
+	selfRegH := identityhttp.SelfRegistrationHandlers{Register: selfReg,
+		Evidence: command.SelfRegistrationEvidence{UoW: core.UoW, Repo: write.SelfRegistrationRepo{}, Crypto: selfCrypto, Audit: auditor},
+		Terms:    query.RegistrationTerms{Terms: terms, Crypto: selfCrypto, Settings: settingsGet}}
 	staffMail := command.StaffMail{UoW: core.UoW, Deliveries: write.EmailDeliveryRepo{}, Directory: write.StaffDirectoryRepo{}, Mailer: mailer,
-		Audit: auditor, Metrics: sm, Links: links, MaxAttempts: cfg.Int("EW_EMAIL_DELIVERY_MAX_ATTEMPTS", command.DefaultEmailMaxAttempts)}
+		Audit: auditor, Metrics: sm, Links: links, MaxAttempts: cfg.Int("EW_EMAIL_DELIVERY_MAX_ATTEMPTS", command.DefaultEmailMaxAttempts),
+		Parents: &command.ParentMail{Repo: write.SelfRegistrationRepo{}, Crypto: selfCrypto, PortalBase: portalCfg.PortalBaseURL,
+			ConfirmTTL: selfCfg.ConfirmTTL, ResetTTL: selfCfg.ResetTTL}}
 	sanctionLocks := command.SanctionLocks{Repo: write.LifecycleRepo{}, Locks: write.AccountLockRepo{}, Events: events, Audit: auditor, Metrics: sm}
 	portalAuth := &command.PortalAuth{UoW: core.UoW, Accounts: write.PortalAccountRepo{}, Audit: auditor, IdP: portalTokens, KC: kc,
 		Tickets: cache.SetupTickets{C: vk}, Sessions: cache.PortalSessions{C: vk}, Limiter: cache.RateLimiter{C: vk}, Metrics: pm,
@@ -377,7 +407,7 @@ func build(r *module.Registry, m *Module, in Imports) error {
 	lifecycleH := identityhttp.LifecycleHandlers{
 		Lifecycle: command.UserLifecycle{UoW: core.UoW, Repo: write.LifecycleRepo{}, Locks: write.AccountLockRepo{}, Events: events, Audit: auditor},
 		ResetPassword: command.ResetStudentPassword{UoW: core.UoW, Repo: write.LifecycleRepo{}, KC: kc, Sessions: gameAuth, Events: events,
-			Audit: auditor, Issuers: issuers},
+			Audit: auditor, Issuers: issuers, SelfReg: write.SelfRegistrationRepo{}, Crypto: selfCrypto},
 		Cleanup: cleanup}
 	platformH := identityhttp.PlatformAdminHandlers{
 		Reads:  query.PlatformAdmin{Model: read.PlatformAdminModel{Session: core.ReadSession}, Owners: gw, Cursors: cursors},
@@ -413,6 +443,7 @@ func build(r *module.Registry, m *Module, in Imports) error {
 			func(s *httpx.Server) error {
 				return identityhttp.RegisterSisContract(s, identityhttp.SisContractHandlers{Connections: sisContract, Sync: sisSync})
 			},
+			func(s *httpx.Server) error { return identityhttp.RegisterSelfRegistration(s, selfRegH) }, // F135
 		} {
 			if err := reg(s); err != nil {
 				return err

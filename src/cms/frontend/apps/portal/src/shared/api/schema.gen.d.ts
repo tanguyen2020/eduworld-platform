@@ -775,7 +775,7 @@ export interface paths {
         /**
          * System Admin tạo học sinh tenant chung (một hoặc lô ≤ common_student_batch_max) — mật khẩu ban đầu trả một lần
          * @description Quyền `platform.user.manage` (token `eduworld-portal`, gateway nội bộ). Header `X-Tenant-Id` = tenant `common` (tenant khác → `422`).
-         *     Không có tự đăng ký (F010-AC-26). Quy tắc nguồn: ACCOUNT_PROVISIONING §3.4.
+         *     Học sinh tự đăng ký trong game dùng `registerStudent` (ADR-0104, ACCOUNT_PROVISIONING §3.5); không có tự đăng ký nào khác (F010-AC-26). Quy tắc nguồn: ACCOUNT_PROVISIONING §3.4.
          *
          *     - Mỗi dòng xử lý **độc lập** (thành công một phần): `200` kèm `results[]` theo `row_no` và số đếm. Dòng trùng `username` với tài khoản khác
          *       (sau chuẩn hóa trim/NFC/chữ thường, ADR-0067, ADR-0069) → `status = failed`, `error_code = USERNAME_TAKEN` (không tạo reconciliation issue).
@@ -787,6 +787,28 @@ export interface paths {
          *     - Replay cùng `Idempotency-Key` trả kết quả đã lưu **không có** `initial_password` (`password_redacted = true`); lấy lại mật khẩu bằng đặt lại mật khẩu học sinh.
          */
         post: operations["createCommonTenantStudents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/common-tenant/students/{student_id}/self-registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bằng chứng đồng ý của phụ huynh của một học sinh tự đăng ký (System Admin) — ADR-0104
+         * @description Quyền `platform.user.manage` (token `eduworld-portal`, gateway nội bộ), `X-Tenant-Id` = tenant `common` (F135-AC-32). Trả `terms_version`, `consented_at`,
+         *     nền tảng, `client_version`, email phụ huynh **đã che** và `parent_email_confirmed_at`; không bao giờ trả HMAC thiết bị hay email rõ. Mỗi lần xem ghi audit
+         *     `self_registration.evidence_viewed`. Học sinh không tự đăng ký, ngoài tenant `common` hoặc không tồn tại → `404`; role tenant → `403`/`404`.
+         */
+        get: operations["getSelfRegistrationEvidence"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1677,6 +1699,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings/self-registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Công tắc tự đăng ký của học sinh self_registration_enabled (ADR-0104)
+         * @description Chưa cấu hình → giá trị mặc định `self_registration_enabled` của CONFIG_DEFAULTS với `is_default = true` (F135-AC-25).
+         */
+        get: operations["getSelfRegistrationSettings"];
+        /**
+         * Bật/tắt nhanh tự đăng ký (bắt buộc reason, audit, phát platform_settings.changed)
+         * @description Chỉ `platform.settings.write` (System Admin, gateway nội bộ); role tenant → `403 PERMISSION_DENIED` (F135-AC-25). Tắt → `getRegistrationTerms.enabled = false`
+         *     và `registerStudent` `403 REGISTRATION_DISABLED` (không cache dài hơn một request); luồng khôi phục mật khẩu vẫn chạy.
+         */
+        put: operations["putSelfRegistrationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/settings/student-cleanup": {
         parameters: {
             query?: never;
@@ -2185,6 +2232,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/game/password:parent-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi link đặt lại mật khẩu tới email phụ huynh đã xác nhận — luôn 202
+         * @description Public. **Luôn `202`** với cùng nội dung (F135-AC-20). Chỉ khi tên đăng nhập là tài khoản tự đăng ký có email phụ huynh đã xác nhận, module identity
+         *     xếp một thư vào hàng đợi email (mẫu `parent_password_reset`, link một lần hạn `parent_reset_link_ttl` tới `/phu-huynh/dat-lai-mat-khau`);
+         *     tối đa `parent_email_daily_send_limit` thư/địa chỉ/ngày. Rate limit theo thiết bị và tên đăng nhập.
+         */
+        post: operations["requestParentPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/game/password:recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quên mật khẩu bằng tên đăng nhập + mã khôi phục (học sinh tự đăng ký) — ADR-0104
+         * @description Public. Tên + mã đúng + mật khẩu mới hợp lệ → module identity đặt mật khẩu qua Keycloak Admin API, vô hiệu mã cũ, trả mã mới **một lần**
+         *     (`no-store`), thu hồi mọi `game_auth_sessions` + phiên Keycloak, phát `user.access_revoked` (`reason = password_changed`), audit không có mật khẩu/mã
+         *     (F135-AC-18). Tên không tồn tại, không phải tài khoản tự đăng ký, mã sai hoặc đã dùng → cùng một `401 RECOVERY_INVALID`, thời gian phản hồi
+         *     không phân biệt được; quá `recovery_attempt_limit` theo tên đăng nhập hoặc thiết bị (đếm trong PostgreSQL) → `429 RATE_LIMITED` + `Retry-After`;
+         *     không khóa đăng nhập bằng mật khẩu (F135-AC-19). Mật khẩu không qua password policy → `422` (`errors[].code = PASSWORD_POLICY_VIOLATION`),
+         *     mã **không** bị tiêu thụ. Replay cùng `Idempotency-Key` → kết quả đã lưu, `recovery_code_redacted = true`. Body không bao giờ log.
+         */
+        post: operations["recoverStudentPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/game/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Học sinh tự đăng ký trong game vào tenant chung (bước phụ huynh, mã khôi phục) — ADR-0104
+         * @description Public, **không** cần token và `X-Tenant-Id`; tenant luôn là tenant `common` do server cố định (F135-AC-03). Chỉ học sinh, chỉ trong game;
+         *     realm Keycloak giữ `registrationAllowed = false` — module identity tạo user qua Admin API (role `student`, member Organization `common`,
+         *     `temporary = false`), rồi trong một transaction ghi `identity.users` (`account_source = self_registration`, `display_name = null`),
+         *     `org.students` (School ảo, khối đã chọn, `full_name = null`, ngày sinh mã hóa cột), ExternalIdentity, bằng chứng đồng ý của phụ huynh,
+         *     băm argon2id của mã khôi phục, audit `user.self_registered`, outbox `user.provisioned` (`source = self_registration`) và
+         *     `student.placement_changed` — không có ngày sinh, email phụ huynh, `device_id` trong payload (F135-AC-04). Lỗi sau khi đã tạo user Keycloak →
+         *     bù `enabled = false`, `503` (F135-AC-05).
+         *
+         *     **Không** trả token: client giữ mật khẩu trong RAM rồi gọi `gameLogin` (một đường đăng nhập, R30). `recovery_code` chỉ có ở lần trả đầu
+         *     (`Cache-Control: no-store`); replay cùng `Idempotency-Key` trả kết quả đã lưu với `recovery_code_redacted = true` (F135-AC-17, AC-24).
+         *     Giới hạn đếm trong PostgreSQL theo HMAC `device_id` mỗi ngày ICT (`self_registration_device_daily_limit` → `429 REGISTRATION_LIMIT_REACHED` +
+         *     `retry_after`) và trần toàn cục 60 phút (`self_registration_global_hourly_limit` → `429 REGISTRATION_BUSY` + `Retry-After`); **không** theo IP,
+         *     không CAPTCHA (F135-AC-22, AC-23). Trong giờ giới nghiêm → `403 CURFEW_ACTIVE` + `reopen_at` (F135-AC-09). Body **không bao giờ log**.
+         */
+        post: operations["registerStudent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/game/registration-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Điều khoản bước phụ huynh của màn tự đăng ký + công tắc self_registration_enabled — ADR-0104
+         * @description Public, **không** cần token và `X-Tenant-Id` (F135-AC-01, AC-10, AC-15). `enabled = false` khi System Admin tắt
+         *     `self_registration_enabled`, tenant `common` bị tắt hoặc server thiếu khóa mã hóa/HMAC của tự đăng ký → game ẩn nút "Tạo tài khoản".
+         *     `text` là văn bản thuần có version bất biến (seed module identity, đổi nội dung = version mới); client gửi lại `terms_version`
+         *     trong `registerStudent`. Ngôn ngữ theo `Accept-Language` (mặc định tiếng Việt).
+         */
+        get: operations["getRegistrationTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/game/tenant:select": {
         parameters: {
             query?: never;
@@ -2276,6 +2425,49 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/parent/email:confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phụ huynh xác nhận email bằng link một lần (trang công khai /phu-huynh/xac-nhan)
+         * @description Public, không đăng nhập, không `X-Tenant-Id` (F135-AC-13). Token so khớp theo SHA-256, dùng một lần (`used_at` nguyên tử), hạn `parent_email_confirm_ttl`;
+         *     đặt `parent_email_confirmed_at`. Token sai, hết hạn hoặc đã dùng → `410 LINK_EXPIRED` với một câu chung (không cho biết tài khoản nào).
+         */
+        post: operations["confirmParentEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/parent/password:reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phụ huynh đặt mật khẩu mới cho con bằng link trong email (trang công khai /phu-huynh/dat-lai-mat-khau)
+         * @description Public. Token một lần (SHA-256, hạn `parent_reset_link_ttl`); sai/hết hạn/đã dùng → `410 LINK_EXPIRED`. module identity đặt mật khẩu qua Keycloak Admin API
+         *     (password policy của realm; không đạt → `422`, token **không** bị tiêu thụ), vô hiệu mã khôi phục cũ, trả mã mới **một lần**, thu hồi mọi phiên
+         *     như `recoverStudentPassword` (F135-AC-20). Replay cùng `Idempotency-Key` → kết quả đã lưu không có mã. Body không bao giờ log.
+         */
+        post: operations["resetPasswordByParentLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9992,6 +10184,11 @@ export interface components {
             /** Format: date */
             start_date: string;
         };
+        /**
+         * @description Nguồn tài khoản (chỉ để quản trị — không điều kiện tính năng nào đọc giá trị này, F135-AC-27)
+         * @enum {string}
+         */
+        AccountSource: "sis" | "platform_common" | "self_registration" | "manual";
         /** @enum {string} */
         AchievementCategory: "first_time" | "progress" | "learning" | "exploration" | "social" | "team" | "competition" | "seasonal" | "event" | "hidden";
         AchievementProgress: {
@@ -14102,6 +14299,7 @@ export interface components {
         GradeLevel: number;
         /** @description Học sinh hiệu lực của một khối trong trường (chỉ đọc, dữ liệu SIS/CSV — ADR-0095). Không có ngày sinh, liên hệ phụ huynh, IP, mã thiết bị (ADR-0031). */
         GradeStudent: {
+            account_source?: components["schemas"]["AccountSource"];
             days_since_last_login?: number | null;
             display_name: string;
             grade_level: components["schemas"]["GradeLevel"];
@@ -15549,6 +15747,27 @@ export interface components {
             limit: number;
             next_cursor?: string | null;
         };
+        /** @description Ô "Tôi là phụ huynh và đồng ý" (không đánh dấu sẵn) trên version điều khoản đã hiện (F135-AC-10). */
+        ParentConsent: {
+            /** @description Phải là true */
+            accepted: boolean;
+            terms_version: string;
+        };
+        ParentLinkRequest: {
+            device_id: components["schemas"]["Uuid"];
+            username: string;
+        };
+        /** @description Body của `resetPasswordByParentLink`. **Không bao giờ log.** */
+        ParentPasswordReset: {
+            /** @description Mã trình duyệt của trang công khai (như resetPortalPassword) */
+            device_id: components["schemas"]["Uuid"];
+            /** Format: password */
+            new_password: string;
+            token: string;
+        };
+        ParentTokenConfirm: {
+            token: string;
+        };
         Party: {
             chat_channel_id?: components["schemas"]["Uuid"];
             created_at?: components["schemas"]["Timestamp"];
@@ -15690,6 +15909,21 @@ export interface components {
          * @enum {string}
          */
         PartyVisibility: "private" | "friends";
+        /** @description Body của `recoverStudentPassword`. **Không bao giờ log.** */
+        PasswordRecoveryRequest: {
+            device_id: components["schemas"]["Uuid"];
+            /** Format: password */
+            new_password: string;
+            /** @description Không phân biệt hoa thường; dấu gạch và khoảng trắng được bỏ qua */
+            recovery_code: string;
+            username: string;
+        };
+        PasswordRecoveryResult: {
+            /** @description Mã khôi phục mới — chỉ ở lần trả đầu */
+            recovery_code?: string;
+            recovery_code_redacted: boolean;
+            username: string;
+        };
         PerformanceReportRow: {
             client_version?: string;
             crash_free_sessions?: number | null;
@@ -16080,7 +16314,7 @@ export interface components {
          * @description Mã lỗi ổn định — catalog đầy đủ trong docs/07-backend/API_DESIGN.md §4.1. Client phải chấp nhận giá trị lạ.
          * @enum {string}
          */
-        ProblemCode: "BAD_REQUEST" | "TENANT_HEADER_REQUIRED" | "UNAUTHENTICATED" | "TOKEN_EXPIRED" | "PERMISSION_DENIED" | "CALLER_NOT_ALLOWED" | "POLICY_DENIED" | "NOT_FOUND" | "CONFLICT" | "VALIDATION_FAILED" | "INVALID_STATE_TRANSITION" | "VERSION_MISMATCH" | "PRECONDITION_REQUIRED" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_IN_PROGRESS" | "RATE_LIMITED" | "INTERNAL" | "UNAVAILABLE" | "MAINTENANCE" | "ACCOUNT_NOT_PROVISIONED" | "INVALID_CREDENTIALS" | "LOGIN_TICKET_INVALID" | "REFRESH_TOKEN_INVALID" | "REFRESH_TOKEN_REUSED" | "REFRESH_TOKEN_DEVICE_MISMATCH" | "CLIENT_VERSION_UNSUPPORTED" | "LOGIN_QUEUE_BUSY" | "PORTAL_ACCESS_STAFF_ONLY" | "ACCOUNT_SETUP_REQUIRED" | "SETUP_TICKET_INVALID" | "PASSWORD_RESET_TOKEN_INVALID" | "CSRF_TOKEN_INVALID" | "USERNAME_TAKEN" | "EMAIL_TAKEN" | "ACCOUNT_LOCKED" | "ACCOUNT_DEACTIVATED" | "NO_ACTIVE_ENROLLMENT" | "TENANT_ACCESS_DISABLED" | "ACCESS_OUTSIDE_ALLOWED_HOURS" | "CURFEW_ACTIVE" | "DAILY_PLAY_LIMIT_REACHED" | "IDENTITY_CONFLICT" | "TENANT_NOT_SELECTED" | "TENANT_MISMATCH" | "GAME_ACCESS_STUDENT_ONLY" | "ACTIVE_SESSION_ON_OTHER_DEVICE" | "RETENTION_BELOW_MINIMUM" | "RESOURCE_NOT_ASSIGNED" | "CONTENT_NOT_EDITABLE" | "CONTENT_VERSION_CONFLICT" | "CONTENT_NOT_PUBLISHED" | "ROLLBACK_TARGET_INVALID" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "MEDIA_NOT_READY" | "AUDIO_REQUIRED" | "SIS_SCHOOL_ALREADY_CONNECTED" | "SIS_SYNC_ALREADY_RUNNING" | "SIS_CONNECTION_NOT_ACTIVE" | "SIS_CONTRACT_VERSION_UNSUPPORTED" | "SIS_UNAVAILABLE" | "QUESTION_POOL_INSUFFICIENT" | "ATTEMPT_NOT_FOUND" | "ATTEMPT_NOT_IN_PROGRESS" | "ATTEMPT_ALREADY_SUBMITTED" | "ATTEMPT_DEADLINE_PASSED" | "ATTEMPT_EXPIRED" | "ANSWER_LIMIT_REACHED" | "INVALID_RESPONSE" | "ASSIGNMENT_NOT_OPEN" | "ASSIGNMENT_MAX_ATTEMPTS" | "ASSIGNMENT_NOT_EDITABLE" | "HINTS_NOT_ALLOWED" | "HINTS_EXHAUSTED" | "ACTIVITY_TYPE_NOT_SUPPORTED" | "ACTIVITY_CONFIG_INVALID" | "EVALUATION_NOT_EDITABLE" | "MATH_RENDER_FAILED" | "VIDEO_NOT_READY" | "VIDEO_SEEK_NOT_ALLOWED" | "CUE_ANSWER_REQUIRED" | "RESPONSE_TOO_LONG" | "SIMULATION_LOG_INVALID" | "AUDIO_PLAY_LIMIT_REACHED" | "SIMULATION_RUN_LIMIT_REACHED" | "EXAM_NOT_ASSIGNED" | "EXAM_NOT_OPEN" | "EXAM_WINDOW_CLOSED" | "EXAM_MAX_ATTEMPTS" | "EXAM_ACTIVE_ON_OTHER_DEVICE" | "EXAM_TIME_OVER" | "EXAM_ALREADY_SUBMITTED" | "EXAM_RESULTS_NOT_RELEASED" | "STEP_PRECONDITION_FAILED" | "ITEM_NOT_OWNED" | "EQUIP_SLOT_INVALID" | "NICKNAME_UNAVAILABLE" | "NICKNAME_CHANGE_LIMIT" | "NICKNAME_NOT_ALLOWED" | "QUEST_ALREADY_COMPLETED" | "QUEST_COOLDOWN" | "QUEST_PREREQUISITE_NOT_MET" | "QUEST_ACTIVE_LIMIT" | "QUEST_STEP_ATTEMPT_LIMIT" | "AREA_LOCKED" | "DISCOVERY_ALREADY_FOUND" | "CHALLENGE_NOT_ELIGIBLE" | "CHALLENGE_ATTEMPT_LIMIT" | "BOSS_ENCOUNTER_FULL" | "BOSS_PHASE_CLOSED" | "INSUFFICIENT_BALANCE" | "PURCHASE_LIMIT_REACHED" | "SHOP_ITEM_UNAVAILABLE" | "ITEM_ALREADY_OWNED" | "TRADE_DISABLED" | "PARTY_ALREADY_IN_PARTY" | "PARTY_FULL" | "PARTY_NOT_FOUND" | "PARTY_NOT_LEADER" | "PARTY_INVITE_NOT_ALLOWED" | "PARTY_INVITE_RATE_LIMITED" | "PARTY_INVITATION_EXPIRED" | "PARTY_POLICY_VIOLATION" | "PARTY_MEMBER_NOT_ONLINE" | "PARTY_ACTIVITY_NOT_ELIGIBLE" | "PARTY_NOT_READY" | "ROOM_NOT_MEMBER" | "MM_TICKET_ALREADY_ACTIVE" | "MATCH_RESULT_ALREADY_RECORDED" | "DUEL_EXPIRED" | "TOURNAMENT_NOT_ELIGIBLE" | "TOURNAMENT_REGISTRATION_CLOSED" | "TOURNAMENT_FULL" | "TOURNAMENT_CHECK_IN_CLOSED" | "SOCIAL_SCOPE_VIOLATION" | "FRIEND_LIMIT_REACHED" | "FRIEND_CODE_INVALID" | "CLUB_FULL" | "CLUB_LIMIT_REACHED" | "CLUB_NOT_APPROVED" | "CHAT_NOT_ALLOWED" | "CHAT_KIND_NOT_ALLOWED" | "CHAT_CONTENT_BLOCKED" | "CHAT_MUTED" | "CHAT_RATE_LIMITED" | "CHAT_POLICY_ALWAYS_ON" | "CHAT_CHANNEL_CLOSED" | "CHAT_POLICY_RELAX_NOT_ALLOWED" | "CHAT_EDIT_WINDOW_EXPIRED" | "CHAT_RECALL_WINDOW_EXPIRED" | "CHAT_FORWARD_NOT_ALLOWED" | "CHAT_PIN_LIMIT_REACHED" | "CHAT_MENTION_LIMIT" | "CHAT_REACTION_LIMIT" | "CHAT_TEMPORARILY_UNAVAILABLE" | "CHAT_FEATURE_DISABLED" | "CHAT_ASSET_NOT_AVAILABLE" | "CHAT_CONTENT_HELD" | "MODERATION_SWITCH_REASON_REQUIRED" | "MODERATION_SWITCH_STEP_NOT_ALLOWED" | "MODERATION_SWITCH_EXPIRY_REQUIRED" | "MODERATION_SWITCH_SELF_APPROVAL" | "TENANT_TOGGLE_NOT_ALLOWED" | "SENSITIVE_TERM_INVALID" | "SENSITIVE_CATALOG_REGRESSION_FAILED" | "ITEM_REF_INVALID" | "TRANSLATION_INCOMPLETE" | "EVENT_NOT_AVAILABLE" | "EVENT_ENDED" | "EVENT_MILESTONE_NOT_REACHED" | "SEASON_TIER_NOT_REACHED" | "EVENT_TEMPLATE_PARAM_NOT_ALLOWED" | "DASHBOARD_RANGE_TOO_LARGE" | "DASHBOARD_BUSY" | "DASHBOARD_QUERY_TIMEOUT" | "EXPORT_LIMIT_REACHED" | "MODERATION_CASE_CLOSED" | "ACCOUNT_LOCK_HELD_BY_SAFETY" | "ONCALL_SHIFT_OVERLAP" | "BREAK_GLASS_NOT_PENDING" | "BREAK_GLASS_NOT_ACTIVE" | "ROLE_NOT_FOUND" | "FEATURE_DISABLED" | "FEATURE_NOT_DISABLEABLE";
+        ProblemCode: "BAD_REQUEST" | "TENANT_HEADER_REQUIRED" | "UNAUTHENTICATED" | "TOKEN_EXPIRED" | "PERMISSION_DENIED" | "CALLER_NOT_ALLOWED" | "POLICY_DENIED" | "NOT_FOUND" | "CONFLICT" | "VALIDATION_FAILED" | "INVALID_STATE_TRANSITION" | "VERSION_MISMATCH" | "PRECONDITION_REQUIRED" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_IN_PROGRESS" | "RATE_LIMITED" | "INTERNAL" | "UNAVAILABLE" | "MAINTENANCE" | "ACCOUNT_NOT_PROVISIONED" | "INVALID_CREDENTIALS" | "LOGIN_TICKET_INVALID" | "REFRESH_TOKEN_INVALID" | "REFRESH_TOKEN_REUSED" | "REFRESH_TOKEN_DEVICE_MISMATCH" | "CLIENT_VERSION_UNSUPPORTED" | "LOGIN_QUEUE_BUSY" | "PORTAL_ACCESS_STAFF_ONLY" | "ACCOUNT_SETUP_REQUIRED" | "SETUP_TICKET_INVALID" | "PASSWORD_RESET_TOKEN_INVALID" | "REGISTRATION_DISABLED" | "REGISTRATION_LIMIT_REACHED" | "REGISTRATION_BUSY" | "RECOVERY_INVALID" | "LINK_EXPIRED" | "CSRF_TOKEN_INVALID" | "USERNAME_TAKEN" | "EMAIL_TAKEN" | "ACCOUNT_LOCKED" | "ACCOUNT_DEACTIVATED" | "NO_ACTIVE_ENROLLMENT" | "TENANT_ACCESS_DISABLED" | "ACCESS_OUTSIDE_ALLOWED_HOURS" | "CURFEW_ACTIVE" | "DAILY_PLAY_LIMIT_REACHED" | "IDENTITY_CONFLICT" | "TENANT_NOT_SELECTED" | "TENANT_MISMATCH" | "GAME_ACCESS_STUDENT_ONLY" | "ACTIVE_SESSION_ON_OTHER_DEVICE" | "RETENTION_BELOW_MINIMUM" | "RESOURCE_NOT_ASSIGNED" | "CONTENT_NOT_EDITABLE" | "CONTENT_VERSION_CONFLICT" | "CONTENT_NOT_PUBLISHED" | "ROLLBACK_TARGET_INVALID" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "MEDIA_NOT_READY" | "AUDIO_REQUIRED" | "SIS_SCHOOL_ALREADY_CONNECTED" | "SIS_SYNC_ALREADY_RUNNING" | "SIS_CONNECTION_NOT_ACTIVE" | "SIS_CONTRACT_VERSION_UNSUPPORTED" | "SIS_UNAVAILABLE" | "QUESTION_POOL_INSUFFICIENT" | "ATTEMPT_NOT_FOUND" | "ATTEMPT_NOT_IN_PROGRESS" | "ATTEMPT_ALREADY_SUBMITTED" | "ATTEMPT_DEADLINE_PASSED" | "ATTEMPT_EXPIRED" | "ANSWER_LIMIT_REACHED" | "INVALID_RESPONSE" | "ASSIGNMENT_NOT_OPEN" | "ASSIGNMENT_MAX_ATTEMPTS" | "ASSIGNMENT_NOT_EDITABLE" | "HINTS_NOT_ALLOWED" | "HINTS_EXHAUSTED" | "ACTIVITY_TYPE_NOT_SUPPORTED" | "ACTIVITY_CONFIG_INVALID" | "EVALUATION_NOT_EDITABLE" | "MATH_RENDER_FAILED" | "VIDEO_NOT_READY" | "VIDEO_SEEK_NOT_ALLOWED" | "CUE_ANSWER_REQUIRED" | "RESPONSE_TOO_LONG" | "SIMULATION_LOG_INVALID" | "AUDIO_PLAY_LIMIT_REACHED" | "SIMULATION_RUN_LIMIT_REACHED" | "EXAM_NOT_ASSIGNED" | "EXAM_NOT_OPEN" | "EXAM_WINDOW_CLOSED" | "EXAM_MAX_ATTEMPTS" | "EXAM_ACTIVE_ON_OTHER_DEVICE" | "EXAM_TIME_OVER" | "EXAM_ALREADY_SUBMITTED" | "EXAM_RESULTS_NOT_RELEASED" | "STEP_PRECONDITION_FAILED" | "ITEM_NOT_OWNED" | "EQUIP_SLOT_INVALID" | "NICKNAME_UNAVAILABLE" | "NICKNAME_CHANGE_LIMIT" | "NICKNAME_NOT_ALLOWED" | "QUEST_ALREADY_COMPLETED" | "QUEST_COOLDOWN" | "QUEST_PREREQUISITE_NOT_MET" | "QUEST_ACTIVE_LIMIT" | "QUEST_STEP_ATTEMPT_LIMIT" | "AREA_LOCKED" | "DISCOVERY_ALREADY_FOUND" | "CHALLENGE_NOT_ELIGIBLE" | "CHALLENGE_ATTEMPT_LIMIT" | "BOSS_ENCOUNTER_FULL" | "BOSS_PHASE_CLOSED" | "INSUFFICIENT_BALANCE" | "PURCHASE_LIMIT_REACHED" | "SHOP_ITEM_UNAVAILABLE" | "ITEM_ALREADY_OWNED" | "TRADE_DISABLED" | "PARTY_ALREADY_IN_PARTY" | "PARTY_FULL" | "PARTY_NOT_FOUND" | "PARTY_NOT_LEADER" | "PARTY_INVITE_NOT_ALLOWED" | "PARTY_INVITE_RATE_LIMITED" | "PARTY_INVITATION_EXPIRED" | "PARTY_POLICY_VIOLATION" | "PARTY_MEMBER_NOT_ONLINE" | "PARTY_ACTIVITY_NOT_ELIGIBLE" | "PARTY_NOT_READY" | "ROOM_NOT_MEMBER" | "MM_TICKET_ALREADY_ACTIVE" | "MATCH_RESULT_ALREADY_RECORDED" | "DUEL_EXPIRED" | "TOURNAMENT_NOT_ELIGIBLE" | "TOURNAMENT_REGISTRATION_CLOSED" | "TOURNAMENT_FULL" | "TOURNAMENT_CHECK_IN_CLOSED" | "SOCIAL_SCOPE_VIOLATION" | "FRIEND_LIMIT_REACHED" | "FRIEND_CODE_INVALID" | "CLUB_FULL" | "CLUB_LIMIT_REACHED" | "CLUB_NOT_APPROVED" | "CHAT_NOT_ALLOWED" | "CHAT_KIND_NOT_ALLOWED" | "CHAT_CONTENT_BLOCKED" | "CHAT_MUTED" | "CHAT_RATE_LIMITED" | "CHAT_POLICY_ALWAYS_ON" | "CHAT_CHANNEL_CLOSED" | "CHAT_POLICY_RELAX_NOT_ALLOWED" | "CHAT_EDIT_WINDOW_EXPIRED" | "CHAT_RECALL_WINDOW_EXPIRED" | "CHAT_FORWARD_NOT_ALLOWED" | "CHAT_PIN_LIMIT_REACHED" | "CHAT_MENTION_LIMIT" | "CHAT_REACTION_LIMIT" | "CHAT_TEMPORARILY_UNAVAILABLE" | "CHAT_FEATURE_DISABLED" | "CHAT_ASSET_NOT_AVAILABLE" | "CHAT_CONTENT_HELD" | "MODERATION_SWITCH_REASON_REQUIRED" | "MODERATION_SWITCH_STEP_NOT_ALLOWED" | "MODERATION_SWITCH_EXPIRY_REQUIRED" | "MODERATION_SWITCH_SELF_APPROVAL" | "TENANT_TOGGLE_NOT_ALLOWED" | "SENSITIVE_TERM_INVALID" | "SENSITIVE_CATALOG_REGRESSION_FAILED" | "ITEM_REF_INVALID" | "TRANSLATION_INCOMPLETE" | "EVENT_NOT_AVAILABLE" | "EVENT_ENDED" | "EVENT_MILESTONE_NOT_REACHED" | "SEASON_TIER_NOT_REACHED" | "EVENT_TEMPLATE_PARAM_NOT_ALLOWED" | "DASHBOARD_RANGE_TOO_LARGE" | "DASHBOARD_BUSY" | "DASHBOARD_QUERY_TIMEOUT" | "EXPORT_LIMIT_REACHED" | "MODERATION_CASE_CLOSED" | "ACCOUNT_LOCK_HELD_BY_SAFETY" | "ONCALL_SHIFT_OVERLAP" | "BREAK_GLASS_NOT_PENDING" | "BREAK_GLASS_NOT_ACTIVE" | "ROLE_NOT_FOUND" | "FEATURE_DISABLED" | "FEATURE_NOT_DISABLEABLE";
         ProgressionLevel: {
             level: number;
             rewards?: components["schemas"]["RewardGrantSummary"][];
@@ -16586,6 +16820,22 @@ export interface components {
                 target_type: "activity" | "lesson" | "question_set" | "assignment" | "selection" | "quest";
                 title?: components["schemas"]["LearningName"];
             }[];
+        };
+        /** @description Văn bản điều khoản bước phụ huynh (văn bản thuần, version bất biến) và công tắc tự đăng ký (F135-AC-01, AC-10, AC-15). */
+        RegistrationTerms: {
+            /** @description false: game ẩn nút "Tạo tài khoản" (đăng nhập vẫn dùng được) */
+            enabled: boolean;
+            /** @enum {string} */
+            locale: "vi" | "en";
+            max_lengths: {
+                parent_email: number;
+                password: number;
+                username: number;
+            };
+            /** @description Version đang hiệu lực; gửi lại trong parent_consent.terms_version */
+            terms_version: string;
+            /** @description Văn bản thuần (không HTML/Markdown hiển thị), đọc to bằng TTS của client */
+            text: string;
         };
         RegradeImpact: {
             /** @description Attempt graded (mode khác exam) dùng version này trong phạm vi người gọi */
@@ -17253,6 +17503,38 @@ export interface components {
             rewards?: components["schemas"]["RewardGrantSummary"][];
             tier: number;
         };
+        /** @description Bằng chứng đồng ý (F135-AC-32) — không có HMAC thiết bị, email rõ, IP hay user-agent. */
+        SelfRegistrationEvidence: {
+            client_version: string;
+            consented_at: components["schemas"]["Timestamp"];
+            parent_email_confirmed_at: components["schemas"]["Timestamp"] | null;
+            parent_email_masked: string | null;
+            platform: string;
+            student_id: components["schemas"]["Uuid"];
+            terms_locale: string;
+            terms_version: string;
+        };
+        /** @description Problem của `registerStudent` — `reopen_at` khi `CURFEW_ACTIVE`, `retry_after` khi `REGISTRATION_LIMIT_REACHED`. */
+        SelfRegistrationProblem: components["schemas"]["Problem"] & {
+            reopen_at?: components["schemas"]["Timestamp"];
+            retry_after?: components["schemas"]["Timestamp"];
+        };
+        SelfRegistrationResult: {
+            /** @description Mã khôi phục (Crockford base32, nhóm 4) — chỉ ở lần trả đầu; không lưu xuống đĩa, không log */
+            recovery_code?: string;
+            /** @description true khi response là replay theo Idempotency-Key (không có mã) */
+            recovery_code_redacted: boolean;
+            user_id: components["schemas"]["Uuid"];
+            username: string;
+        };
+        /** @description self_registration_enabled (CONFIG_DEFAULTS, ADR-0104) — công tắc platform của tự đăng ký. */
+        SelfRegistrationSettings: {
+            enabled: boolean;
+            /** @description true khi chưa cấu hình (giá trị CONFIG_DEFAULTS) */
+            readonly is_default?: boolean;
+            reason: string;
+            readonly updated_at?: components["schemas"]["Timestamp"] | null;
+        };
         /** @enum {string} */
         SensitiveAction: "allow" | "mask" | "block" | "hold_for_review" | "block_and_alert";
         SensitiveAllowlistEntry: components["schemas"]["SensitiveAllowlistInput"] & {
@@ -17771,8 +18053,33 @@ export interface components {
             password_redacted: boolean;
             /** @description true nếu học sinh phải đổi mật khẩu khi đăng nhập lần đầu (khối 6–9, [Proposed]) */
             password_temporary: boolean;
+            /** @description Chỉ với học sinh tự đăng ký (ADR-0104) — mã khôi phục mới, mã cũ bị vô hiệu; chỉ ở lần xử lý đầu, không có khi replay (F135-AC-33) */
+            recovery_code?: string;
             reset_at: components["schemas"]["Timestamp"];
             student_id: components["schemas"]["Uuid"];
+            username: string;
+        };
+        /**
+         * @description Body của `registerStudent`. **Không** có họ tên, trường, số điện thoại, ảnh (F135-AC-02, AC-07 — trường lạ → `422`). **Không bao giờ log.**
+         *     `username` được server chuẩn hóa (trim, NFC, chữ thường) trước khi kiểm `^[a-z0-9._-]{3,32}$` và tiền tố dành riêng.
+         */
+        StudentSelfRegistration: {
+            client_version: string;
+            /**
+             * Format: date
+             * @description Không vào token, event, log, analytics; không hiển thị cho người chơi khác (R16)
+             */
+            date_of_birth: string;
+            /** @description UUID của bản cài game (như gameLogin); server chỉ lưu HMAC */
+            device_id: components["schemas"]["Uuid"];
+            grade_level: components["schemas"]["GradeLevel"];
+            parent_consent: components["schemas"]["ParentConsent"];
+            /** @description Tùy chọn — có thì gửi link xác nhận; không bắt buộc để chơi (F135-AC-12, AC-14) */
+            parent_email?: string | null;
+            /** Format: password */
+            password: string;
+            /** @enum {string} */
+            platform: "android" | "ios" | "web" | "macos" | "linux";
             username: string;
         };
         StudentSummary: {
@@ -18406,6 +18713,7 @@ export interface components {
         };
         /** @description Tài khoản SSO (`identity.users`, liên kết `keycloak_sub`). Một người một tài khoản; username và email duy nhất trên Keycloak và trong module identity (không phân biệt hoa thường), nên không bao giờ trùng trong cùng tenant; thuộc nhiều tenant qua membership/UserRole (ADR-0066, ADR-0069). */
         User: {
+            account_source?: components["schemas"]["AccountSource"];
             display_name?: string;
             /** Format: email */
             email?: string | null;
@@ -20886,6 +21194,50 @@ export interface operations {
             428: components["responses"]["PreconditionRequired"];
         };
     };
+    getSelfRegistrationEvidence: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path: {
+                student_id: components["parameters"]["StudentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "student_id": "0192f0a0-7b1c-7cde-8f00-0000000001a1",
+                     *       "terms_version": "2026-11-28",
+                     *       "terms_locale": "vi",
+                     *       "consented_at": "2026-11-28T09:15:00Z",
+                     *       "platform": "android",
+                     *       "client_version": "0.9.0",
+                     *       "parent_email_masked": "m***@g***.com",
+                     *       "parent_email_confirmed_at": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SelfRegistrationEvidence"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listEconomyAdjustments: {
         parameters: {
             query?: {
@@ -23068,6 +23420,79 @@ export interface operations {
             428: components["responses"]["PreconditionRequired"];
         };
     };
+    getSelfRegistrationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "enabled": true,
+                     *       "is_default": true,
+                     *       "updated_at": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SelfRegistrationSettings"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    putSelfRegistrationSettings: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "enabled": false,
+                 *       "reason": "Tạm dừng tự đăng ký khi có đăng ký bất thường"
+                 *     }
+                 */
+                "application/json": components["schemas"]["SelfRegistrationSettings"];
+            };
+        };
+        responses: {
+            /** @description Đã cập nhật */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "enabled": false,
+                     *       "is_default": false,
+                     *       "updated_at": "2026-11-28T10:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SelfRegistrationSettings"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            412: components["responses"]["PreconditionFailed"];
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
     getStudentCleanupSettings: {
         parameters: {
             query?: never;
@@ -23964,6 +24389,8 @@ export interface operations {
     listPlatformUsers: {
         parameters: {
             query?: {
+                /** @description Lọc theo nguồn tài khoản (vd. `self_registration` — nhãn "Tự đăng ký", F135-AC-31) */
+                account_source?: components["schemas"]["AccountSource"];
                 /** @description Cursor opaque từ page.next_cursor */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
@@ -24312,6 +24739,229 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
         };
     };
+    requestParentPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Ngôn ngữ hiển thị mong muốn (`vi-VN` mặc định, `en-US`). Server chọn ngôn ngữ trả về và đặt `Content-Language` (ADR-0056). Dữ liệu cache dài (manifest, snapshot) luôn trả đủ vi+en. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "username": "lan.choi",
+                 *       "device_id": "0192f0a0-7b1c-7cde-8f00-000000000135"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ParentLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Đã tiếp nhận (không cho biết có gửi thư hay không) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    recoverStudentPassword: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Ngôn ngữ hiển thị mong muốn (`vi-VN` mặc định, `en-US`). Server chọn ngôn ngữ trả về và đặt `Content-Language` (ADR-0056). Dữ liệu cache dài (manifest, snapshot) luôn trả đủ vi+en. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                /**
+                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
+                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
+                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "username": "lan.choi",
+                 *       "recovery_code": "ABCD-EFGH-JKMN",
+                 *       "new_password": "Mat-khau-moi-2027",
+                 *       "device_id": "0192f0a0-7b1c-7cde-8f00-000000000135"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PasswordRecoveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Đã đặt mật khẩu mới; mã khôi phục mới (một lần) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "username": "lan.choi",
+                     *       "recovery_code": "PQRS-TVWX-YZ23",
+                     *       "recovery_code_redacted": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PasswordRecoveryResult"];
+                };
+            };
+            /** @description RECOVERY_INVALID — một thông điệp chung (tên, nguồn tài khoản hay mã không được phân biệt) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    registerStudent: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Ngôn ngữ hiển thị mong muốn (`vi-VN` mặc định, `en-US`). Server chọn ngôn ngữ trả về và đặt `Content-Language` (ADR-0056). Dữ liệu cache dài (manifest, snapshot) luôn trả đủ vi+en. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                /**
+                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
+                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
+                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "username": "lan.choi",
+                 *       "password": "Mat-khau-cua-Lan-2026",
+                 *       "grade_level": 4,
+                 *       "date_of_birth": "2017-03-01",
+                 *       "device_id": "0192f0a0-7b1c-7cde-8f00-000000000135",
+                 *       "platform": "android",
+                 *       "client_version": "0.9.0",
+                 *       "parent_consent": {
+                 *         "accepted": true,
+                 *         "terms_version": "2026-11-28"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["StudentSelfRegistration"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo tài khoản — client hiện mã khôi phục rồi gọi `gameLogin` */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "user_id": "0192f0a0-7b1c-7cde-8f00-0000000001a1",
+                     *       "username": "lan.choi",
+                     *       "recovery_code": "ABCD-EFGH-JKMN",
+                     *       "recovery_code_redacted": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SelfRegistrationResult"];
+                };
+            };
+            /** @description REGISTRATION_DISABLED (công tắc `self_registration_enabled` tắt hoặc tenant `common` bị tắt), CURFEW_ACTIVE (kèm `reopen_at`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["SelfRegistrationProblem"];
+                };
+            };
+            /** @description USERNAME_TAKEN ("Tên đăng nhập đã có người dùng" — không nêu tài khoản thuộc đâu), IDEMPOTENCY_KEY_REUSED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
+            /** @description REGISTRATION_LIMIT_REACHED (thiết bị đã đạt giới hạn ngày, kèm `retry_after` = 00:00 ICT hôm sau), REGISTRATION_BUSY (trần toàn cục, `Retry-After`), RATE_LIMITED */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["SelfRegistrationProblem"];
+                };
+            };
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getRegistrationTerms: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Ngôn ngữ hiển thị mong muốn (`vi-VN` mặc định, `en-US`). Server chọn ngôn ngữ trả về và đặt `Content-Language` (ADR-0056). Dữ liệu cache dài (manifest, snapshot) luôn trả đủ vi+en. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "enabled": true,
+                     *       "terms_version": "2026-11-28",
+                     *       "locale": "vi",
+                     *       "text": "Điều khoản dùng thử EduWorld cho học sinh tự đăng ký (phiên bản 2026-11-28)\n\n1. EduWorld chỉ thu tên đăng nhập, mật khẩu, khối và ngày sinh của em.",
+                     *       "max_lengths": {
+                     *         "username": 32,
+                     *         "password": 128,
+                     *         "parent_email": 254
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RegistrationTerms"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+        };
+    };
     selectGameLoginTenant: {
         parameters: {
             query?: never;
@@ -24480,6 +25130,111 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    confirmParentEmail: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Ngôn ngữ hiển thị mong muốn (`vi-VN` mặc định, `en-US`). Server chọn ngôn ngữ trả về và đặt `Content-Language` (ADR-0056). Dữ liệu cache dài (manifest, snapshot) luôn trả đủ vi+en. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "9vJ3kq0e1Yh2-Xw8bLm4Pz7sTn6uRc5aGd0fHi1jKl2"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ParentTokenConfirm"];
+            };
+        };
+        responses: {
+            /** @description Đã xác nhận email phụ huynh */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description LINK_EXPIRED — link sai, hết hạn hoặc đã dùng */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    resetPasswordByParentLink: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Ngôn ngữ hiển thị mong muốn (`vi-VN` mặc định, `en-US`). Server chọn ngôn ngữ trả về và đặt `Content-Language` (ADR-0056). Dữ liệu cache dài (manifest, snapshot) luôn trả đủ vi+en. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                /**
+                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
+                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
+                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "9vJ3kq0e1Yh2-Xw8bLm4Pz7sTn6uRc5aGd0fHi1jKl2",
+                 *       "new_password": "Mat-khau-moi-2027",
+                 *       "device_id": "0192f0a0-7b1c-7cde-8f00-000000000136"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ParentPasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Đã đặt mật khẩu mới; mã khôi phục mới (một lần) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "username": "lan.choi",
+                     *       "recovery_code": "PQRS-TVWX-YZ23",
+                     *       "recovery_code_redacted": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PasswordRecoveryResult"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            /** @description LINK_EXPIRED — link sai, hết hạn hoặc đã dùng */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     portalLogin: {
@@ -43980,6 +44735,8 @@ export interface operations {
     listTenantGradeStudents: {
         parameters: {
             query?: {
+                /** @description Lọc theo nguồn tài khoản (vd. `self_registration` — nhãn "Tự đăng ký", F135-AC-31) */
+                account_source?: components["schemas"]["AccountSource"];
                 /** @description Cursor opaque từ page.next_cursor */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];

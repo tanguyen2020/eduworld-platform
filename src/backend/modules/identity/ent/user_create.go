@@ -285,6 +285,20 @@ func (_c *UserCreate) SetNillableLastLoginAt(v *time.Time) *UserCreate {
 	return _c
 }
 
+// SetAccountSource sets the "account_source" field.
+func (_c *UserCreate) SetAccountSource(v string) *UserCreate {
+	_c.mutation.SetAccountSource(v)
+	return _c
+}
+
+// SetNillableAccountSource sets the "account_source" field if the given value is not nil.
+func (_c *UserCreate) SetNillableAccountSource(v *string) *UserCreate {
+	if v != nil {
+		_c.SetAccountSource(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *UserCreate) SetID(v uuid.UUID) *UserCreate {
 	_c.mutation.SetID(v)
@@ -440,6 +454,11 @@ func (_c *UserCreate) check() error {
 	if _, ok := _c.mutation.ProvisionedAt(); !ok {
 		return &ValidationError{Name: "provisioned_at", err: errors.New(`ent: missing required field "User.provisioned_at"`)}
 	}
+	if v, ok := _c.mutation.AccountSource(); ok {
+		if err := user.AccountSourceValidator(v); err != nil {
+			return &ValidationError{Name: "account_source", err: fmt.Errorf(`ent: validator failed for field "User.account_source": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -555,6 +574,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.LastLoginAt(); ok {
 		_spec.SetField(user.FieldLastLoginAt, field.TypeTime, value)
 		_node.LastLoginAt = &value
+	}
+	if value, ok := _c.mutation.AccountSource(); ok {
+		_spec.SetField(user.FieldAccountSource, field.TypeString, value)
+		_node.AccountSource = &value
 	}
 	return _node, _spec
 }

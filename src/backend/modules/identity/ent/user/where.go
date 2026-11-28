@@ -155,6 +155,11 @@ func LastLoginAt(v time.Time) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldLastLoginAt, v))
 }
 
+// AccountSource applies equality check predicate on the "account_source" field. It's identical to AccountSourceEQ.
+func AccountSource(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldAccountSource, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldCreatedAt, v))
@@ -1248,6 +1253,81 @@ func LastLoginAtIsNil() predicate.User {
 // LastLoginAtNotNil applies the NotNil predicate on the "last_login_at" field.
 func LastLoginAtNotNil() predicate.User {
 	return predicate.User(sql.FieldNotNull(FieldLastLoginAt))
+}
+
+// AccountSourceEQ applies the EQ predicate on the "account_source" field.
+func AccountSourceEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldAccountSource, v))
+}
+
+// AccountSourceNEQ applies the NEQ predicate on the "account_source" field.
+func AccountSourceNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldAccountSource, v))
+}
+
+// AccountSourceIn applies the In predicate on the "account_source" field.
+func AccountSourceIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldAccountSource, vs...))
+}
+
+// AccountSourceNotIn applies the NotIn predicate on the "account_source" field.
+func AccountSourceNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldAccountSource, vs...))
+}
+
+// AccountSourceGT applies the GT predicate on the "account_source" field.
+func AccountSourceGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldAccountSource, v))
+}
+
+// AccountSourceGTE applies the GTE predicate on the "account_source" field.
+func AccountSourceGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldAccountSource, v))
+}
+
+// AccountSourceLT applies the LT predicate on the "account_source" field.
+func AccountSourceLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldAccountSource, v))
+}
+
+// AccountSourceLTE applies the LTE predicate on the "account_source" field.
+func AccountSourceLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldAccountSource, v))
+}
+
+// AccountSourceContains applies the Contains predicate on the "account_source" field.
+func AccountSourceContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldAccountSource, v))
+}
+
+// AccountSourceHasPrefix applies the HasPrefix predicate on the "account_source" field.
+func AccountSourceHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldAccountSource, v))
+}
+
+// AccountSourceHasSuffix applies the HasSuffix predicate on the "account_source" field.
+func AccountSourceHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldAccountSource, v))
+}
+
+// AccountSourceIsNil applies the IsNil predicate on the "account_source" field.
+func AccountSourceIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldAccountSource))
+}
+
+// AccountSourceNotNil applies the NotNil predicate on the "account_source" field.
+func AccountSourceNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldAccountSource))
+}
+
+// AccountSourceEqualFold applies the EqualFold predicate on the "account_source" field.
+func AccountSourceEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldAccountSource, v))
+}
+
+// AccountSourceContainsFold applies the ContainsFold predicate on the "account_source" field.
+func AccountSourceContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldAccountSource, v))
 }
 
 // And groups predicates with the AND operator between them.

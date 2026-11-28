@@ -257,7 +257,8 @@ func (h CreateCommonStudents) createOne(ctx context.Context, r validRow, orgID s
 		return failed(r, problem.Unavailable)
 	}
 	acc := write.NewStudentAccount{UserID: userID, Username: r.username, DisplayName: r.display, TenantID: tenant.CommonTenantID,
-		SchoolID: tenant.CommonSchoolID, Grade: r.grade, Issuer: h.LocalIssuer, Subject: kcID, ExternalRef: r.ref}
+		SchoolID: tenant.CommonSchoolID, Grade: r.grade, Issuer: h.LocalIssuer, Subject: kcID, ExternalRef: r.ref,
+		AccountSource: "platform_common"}
 	err = h.UoW.Do(ctx, func(ctx context.Context) error {
 		if err := h.Accounts.CreateStudent(ctx, acc); err != nil {
 			return err
