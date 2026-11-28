@@ -52,6 +52,9 @@ const SCHEMAS = [
   'FriendSuggestion', 'Club', 'ClubCreate', 'ClubMember', 'ClubJoinRequest', 'ClubInvitation', 'ClubGoal', 'ClubEvent',
   'GameEventSummary', 'GameEventDetail', 'EventMilestone', 'CommunityGoalProgress', 'EventJoinResult', 'RewardClaimResult',
   'SeasonTrack', 'SeasonTrackTier', 'SeasonTrackHistoryItem', 'QuestSummary',
+  // F135: self-registration answers the client parses (terms + switch, account with its recovery code, a refusal with
+  // reopen_at / retry_after, a recovered password).
+  'RegistrationTerms', 'SelfRegistrationResult', 'SelfRegistrationProblem', 'PasswordRecoveryResult',
 ];
 // Response examples the client parses as a whole: [operationId, status] → openapi/<operationId>.<status>.json.
 const RESPONSES = [['listMyAssignments', '200'], ['listNotifications', '200'],
@@ -76,7 +79,9 @@ const RESPONSES = [['listMyAssignments', '200'], ['listNotifications', '200'],
   // officer role, weekly goal 201 / 422, club event 201 / 422). Error answers are read from application/problem+json.
   ['openDirectChannel', '200'], ['openDirectChannel', '201'], ['openDirectChannel', '403'], ['searchMessages', '200'],
   ['updateClub', '200'], ['updateClub', '412'], ['updateClub', '451'], ['updateClubMemberRole', '200'],
-  ['createClubGoal', '201'], ['createClubGoal', '422'], ['createClubEvent', '201'], ['createClubEvent', '422']];
+  ['createClubGoal', '201'], ['createClubGoal', '422'], ['createClubEvent', '201'], ['createClubEvent', '422'],
+  // F135: registration terms, a new account (with its one-time recovery code) and a recovered password.
+  ['getRegistrationTerms', '200'], ['registerStudent', '201'], ['recoverStudentPassword', '200']];
 // specs/examples documents the game never receives: CMS-only curriculum, server-side chat policy and the
 // sensitive-term catalog (never sent to clients, AGENTS R15).
 const NOT_FOR_CLIENT = [/^curriculum\./, /^chat-policy\./, /^sensitive-term-catalog\./];

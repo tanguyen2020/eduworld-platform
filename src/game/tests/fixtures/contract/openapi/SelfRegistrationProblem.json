@@ -1,0 +1,16 @@
+{
+  "type": "https://example.invalid/resource",
+  "title": "sample",
+  "status": 1,
+  "code": "BAD_REQUEST",
+  "detail": "sample",
+  "instance": "sample",
+  "trace_id": "sample",
+  "retryable": false,
+  "policy_reason": "sample",
+  "category_code": "sample",
+  "feature_key": "sample",
+  "reopen_at": "2026-11-15T07:30:00Z",
+  "ticket_id": "00000000-0000-4000-8000-000000000001",
+  "retry_after": "2026-11-15T07:30:00Z"
+}

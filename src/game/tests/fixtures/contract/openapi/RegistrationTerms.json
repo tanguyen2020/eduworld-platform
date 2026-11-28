@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "terms_version": "sample",
+  "locale": "vi",
+  "text": "sample",
+  "max_lengths": {
+    "username": 3,
+    "password": 8,
+    "parent_email": 6
+  }
+}

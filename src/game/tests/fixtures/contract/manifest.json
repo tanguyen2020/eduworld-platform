@@ -305,6 +305,22 @@
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/QuestSummary",
       "sha256": "79bfabe2cb4b7cf67909ea3e53fb78758b4f6b398851955a5376713bf6565074"
     },
+    "openapi/RegistrationTerms.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/RegistrationTerms",
+      "sha256": "5103242c41b0caed19a7bc0750f8865db659fdca407dd5a5375d07ca140310af"
+    },
+    "openapi/SelfRegistrationResult.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/SelfRegistrationResult",
+      "sha256": "de328c3c1312d38fe2e7d2d6d2cecfc06798611d5ece4e118331af752198e69e"
+    },
+    "openapi/SelfRegistrationProblem.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/SelfRegistrationProblem",
+      "sha256": "3748c8c3269a1c388a42db5004c92d25ad7991a640495247e11997e7752c3ead"
+    },
+    "openapi/PasswordRecoveryResult.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/PasswordRecoveryResult",
+      "sha256": "dff464d72f758364ca8148fbb2905a4a48b217591379c2c9527d6870d5bde14b"
+    },
     "openapi/listMyAssignments.200.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#listMyAssignments/responses/200/example",
       "sha256": "054178f9c2cf3876d11cdfce9a71c88f7b85e1c243f62e040ebcc4ebb54d9fbd"
@@ -504,6 +520,18 @@
     "openapi/createClubEvent.422.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#createClubEvent/responses/422/example",
       "sha256": "5db2ee26f0d0cdfd81210fc1fd861c5728131e6becdd3e5a41b3ce33184d5bf1"
+    },
+    "openapi/getRegistrationTerms.200.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#getRegistrationTerms/responses/200/example",
+      "sha256": "42a3cece9b8e86198dfe4a2914e1e64899ed1058d5d3cf811c15b4bd27f14308"
+    },
+    "openapi/registerStudent.201.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#registerStudent/responses/201/example",
+      "sha256": "12f0a41feced854dc6da2f43f8a9e634fde40c7417b5a40c4141df25af5104cf"
+    },
+    "openapi/recoverStudentPassword.200.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#recoverStudentPassword/responses/200/example",
+      "sha256": "a729cb8c7463463417169e1d23d58ca1b24b4ffb675ff6ec0a1f1acd002d9d79"
     },
     "examples/achievement.explorer-math-zone.json": {
       "source": "specs/examples/achievement.explorer-math-zone.json",

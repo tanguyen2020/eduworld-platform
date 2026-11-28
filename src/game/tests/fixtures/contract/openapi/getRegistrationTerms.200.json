@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "terms_version": "2026-11-28",
+  "locale": "vi",
+  "text": "Điều khoản dùng thử EduWorld cho học sinh tự đăng ký (phiên bản 2026-11-28)\n\n1. EduWorld chỉ thu tên đăng nhập, mật khẩu, khối và ngày sinh của em.",
+  "max_lengths": {
+    "username": 32,
+    "password": 128,
+    "parent_email": 254
+  }
+}
