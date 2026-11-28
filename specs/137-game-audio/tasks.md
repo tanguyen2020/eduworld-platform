@@ -2,18 +2,22 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/README.md), [quickstart.md](quickstart.md)
 
-Quy ước: test viết trước và phải FAIL trước khi code của story đó; fake/fixture gắn nhãn TEST DOUBLE (R17); file âm thanh test tự sinh MIT trong `tests/`; mọi đường dẫn dưới `src/game/` trừ khi ghi khác. **Agent không tải asset** (ADR-0102 mục 6) — T012 do người được owner giao.
+Quy ước: test viết trước và phải FAIL trước khi code của story đó; fake/fixture gắn nhãn TEST DOUBLE (R17); file âm thanh test tự sinh MIT trong `tests/`; mọi đường dẫn dưới `src/game/` trừ khi ghi khác. **Tải asset** (sửa 2026-11-29, ADR-0106 mục 5): agent được tải, chỉ từ nguồn đã liệt kê ở research.md, kiểm và ghi license từng file trên trang nguồn; owner nghe duyệt trước Done (T047).
 
 ## Phase 1: Setup
 
 - [ ] T001 [P] Khóa dịch `ui.settings.sound.footsteps`, `ui.settings.sound.sample_*`, mục "Âm thanh" trang Giấy phép (vi/en), sinh lại `messages.pot`, `xx_PS.po` — file: `src/game/locale/vi.po`, `src/game/locale/en.po`
 - [ ] T002 [P] Bộ sinh file âm thanh test MIT tất định (sine/noise ngắn, đủ `kind`) + fixture catalog/manifest hợp lệ và không hợp lệ — file: `src/game/tests/fixtures/audio/`, `src/game/tools/audio/tests/fixtures/`
-- [ ] T003 [P] Image CI ghim ffmpeg (phiên bản cố định) cho chuẩn hóa/lint; lệnh chạy local bằng container dùng một lần — file: `src/game/tools/audio/Dockerfile`, `.github/workflows/godot.yml`
+  - Tiến độ (2026-11-29): phần công cụ xong — TEST DOUBLE Ogg Vorbis (`fakeOgg`) + fixture manifest/catalog/scene/CONFIG dựng trong thư mục tạm của `tools/audio/tests/lint_audio.test.mjs`, nguồn sine/noise ffmpeg trong `normalize.test.sh`; còn fixture `src/game/tests/fixtures/audio/` cho GdUnit4 (slot Godot)
+- [x] T003 [P] Image CI ghim ffmpeg (phiên bản cố định) cho chuẩn hóa/lint; lệnh chạy local bằng container dùng một lần — file: `src/game/tools/audio/Dockerfile`, `.github/workflows/godot.yml`
+  - Bằng chứng (2026-11-29): `src/game/tools/audio/Dockerfile` (Alpine 3.22.8 theo digest, `ffmpeg=6.1.2-r2`, `nodejs~22`) build OK; job `audio-lint` trong `.github/workflows/godot.yml`; `node scripts/ci/check-workflows.mjs` → 17 workflow, 0 lỗi
 
 ## Phase 2: Foundational (chặn mọi user story)
 
-- [ ] T004 JSON Schema `audio-catalog.schema.json`, `audio-manifest.schema.json` (mọi chuỗi có `maxLength`/`pattern`/`enum`, R28) — file: `src/game/tools/audio/schemas/`
-- [ ] T005 Dòng `assets/audio/**` trỏ manifest trong `LICENSES.md`; `audio_manifest.json` rỗng hợp lệ; `audio_catalog.json` khung (id ngữ cảnh/sự kiện theo STUDENT_GAME_UX §8a, chưa có file) — file: `src/game/assets/LICENSES.md`, `src/game/assets/audio/audio_manifest.json`, `src/game/resources/audio/audio_catalog.json`
+- [x] T004 JSON Schema `audio-catalog.schema.json`, `audio-manifest.schema.json` (mọi chuỗi có `maxLength`/`pattern`/`enum`, R28) — file: `src/game/tools/audio/schemas/`
+  - Bằng chứng (2026-11-29): `tools/audio/schemas/audio-manifest.schema.json`, `audio-catalog.schema.json` (mọi string có `maxLength`/`pattern`/`enum`); test schema trong `lint_audio.test.mjs`
+- [x] T005 Dòng `assets/audio/**` trỏ manifest trong `LICENSES.md`; `audio_manifest.json` rỗng hợp lệ; `audio_catalog.json` khung (id ngữ cảnh/sự kiện theo STUDENT_GAME_UX §8a, chưa có file) — file: `src/game/assets/LICENSES.md`, `src/game/assets/audio/audio_manifest.json`, `src/game/resources/audio/audio_catalog.json`
+  - Bằng chứng (2026-11-29): dòng `assets/audio/**` trong `src/game/assets/LICENSES.md`; `audio_manifest.json` 58 bản ghi; `resources/audio/audio_catalog.json` 56 id (ngữ cảnh + sự kiện theo STUDENT_GAME_UX §8a)
 - [ ] T006 `AudioCatalog`, `DuckStack`, `AudioContextResolver` (thuần, class rỗng có chữ ký) và đăng ký trong `AudioDirector` — file: `src/game/scripts/core/audio_catalog.gd`, `src/game/scripts/core/audio_duck_stack.gd`, `src/game/scripts/core/audio_context_resolver.gd`, `src/game/scripts/core/audio_director.gd`
 - [ ] T007 Intent `EventBus.audio_requested(event: StringName)` và allowlist `AudioStreamPlayer` (chỉ `AudioDirector`, `FootstepEmitter`, player media/giọng sẵn có) — file: `src/game/scripts/core/event_bus.gd`, `src/game/tools/audio/player_allowlist.txt`
 
@@ -30,8 +34,10 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 ### Implementation cho User Story 1
 
 - [ ] T011 [US1] `AudioDirector`: `set_context`, hai player nhạc luân phiên + crossfade, stream theo `bundle_id`, nối `SceneRouter`/zone `music_id`, mini-game `background_music_id` — file: `src/game/scripts/core/audio_director.gd`, `src/game/scripts/core/audio_context_resolver.gd`, `src/game/scripts/world/zone_root.gd`
-- [ ] T012 [US1] **(Người được owner giao, không phải agent)** Tải pack/bài ứng viên theo [research.md](research.md), kiểm license trên trang **từng file**, lưu văn bản license gốc, ghi `source_url`/`author`/`license`/`source_sha256`/`retrieved` vào manifest — file: `src/game/assets/audio/`, `src/game/assets/audio/licenses/`, `src/game/assets/audio/audio_manifest.json`
+- [x] T012 [US1] Agent (owner 2026-11-29, ADR-0106 mục 5) tải pack/bài ứng viên theo [research.md](research.md), kiểm license trên trang **từng file**, lưu văn bản license gốc, ghi `source_url`/`author`/`license`/`source_sha256`/`retrieved` vào manifest — file: `src/game/assets/audio/`, `src/game/assets/audio/licenses/`, `src/game/assets/audio/audio_manifest.json`
+  - Bằng chứng (2026-11-29): 58 file từ Kenney (4 pack, `License.txt` lưu ở `assets/audio/licenses/`) và 21 trang OpenGameArt ghi CC0; mỗi bản ghi có `source_url`, `source_file`, `license_evidence.page`, `source_sha256`, `retrieved`; tải vào thư mục tạm ngoài repo, xử lý bằng ffmpeg `--network none`, không chạy gì trong pack
 - [ ] T013 [US1] Gán `music_id`/`ambience_id` cho mọi zone scene và id ngữ cảnh menu/login/arena/boss/learning trong catalog — file: `src/game/scenes/world/`, `src/game/resources/audio/audio_catalog.json`
+  - Tiến độ (2026-11-29): phần catalog xong (id `zone.<area_id>`, `amb.<area_id>`, `menu`/`hub`/`learning`/`boss`/`arena`; `main_hub` → `hub`, `exam_zone` → `learning`); gán `music_id`/`ambience_id` vào zone scene để slot Godot (lint đã kiểm id của scene)
 
 **Checkpoint**: US1 chạy và kiểm độc lập được (với file test hoặc asset thật).
 
@@ -48,19 +54,25 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 - [ ] T017 [US2] `DuckStack` trong `AudioDirector`; nối `VoiceOverPlayer`, "Đọc to" (F097), thoại NPC, hướng dẫn Mây (lý do `voice`), bài nghe/video (`listening`), `AppState.blocking_activity` + `time_limit_seconds` (`exam`) — file: `src/game/scripts/core/audio_director.gd`, `src/game/scripts/learning/`, `src/game/scenes/learning/`
 - [ ] T018 [US2] Tạm dừng/tiếp tục theo `NOTIFICATION_APPLICATION_PAUSED`/`RESUMED` và tab Web ẩn — file: `src/game/scripts/core/audio_director.gd`
 - [ ] T019 [US2] Rà nghe và đánh dấu `review.calm` cho từng file (không lời, không gắt/dọa) — F137-AC-12; owner nghe duyệt danh sách (câu hỏi mở F137-1) — file: `src/game/assets/audio/audio_manifest.json`
+  - Tiến độ (2026-11-29): agent sàng lọc (mô tả tác giả + phân tích tín hiệu: độ sáng, độ phẳng phổ, hướng giai điệu, độ ổn định loudness) và ghi `review.calm = true`, `owner_approved = false`; chờ owner nghe (T047)
 
 ## Phase 5: User Story 3 — Asset chỉ CC0/MIT, có manifest, kiểm tự động (Priority: P1)
 
 ### Tests cho User Story 3
 
-- [ ] T020 [P] [US3] `node --test` F137-AC-13, F137-AC-14, F137-AC-16: fixture thiếu bản ghi, `CC-BY-4.0`, `Public-Domain`, sha256 lệch, `.wav`, SFX 2 s, loudness −10 LUFS, true peak 0 dBTP, catalog trỏ file lạ, zone `music_id` lạ, bản ghi thừa → exit 1 đúng file; bộ hợp lệ → exit 0 (TC-UI-017) — file: `src/game/tools/audio/tests/lint_audio.test.mjs` — phải FAIL trước khi code
-- [ ] T021 [P] [US3] Test F137-AC-15: chạy `normalize.sh` hai lần → cùng `sha256`, số đo ghi vào manifest (TC-UI-017) — file: `src/game/tools/audio/tests/normalize.test.sh` — phải FAIL trước khi code
+- [x] T020 [P] [US3] `node --test` F137-AC-13, F137-AC-14, F137-AC-16: fixture thiếu bản ghi, `CC-BY-4.0`, `Public-Domain`, sha256 lệch, `.wav`, SFX 2 s, loudness −10 LUFS, true peak 0 dBTP, catalog trỏ file lạ, zone `music_id` lạ, bản ghi thừa → exit 1 đúng file; bộ hợp lệ → exit 0 (TC-UI-017) — file: `src/game/tools/audio/tests/lint_audio.test.mjs` — phải FAIL trước khi code
+  - Bằng chứng (2026-11-29): `node --test src/game/tools/audio/tests/` → 18/18 pass (thiếu bản ghi, CC-BY-4.0/Public-Domain/CC-BY-SA/OGA-BY, sha256 lệch, .wav/.mp3, Opus, SFX 2 s, stinger 3,5 s, kênh, −10 LUFS, true peak 0, bản ghi thừa/trùng, schema, catalog, id scene, ngân sách, mã thoát CLI, merge, repo thật)
+- [x] T021 [P] [US3] Test F137-AC-15: chạy `normalize.sh` hai lần → cùng `sha256`, số đo ghi vào manifest (TC-UI-017) — file: `src/game/tools/audio/tests/normalize.test.sh` — phải FAIL trước khi code
+  - Bằng chứng (2026-11-29): `normalize.test.sh` trong image audio-tools → 12/12 ok (ui + music chạy hai lần cùng sha256, mono/stereo, −18/−20/−26 LUFS ±1, true peak ≤ −1, cắt im lặng, vòng lặp 8 s); dựng lại `music_hub_a.ogg` và `sfx_footstep_stone_a.ogg` từ nguồn → sha256 trùng manifest
 
 ### Implementation cho User Story 3
 
-- [ ] T022 [US3] `lint_audio.mjs` (ajv schema, sha256, định dạng, độ dài, ebur128 qua ffmpeg, ngân sách `--budget`) — file: `src/game/tools/audio/lint_audio.mjs`
-- [ ] T023 [US3] `normalize.sh` (loudnorm hai lượt theo `kind`, libvorbis, mono SFX/UI, cắt im lặng, ghi manifest) — file: `src/game/tools/audio/normalize.sh`
-- [ ] T024 [US3] Job CI `audio-lint` trong `godot.yml` (path filter `src/game/assets/audio/**`, `src/game/resources/audio/**`, `src/game/tools/audio/**`, zone scene) — file: `.github/workflows/godot.yml`
+- [x] T022 [US3] `lint_audio.mjs` (ajv schema, sha256, định dạng, độ dài, ebur128 qua ffmpeg, ngân sách `--budget`) — file: `src/game/tools/audio/lint_audio.mjs`
+  - Bằng chứng (2026-11-29): `lint_audio.mjs --measure --budget` trong image ghim → 58 file, 58 bản ghi, 56 id, 0 vi phạm; số đọc từ CONFIG_DEFAULTS (R33)
+- [x] T023 [US3] `normalize.sh` (loudnorm hai lượt theo `kind`, libvorbis, mono SFX/UI, cắt im lặng, ghi manifest) — file: `src/game/tools/audio/normalize.sh`
+  - Bằng chứng (2026-11-29): `normalize.sh` (loudnorm hai lượt ≥ 3 s; < 3 s đo trên clip lặp + gain/limiter tới 12 lượt; loop cross-fade; Ogg bit-exact) + `manifest.mjs merge`
+- [x] T024 [US3] Job CI `audio-lint` trong `godot.yml` (path filter `src/game/assets/audio/**`, `src/game/resources/audio/**`, `src/game/tools/audio/**`, zone scene) — file: `.github/workflows/godot.yml`
+  - Bằng chứng (2026-11-29): job `audio-lint` (`needs: tokens`, `make godot-audio-lint`), `export` cần `audio-lint`; `scripts/ci/godot-rules.test.mjs` → 15/15 pass
 - [ ] T025 [US3] Trang Giấy phép: mục "Âm thanh" sinh từ manifest khi build (F137-AC-17) + test — file: `src/game/scenes/ui/settings/`, `src/game/tests/scene/test_license_page.gd`
 
 ## Phase 6: User Story 4 — Âm thanh giao diện (Priority: P2)
@@ -104,6 +116,7 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 ### Tests cho User Story 7
 
 - [ ] T038 [P] [US7] Ngân sách F137-AC-29: `lint_audio.mjs --budget` + `scripts/godot/size` trên export Web chặn khi vượt `audio_core_budget`/`audio_zone_budget`/40 MB (TC-PERF-026) — file: `src/game/tools/audio/tests/lint_audio.test.mjs`, `scripts/godot/` — phải FAIL trước khi code
+  - Tiến độ (2026-11-29): phần `lint_audio.mjs --budget` xong (lõi 3,55/6 MB, vùng lớn nhất 1,86/8 MB, test vượt ngân sách trong `lint_audio.test.mjs`); còn đo trên export Web bằng `scripts/godot` sau khi client đóng gói âm thanh vùng
 - [ ] T039 [P] [US7] Perf F137-AC-30: Hub có nhạc + ambience + SFX, đổi vùng, không khung > 50 ms do âm thanh (TC-PERF-026, TC-PERF-009) — file: `src/game/tests/perf/test_audio_hub_perf.gd` — phải FAIL trước khi code
 - [ ] T040 [P] [US7] Ma trận khối + pseudo-locale + lint theme cho tab Âm thanh (F137-AC-31); kiến trúc F137-AC-32 (logic thuần, telemetry không tên file/PII) (TC-I18N-006, TC-UI-003) — file: `src/game/tests/scene/test_grade_band_matrix.gd`, `src/game/tests/unit/audio/test_audio_boundaries.gd` — phải FAIL trước khi code
 
@@ -116,9 +129,11 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 - [ ] T043 [P] Ảnh tab Âm thanh 4 khối × 1280×720/844×390 `vi` (+ `en` `g4_5`), xem từng ảnh — file: `specs/137-game-audio/screenshots/`
 - [ ] T044 [P] Cập nhật tài liệu sở hữu nếu triển khai đổi chi tiết (STUDENT_GAME_UX §8a, GODOT_ARCHITECTURE §10.3, WORLD_RENDERING §8.4, PERFORMANCE_BUDGET §8/§11, LEARNING_EXPERIENCE §9.1), CHANGELOG — file: `docs/05-ux/STUDENT_GAME_UX.md`, `CHANGELOG.md`
+  - Tiến độ (2026-11-29): đã cập nhật WORLD_RENDERING §8.4, PERFORMANCE_BUDGET §11, ADR-0106 mục 5, ADR-0102 mục 6, research.md R5, CHANGELOG; phần GODOT_ARCHITECTURE §10.3/STUDENT_GAME_UX khi slot Godot triển khai
 - [ ] T045 Chạy `make godot-test`, `node --test src/game/tools/audio/tests/`, `make godot-export-check` — file: `src/game/`
 - [ ] T046 Chạy [quickstart.md](quickstart.md) §2 với backend thật, đo FPS lab (SC-005), ghi bảng ngân sách — file: `specs/137-game-audio/quickstart.md`
 - [ ] T047 Owner nghe duyệt danh sách âm thanh (SC-006, F137-1); ghi kết quả vào manifest (`review`) và quickstart §5 — file: `specs/137-game-audio/quickstart.md`, `src/game/assets/audio/audio_manifest.json`
+  - Tiến độ (2026-11-29): trang nghe duyệt cục bộ cho owner đã dựng (không publish); chờ owner nghe và ghi `review.owner_approved`
 - [ ] T048 Cập nhật dòng F137 trong CODE_PLAN và ghi bằng chứng (lệnh, số pass/fail) vào tasks.md — file: `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md`, `specs/137-game-audio/tasks.md`
 
 ## Dependencies & Execution Order

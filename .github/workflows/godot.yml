@@ -86,6 +86,21 @@ jobs:
       - name: gdlint + typed check + lint theme overrides / layers / signals + translation keys + fixtures
         run: make godot-lint GODOT="$GODOT_BIN"
 
+  # F137 T024 (F137-AC-13…AC-16, F137-AC-29; ADR-0106, WORLD_RENDERING §8.4): every audio file has a manifest record
+  # (licence CC0-1.0/MIT, sha256, Ogg Vorbis, duration, loudness re-measured with the pinned ffmpeg image), catalog and
+  # zone music/ambience ids resolve, core/zone audio budgets hold. No Godot needed; export waits for it.
+  audio-lint:
+    needs: tokens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: npm ci --prefix scripts --silent
+      - name: lint_audio (manifest, licence, sha256, format, loudness, budget) + normalize.sh reproducibility
+        run: make godot-audio-lint
+
   test:
     needs: lint
     runs-on: ubuntu-latest
@@ -126,7 +141,7 @@ jobs:
           if-no-files-found: error
 
   export:
-    needs: [test, platform-android]
+    needs: [test, platform-android, audio-lint]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

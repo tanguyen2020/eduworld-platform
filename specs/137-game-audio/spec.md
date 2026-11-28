@@ -11,7 +11,7 @@
 - Q: Quy tắc giáo dục? → A: Nhịp chậm, không lời; giảm nhạc dưới lồng tiếng/đọc to; tắt nhạc trong bài kiểm tra và câu có giờ (quy tắc ở [LEARNING_EXPERIENCE §9.1](../../docs/02-learning/LEARNING_EXPERIENCE.md#91-âm-thanh-khi-học-và-khi-kiểm-tra)); giảm chuyển động làm dịu stinger lớn; thanh âm lượng riêng và tắt tiếng được tôn trọng; mọi âm thanh có tín hiệu hình (NFR-A11Y-001); không gắt/dọa/áp lực/gây nghiện (R19). [Confirmed — owner 2026-11-28]
 - Q: License asset? → A: Chỉ `CC0-1.0` hoặc `MIT`; manifest từng file (URL nguồn, tác giả, license, sha256) kiểm bằng lint CI; chuẩn hóa loudness; Ogg Vorbis; ngân sách Web tải đầu ≤ 40 MB, nhạc stream/tải theo vùng; tham số mới đăng ký CONFIG_DEFAULTS. [Confirmed — owner 2026-11-28]
 - Q: `Public-Domain` (không ghi CC0) có được nhận như đồ họa (ADR-0102)? → A: Không — owner nói "chỉ CC0 hoặc MIT"; chọn đúng chữ và an toàn hơn; ADR-0106 thay câu âm thanh ở ADR-0102 mục 5 và câu trả lời F067-2. [Confirmed — owner "chốt hết"]
-- Q: Ai tải asset? → A: Không phải agent (ADR-0102 mục 6 giữ nguyên): [research.md](research.md) liệt kê ứng viên; người được owner giao tải, kiểm license từng file, rồi đưa vào repo kèm manifest (task T012). Ứng viên chưa là license đã xác minh. [Confirmed — owner "chốt hết"]
+- Q: Ai tải asset? → A: ~~Không phải agent (ADR-0102 mục 6 giữ nguyên)~~ — thay bởi quyết định 2026-11-29 bên dưới. [Superseded — owner 2026-11-29]
 - Q: Manifest đặt ở đâu? → A: `src/game/assets/audio/audio_manifest.json` (mỗi file một bản ghi có `sha256`) + một dòng glob `assets/audio/**` trong `src/game/assets/LICENSES.md` trỏ tới manifest (để `lint_art.gd` vốn quét `.ogg`/`.wav` vẫn đạt); lint riêng `tools/audio/lint_audio.mjs` kiểm sâu (license, sha256, định dạng, loudness, ngân sách). Chọn JSON vì cần trường máy đọc (sha256, LUFS) mà bảng Markdown của LICENSES.md không có. [Confirmed — owner "chốt hết"]
 - Q: Thông báo và chat có âm thanh? → A: Tin chat **không** có âm thanh mặc định (giữ F112-AC-05); thông báo mới trong hộp thư (F123) một tiếng chuông nhẹ **một lần** khi app đang mở và không trong bài kiểm tra, không nhắc lại, không phát khi app ở nền. [Confirmed — owner "chốt hết", an toàn nhất theo R19]
 - Q: Bước chân bật hay tắt? → A: Chỉ bước chân của chính nhân vật, rất nhỏ; mặc định bật ở preset Trung bình/Cao, tắt ở Thấp; có công tắc "Tiếng bước chân" ở Cài đặt → Âm thanh (lưu cục bộ như các thiết lập F114). Người chơi khác không phát bước chân (giảm tiếng ồn, tiết kiệm CPU trên Hub đông người). [Confirmed — owner "chốt hết"]
@@ -19,6 +19,11 @@
 - Q: Tiếng đúng/sai mini-game hiện sinh bằng code? → A: Thay bằng file trong catalog khi có, giữ `MiniGameFeedbackSfx` làm dự phòng (thiếu file → vẫn có tiếng). Mọi activity (không chỉ mini-game) dùng chung sự kiện `correct`/`try_again`/`saved`. [Confirmed — owner "chốt hết"]
 - Q: Thời điểm "có giờ" xác định thế nào? → A: `AppState.blocking_activity` là bài kiểm tra/thi (F064) **hoặc** activity/thử thách đang mở có `time_limit_seconds` (contract hiện có, ví dụ `timed_challenge`); khi đó tắt nhạc và ambience, chỉ giữ âm thanh UI tối thiểu, không phát đúng/sai trong bài kiểm tra (bài kiểm tra không phản hồi đúng/sai). [Confirmed — owner "chốt hết"]
 - Q: Web chặn tự phát âm thanh trước tương tác? → A: Nhạc `menu` chỉ bắt đầu sau lần chạm/nhấn đầu tiên (shell F133 đã chạy engine sau tương tác đầu); không có lớp "bấm để bật âm thanh" riêng. [Confirmed — owner "chốt hết"]
+
+### Session 2026-11-29 (quyết định owner)
+
+- Q: Agent có được tự tải asset âm thanh? → A: **Có** (owner chọn phương án "a"): agent chỉ tải từ các nguồn CC0/MIT đã liệt kê trong [research.md](research.md) (Kenney, OpenGameArt lọc CC0, Freesound CC0, tự tổng hợp MIT), đọc license **của từng file** trên trang nguồn lúc tải và ghi vào manifest (URL, tác giả, license, câu chữ license trên trang, sha256 bản gốc, ngày tải; văn bản license gốc của pack trong `assets/audio/licenses/`); file tải về là dữ liệu không tin cậy (thư mục tạm ngoài repo, không chạy script trong pack, ffmpeg trong container `--network none`); agent sàng lọc và ghi `review.calm`, **owner nghe duyệt** (`review.owner_approved`, T047, SC-006) trước khi F137 chuyển Done. Sửa [ADR-0106 mục 5](../../docs/adr/ADR-0106-am-thanh-game-phu-hop-giao-duc-va-nguon-cc0-mit.md) và [ADR-0102 mục 6](../../docs/adr/ADR-0102-nguon-asset-do-hoa-theo-license-mit-hoac-de-dai-hon.md) (đồ họa giữ quy tắc agent không tải). [Confirmed — owner 2026-11-29]
+- Q: Đo loudness của tiếng ngắn (< 3 s) thế nào khi EBU R128 cần khối 400 ms? → A: Đo trên clip lặp liên tiếp tới ≥ 3 s (loudness "trong lúc kêu"); `normalize.sh` và `lint_audio.mjs` dùng cùng quy tắc nên số đo khớp. Stinger phát trên bus `SFX` nên mã hóa mono như SFX. [Confirmed — orchestrator 2026-11-29, quy tắc kỹ thuật trong WORLD_RENDERING §8.4]
 
 ## User Scenarios & Testing *(bắt buộc)*
 
@@ -66,7 +71,7 @@ Bình (lớp 2) bấm "Đọc to", nhạc nhỏ hẳn để em nghe rõ đề r�
 
 ### User Story 3 — Asset chỉ CC0/MIT, có manifest, kiểm tự động (Priority: P1)
 
-Người phụ trách tải pack âm thanh CC0 của Kenney, chạy script chuẩn hóa, thêm bản ghi manifest; CI báo đỏ khi một file `.ogg` thiếu bản ghi hay ghi license CC-BY.
+Agent (hoặc người được owner giao) tải pack âm thanh CC0 của Kenney, chạy script chuẩn hóa, thêm bản ghi manifest; CI báo đỏ khi một file `.ogg` thiếu bản ghi hay ghi license CC-BY.
 
 **Why this priority**: Không có lint thì không được đưa asset ngoài vào repo (ADR-0106 mục 4–6); chặn trước mọi story có file âm thanh.
 
@@ -79,7 +84,7 @@ Người phụ trách tải pack âm thanh CC0 của Kenney, chạy script chu�
 | F137-AC-13 | Mỗi file âm thanh dưới `src/game/` (trừ `tests/`, `addons/`) PHẢI có đúng một bản ghi trong `src/game/assets/audio/audio_manifest.json` gồm `path`, `source_url`, `author`, `license`, `sha256`, `source_sha256`, `retrieved`, `kind`, `loudness_lufs`, `true_peak_dbtp`, `duration_s`, `channels`, `review.calm`; `src/game/assets/LICENSES.md` PHẢI có dòng `assets/audio/**` trỏ manifest để `lint_art.gd` vẫn đạt | FR-GAME-021 · ADR-0106 · [WORLD_RENDERING §8.4](../../docs/08-game-client/WORLD_RENDERING.md#84-âm-thanh-nguồn-manifest-lint-f137) | TC-UI-017 |
 | F137-AC-14 | `lint_audio` (CI job `godot.yml`) PHẢI fail và chỉ rõ file khi: thiếu bản ghi, `license` ngoài `CC0-1.0`/`MIT`, `sha256` không khớp, định dạng khác Ogg Vorbis, SFX/UI > 1 s hoặc stinger > 3 s, loudness lệch `audio_loudness_targets` của `kind` quá ±1 LU, true peak > −1 dBTP, catalog trỏ file không có trong manifest, hoặc `music_id`/`ambience_id` của zone scene không có trong catalog | FR-GAME-021 · ADR-0106 | TC-UI-017 |
 | F137-AC-15 | Script `tools/audio/normalize.sh` PHẢI chuẩn hóa tái lập (ffmpeg ghim phiên bản trong image CI, `loudnorm` hai lượt theo `kind`, `libvorbis`, SFX/UI mono, nhạc/ambience stereo `audio_music_bitrate`) và ghi số đo vào manifest; chạy lại trên cùng file nguồn PHẢI ra cùng `sha256` | FR-GAME-021 · [WORLD_RENDERING §8.4](../../docs/08-game-client/WORLD_RENDERING.md#84-âm-thanh-nguồn-manifest-lint-f137) | TC-UI-017 |
-| F137-AC-16 | Không file âm thanh ngoài nào được commit nếu chưa có bằng chứng kiểm license từng file (link trang license, văn bản license gốc khi pack kèm theo trong `assets/audio/licenses/`); agent PHẢI không tải asset — việc tải do người được owner giao (ADR-0102 mục 6) | ADR-0106 · ADR-0102 | TC-UI-017 |
+| F137-AC-16 | Không file âm thanh ngoài nào được commit nếu chưa có bằng chứng kiểm license từng file (link trang license, văn bản license gốc khi pack kèm theo trong `assets/audio/licenses/`); asset PHẢI chỉ được tải từ nguồn CC0/MIT đã liệt kê ở research.md và license PHẢI được kiểm trên trang nguồn của từng file lúc tải (ADR-0106 mục 5, owner 2026-11-29) | ADR-0106 · ADR-0102 | TC-UI-017 |
 | F137-AC-17 | Trang "Giấy phép" trong Cài đặt (F096) PHẢI có mục "Âm thanh" sinh từ manifest khi build (tác giả, pack, license), không gõ tay | ADR-0106 · NFR-MAINT-007 | — |
 
 ---
@@ -205,7 +210,7 @@ NFR: NFR-A11Y-001, NFR-COMP-001, NFR-COMP-004, NFR-I18N-001, NFR-SAFE-003, NFR-M
 | Không logic trong scene; scene chỉ khai dữ liệu và phát intent | AGENTS R1 |
 | Id âm thanh là asset trình bày, không nội dung học tập; không đổi contract backend | AGENTS R2 · ADR-0106 mục 8 |
 | Không âm thanh áp lực/gây nghiện/cờ bạc; chat không đổ chuông | AGENTS R19 · NFR-SAFE-003 |
-| Asset chỉ CC0-1.0/MIT, manifest + lint; agent không tải asset | ADR-0106 · ADR-0102 mục 6 |
+| Asset chỉ CC0-1.0/MIT, manifest + lint; chỉ tải từ nguồn đã liệt kê, kiểm license từng file, owner nghe duyệt trước Done | ADR-0106 mục 5 · ADR-0102 mục 6 |
 | Mọi âm thanh có tín hiệu hình | NFR-A11Y-001 |
 | Style lấy từ Theme/token | AGENTS R32 · ADR-0047 |
 | GDScript static typing, test GdUnit4 | AGENTS §7 |
@@ -231,5 +236,5 @@ NFR: NFR-A11Y-001, NFR-COMP-001, NFR-COMP-004, NFR-I18N-001, NFR-SAFE-003, NFR-M
 ## Assumptions
 
 - F060, F062, F063, F064, F071, F073, F114 đã có `AudioDirector`, `Settings`, zone scene, activity player, Exam Zone, mini-game và tab Âm thanh; F133 có `scripts/godot/size` và job export Web để đo ngân sách.
-- Có người được owner giao để tải và kiểm license pack âm thanh (T012); nếu chưa có, story US1–US2, US4–US7 vẫn kiểm được bằng file test MIT tự sinh và tiếng dự phòng, nhưng F137 chưa Done tới khi có asset thật được owner duyệt (SC-006).
+- Asset thật do agent tải từ nguồn đã liệt kê (T012, xong 2026-11-29, xem manifest); story US1–US2, US4–US7 vẫn kiểm được bằng file test MIT tự sinh và tiếng dự phòng, nhưng F137 chưa Done tới khi owner nghe duyệt danh sách (SC-006, T047).
 - Câu hỏi mở cho owner: F137-1 duyệt danh sách nhạc cuối cùng (nghe thử); F137-2 nhạc riêng cho sự kiện/season; F137-3 âm thanh 3D của người chơi khác/emote.

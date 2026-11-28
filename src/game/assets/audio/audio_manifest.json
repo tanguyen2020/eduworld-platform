@@ -1,0 +1,1794 @@
+{
+  "version": 1,
+  "description": "F137 audio manifest (ADR-0106 §6, WORLD_RENDERING §8.4). One record per audio file; checked by tools/audio/lint_audio.mjs. Generated with tools/audio/normalize.sh.",
+  "files": [
+    {
+      "path": "assets/audio/ambience/amb_birds_a.ogg",
+      "source_url": "https://opengameart.org/content/ambient-bird-sounds",
+      "source_title": "OpenGameArt — Ambient Bird Sounds",
+      "source_file": "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg",
+      "author": "isaiah658",
+      "author_url": "https://opengameart.org/users/isaiah658",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/ambient-bird-sounds — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "6b0f3ee08493301bb95a034479cc393278a900b0249815ece9183e6cc7171ab2",
+      "source_sha256": "359e4e3f9da9d75aac64cede511c7e3ef8b461f9d9f8c230f8f80e44c4b3e35f",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.2,
+      "true_peak_dbtp": -9.3,
+      "duration_s": 28.688,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "loop_crossfade_s": 2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience Vườn Bạn Bè: chim — Cleaned bird recording"
+      }
+    },
+    {
+      "path": "assets/audio/ambience/amb_bubbles_a.ogg",
+      "source_url": "https://opengameart.org/content/bubble-sound-effects",
+      "source_title": "OpenGameArt — Bubble Sound Effects (loop 1)",
+      "source_file": "https://opengameart.org/sites/default/files/bubbles-loop1-amp.wav",
+      "author": "BMacZero",
+      "author_url": "https://opengameart.org/users/bmaczero",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/bubble-sound-effects — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "4efa2578eae36f799ba7ad81d784893fccf3fdf4574158e8e549fa8f34fab149",
+      "source_sha256": "94eaef4afc1146dcdfd3077cc7a6cbe6dc97daac62b8f6560dfc913dd57488a9",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.6,
+      "true_peak_dbtp": -5.9,
+      "duration_s": 4.853,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience Đại dương Khám Phá: bong bóng dưới nước — 4.9 s bubbling loop (mono source, played stereo)"
+      }
+    },
+    {
+      "path": "assets/audio/ambience/amb_crowd_a.ogg",
+      "source_url": "https://opengameart.org/content/applause-in-a-large-hall-or-church",
+      "source_title": "OpenGameArt — Applause in a large hall or church",
+      "source_file": "https://opengameart.org/sites/default/files/applause-clapping-church-crowd-immersive.wav",
+      "author": "eXpl0it3r",
+      "author_url": "https://opengameart.org/users/expl0it3r",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/applause-in-a-large-hall-or-church — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "418282086689f2a4b4ea6099dac00e0a7bbc267fda2a009192c6ff4bf4491eae",
+      "source_sha256": "0d3bfde5a050f3c5e6685bd7f1efc7ab1d289fbad65c88c1ce9b4691228c69c9",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.1,
+      "true_peak_dbtp": -5.4,
+      "duration_s": 36.146,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "loop_crossfade_s": 3
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience Đấu trường: khán đài rất nhỏ — Crowd murmur + soft applause before a concert; steady (max momentary 3 LU over median)"
+      }
+    },
+    {
+      "path": "assets/audio/ambience/amb_forest_a.ogg",
+      "source_url": "https://opengameart.org/content/park-ambiences",
+      "source_title": "OpenGameArt — Park ambiences (birds)",
+      "source_file": "https://opengameart.org/sites/default/files/park_ambience_birds.wav",
+      "author": "Thimras",
+      "author_url": "https://opengameart.org/users/thimras",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/park-ambiences — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "7310129db1ffd05b378ed23c91bf350ca271835827eb345d4314ea09e6b3e128",
+      "source_sha256": "dc1a5ac34b89cab7f8f261b53a23da7c1c5e3cc895aae4cb6fb4a1a04001b2af",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.2,
+      "true_peak_dbtp": -10,
+      "duration_s": 45,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "trim_start_s": 0,
+        "duration_s": 45,
+        "loop_crossfade_s": 3
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience Rừng Ngôn Ngữ: chim bên lùm cây — Quiet recording (+18 dB gain to −26 LUFS); calmest window"
+      }
+    },
+    {
+      "path": "assets/audio/ambience/amb_hub_a.ogg",
+      "source_url": "https://opengameart.org/content/amb-morning-sounds-perfect-loop",
+      "source_title": "OpenGameArt — AMB Morning Sounds (Perfect Loop)",
+      "source_file": "https://opengameart.org/sites/default/files/amb_morning.wav",
+      "author": "Kresiek The Furry",
+      "author_url": "https://opengameart.org/users/kresiek-the-furry",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/amb-morning-sounds-perfect-loop — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "05aaf66e6255c299e4cc12fda88a4edbf6b60034f8ea89b8b333e667c42f38a9",
+      "source_sha256": "87b2142e10b3c09cead2caf2f70c9ba7b6bbc5a2f14143f54500f6a44452753b",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.1,
+      "true_peak_dbtp": -7.4,
+      "duration_s": 63.233,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience Main Hub: chim buổi sáng, gió — Field recording, perfect loop"
+      }
+    },
+    {
+      "path": "assets/audio/ambience/amb_mountain_wind_a.ogg",
+      "source_url": "https://opengameart.org/content/park-ambiences",
+      "source_title": "OpenGameArt — Park ambiences (wind)",
+      "source_file": "https://opengameart.org/sites/default/files/park_ambience_wind.wav",
+      "author": "Thimras",
+      "author_url": "https://opengameart.org/users/thimras",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/park-ambiences — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "dc1758cd2fb72fc8278404d54e40b5a64be6f474570e4942f6f16e8ebf30a926",
+      "source_sha256": "5c381856745b4706e7eba55eb9271a61a530e90c05df8126adb2db89ecfa6c5a",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.2,
+      "true_peak_dbtp": -1.6,
+      "duration_s": 45,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "trim_start_s": 150,
+        "duration_s": 45,
+        "loop_crossfade_s": 3
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience Núi Thử Thách: gió núi — Another section of the same wind recording"
+      }
+    },
+    {
+      "path": "assets/audio/ambience/amb_water_a.ogg",
+      "source_url": "https://opengameart.org/content/park-ambiences",
+      "source_title": "OpenGameArt — Park ambiences (river)",
+      "source_file": "https://opengameart.org/sites/default/files/park_ambience_river.wav",
+      "author": "Thimras",
+      "author_url": "https://opengameart.org/users/thimras",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/park-ambiences — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "2cdd9ded1ad0a558ef0294dc1882ed6de977edb9cd2e75c172f2b8c48c1087b2",
+      "source_sha256": "da0c0c9b1249a83a1611cc116d5737b0864a8db9f45f1ae8dcc079d0f7c0bbbf",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.1,
+      "true_peak_dbtp": -13.1,
+      "duration_s": 45,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "trim_start_s": 194.7,
+        "duration_s": 45,
+        "loop_crossfade_s": 3
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience Vương quốc Số: nước chảy (thay nước cọn) — Small river; calmest 48 s window (short-term loudness spread 0.7 LU)"
+      }
+    },
+    {
+      "path": "assets/audio/ambience/amb_waves_a.ogg",
+      "source_url": "https://opengameart.org/content/sea-and-river-wave-sounds",
+      "source_title": "OpenGameArt — Sea and river wave sounds",
+      "source_file": "https://opengameart.org/sites/default/files/VistulaShort_0.mp3",
+      "author": "RandomMind",
+      "author_url": "https://opengameart.org/users/randommind",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/sea-and-river-wave-sounds — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "e4f5790a0810759fd8b1d77fe4d13ded031af83f34610625daccda387a1aef50",
+      "source_sha256": "8c24607e41edd6f018ec3582a07e5a8dbc57347276339cb68440951a0fb4cfb1",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.4,
+      "true_peak_dbtp": -13.6,
+      "duration_s": 45,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "trim_start_s": 229.7,
+        "duration_s": 45,
+        "loop_crossfade_s": 3
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience Đảo Khoa Học: sóng — Waves on the Vistula; calmest 48 s window"
+      }
+    },
+    {
+      "path": "assets/audio/ambience/amb_wind_a.ogg",
+      "source_url": "https://opengameart.org/content/park-ambiences",
+      "source_title": "OpenGameArt — Park ambiences (wind)",
+      "source_file": "https://opengameart.org/sites/default/files/park_ambience_wind.wav",
+      "author": "Thimras",
+      "author_url": "https://opengameart.org/users/thimras",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/park-ambiences — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "63fc34623447b38be14d7ea3d7a622dba2e3014170f1b7213dc6b4d2d02df8f6",
+      "source_sha256": "5c381856745b4706e7eba55eb9271a61a530e90c05df8126adb2db89ecfa6c5a",
+      "retrieved": "2026-11-29",
+      "kind": "ambience",
+      "loudness_lufs": -26.2,
+      "true_peak_dbtp": -3,
+      "duration_s": 45,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "trim_start_s": 64.7,
+        "duration_s": 45,
+        "loop_crossfade_s": 3
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Ambience gió nhẹ: Thư viện Gió, Vương quốc Lịch Sử, Tháp Thử Thách — Quiet recording (+21 dB gain); calmest window"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_arena_a.ogg",
+      "source_url": "https://opengameart.org/content/childrens-march-theme",
+      "source_title": "OpenGameArt — Children's March Theme",
+      "source_file": "https://opengameart.org/sites/default/files/childrens_march_theme.zip",
+      "author": "CleytonKauffman",
+      "author_url": "https://opengameart.org/users/cleytonkauffman",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/childrens-march-theme — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "adcd4a08d12ff3144596e491ea60371e169c26339f5a1ad494c13abe504c8e47",
+      "source_sha256": "d00e4f68256ceb8f13420a1b2d9e5572ae96e01aa41e61ff6199326b9f4b9b94",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -4.2,
+      "duration_s": 64,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Nhạc Đấu trường (S13): vui, nhịp vừa — Cheerful march, loops seamlessly; page: \"Credit/Attribution is optional\""
+      }
+    },
+    {
+      "path": "assets/audio/music/music_boss_a.ogg",
+      "source_url": "https://opengameart.org/content/cozy-puzzle-in-game-1",
+      "source_title": "OpenGameArt — Cozy Puzzle In-Game 1",
+      "source_file": "https://opengameart.org/sites/default/files/cozy_puzzle_in-game_1_bpm118_0.ogg",
+      "author": "MintoDog",
+      "author_url": "https://opengameart.org/users/mintodog",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/cozy-puzzle-in-game-1 — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "3dc88ddac2cf4875f79a995f928a2073513eec9257ab5373ae4f525b1ad10dbe",
+      "source_sha256": "afa440cb8814907b215b285a0503d39b125b6c83d9fca3f686c969107f04c7f7",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -8.3,
+      "duration_s": 130.17,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Nhạc Challenge/Boss (S06): nhịp vừa, không dọa — 118 BPM bossa nova, sax/flute/mallets — above the 70–100 BPM guide, chosen for \"nhịp vừa\""
+      }
+    },
+    {
+      "path": "assets/audio/music/music_hub_a.ogg",
+      "source_url": "https://opengameart.org/content/town-theme-rpg",
+      "source_title": "OpenGameArt — Town Theme RPG",
+      "source_file": "https://opengameart.org/sites/default/files/TownTheme.mp3",
+      "author": "cynicmusic (The Cynic Project)",
+      "author_url": "https://opengameart.org/users/cynicmusic",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/town-theme-rpg — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "ca26c712bffb1f4f1994932ea2220f573cf9e391d1c8882089bdd16fd85047ce",
+      "source_sha256": "2657861d5107d4a3c01ef81cb6a4d61ddd5e7a054b6da57e658373d79d0c3466",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -6.9,
+      "duration_s": 95.489,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "loop_crossfade_s": 2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Nhạc Main Hub — Quảng trường Tia Sáng (S03); dự phòng cho vùng chưa có bài — Harps + recorders; author asks for credit (not required by CC0)"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_learning_a.ogg",
+      "source_url": "https://opengameart.org/content/jrpg-piano",
+      "source_title": "OpenGameArt — JRPG Piano",
+      "source_file": "https://opengameart.org/sites/default/files/JRPG%20Piano.mp3",
+      "author": "Joth",
+      "author_url": "https://opengameart.org/users/joth",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/jrpg-piano — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "e7462233e6addacf1228df18c8f557ed9491f451c1e3bc6215154da48f120010",
+      "source_sha256": "87a99f62e901b8365f1b868cd53bc015d2bf9f887e4c8a89a4fad11a36a62c16",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -19.9,
+      "true_peak_dbtp": -6.7,
+      "duration_s": 24.895,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Nhạc rất nhẹ khi học (S16, S18) và Tháp Thử Thách — Soft slow piano loop"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_menu_a.ogg",
+      "source_url": "https://opengameart.org/content/cozy-puzzle-title",
+      "source_title": "OpenGameArt — Cozy Puzzle Title",
+      "source_file": "https://opengameart.org/sites/default/files/cozy_puzzle_title_bpm95_0.ogg",
+      "author": "MintoDog",
+      "author_url": "https://opengameart.org/users/mintodog",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/cozy-puzzle-title — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "f2fdd58273b424aaddf7acb735cb59d53536c39e8db46d9aefd0b4880a2f7a80",
+      "source_sha256": "7876ee29cc5ddbe2442683e989e10e8f6d1526ddd45f5a58d02b8670df3949ec",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -8.7,
+      "duration_s": 60.632,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Nhạc menu/đăng nhập/tạo avatar (S01, S02) — 95 BPM, brass + flute, loopable per author"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_english_a.ogg",
+      "source_url": "https://opengameart.org/content/balance-0",
+      "source_title": "OpenGameArt — Balance",
+      "source_file": "https://opengameart.org/sites/default/files/Komiku%20-%20It%27s%20time%20for%20adventure%20vol%202%20-%2001%20Balance_0.mp3",
+      "author": "Loyalty Freak Music (Komiku)",
+      "author_url": "https://opengameart.org/users/loyalty-freak-music",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/balance-0 — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "4bce02bbcb8111fbb63c561214d71fe63ed8cadc1286b622693e12d215fd8324",
+      "source_sha256": "0d3bec33aa5515a8c536962160da1c3c953be250c269bec432b5460d0e6019e1",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -2.6,
+      "duration_s": 118,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 118,
+        "loop_crossfade_s": 2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Rừng Ngôn Ngữ — Tiếng Anh — Calm acoustic guitar; first 118 s made into a loop"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_history_a.ogg",
+      "source_url": "https://opengameart.org/content/sunset-plains",
+      "source_title": "OpenGameArt — Sunset Plains",
+      "source_file": "https://opengameart.org/sites/default/files/sunset_plains.wav",
+      "author": "Yoiyami",
+      "author_url": "https://opengameart.org/users/yoiyami",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/sunset-plains — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "4d0433a465c3c391eaad6eae49eb021241d435b9c627f336ad161b548488472a",
+      "source_sha256": "f3750f8eda8bf42662b12f5726404675689b50f05ccaa968c5cb2e33d9172a62",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -8.6,
+      "duration_s": 118,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 118,
+        "loop_crossfade_s": 2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Vương quốc Lịch Sử — Gentle guitar new age; first 118 s made into a loop"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_math_a.ogg",
+      "source_url": "https://opengameart.org/content/medieval-exploration",
+      "source_title": "OpenGameArt — Medieval: Exploration",
+      "source_file": "https://opengameart.org/sites/default/files/Exploration.wav",
+      "author": "RandomMind",
+      "author_url": "https://opengameart.org/users/randommind",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/medieval-exploration — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "35f8ad576e50f73ecccea149fd3f4060c1bf3b247f12486bcaac5423c84a7cd6",
+      "source_sha256": "99d939b476ebf84a989c1f13f5268d4e0ee0ea9558d9685b459d46c695547a5f",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20.1,
+      "true_peak_dbtp": -7.3,
+      "duration_s": 118,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 118,
+        "loop_crossfade_s": 2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Vương quốc Số (Toán) — Positive folk; first 118 s made into a loop"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_mountain_a.ogg",
+      "source_url": "https://opengameart.org/content/winter-wind",
+      "source_title": "OpenGameArt — Winter Wind",
+      "source_file": "https://opengameart.org/sites/default/files/winter-wind_0.mp3",
+      "author": "wipics",
+      "author_url": "https://opengameart.org/users/wipics",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/winter-wind — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "add6b906876751daf8c1d25cbf1950fca363b5276187523260df9f0d3647fd1f",
+      "source_sha256": "c59d2fc1d1bafd4839971d47ee77b197b2ff43e2e46bc39ad90d04109e8cb481",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -7,
+      "duration_s": 81.789,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Núi Thử Thách — Bells + strings loop"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_ocean_a.ogg",
+      "source_url": "https://opengameart.org/content/underwater-theme-ii",
+      "source_title": "OpenGameArt — Underwater Theme II",
+      "source_file": "https://opengameart.org/sites/default/files/underwater_theme_ii.zip",
+      "author": "CleytonKauffman",
+      "author_url": "https://opengameart.org/users/cleytonkauffman",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/underwater-theme-ii — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "5563276aa9eea3a0ce99bddd2128b547fb3096235b04c7bcd43673590b5801fb",
+      "source_sha256": "e7201f1820ac225f7dcdeb1e25a6749a2064590b1d00441627cbd8fd213416e9",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -5.6,
+      "duration_s": 104.724,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Đại dương Khám Phá — Slow bells/pads, loops seamlessly (fixed loop click per page)"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_practice_a.ogg",
+      "source_url": "https://opengameart.org/content/yellow-flowers-and-tall-mossy-trees",
+      "source_title": "OpenGameArt — Yellow Flowers and Tall Mossy Trees",
+      "source_file": "https://opengameart.org/sites/default/files/flora.ogg",
+      "author": "Écrivain",
+      "author_url": "https://opengameart.org/users/%C3%A9crivain",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/yellow-flowers-and-tall-mossy-trees — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "1273c54a3d52851ba91798d0b55867108b6b7974dcb8bcdbe08e7964b87b24b2",
+      "source_sha256": "59dedc6f698260a60f0caa7bed0b38e79e3fe216eebe0033ce9af6bec51ce1f6",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -6.1,
+      "duration_s": 59.58,
+      "channels": 2,
+      "sample_rate": 44100,
+      "normalize": {
+        "loop_crossfade_s": 2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Thư viện Gió (luyện tập) — Short calm piece, second half with harp"
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_science_a.ogg",
+      "source_url": "https://opengameart.org/content/exploration-theme",
+      "source_title": "OpenGameArt — Exploration Theme",
+      "source_file": "https://opengameart.org/sites/default/files/exploration_theme.zip",
+      "author": "CleytonKauffman",
+      "author_url": "https://opengameart.org/users/cleytonkauffman",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/exploration-theme — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "54afc0903ec33cddaefae41f5a4a49c668079a8c7001902ab7b9054f8463544d",
+      "source_sha256": "f88993692b978d9bf3d376b1ae45111c1d5f0ea27b4e550e987f580e1384a150",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -2.9,
+      "duration_s": 134.4,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Đảo Khoa Học — Synth/piano, aquatic feel, loops seamlessly; \"Credit/Attribution is optional\""
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_social_a.ogg",
+      "source_url": "https://opengameart.org/content/happy-lullaby-song17",
+      "source_title": "OpenGameArt — Happy Lullaby (song17)",
+      "source_file": "https://opengameart.org/sites/default/files/song17.mp3",
+      "author": "cynicmusic (The Cynic Project)",
+      "author_url": "https://opengameart.org/users/cynicmusic",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/happy-lullaby-song17 — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "4876abc4f379e5a40858910e8a5bfcfaa02991fc3b383483f0f7d63ebb629c05",
+      "source_sha256": "9fa0b0e96860eace536fa36f4e9c2c1284db894a8df3cdaa19ddae429b1bfd42",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -19.9,
+      "true_peak_dbtp": -7.7,
+      "duration_s": 39.52,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Vườn Bạn Bè — Bells and arpeggios, \"easy for perfect loop\""
+      }
+    },
+    {
+      "path": "assets/audio/music/music_zone_vietnamese_a.ogg",
+      "source_url": "https://opengameart.org/content/i-think-id-stay-jungle-chill",
+      "source_title": "OpenGameArt — I think I'd stay (jungle chill)",
+      "source_file": "https://opengameart.org/sites/default/files/emmntt_-_i_think_id_stay_jungle_chill_-_clean.wav",
+      "author": "Emmntt",
+      "author_url": "https://opengameart.org/users/emmntt",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/i-think-id-stay-jungle-chill — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "0b58d01b8c8a61b2f3fed5b29d93c5a74892d2efc1227917b1f04893a331fdfa",
+      "source_sha256": "396458c6c55c43cf4d549e16b889275c80cc39a5ea08c77d63c409de1652572a",
+      "retrieved": "2026-11-29",
+      "kind": "music",
+      "loudness_lufs": -20,
+      "true_peak_dbtp": -3.8,
+      "duration_s": 85.333,
+      "channels": 2,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Rừng Ngôn Ngữ — Tiếng Việt — Kalimba chill loop, \"clean\" version without ambience"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_boss_hit_a.ogg",
+      "source_url": "https://kenney.nl/assets/impact-sounds",
+      "source_title": "Kenney — Impact Sounds (1.0)",
+      "source_file": "Audio/impactSoft_medium_000.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/impact-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_impact_sounds.txt"
+      },
+      "sha256": "e6f2fed7bcb736b2abd7321280cd72fee80d50cc16ae2081252d3f396cfd5513",
+      "source_sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18,
+      "true_peak_dbtp": -2.2,
+      "duration_s": 0.115,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Boss trúng đòn: \"bụp\" mềm"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_cloth_a.ogg",
+      "source_url": "https://kenney.nl/assets/rpg-audio",
+      "source_title": "Kenney — RPG Audio",
+      "source_file": "Audio/cloth3.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/rpg-audio — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_rpg_audio.txt"
+      },
+      "sha256": "185ba64cad2bda94db8bc0f3c3ee48180ae6bcdd722ef75f09789be7853815d8",
+      "source_sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.1,
+      "true_peak_dbtp": -1.8,
+      "duration_s": 0.477,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Mặc đồ: sột soạt (S08)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_coin_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/glass_002.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "53be2f6dc86c8df8e0854e3116dd93af50c0013f81d16bd6c9e708fa1e2af8da",
+      "source_sha256": "08e972c73e53c91d6d310e107e80db60edce78ae47225889a028e628a6f3da49",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -17.4,
+      "true_peak_dbtp": -2.1,
+      "duration_s": 0.122,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Mua/nhận Xu: một nốt nhẹ (không tiếng máy đánh bạc)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_correct_a.ogg",
+      "source_url": "https://opengameart.org/content/correct-bell",
+      "source_title": "OpenGameArt — Correct Bell",
+      "source_file": "https://opengameart.org/sites/default/files/bell.wav",
+      "author": "Fupi",
+      "author_url": "https://opengameart.org/users/fupi",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/correct-bell — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "5b3421f3f4be717bd7c645d5141af2b7f6c6f33328711021c1915f75bdc30f62",
+      "source_sha256": "7b21371d23bcc5c56866b9bb32791b21bfce467edae05eef4bbc9d547da417a9",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18,
+      "true_peak_dbtp": -4.2,
+      "duration_s": 1,
+      "channels": 1,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 1,
+        "fade_out_s": 0.35
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Trả lời đúng (\"ting\") — Author: general \"good job\" sound; cut to 1 s with fade"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_footstep_grass_a.ogg",
+      "source_url": "https://kenney.nl/assets/impact-sounds",
+      "source_title": "Kenney — Impact Sounds (1.0)",
+      "source_file": "Audio/footstep_grass_003.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/impact-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_impact_sounds.txt"
+      },
+      "sha256": "04b21e6b014d98a7c7c348c0008f570905da14ba0119ba7a50b033ac1e36bd92",
+      "source_sha256": "0546e1d8ab2def714425701a18bd34c5ee2794b12e858e5b595aabcf38a34137",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.6,
+      "true_peak_dbtp": -1.8,
+      "duration_s": 0.666,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Bước chân trên cỏ (1/3)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_footstep_grass_b.ogg",
+      "source_url": "https://kenney.nl/assets/impact-sounds",
+      "source_title": "Kenney — Impact Sounds (1.0)",
+      "source_file": "Audio/footstep_grass_004.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/impact-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_impact_sounds.txt"
+      },
+      "sha256": "a71b7310902222b553c4710b0aa6a4c75488c460e1de9d74b670b026c7481246",
+      "source_sha256": "086fd4ab3546a507ea5f5c759a9a10e535c95ade13705c238bc0eeffd7d4e8ba",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.3,
+      "true_peak_dbtp": -1.7,
+      "duration_s": 0.587,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Bước chân trên cỏ (2/3)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_footstep_grass_c.ogg",
+      "source_url": "https://kenney.nl/assets/impact-sounds",
+      "source_title": "Kenney — Impact Sounds (1.0)",
+      "source_file": "Audio/footstep_grass_000.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/impact-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_impact_sounds.txt"
+      },
+      "sha256": "b0f392c7a8b2dd559b34f6fdc006d40287727b182a8ac2c33157ff2acd9dddb7",
+      "source_sha256": "9d49497777405d78d7cf7f2888e28277f3a23192300cfd1d79d54876b20f479f",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.2,
+      "true_peak_dbtp": -1.6,
+      "duration_s": 0.775,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Bước chân trên cỏ (3/3)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_footstep_stone_a.ogg",
+      "source_url": "https://kenney.nl/assets/impact-sounds",
+      "source_title": "Kenney — Impact Sounds (1.0)",
+      "source_file": "Audio/footstep_concrete_000.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/impact-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_impact_sounds.txt"
+      },
+      "sha256": "8a4fcfef8db7979487209750e5224df1afb46379998d862aff584e7440962010",
+      "source_sha256": "d7267e183067757c92c169de2a379abea592cfca6b39bb2e8feea15221ad79fe",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.5,
+      "true_peak_dbtp": -2.1,
+      "duration_s": 0.103,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Bước chân trên đường đá (1/3)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_footstep_stone_b.ogg",
+      "source_url": "https://kenney.nl/assets/impact-sounds",
+      "source_title": "Kenney — Impact Sounds (1.0)",
+      "source_file": "Audio/footstep_concrete_003.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/impact-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_impact_sounds.txt"
+      },
+      "sha256": "df6c7003b0cbc50eb83fa7be7f0195f6cd56b70d4521363c12a2e41fa51f3e7b",
+      "source_sha256": "8b513c2f0316324060b9174b8f28df6c2147418c506e6a53b77f18e149a5547b",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.6,
+      "true_peak_dbtp": -2,
+      "duration_s": 0.108,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Bước chân trên đường đá (2/3)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_footstep_stone_c.ogg",
+      "source_url": "https://kenney.nl/assets/impact-sounds",
+      "source_title": "Kenney — Impact Sounds (1.0)",
+      "source_file": "Audio/footstep_concrete_004.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/impact-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_impact_sounds.txt"
+      },
+      "sha256": "7570a36dc0717f1439b016bac21e09174c52ea12cb29a76c7b3d47d355e15f30",
+      "source_sha256": "24dd8db2413e5b81ad181e1205c12a1c7801da5f85715d471b92a4b2f632e45e",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.3,
+      "true_peak_dbtp": -1.8,
+      "duration_s": 0.111,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Bước chân trên đường đá (3/3)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_notify_a.ogg",
+      "source_url": "https://opengameart.org/content/pleasing-bell-sound-effect",
+      "source_title": "OpenGameArt — Pleasing Bell Sound Effect",
+      "source_file": "https://opengameart.org/sites/default/files/pleasing-bell.wav",
+      "author": "Spring Spring",
+      "author_url": "https://opengameart.org/users/spring-spring",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "opengameart.org/content/pleasing-bell-sound-effect — \"License(s): CC0\" (link http://creativecommons.org/publicdomain/zero/1.0/)"
+      },
+      "sha256": "02c3dc34fd513861a154589530f119bb14052aa670b668d2d7e6d42e8aacae72",
+      "source_sha256": "3c851939ccf9146e49c1be0272386fdca1b1442bb034a5e6dcdfb3e0e144a411",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18,
+      "true_peak_dbtp": -4.7,
+      "duration_s": 0.618,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Chuông thông báo nhẹ, phát một lần (S11, F123) — Vibraphone ding"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_party_pop_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/drop_004.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "1507b7255dcfc1328e868ab13aa39ce42b7f0f36d8a5f4e5c59f0b7f4b79df92",
+      "source_sha256": "10738707f9300f9b963ceba46d5da2ed4a221faf7d39484a643c2d3bc151c5f2",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.5,
+      "true_peak_dbtp": -2.2,
+      "duration_s": 0.284,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Bạn vào/rời party: pop nhỏ (S10)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_portal_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/maximize_009.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "16b1ddf213a539ef46557584fadb8f46920e21a52a2bd7037124e9b06587da1b",
+      "source_sha256": "b4d56386258b3cc1c8f6e5a22465f8cd65de3d4309e022664050f43151e466cd",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -17.8,
+      "true_peak_dbtp": -9.1,
+      "duration_s": 0.216,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Mở cổng/đổi vùng: chime ngắn (S03)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_saved_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/glass_006.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "94c1135b47e29f74d9898d639e74ed82a4e8e35ae6bf5be855bd9926ad399f1c",
+      "source_sha256": "840500be48078f1210f1fd7a9ac4e5665ed9b6f4a2b8dce91a237152a65e94cc",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -17.3,
+      "true_peak_dbtp": -3,
+      "duration_s": 0.081,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Đã lưu đáp án (cả trong bài kiểm tra)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_try_again_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/question_002.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "da95c931d6ce66606cfae0a780e16f5e2b93e98d63ae4a69aea3e7b3284cbfe4",
+      "source_sha256": "46056f10c70dda860e93bd27b66f4d33c0b7154eff28def06471b50028efa5b3",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -17.8,
+      "true_peak_dbtp": -8.4,
+      "duration_s": 0.333,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Sai: \"thử lại nhé\" nhẹ, không trầm nặng"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/sfx_xp_tick_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Pizzicato jingles/jingles_PIZZI08.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "d7953926f58d7ab82c4c506a8eec9b1d0dcfdf8a486480d8e50e501a2e843998",
+      "source_sha256": "b3cb6e790980c68be38e8d5cd2e50c408a1c9d8a7aa46ca855ab9b36c6be12c4",
+      "retrieved": "2026-11-29",
+      "kind": "sfx",
+      "loudness_lufs": -18.1,
+      "true_peak_dbtp": -5.4,
+      "duration_s": 0.562,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Đếm XP ngắn ≤ 1 s (S18)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_boss_defeated_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Steel jingles/jingles_STEEL04.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "5c27f0820b116aac10de8765e238288243be044f96f532c9fd8ccea008998752",
+      "source_sha256": "65be5fe4af66574f4725602e454b7ea8d2613ab536a4a719fcb3810a240fdecf",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -17.8,
+      "true_peak_dbtp": -2.3,
+      "duration_s": 0.909,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Boss bị hạ (S06)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_boss_defeated_short_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Steel jingles/jingles_STEEL04.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "ca58cbc6ad95e64edf629bc8d7fb3b2fa8a4c7ddd85a57b06c3f50cdc548297a",
+      "source_sha256": "65be5fe4af66574f4725602e454b7ea8d2613ab536a4a719fcb3810a240fdecf",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -17.9,
+      "true_peak_dbtp": -4,
+      "duration_s": 0.5,
+      "channels": 1,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 0.5,
+        "fade_out_s": 0.2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Boss bị hạ (S06) — bản ngắn khi \"Giảm chuyển động\""
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_level_up_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Steel jingles/jingles_STEEL02.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "fdb6b9a52b4365fd012edaf1f3e30cb79b59d83a0546c45dec98c1c5b4857a1c",
+      "source_sha256": "891c2b48d3586744b38be18b8c5a35f46ac30fe06efb48f70f3f5528a0cec0c3",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -18.1,
+      "true_peak_dbtp": -4.3,
+      "duration_s": 1.387,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Lên cấp ≤ 2 s (S07)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_level_up_short_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Steel jingles/jingles_STEEL02.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "c83578de4562d200f649c8c39a4282f4ed79c9f4b8c92f054df5afde2cd83976",
+      "source_sha256": "891c2b48d3586744b38be18b8c5a35f46ac30fe06efb48f70f3f5528a0cec0c3",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -18,
+      "true_peak_dbtp": -5.9,
+      "duration_s": 0.5,
+      "channels": 1,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 0.5,
+        "fade_out_s": 0.2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Lên cấp ≤ 2 s (S07) — bản ngắn khi \"Giảm chuyển động\""
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_match_lose_gentle_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Pizzicato jingles/jingles_PIZZI13.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "1a5cb4db20c5ba9a7c66498857a1090c29dcf80f5e98d0bc1cb1eddcf5298eb4",
+      "source_sha256": "44f5b9d0d3ed9835a015e72199b4b82acc2e7f322c342c4f8f8bf1abd3537214",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -18,
+      "true_peak_dbtp": -6.5,
+      "duration_s": 0.871,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Thua trận: giai điệu nhẹ + lời động viên"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_match_start_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Pizzicato jingles/jingles_PIZZI10.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "61f719c227ee92ba6f1961850167e523b7dec595216069cb75b2cd828ec86020",
+      "source_sha256": "baf50beffc4cc2dbb92c9d596a22732a8b5249c7648b681c0df6d0af6c561478",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -17.9,
+      "true_peak_dbtp": -6.9,
+      "duration_s": 0.797,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Bắt đầu trận (không đếm ngược tích tắc)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_match_win_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Steel jingles/jingles_STEEL15.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "6542dae86c0eeafadd938f3df9aabeb1fa6f5d22060a0be199486c3f900f1b96",
+      "source_sha256": "764db253add93d5824a9329faceeb4247e10cf49a4e4e1653a46fa366d5b2138",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -18,
+      "true_peak_dbtp": -4.3,
+      "duration_s": 0.945,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Thắng trận"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_match_win_short_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Steel jingles/jingles_STEEL15.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "cf7b58ae372dca23c20293c4a6baf908b255d0695b9ba4e77a91460914f26889",
+      "source_sha256": "764db253add93d5824a9329faceeb4247e10cf49a4e4e1653a46fa366d5b2138",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -18.1,
+      "true_peak_dbtp": -5.6,
+      "duration_s": 0.5,
+      "channels": 1,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 0.5,
+        "fade_out_s": 0.2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Thắng trận — bản ngắn khi \"Giảm chuyển động\""
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_quest_complete_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Pizzicato jingles/jingles_PIZZI02.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "519af5fef9c0acee76faaf0f6039e208119ac0041241934028015e58b294071e",
+      "source_sha256": "4967dc3cd31257716f455ef50f8980378726ce086954c7a5563c0c57ee129e3e",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -18,
+      "true_peak_dbtp": -6.7,
+      "duration_s": 0.947,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Hoàn thành quest (S05)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_quest_complete_short_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Pizzicato jingles/jingles_PIZZI02.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "b712caf8d99a46c143882f21091cff128968337f32dc9f0456b37d0b05cb40a1",
+      "source_sha256": "4967dc3cd31257716f455ef50f8980378726ce086954c7a5563c0c57ee129e3e",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -17.9,
+      "true_peak_dbtp": -7.3,
+      "duration_s": 0.5,
+      "channels": 1,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 0.5,
+        "fade_out_s": 0.2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Hoàn thành quest (S05) — bản ngắn khi \"Giảm chuyển động\""
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_reward_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Steel jingles/jingles_STEEL10.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "6a79471404aed4d473a52200491c0aa11157ded601ad27f019fa1f09755a6df4",
+      "source_sha256": "88a6645658b15dc327a2377ca7354e364625f081cd6ff9fda0b46dc54f664b71",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -17.9,
+      "true_peak_dbtp": -3.9,
+      "duration_s": 0.909,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Nhận thưởng/huy hiệu (S09, S14, S18)"
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_reward_short_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Steel jingles/jingles_STEEL10.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "23b98890695586d3e1b37993b8b947f7dd4b470edb930de163fe687a5afe7b69",
+      "source_sha256": "88a6645658b15dc327a2377ca7354e364625f081cd6ff9fda0b46dc54f664b71",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -17.9,
+      "true_peak_dbtp": -5.6,
+      "duration_s": 0.5,
+      "channels": 1,
+      "sample_rate": 44100,
+      "normalize": {
+        "duration_s": 0.5,
+        "fade_out_s": 0.2
+      },
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Nhận thưởng/huy hiệu (S09, S14, S18) — bản ngắn khi \"Giảm chuyển động\""
+      }
+    },
+    {
+      "path": "assets/audio/sfx/stinger_streak_a.ogg",
+      "source_url": "https://kenney.nl/assets/music-jingles",
+      "source_title": "Kenney — Music Jingles",
+      "source_file": "Audio/Pizzicato jingles/jingles_PIZZI16.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/music-jingles — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_music_jingles.txt"
+      },
+      "sha256": "96ae9292bf0e0ed20c68323a5ed8172571410e4325af74b78543cee41c0b2203",
+      "source_sha256": "1b1211b6360aae37ea685fee057bcabd034a749c1dfac6a9d643086d96e9b9aa",
+      "retrieved": "2026-11-29",
+      "kind": "stinger",
+      "loudness_lufs": -17.9,
+      "true_peak_dbtp": -5.7,
+      "duration_s": 0.462,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Chuỗi ≥ 3 câu đúng (một lần mỗi chuỗi)"
+      }
+    },
+    {
+      "path": "assets/audio/ui/ui_close_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/minimize_008.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "83a46830621544c368058fe061cb4795cb49aff3737e8341c585d9f45fe6073d",
+      "source_sha256": "bc14c17875436dcaaf809c25db5e61454dbc35612880f329ff37a95ef9b6a865",
+      "retrieved": "2026-11-29",
+      "kind": "ui",
+      "loudness_lufs": -18.2,
+      "true_peak_dbtp": -5.7,
+      "duration_s": 0.21,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Đóng cửa sổ (xuống nhẹ)"
+      }
+    },
+    {
+      "path": "assets/audio/ui/ui_error_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/question_004.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "6bfeda9b7da71396f996710974c439eac6e251d07b095a4c672c1e70c5a4858f",
+      "source_sha256": "585ecb58b529dc49b5c5ce5ba93427bf73b7052bae55e49c43ba8f169c93ac99",
+      "retrieved": "2026-11-29",
+      "kind": "ui",
+      "loudness_lufs": -17.8,
+      "true_peak_dbtp": -8.2,
+      "duration_s": 0.333,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Lỗi: hai nốt trầm nhẹ, không buzzer"
+      }
+    },
+    {
+      "path": "assets/audio/ui/ui_open_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/maximize_008.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "7bb4cabf826bb49c787b0638f9472c81919c280fb7e8dd4cde29a777ada2cdba",
+      "source_sha256": "57c074e600e193a303ce781c04c0ccc191c6030f9f106594fd94a65e55435c17",
+      "retrieved": "2026-11-29",
+      "kind": "ui",
+      "loudness_lufs": -17.7,
+      "true_peak_dbtp": -5.6,
+      "duration_s": 0.218,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Mở cửa sổ (lên nhẹ)"
+      }
+    },
+    {
+      "path": "assets/audio/ui/ui_success_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/confirmation_001.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "7e872f40431e20e6346c1e896af51c034ffae67d5aeac6580568fca7ba72d711",
+      "source_sha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a",
+      "retrieved": "2026-11-29",
+      "kind": "ui",
+      "loudness_lufs": -17.8,
+      "true_peak_dbtp": -7.1,
+      "duration_s": 0.29,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Thành công/đã lưu: một nốt sáng; hoàn thành bước quest"
+      }
+    },
+    {
+      "path": "assets/audio/ui/ui_tab_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/toggle_001.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "040ab0d5bf3d3c45f5ceb6ded91c0666c1ff6e3a3598f844d08fc16cfd73df67",
+      "source_sha256": "ca1d2dde5f0b286abac4f070e23edab8f30927c8a533665cdf2ac6492a415e49",
+      "retrieved": "2026-11-29",
+      "kind": "ui",
+      "loudness_lufs": -17.4,
+      "true_peak_dbtp": -7.5,
+      "duration_s": 0.109,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Đổi tab (click nhỏ)"
+      }
+    },
+    {
+      "path": "assets/audio/ui/ui_tap_a.ogg",
+      "source_url": "https://kenney.nl/assets/interface-sounds",
+      "source_title": "Kenney — Interface Sounds (1.0)",
+      "source_file": "Audio/drop_002.ogg",
+      "author": "Kenney (Kenney Vleugels)",
+      "author_url": "https://kenney.nl",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence": {
+        "page": "kenney.nl/assets/interface-sounds — \"License: Creative Commons CC0\" (link https://creativecommons.org/publicdomain/zero/1.0/); License.txt in the zip: \"License: (Creative Commons Zero, CC0)\"",
+        "text": "assets/audio/licenses/kenney_interface_sounds.txt"
+      },
+      "sha256": "e74506f54b980eb78513e6f894c249731e372390ed8725f723e9d4a6ec95d15a",
+      "source_sha256": "4ac4d1cef7e936965cbf795852ca2020300b9e2ba7daa59f2bf4f1f7bf416218",
+      "retrieved": "2026-11-29",
+      "kind": "ui",
+      "loudness_lufs": -18.1,
+      "true_peak_dbtp": -2.2,
+      "duration_s": 0.188,
+      "channels": 1,
+      "sample_rate": 44100,
+      "review": {
+        "calm": true,
+        "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
+        "date": "2026-11-29",
+        "owner_approved": false,
+        "notes": "Chạm nút (tick mềm)"
+      }
+    }
+  ]
+}

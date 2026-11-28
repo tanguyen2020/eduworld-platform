@@ -158,3 +158,16 @@ test('F133: no secret is written to the job env or echoed; private keys only rea
   }
   assert.doesNotMatch(JSON.stringify(godot.env ?? {}), /secrets\./);
 });
+
+test('F137 T024: audio-lint runs make godot-audio-lint (lint_audio + normalize test) and gates the export', () => {
+  assert.deepEqual(needs('audio-lint'), ['tokens']);
+  assert.match(runs('audio-lint'), /npm ci --prefix scripts/);
+  assert.match(runs('audio-lint'), /make godot-audio-lint/);
+  assert.ok(needs('export').includes('audio-lint'));
+  const make = fs.readFileSync('Makefile', 'utf8');
+  const recipe = make.slice(make.indexOf('godot-audio-lint:'), make.indexOf('godot-art-bake:'));
+  assert.match(recipe, /node --test \$\(GAME_DIR\)\/tools\/audio\/tests\//);
+  assert.match(recipe, /--network none[^\n]*normalize\.test\.sh/);
+  assert.match(recipe, /--network none[^\n]*lint_audio\.mjs --measure --budget/);
+  assert.ok(workflowsTriggered(['src/game/assets/audio/audio_manifest.json']).includes('godot'));
+});

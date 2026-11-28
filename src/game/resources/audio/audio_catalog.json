@@ -1,0 +1,545 @@
+{
+  "version": 1,
+  "description": "AudioCatalog (F137 data-model §1): context/event id → file. Zone scenes set music_id/ambience_id to these ids (main_hub → hub, exam_zone → learning). Presentation data, not learning content (R2).",
+  "entries": [
+    {
+      "id": "menu",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_menu_a.ogg",
+      "bus": "Music",
+      "bundle_id": "core",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "hub",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_hub_a.ogg",
+      "bus": "Music",
+      "bundle_id": "core",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "learning",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_learning_a.ogg",
+      "bus": "Music",
+      "bundle_id": "core",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "boss",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_boss_a.ogg",
+      "bus": "Music",
+      "bundle_id": "core",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "arena",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_arena_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.arena",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.learning_zone.math",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_math_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.learning_zone.math",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.learning_zone.vietnamese",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_vietnamese_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.learning_zone.vietnamese",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.learning_zone.english",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_english_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.learning_zone.english",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.learning_zone.science",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_science_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.learning_zone.science",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.learning_zone.history",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_history_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.learning_zone.history",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.quest_zone.discovery_ocean",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_ocean_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.quest_zone.discovery_ocean",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.practice_zone",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_practice_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.practice_zone",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.social_zone",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_social_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.social_zone",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "zone.challenge_mountain",
+      "kind": "music",
+      "file": "res://assets/audio/music/music_zone_mountain_a.ogg",
+      "bus": "Music",
+      "bundle_id": "zone.challenge_mountain",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.main_hub",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_hub_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.main_hub",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.learning_zone.math",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_water_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.learning_zone.math",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.learning_zone.vietnamese",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_forest_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.learning_zone.vietnamese",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.learning_zone.english",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_forest_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.learning_zone.english",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.learning_zone.science",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_waves_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.learning_zone.science",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.quest_zone.discovery_ocean",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_bubbles_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.quest_zone.discovery_ocean",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.practice_zone",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_wind_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.practice_zone",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.learning_zone.history",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_wind_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.learning_zone.history",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.exam_zone",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_wind_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.exam_zone",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.challenge_mountain",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_mountain_wind_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.challenge_mountain",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.social_zone",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_birds_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.social_zone",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "amb.arena",
+      "kind": "ambience",
+      "file": "res://assets/audio/ambience/amb_crowd_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "zone.arena",
+      "loop": true,
+      "loop_offset_s": 0
+    },
+    {
+      "id": "ui_tap",
+      "kind": "ui",
+      "file": "res://assets/audio/ui/ui_tap_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "button_pressed"
+    },
+    {
+      "id": "ui_open",
+      "kind": "ui",
+      "file": "res://assets/audio/ui/ui_open_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "window_opened"
+    },
+    {
+      "id": "ui_close",
+      "kind": "ui",
+      "file": "res://assets/audio/ui/ui_close_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "window_closed"
+    },
+    {
+      "id": "ui_tab",
+      "kind": "ui",
+      "file": "res://assets/audio/ui/ui_tab_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "tab_selected"
+    },
+    {
+      "id": "ui_error",
+      "kind": "ui",
+      "file": "res://assets/audio/ui/ui_error_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "error_message"
+    },
+    {
+      "id": "ui_success",
+      "kind": "ui",
+      "file": "res://assets/audio/ui/ui_success_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "success_toast"
+    },
+    {
+      "id": "ui_notify",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_notify_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "notification_badge"
+    },
+    {
+      "id": "correct",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_correct_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "feedback",
+      "visual_cue": "verdict_correct"
+    },
+    {
+      "id": "try_again",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_try_again_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "feedback",
+      "visual_cue": "verdict_try"
+    },
+    {
+      "id": "saved",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_saved_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "feedback",
+      "visual_cue": "answer_saved"
+    },
+    {
+      "id": "xp_tick",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_xp_tick_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "xp_bar"
+    },
+    {
+      "id": "boss_hit",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_boss_hit_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "feedback",
+      "visual_cue": "boss_hp_bar"
+    },
+    {
+      "id": "coin_soft",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_coin_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "coin_counter"
+    },
+    {
+      "id": "party_pop",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_party_pop_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "party_member_card"
+    },
+    {
+      "id": "portal_chime",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_portal_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "portal_effect"
+    },
+    {
+      "id": "equip_cloth",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_cloth_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "ui",
+      "visual_cue": "avatar_item_changed"
+    },
+    {
+      "id": "footstep_grass_a",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_footstep_grass_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "world",
+      "visual_cue": "character_walk"
+    },
+    {
+      "id": "footstep_grass_b",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_footstep_grass_b.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "world",
+      "visual_cue": "character_walk"
+    },
+    {
+      "id": "footstep_grass_c",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_footstep_grass_c.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "world",
+      "visual_cue": "character_walk"
+    },
+    {
+      "id": "footstep_stone_a",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_footstep_stone_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "world",
+      "visual_cue": "character_walk"
+    },
+    {
+      "id": "footstep_stone_b",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_footstep_stone_b.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "world",
+      "visual_cue": "character_walk"
+    },
+    {
+      "id": "footstep_stone_c",
+      "kind": "sfx",
+      "file": "res://assets/audio/sfx/sfx_footstep_stone_c.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "world",
+      "visual_cue": "character_walk"
+    },
+    {
+      "id": "streak",
+      "kind": "stinger",
+      "file": "res://assets/audio/sfx/stinger_streak_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "streak_badge"
+    },
+    {
+      "id": "quest_complete",
+      "kind": "stinger",
+      "file": "res://assets/audio/sfx/stinger_quest_complete_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "quest_complete_card",
+      "reduced_motion_file": "res://assets/audio/sfx/stinger_quest_complete_short_a.ogg"
+    },
+    {
+      "id": "reward",
+      "kind": "stinger",
+      "file": "res://assets/audio/sfx/stinger_reward_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "reward_card",
+      "reduced_motion_file": "res://assets/audio/sfx/stinger_reward_short_a.ogg"
+    },
+    {
+      "id": "level_up",
+      "kind": "stinger",
+      "file": "res://assets/audio/sfx/stinger_level_up_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "level_up_dialog",
+      "reduced_motion_file": "res://assets/audio/sfx/stinger_level_up_short_a.ogg"
+    },
+    {
+      "id": "boss_defeated",
+      "kind": "stinger",
+      "file": "res://assets/audio/sfx/stinger_boss_defeated_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "boss_defeated_stars",
+      "reduced_motion_file": "res://assets/audio/sfx/stinger_boss_defeated_short_a.ogg"
+    },
+    {
+      "id": "match_start",
+      "kind": "stinger",
+      "file": "res://assets/audio/sfx/stinger_match_start_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "match_countdown"
+    },
+    {
+      "id": "match_win",
+      "kind": "stinger",
+      "file": "res://assets/audio/sfx/stinger_match_win_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "match_result",
+      "reduced_motion_file": "res://assets/audio/sfx/stinger_match_win_short_a.ogg"
+    },
+    {
+      "id": "match_lose_gentle",
+      "kind": "stinger",
+      "file": "res://assets/audio/sfx/stinger_match_lose_gentle_a.ogg",
+      "bus": "SFX",
+      "bundle_id": "core",
+      "loop": false,
+      "priority": "stinger",
+      "visual_cue": "match_result_encouragement"
+    }
+  ]
+}

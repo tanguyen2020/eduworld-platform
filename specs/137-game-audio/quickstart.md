@@ -7,7 +7,7 @@
 - Phụ thuộc: F060, F062, F063, F064, F071, F073, F114 (client), F133 (export Web, `scripts/godot/size`); backend local cho các màn cần dữ liệu (bài giao, bài kiểm tra, boss, Arena).
 - Lệnh: `make up`, `make seed`, `make up-app`; mở `src/game/` bằng Godot 4.x, chạy `res://scenes/bootstrap/bootstrap.tscn` ([LOCAL_DEVELOPMENT](../../docs/11-operations/LOCAL_DEVELOPMENT.md)); ffmpeg trong image CI cho `tools/audio/normalize.sh` và `lint_audio.mjs` (chạy local bằng container dùng một lần, không cài vào máy).
 - Tài khoản demo: `hs.an.3a` (lớp 3, có lồng tiếng `g1_3`), `hs.dung.7a` (lớp 7, có bài kiểm tra mở); tai nghe hoặc loa; một máy không có đầu ra âm thanh.
-- Asset: bộ asset thật do người được owner giao tải (T012); trước đó dùng file test tự sinh MIT + tiếng dự phòng.
+- Asset: bộ asset thật trong `src/game/assets/audio/` (T012, agent tải 2026-11-29 từ nguồn đã liệt kê, manifest `audio_manifest.json`); trang nghe duyệt cho owner do agent dựng cục bộ (T047); scene test vẫn dùng file test tự sinh MIT + tiếng dự phòng.
 
 ## 2. Kịch bản kiểm tra
 

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eduworld.local/schemas/game/audio-catalog.schema.json",
+  "title": "AudioCatalog of the game client (F137 data-model §1, GODOT_ARCHITECTURE §10.3)",
+  "description": "Context/event id → file. Presentation data, not learning content (R2). Every file is in assets/audio/audio_manifest.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "entries"],
+  "properties": {
+    "version": { "const": 1 },
+    "description": { "type": "string", "maxLength": 500 },
+    "entries": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "file": { "type": "string", "pattern": "^res://assets/audio/(music|ambience|sfx|ui)/[a-z0-9_]{1,80}\\.ogg$" },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "file", "bus", "bundle_id", "loop"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_.]{1,64}$" },
+        "kind": { "enum": ["music", "ambience", "sfx", "ui", "stinger"] },
+        "file": { "$ref": "#/$defs/file" },
+        "bus": { "enum": ["Music", "SFX", "Voice"] },
+        "bundle_id": { "type": "string", "pattern": "^(core|zone\\.[a-z0-9_.]{1,58})$" },
+        "loop": { "type": "boolean" },
+        "loop_offset_s": { "type": "number", "minimum": 0, "maximum": 900 },
+        "priority": { "enum": ["feedback", "stinger", "ui", "world"] },
+        "reduced_motion_file": { "$ref": "#/$defs/file" },
+        "visual_cue": { "type": "string", "pattern": "^[a-z0-9_.]{1,64}$" },
+        "notes": { "type": "string", "maxLength": 300 }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md) · Quy tắc: [ADR-0106](../../docs/adr/ADR-0106-am-thanh-game-phu-hop-giao-duc-va-nguon-cc0-mit.md), [WORLD_RENDERING §8.4](../../docs/08-game-client/WORLD_RENDERING.md#84-âm-thanh-nguồn-manifest-lint-f137)
 
-> **Ứng viên, chưa xác minh.** Agent không tải asset (ADR-0102 mục 6). Mọi mục dưới đây là nơi để người được owner giao tìm; license phải được kiểm **trên trang của từng file/pack lúc tải** và ghi vào `audio_manifest.json`. Không mục nào được coi là đã đạt CC0/MIT chỉ vì có trong danh sách này.
+> **Nguồn được phép tải.** Từ 2026-11-29 agent được tải asset âm thanh, **chỉ** từ các nguồn trong file này ([ADR-0106 mục 5](../../docs/adr/ADR-0106-am-thanh-game-phu-hop-giao-duc-va-nguon-cc0-mit.md), owner chọn phương án "a"). License phải được kiểm **trên trang của từng file/pack lúc tải** và ghi vào `audio_manifest.json`; mục trong bảng R1–R2 chỉ là nơi tìm, không mục nào được coi là đạt CC0/MIT chỉ vì có trong danh sách. Kết quả lượt tải đầu: [R5](#r5-kết-quả-lượt-tải-2026-11-29).
 
 ## R1. Âm thanh UI, phản hồi học tập, stinger
 
@@ -38,3 +38,16 @@
 - **Loudness**: ffmpeg `loudnorm` hai lượt (đo → áp), đo lại `ebur128`; mục tiêu theo loại (`audio_loudness_targets`): nhạc thấp hơn SFX để tiếng phản hồi nghe rõ, ambience thấp nhất.
 - **Ngân sách** (ước lượng, kiểm ở T040): nhạc 96 kbps ≈ 0,72 MB/phút; `menu` + `hub` mỗi bài ~2 phút ≈ 3 MB; 25 tiếng UI/phản hồi/stinger mono ≈ 0,5–1 MB → lõi ≈ 4 MB < `audio_core_budget` (6 MB). Mỗi vùng: một bài 2–3 phút (≈ 2 MB) + ambience 1 phút (≈ 0,7 MB) ≪ `audio_zone_budget` (8 MB).
 - **Web**: AudioContext chỉ mở sau tương tác đầu tiên; shell F133 đã khởi động engine sau tương tác nên không cần nút bật âm thanh riêng.
+
+## R5. Kết quả lượt tải 2026-11-29
+
+Agent tải theo ADR-0106 mục 5 (owner 2026-11-29). Bản ghi từng file (URL nguồn, file trong pack, tác giả, câu chữ license trên trang, sha256 bản gốc và bản trong repo, loudness đo được, tham số `normalize.sh`) ở [`src/game/assets/audio/audio_manifest.json`](../../src/game/assets/audio/audio_manifest.json); id → file ở [`src/game/resources/audio/audio_catalog.json`](../../src/game/resources/audio/audio_catalog.json).
+
+| Nguồn | License kiểm trên trang | Dùng cho |
+|---|---|---|
+| Kenney — Interface Sounds, Music Jingles, Impact Sounds, RPG Audio (`kenney.nl/assets/<pack>`) | "License: Creative Commons CC0" trên trang pack + `License.txt` trong zip (lưu ở `assets/audio/licenses/`) | Toàn bộ âm thanh UI, đúng/sai (trừ `correct`), đã lưu, XP, boss trúng đòn, Xu, party, cổng, mặc đồ, bước chân, mọi stinger |
+| OpenGameArt — trang từng bài có "License(s): CC0" | CC0 (không nhận trang chỉ có CC-BY/OGA-BY; trang nhiều license chỉ nhận khi có CC0) | 14 bài nhạc (menu, hub, learning, boss, arena, 9 vùng), 9 ambience, `correct` (Fupi), `ui_notify` (Spring Spring) |
+| Freesound | — | Không dùng lượt này (tải bản gốc cần đăng nhập) |
+| Tự tổng hợp MIT | — | Không cần lượt này; `MiniGameFeedbackSfx` (F073) vẫn là dự phòng |
+
+Đã loại khi sàng lọc: Kenney "Casino Audio" (R19), "Digital Audio"/"Sci-fi Sounds" (laser/zap), jingle "Hit"/"8-Bit"; nhạc "battle/boss" kiểu metal/epic (đáng sợ), bài gắn thẻ sad/melancholy/horror, "LaDaDa Guitar" (tên gợi giọng hát); ambience "Crowd Shouting" (la hét), "windy ambient noise" (gắn thẻ horror), "Mild Wind" (gió mạnh dần). Thiếu so với bảng [STUDENT_GAME_UX §8a](../../docs/05-ux/STUDENT_GAME_UX.md#8a-âm-thanh-trong-game): chưa có ambience CC0 "chuông chùa xa" (Vương quốc Lịch Sử dùng gió nhẹ), "nước cọn, chợ xa" (Vương quốc Số dùng tiếng suối), "sóng ngầm" (Đại dương dùng bong bóng); `boss` 118 BPM và `arena` (hành khúc) nhanh hơn khoảng 70–100 BPM. Agent không nghe được: mọi lựa chọn chờ owner nghe duyệt (T047).

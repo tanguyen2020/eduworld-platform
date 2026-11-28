@@ -468,7 +468,7 @@ GDLINT   ?= gdlint
 GAME_DIR := src/game
 GODOT_HL  = "$(GODOT)" --headless --path $(GAME_DIR)
 GAME_ENV ?= mock
-.PHONY: godot-import godot-lint godot-test godot-smoke godot-screenshots godot-fixtures godot-export-check godot-export-android godot-export-web godot-web-preview godot-web-test godot-release-test godot-export-ios godot-art-bake godot-art-capture
+.PHONY: godot-import godot-lint godot-test godot-smoke godot-screenshots godot-fixtures godot-export-check godot-export-android godot-export-web godot-web-preview godot-web-test godot-release-test godot-export-ios godot-art-bake godot-art-capture godot-audio-lint
 godot-import: ## Import the Godot project headless (global class cache, fonts); needed once after checkout
 	$(GODOT_HL) --import
 
@@ -485,6 +485,16 @@ godot-lint: godot-import ## gdlint + typed check + theme override/layer/signal/a
 	$(GODOT_HL) -s res://tools/pseudo_locale.gd -- --check
 	node $(GAME_DIR)/tools/gen_fixtures.mjs --check
 	bash $(GAME_DIR)/tools/check_no_admin_ui.sh
+
+# F137 T022-T024 (ADR-0106, WORLD_RENDERING §8.4): audio lint = node tests of tools/audio + normalize.sh reproducibility
+# + lint_audio.mjs with the loudness re-measure (--measure) and budgets (--budget); ffmpeg and Node come from the pinned
+# audio-tools image (no ffmpeg on the host, --network none). Needs `npm ci --prefix scripts` (ajv) and Docker.
+AUDIO_TOOLS_IMAGE ?= eduworld/audio-tools:local
+godot-audio-lint: ## F137: audio manifest/licence/sha256/format/loudness/budget lint + tests (ffmpeg in a pinned container)
+	node --test $(GAME_DIR)/tools/audio/tests/
+	docker build -q -t $(AUDIO_TOOLS_IMAGE) -f $(GAME_DIR)/tools/audio/Dockerfile $(GAME_DIR)/tools/audio
+	docker run --rm --network none -v "$(CURDIR):/repo:ro" -w /repo $(AUDIO_TOOLS_IMAGE) sh $(GAME_DIR)/tools/audio/tests/normalize.test.sh
+	docker run --rm --network none -v "$(CURDIR):/repo:ro" -w /repo $(AUDIO_TOOLS_IMAGE) node $(GAME_DIR)/tools/audio/lint_audio.mjs --measure --budget
 
 godot-art-bake: godot-import ## F067: bake the first-party low-poly art (tools/art/*_art.gd) into src/game/assets/models (ADR-0102)
 	$(GODOT_HL) -s res://tools/art/bake_art.gd

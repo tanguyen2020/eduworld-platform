@@ -1,6 +1,6 @@
 # Performance Budget — Ngân sách hiệu năng client (máy tầm trung)
 
-> Trạng thái: Draft · Phiên bản: 0.3 · Owner: Senior Godot Developer + Technical Artist · Cập nhật: 2026-11-28 (F137: §8 âm thanh Ogg Vorbis + stream, §11 phần âm thanh của tải đầu Web và gói vùng — ADR-0106) · 2026-11-25 (ADR-0103/F068: ngân sách giữ nguyên với art direction mới, blob shadow trên Web) · 2026-11-24 (ADR-0101: bỏ Windows, client chỉ Web/Android/iOS) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.3 · Owner: Senior Godot Developer + Technical Artist · Cập nhật: 2026-11-29 (F137: số đo âm thanh §11) · 2026-11-28 (F137: §8 âm thanh Ogg Vorbis + stream, §11 phần âm thanh của tải đầu Web và gói vùng — ADR-0106) · 2026-11-25 (ADR-0103/F068: ngân sách giữ nguyên với art direction mới, blob shadow trên Web) · 2026-11-24 (ADR-0101: bỏ Windows, client chỉ Web/Android/iOS) · 2026-11-15
 > Liên quan: [ADR-0057](../adr/ADR-0057-chay-tren-may-tam-trung-hang-thiet-bi-va-ngan-sach-hieu-nang.md) · [ADR-0013](../adr/ADR-0013-nen-tang-client-release-1-0-gom-windows-android-ios-web.md) · [ADR-0101](../adr/ADR-0101-bo-windows-khoi-nen-tang-client-release-1-0.md) · [ADR-0047](../adr/ADR-0047-hai-he-thong-giao-dien-game-godot-3d-va-admin-ops-cms-lms.md) · [ADR-0055](../adr/ADR-0055-cong-thuc-toan-vat-ly-hoa-hoc-mathjax-4-hien-thi-mathlive-nh.md) · [GODOT_ARCHITECTURE](GODOT_ARCHITECTURE.md) · [WORLD_RENDERING](WORLD_RENDERING.md) · [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) · [DESIGN_SYSTEM](../05-ux/DESIGN_SYSTEM.md) · [TEST_STRATEGY](../12-project/TEST_STRATEGY.md)
 
 **Mục lục:** 1. Mục đích và phạm vi · 2. Hạng thiết bị tham chiếu · 3. Mục tiêu khung hình · 4. Renderer theo nền tảng · 5. Preset chất lượng · 6. Tự phát hiện và độ phân giải động · 7. Ngân sách theo cảnh · 8. Ngân sách asset · 9. Ngân sách UI 2D · 10. Ngân sách mạng (10.1 phòng máy) · 11. Thời gian tải và dung lượng · 12. Pin và nhiệt · 13. Kỹ thuật tối ưu bắt buộc · 14. Web export · 15. Quy trình kiểm soát · 16. Tiêu chí nghiệm thu
@@ -192,6 +192,7 @@ Tham số `classroom_reference_bandwidth` (đường truyền tham chiếu), `of
 
 - Nội dung vùng tải **theo nhu cầu** qua CDN với hash bất biến ([WORLD_RENDERING](WORLD_RENDERING.md), [DEPLOYMENT](../11-operations/DEPLOYMENT.md)); vùng chưa tải hiển thị trạng thái "Đang chuẩn bị vùng đất" có tiến độ.
 - Shader được biên dịch trước ở màn hình tải (warm-up) để tránh giật lần đầu.
+- **Âm thanh đo 2026-11-29** (F137, `lint_audio.mjs --budget` theo `bundle_id` của catalog): lõi 3,55 MB / `audio_core_budget` 6 MB (UI, phản hồi, stinger, bước chân, nhạc `menu`/`hub`/`learning`/`boss`); vùng lớn nhất `zone.learning_zone.science` 1,86 MB / `audio_zone_budget` 8 MB; tổng 58 file 17,25 MB. Tới khi client đóng gói nhạc/ambience vùng vào PCK vùng (slot Godot F137), toàn bộ âm thanh nằm trong PCK lõi: Web tải đầu ≈ 15,1 MB (đo F133) + ≤ 17,3 MB ≈ 32 MB, vẫn ≤ 40 MB.
 
 ## 12. Pin và nhiệt
 
