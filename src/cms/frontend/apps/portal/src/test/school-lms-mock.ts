@@ -34,6 +34,8 @@ export const GRADE_STUDENTS = [
   { student_id: IDS.studentSapBiDon, display_name: 'Trần Sắp Bị Dọn', student_code: 'HS002', username: 'hs.sapbidon', status: 'active', source: 'sis', grade_level: 3, last_login_at: null, days_since_last_login: null },
   { student_id: '0193a4d2-4000-7000-8000-0000000000c4', display_name: 'Phạm Cường', student_code: 'HS004', username: 'hs.cuong.4b', status: 'active', source: 'sis', grade_level: 4, last_login_at: null, days_since_last_login: null },
 ];
+/** Current nicknames of module game (listTenantStudentNicknames, F136-1); a student absent here has none. */
+export const STUDENT_NICKNAMES: Record<string, string> = { [IDS.studentAn]: 'Cú Mèo Chăm Chỉ 27' };
 const T_PGD = TENANTS.pgdDemo.tenant_id;
 const T_B = TENANTS.thcsDemoB.tenant_id;
 const page = (items: unknown[], key = 'items') => ({ [key]: items, page: { has_more: false, limit: 50, next_cursor: null } });
@@ -155,6 +157,18 @@ export function installSchoolLmsMock(backend: MockPortalBackend): SchoolLmsMockS
     if ((x = /^\/tenant\/students\/([^/]+)\/password:reset$/.exec(p)) && m === 'POST') {
       if (tenantOf(r) !== T_A) return problem(404, 'NOT_FOUND');
       return json(200, { student_id: x[1], username: 'hs.an.3a', initial_password: 'Mock-Pass-0001', password_temporary: true, password_redacted: false, reset_at: '2026-11-19T08:00:00Z' });
+    }
+    if (m === 'GET' && p === '/tenant/students/game-nicknames') {
+      // MOCK listTenantStudentNicknames (F136-1): students of TH Demo A only (ids of another tenant are left out), ordered by
+      // student_id, nickname null for a student who has none
+      if (tenantOf(r) !== T_A) return json(200, { data: [] });
+      const ids = new URLSearchParams(r.search).getAll('student_id');
+      const known: string[] = GRADE_STUDENTS.map((g) => g.student_id);
+      const data = ids
+        .filter((id) => known.includes(id))
+        .sort()
+        .map((id) => ({ student_id: id, nickname: STUDENT_NICKNAMES[id] ?? null }));
+      return json(200, { data });
     }
     if ((x = /^\/tenant\/students\/([^/]+)\/game-profile\/nickname:reset$/.exec(p)) && m === 'POST') {
       // MOCK resetStudentNickname (F136): the nickname is always null after the reset

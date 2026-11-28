@@ -10,11 +10,12 @@
 | `suggestNicknames` | `GET /api/v1/game/profile/nickname-suggestions` | Nút "Gợi ý"/"Gợi ý khác" | Có sẵn (F070) — không đổi |
 | `getGameProfile` | `GET /api/v1/game/profile` | `setup_required` (cả sau đặt lại), `nickname` `null`; thêm `nickname_changes_left` (int, số lần đổi còn trong tháng) và `nickname_change_available_at` (date-time, khi hết lượt) | Có sẵn (F070) — **Sửa** (thêm hai trường chỉ đọc) |
 | `resetStudentNickname` | `POST /api/v1/tenant/students/{student_id}/game-profile/nickname:reset` (`Idempotency-Key`, `X-Tenant-Id`; body `{reason}` `maxLength: 500`) → `200 {student_id, nickname: null, reset_at}`; `403`, `404`, `422` | School Admin/Tenant Admin/System Admin đặt lại nickname; permission `lms.student.nickname_reset`; `x-portal-action` cho trang học sinh | **Mới** (`game.v1.yaml`, module game) |
+| `listTenantStudentNicknames` | `GET /api/v1/tenant/students/game-nicknames?student_id=…` (`X-Tenant-Id`; 1–100 `student_id` lặp tham số, `uniqueItems`) → `200 {data: [{student_id, nickname}]}` (`nickname` `maxLength: 32`, nullable; thứ tự `student_id`); `403`, `422` | Nickname hiện tại cho hộp thoại "Đặt lại nickname" (F136-1, F136-AC-22): cùng permission `lms.student.nickname_reset` và `x-portal-action` `action.school_lms.students.reset_nickname`; id ngoài trường/tenant trong quyền người gọi bị bỏ qua | **Mới** (`game.v1.yaml`, module game — additive, 2026-11-29) |
 | `createReport` | `POST /api/v1/chat/reports` | Báo cáo nickname: `target_type = user`, `reason = inappropriate_content`, `context.reported_field` enum `[nickname]` | Có sẵn (F121) — **Sửa** (`chat.v1.yaml`: thêm `reported_field`) |
 | Hành động case (`actOnModerationCase`, `POST /api/v1/admin/moderation/cases/{case_id}:act`) | gateway nội bộ, `safety_moderator` | `action = nickname_reset` (tạo sanction tức thời) | Có sẵn (F121) — **Sửa** (thêm giá trị enum `action`) |
 | `getModerationCase` | gateway nội bộ | Bằng chứng hiện `reported_nickname` (bản chụp ≤ 32) khi case có báo cáo nickname | Có sẵn (F121) — **Sửa** (trường chỉ đọc) |
 
-Mọi route người chơi vẫn qua middleware `game_player`; `resetStudentNickname` là route tenant (portal, `azp = eduworld-portal`).
+Mọi route người chơi vẫn qua middleware `game_player`; `resetStudentNickname` và `listTenantStudentNicknames` là route tenant (portal, `azp = eduworld-portal`).
 
 ## 2. Internal API
 

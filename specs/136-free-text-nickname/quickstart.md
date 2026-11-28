@@ -26,7 +26,7 @@
 | 11 | Client thứ hai trong Hub quan sát | Nhãn trên đầu, thẻ người chơi đổi sang tên mới | F136-AC-09 |
 | 12 | `hs.binh.3a` chạm nhân vật `hs.an.3a` → Báo cáo → "Tên không phù hợp" | `201`, lời cảm ơn; case có bản chụp nickname phía server | F136-AC-17, F136-AC-18 |
 | 13 | `safety_moderator` chọn "Đặt lại nickname" trên case | Sanction `nickname_reset`; game đặt `nickname = NULL`; người khác thấy "Bạn mới"; `hs.an.3a` vào lại chỉ làm bước Tên | F136-AC-19, F136-AC-20, F136-AC-23 |
-| 14 | `ad.truong.a` mở trang học sinh `hs.binh.3a` → "Đặt lại nickname" với lý do; thử với học sinh trường khác; `hs.binh.3a` tự gọi API | `200` + audit; trường khác `404`; học sinh `403`; gửi lại cùng key → cùng kết quả | F136-AC-21, F136-AC-22 |
+| 14 | `ad.truong.a` mở trang học sinh `hs.binh.3a` → "Đặt lại nickname" (hộp thoại hiện nickname hiện tại qua `listTenantStudentNicknames`) với lý do; thử với học sinh trường khác; `hs.binh.3a` tự gọi API | `200` + audit; trường khác `404`; học sinh `403`; gửi lại cùng key → cùng kết quả | F136-AC-21, F136-AC-22 |
 | 15 | Pseudo-locale `xx-PS`, `en`; lint theme | Không tràn chữ; không màu/cỡ chữ hardcode | F136-AC-24, F136-AC-25 |
 | 16 | Điện thoại 844×390 và 740×360, mở bàn phím ảo ở bước Tên | Ô gõ nằm trên bàn phím, nút ≥ ngưỡng | F136-AC-25, F136-AC-26 |
 | 17 | Đặt nickname "[b]An[/b] Vui" (nếu qua kiểm tra định dạng thì bị chặn vì ký tự) và quét mã hiển thị | Ký tự `[`/`]` bị chặn ở định dạng; mọi nơi hiển thị nickname là văn bản thuần | F136-AC-27 |

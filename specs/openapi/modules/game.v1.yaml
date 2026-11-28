@@ -1177,6 +1177,49 @@ paths:
               $ref: '#/components/headers/ContentLanguage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /tenant/students/game-nicknames:
+    get:
+      x-service: game
+      tags:
+        - tenant
+      operationId: listTenantStudentNicknames
+      x-portal-action: action.school_lms.students.reset_nickname
+      summary: Nickname hiện tại của học sinh trong trường của người gọi (hộp thoại "Đặt lại nickname", F136-AC-22)
+      description: |
+        Chỉ cho nhân sự nhà trường (portal): quyền `lms.student.nickname_reset` (School Admin của trường học sinh, Tenant Admin
+        của tenant, System Admin qua tenant đích `X-Tenant-Id`) — cùng quyền với `resetStudentNickname`, để hộp thoại đặt lại hiện
+        nickname đang dùng (F136-1). Học sinh, role thiếu permission và role platform ngoài permission tenant → `403`.
+        Nhận 1–100 `student_id` (lặp tham số); trả **chỉ** `student_id` + `nickname` (không họ tên, username, trường — R16) của
+        học sinh còn hoạt động trong tenant của phiên và thuộc trường mà quyền của người gọi phủ; id của tenant khác, trường khác
+        hoặc không tồn tại bị **bỏ qua** (không phân biệt được với nhau), thứ tự theo `student_id`. Học sinh chưa có hồ sơ game
+        hoặc nickname đang bị đặt lại → `nickname = null`. Chỉ đọc, không ghi audit.
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - name: student_id
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            uniqueItems: true
+            items:
+              $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentNicknameList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /tenant/students/{student_id}/game-profile/nickname:reset:
     post:
       x-service: game
@@ -8787,6 +8830,31 @@ components:
                 type: integer
               cap:
                 type: integer
+    StudentNicknameList:
+      type: object
+      description: Nickname hiện tại của học sinh trong phạm vi của người gọi (listTenantStudentNicknames, F136-AC-22)
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/StudentNickname'
+    StudentNickname:
+      type: object
+      required:
+        - student_id
+        - nickname
+      properties:
+        student_id:
+          $ref: '#/components/schemas/Uuid'
+        nickname:
+          type:
+            - string
+            - 'null'
+          maxLength: 32
+          description: null khi học sinh chưa đặt hoặc nickname vừa bị đặt lại
     StudentNicknameResetRequest:
       type: object
       additionalProperties: false

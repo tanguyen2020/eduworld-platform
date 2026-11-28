@@ -1,6 +1,8 @@
 // F136 T033 (portal part) — F136-AC-22 (TC-GAM-014): the "Học sinh theo khối" page has an "Đặt lại nickname" action
 // (ActionGate action.school_lms.students.reset_nickname, display only — the backend decides with lms.student.nickname_reset)
-// opening a dialog that names the student and explains the effect, a required reason (3–500) and a confirmation →
+// opening a dialog that names the student, shows the CURRENT nickname read from module game (listTenantStudentNicknames
+// with this one student_id and X-Tenant-Id, F136-1 — "Chưa có nickname" when null, a non-blocking notice when the read
+// fails) and explains the effect, a required reason (3–500) and a confirmation →
 // resetStudentNickname with X-Tenant-Id and one Idempotency-Key per confirmation (reused on retry); success message;
 // error shown by code. Backend = MOCK (test/school-lms-mock.ts, test only, AGENTS R17).
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -11,6 +13,7 @@ afterEach(() => stopPortals());
 
 const URL = '/school-lms/students';
 const resetPath = `/tenant/students/${IDS.studentAn}/game-profile/nickname:reset`;
+const nicknamesPath = '/tenant/students/game-nicknames';
 
 /** Picks grade 3 of the (only, auto-selected) school and searches "An". */
 async function searchStudents(q = 'An') {
@@ -25,10 +28,10 @@ async function searchStudents(q = 'An') {
   fireEvent.keyDown(box, { key: 'Enter', code: 'Enter', keyCode: 13 });
 }
 
-async function openDialog() {
-  const row = (await screen.findByText('Nguyễn An')).closest('tr')!;
+async function openDialog(name = 'Nguyễn An') {
+  const row = (await screen.findByText(name)).closest('tr')!;
   fireEvent.click(within(row).getByRole('button', { name: 'Đặt lại nickname' }));
-  return screen.findByRole('dialog', { name: 'Đặt lại nickname của Nguyễn An' });
+  return screen.findByRole('dialog', { name: `Đặt lại nickname của ${name}` });
 }
 
 describe('Đặt lại nickname học sinh (F136-AC-22, TC-GAM-014)', () => {
@@ -38,7 +41,12 @@ describe('Đặt lại nickname học sinh (F136-AC-22, TC-GAM-014)', () => {
     let fail = true;
     backend.overrides.unshift((r) => (r.path === resetPath && fail ? ((fail = false), problem(409, 'CONFLICT')) : undefined));
     const dialog = await openDialog();
-    // the effect is explained (the list has no nickname: the student is named, the nickname is not shown)
+    // the current nickname comes from module game: one call with this student only, in the tenant of the scope (F136-1)
+    expect(await within(dialog).findByTestId('current-nickname')).toHaveTextContent('Cú Mèo Chăm Chỉ 27');
+    const reads = backend.calls('GET', nicknamesPath);
+    expect(reads).toHaveLength(1);
+    expect(new URLSearchParams(reads[0]!.search).getAll('student_id')).toEqual([IDS.studentAn]);
+    expect(reads[0]!.headers['x-tenant-id']).toBe(TENANTS.thDemoA.tenant_id);
     expect(within(dialog).getByText(/chọn tên mới/)).toBeInTheDocument();
     const reason = within(dialog).getByLabelText('Lý do');
     expect(reason).toHaveAttribute('maxlength', '500');
@@ -61,6 +69,22 @@ describe('Đặt lại nickname học sinh (F136-AC-22, TC-GAM-014)', () => {
     expect(calls.every((c) => c.headers['x-tenant-id'] === TENANTS.thDemoA.tenant_id)).toBe(true);
     expect(calls[1]!.body).toEqual({ reason: 'Nickname không phù hợp' });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Đặt lại nickname của Nguyễn An' })).toBeNull());
+  });
+
+  it('current nickname: "Chưa có nickname" when null; a failed read is a notice only — the reset still works', async () => {
+    const { backend } = await renderSchoolLms(URL);
+    await searchStudents('hs.'); // every grade 3 student
+    let dialog = await openDialog('Lê Bình');
+    expect(await within(dialog).findByTestId('current-nickname')).toHaveTextContent('Chưa có nickname');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Đặt lại nickname của Lê Bình' })).toBeNull());
+    backend.overrides.unshift((r) => (r.path === nicknamesPath ? problem(503, 'UNAVAILABLE') : undefined));
+    dialog = await openDialog();
+    expect(await within(dialog).findByText('Không tải được nickname hiện tại. Vẫn có thể đặt lại.')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Cú Mèo Chăm Chỉ 27')).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Nickname không phù hợp' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đặt lại' }));
+    await waitFor(() => expect(backend.calls('POST', resetPath)).toHaveLength(1));
   });
 
   it('button hidden without lms.student.nickname_reset or when the action is turned off', async () => {

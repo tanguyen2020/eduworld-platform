@@ -33,6 +33,14 @@ type Preset struct {
 	UpdatedAt    time.Time
 }
 
+// StudentNickname is the current nickname of a student for the portal staff (listTenantStudentNicknames, F136-1): the
+// school is only used to check the caller's grants and never leaves module game.
+type StudentNickname struct {
+	StudentID uuid.UUID
+	SchoolID  uuid.UUID
+	Nickname  *string
+}
+
 // ProfileReadModel reads profiles and saved outfits of the session tenant.
 type ProfileReadModel interface {
 	// Profile returns the live profile of student in tenant, nil when none.
@@ -44,6 +52,9 @@ type ProfileReadModel interface {
 	// NicknameAllowance returns the player_change rows of student since since and the nickname_change_monthly_limit of
 	// the school of its live profile (nil when the school sets none) — F136-AC-07.
 	NicknameAllowance(ctx context.Context, tenant, student uuid.UUID, since time.Time) (changes int, schoolLimit *int, err error)
+	// StudentNicknames returns, ordered by student_id, the live students of tenant (ref.students) among ids with the
+	// nickname of their live profile (nil without a profile or after a reset) — F136-1.
+	StudentNicknames(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID) ([]StudentNickname, error)
 }
 
 // CatalogReadModel reads the published character catalog (platform content).

@@ -54,7 +54,7 @@ Module game mở rộng use case `ChangeNickname` (F070) nhận thêm `nickname`
 | F136-AC-19 | chat integration `TestSanctionNicknameReset` |
 | F136-AC-20 | game integration `TestNicknameResetConsumer` (giao 2 lần) |
 | F136-AC-21 | game integration `TestResetStudentNicknameAuthz` (scope, `403`, `404`, replay, audit) |
-| F136-AC-22 | portal Vitest `StudentNicknameReset.test.tsx`, `CaseNicknameAction.test.tsx`; Playwright `students/nickname-reset.spec.ts` |
+| F136-AC-22 | portal Vitest `StudentNicknameReset.test.tsx` (nickname hiện tại từ `listTenantStudentNicknames`, F136-1), `CaseNicknameAction.test.tsx`; game integration `TestListTenantStudentNicknamesAuthz` (scope trường/tenant, `403`, `422`); Playwright `students/nickname-reset.spec.ts` |
 | F136-AC-23 | `src/game/tests/scene/character/test_nickname_reset_flow.gd` |
 | F136-AC-24 | `src/game/tests/scene/test_pseudo_locale.gd` (màn mới), `tools/extract_pot.gd` |
 | F136-AC-25, AC-26 | `tests/scene/test_grade_band_matrix.gd` (màn mới), `tools/lint_theme_overrides.gd`, `tools/capture_screens.gd`, quickstart §5 |

@@ -26,7 +26,9 @@ import (
 // F013-AC-33 (OQ-17): with daily_play_limit_minutes on the school and the time played today (projection of
 // game_session.ended) at the limit, gameLogin, selectGameLoginTenant and refreshGameToken mode = resume are refused
 // with 403 DAILY_PLAY_LIMIT_REACHED + reopen_at = 00:00 ICT the next day, after SSO and without revoking the game
-// session stored on the device; a school without the limit and the common tenant are not limited.
+// session stored on the device; a school without the limit and the common tenant are not limited. The clock of the game
+// login (GameAuth.Clock) is frozen by dailyLimitNow, so the result never depends on the wall-clock hour (the test used
+// to fail right after 00:00 ICT: sessions ending "now" spilled into yesterday).
 func TestDailyPlayLimitAtGameLogin(t *testing.T) {
 	ctx := context.Background()
 	g := newGameIntegration(ctx, t, gameOpts{})
@@ -41,16 +43,13 @@ func TestDailyPlayLimitAtGameLogin(t *testing.T) {
 	b := seedTenant(ctx, t, g.platform, "pgd-daily-b")
 	an := g.student(ctx, t, a, "hs.choi.nhieu")
 	ended := consumer.DailyPlayTime{PlayTime: command.RecordPlayTime{PlayTime: write.PlayTimeRepo{}, Location: loc}}
-	// The sessions end today (ICT) at least one hour after midnight, so they never spill into yesterday.
-	now := time.Now().In(loc)
-	endedAt := now
-	if early := time.Date(now.Year(), now.Month(), now.Day(), 1, 0, 0, 0, loc); now.Before(early) {
-		endedAt = early
-	}
+	// One frozen instant for the whole test: the sessions end at it and every login is judged at it.
+	now := dailyLimitNow(time.Now(), loc)
+	g.auth.Clock = func() time.Time { return now }
 	play := func(tenant string, user uuid.UUID, d time.Duration) {
 		t.Helper()
 		ev := gameEvent(t, "game_session.ended", tenant, map[string]any{"game_session_id": uuid.NewString(), "student_id": user.String(),
-			"platform": "android", "duration_ms": d.Milliseconds(), "end_reason": "logout", "ended_at": endedAt.UTC()})
+			"platform": "android", "duration_ms": d.Milliseconds(), "end_reason": "logout", "ended_at": now.UTC()})
 		sc, err := authz.EventScope(*ev.TenantID)
 		if err != nil {
 			t.Fatal(err)
@@ -83,9 +82,6 @@ func TestDailyPlayLimitAtGameLogin(t *testing.T) {
 	logouts := g.kc.logouts
 	r = g.login(t, "hs.choi.nhieu", dev)
 	reopen := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, loc)
-	if endedAt.After(now) { // the ended_at moved to 01:00 is still today
-		reopen = time.Date(endedAt.Year(), endedAt.Month(), endedAt.Day()+1, 0, 0, 0, 0, loc)
-	}
 	if r.code != 403 || codeOf(r) != string(problem.DailyPlayLimitReached) || r.body["reopen_at"] != reopen.UTC().Format(time.RFC3339) {
 		t.Fatalf("limit reached: %d %v (want reopen_at %s)", r.code, r.body, reopen.UTC().Format(time.RFC3339))
 	}
@@ -145,6 +141,35 @@ func TestDailyPlayLimitAtGameLogin(t *testing.T) {
 	play(commonTenant, common, time.Hour)
 	if r := g.login(t, "hs.chung.choi", dev); r.code != 200 {
 		t.Fatalf("common tenant: %d %v", r.code, r.body)
+	}
+}
+
+// dailyLimitNow is the frozen "now" of TestDailyPlayLimitAtGameLogin: the wall clock, moved forward to 04:00 of the same
+// ICT day when earlier. Up to 4 hours (3 h + 1 h) are played in sessions ending at it, so from 04:00 none spills into
+// yesterday; it is never before the wall clock, so the login ticket (expires_at checked against time.Now and stored
+// with PXAT) stays valid.
+func dailyLimitNow(wall time.Time, loc *time.Location) time.Time {
+	n := wall.In(loc)
+	if early := time.Date(n.Year(), n.Month(), n.Day(), 4, 0, 0, 0, loc); n.Before(early) {
+		return early
+	}
+	return n
+}
+
+// TestDailyLimitNow: the frozen instant is 04:00 ICT for a wall clock just after midnight and the wall clock itself later
+// in the day (the regression of TestDailyPlayLimitAtGameLogin after 00:00 ICT).
+func TestDailyLimitNow(t *testing.T) {
+	ict := time.FixedZone("ICT", 7*3600)
+	for _, c := range []struct{ wall, want time.Time }{
+		{time.Date(2026, 11, 29, 0, 5, 0, 0, ict), time.Date(2026, 11, 29, 4, 0, 0, 0, ict)},
+		{time.Date(2026, 11, 29, 3, 59, 59, 0, ict), time.Date(2026, 11, 29, 4, 0, 0, 0, ict)},
+		{time.Date(2026, 11, 29, 4, 0, 0, 0, ict), time.Date(2026, 11, 29, 4, 0, 0, 0, ict)},
+		{time.Date(2026, 11, 29, 23, 59, 0, 0, ict), time.Date(2026, 11, 29, 23, 59, 0, 0, ict)},
+		{time.Date(2026, 11, 28, 17, 30, 0, 0, time.UTC), time.Date(2026, 11, 29, 4, 0, 0, 0, ict)}, // 00:30 ICT
+	} {
+		if got := dailyLimitNow(c.wall, ict); !got.Equal(c.want) {
+			t.Errorf("dailyLimitNow(%s) = %s, want %s", c.wall, got, c.want)
+		}
 	}
 }
 

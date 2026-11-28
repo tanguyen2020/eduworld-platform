@@ -1,17 +1,17 @@
 // Reset a student's nickname (F136 T033, F136-AC-22, MODERATION §7): the dialog names the student, shows the current
-// nickname when the caller has it (the grade student list carries none — no backend field is added for it) and explains
-// the effect; reason required (OpenAPI 3–500); resetStudentNickname with one Idempotency-Key per confirmation, reused
+// nickname read from module game when it opens (listTenantStudentNicknames, F136-1 — "Chưa có nickname" when null; a
+// failed read is a notice only, the reset stays possible) and explains the effect; reason required (OpenAPI 3–500); resetStudentNickname with one Idempotency-Key per confirmation, reused
 // when retried with the same reason. Opened from an ActionGate (display only): module game decides with
 // lms.student.nickname_reset and answers 403/404 otherwise (AGENTS R1, R7).
-import { Alert, App, Button, Descriptions, Form, Input, Modal, Typography } from 'antd';
+import { Alert, App, Button, Descriptions, Form, Input, Modal, Skeleton, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { writeErrorKey } from '../common/errors';
 import { FIELDS } from '../common/fieldSchemas';
 import { useFieldRules } from '../common/ui';
-import { useResetStudentNickname } from './useStudentNickname';
+import { useResetStudentNickname, useStudentNickname } from './useStudentNickname';
 
 export interface StudentNicknameResetProps {
-  student: { student_id: string; display_name: string; username: string; nickname?: string | null };
+  student: { student_id: string; display_name: string; username: string };
   open: boolean;
   onClose: () => void;
 }
@@ -21,6 +21,7 @@ export function StudentNicknameReset({ student, open, onClose }: StudentNickname
   const { message } = App.useApp();
   const [form] = Form.useForm<{ reason: string }>();
   const reset = useResetStudentNickname();
+  const current = useStudentNickname(student.student_id, open);
   const field = useFieldRules();
   const close = () => {
     reset.reset();
@@ -53,13 +54,21 @@ export function StudentNicknameReset({ student, open, onClose }: StudentNickname
       ]}
     >
       <Form form={form} layout="vertical" preserve={false}>
-        {student.nickname ? (
+        {current.isError ? (
+          <Alert type="warning" showIcon message={t('portal.school_lms.nicknameReset.currentUnavailable')} />
+        ) : (
           <Descriptions column={1} size="small">
             <Descriptions.Item label={t('portal.school_lms.nicknameReset.current')}>
-              <Typography.Text data-testid="current-nickname">{student.nickname}</Typography.Text>
+              {current.isPending ? (
+                <Skeleton.Input active size="small" aria-label={t('portal.school_lms.nicknameReset.current')} />
+              ) : (
+                <Typography.Text data-testid="current-nickname" type={current.data ? undefined : 'secondary'}>
+                  {current.data ?? t('portal.school_lms.nicknameReset.noNickname')}
+                </Typography.Text>
+              )}
             </Descriptions.Item>
           </Descriptions>
-        ) : null}
+        )}
         <Typography.Paragraph>{t('portal.school_lms.nicknameReset.description', { name: student.display_name, username: student.username })}</Typography.Paragraph>
         <Form.Item name="reason" label={t('portal.school_lms.common.reason')} rules={field.rules(FIELDS.nicknameResetReason, true)}>
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} {...field.input(FIELDS.nicknameResetReason)} />

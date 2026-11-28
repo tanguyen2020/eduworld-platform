@@ -87,6 +87,51 @@ func (Profiles) NicknameAllowance(ctx context.Context, tenant, student uuid.UUID
 	return n, &l, nil
 }
 
+// StudentNicknames implements read.ProfileReadModel.
+func (Profiles) StudentNicknames(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID) ([]read.StudentNickname, error) {
+	out := []read.StudentNickname{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	t, err := tx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// tenancyguard:ok TenantScope (RLS) plus the explicit tenant_id on both tables; ref.students deleted_at is the projected
+	// source state (a deleted student is left out), game_profiles deleted_at filtered
+	rows, err := t.QueryContext(ctx, `SELECT s.student_id, s.school_id, g.nickname
+		FROM ref.students s
+		LEFT JOIN game.game_profiles g ON g.tenant_id = s.tenant_id AND g.student_id = s.student_id AND g.deleted_at IS NULL
+		WHERE s.tenant_id = $1 AND s.student_id = ANY($2::uuid[]) AND s.deleted_at IS NULL
+		ORDER BY s.student_id`, tenant, uuidArray(ids))
+	if err != nil {
+		return nil, fmt.Errorf("game profile: student nicknames: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var n read.StudentNickname
+		var nick sql.NullString
+		if err := rows.Scan(&n.StudentID, &n.SchoolID, &nick); err != nil {
+			return nil, err
+		}
+		if nick.Valid {
+			v := nick.String
+			n.Nickname = &v
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+
+// uuidArray is the PostgreSQL array literal of ids (uuids only: no quoting needed).
+func uuidArray(ids []uuid.UUID) string {
+	parts := make([]string, len(ids))
+	for i, id := range ids {
+		parts[i] = id.String()
+	}
+	return "{" + strings.Join(parts, ",") + "}"
+}
+
 // Presets implements read.ProfileReadModel.
 func (Profiles) Presets(ctx context.Context, tenant, student uuid.UUID) ([]read.Preset, error) {
 	t, err := tx(ctx)

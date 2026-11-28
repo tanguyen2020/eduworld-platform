@@ -144,6 +144,9 @@ var Operations = map[string]httpx.Operation{
 	// F136 reset of a nickname by the school (portal staff, X-Tenant-Id, Idempotency-Key; lms.student.nickname_reset).
 	"resetStudentNickname": op("resetStudentNickname", http.MethodPost, "/tenant/students/{student_id}/game-profile/nickname:reset",
 		httpx.TenantRequired, httpx.IdempotencyRequired, http.StatusOK, httpx.GuardPortalStaff),
+	// F136-1 current nickname for the reset dialog (portal staff, X-Tenant-Id; lms.student.nickname_reset).
+	"listTenantStudentNicknames": op("listTenantStudentNicknames", http.MethodGet, "/tenant/students/game-nicknames",
+		httpx.TenantRequired, httpx.IdempotencyNone, http.StatusOK, httpx.GuardPortalStaff),
 	// F071 world (game_player, X-Tenant-Id; startLevel, endLevelSession and reportDiscovery take an Idempotency-Key).
 	"getWorldManifest": op("getWorldManifest", http.MethodGet, "/game/world/manifest", httpx.TenantRequired, httpx.IdempotencyNone,
 		http.StatusOK, httpx.GuardGamePlayer),

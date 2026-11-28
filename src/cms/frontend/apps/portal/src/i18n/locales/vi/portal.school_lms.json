@@ -134,6 +134,8 @@
     "action": "Đặt lại nickname",
     "title": "Đặt lại nickname của {{name}}",
     "current": "Nickname hiện tại",
+    "noNickname": "Chưa có nickname",
+    "currentUnavailable": "Không tải được nickname hiện tại. Vẫn có thể đặt lại.",
     "description": "Nickname của {{name}} ({{username}}) sẽ bị xóa. Lần vào game tới, học sinh được mời chọn tên mới; trong lúc đó người chơi khác thấy một tên trung tính. Lý do chỉ ghi vào nhật ký, không gửi cho học sinh.",
     "confirm": "Đặt lại",
     "done": "Đã đặt lại nickname của {{name}}. Học sinh sẽ chọn tên mới khi vào game."

@@ -134,6 +134,8 @@
     "action": "Reset nickname",
     "title": "Reset the nickname of {{name}}",
     "current": "Current nickname",
+    "noNickname": "No nickname yet",
+    "currentUnavailable": "The current nickname could not be loaded. You can still reset it.",
     "description": "The nickname of {{name}} ({{username}}) will be removed. Next time in the game the student is asked to pick a new name; meanwhile other players see a neutral name. The reason is only written to the audit log and never sent to the student.",
     "confirm": "Reset",
     "done": "The nickname of {{name}} was reset. The student will pick a new name in the game."

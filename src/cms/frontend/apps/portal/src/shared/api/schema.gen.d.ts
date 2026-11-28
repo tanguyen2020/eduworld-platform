@@ -9797,6 +9797,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenant/students/game-nicknames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nickname hiện tại của học sinh trong trường của người gọi (hộp thoại "Đặt lại nickname", F136-AC-22)
+         * @description Chỉ cho nhân sự nhà trường (portal): quyền `lms.student.nickname_reset` (School Admin của trường học sinh, Tenant Admin
+         *     của tenant, System Admin qua tenant đích `X-Tenant-Id`) — cùng quyền với `resetStudentNickname`, để hộp thoại đặt lại hiện
+         *     nickname đang dùng (F136-1). Học sinh, role thiếu permission và role platform ngoài permission tenant → `403`.
+         *     Nhận 1–100 `student_id` (lặp tham số); trả **chỉ** `student_id` + `nickname` (không họ tên, username, trường — R16) của
+         *     học sinh còn hoạt động trong tenant của phiên và thuộc trường mà quyền của người gọi phủ; id của tenant khác, trường khác
+         *     hoặc không tồn tại bị **bỏ qua** (không phân biệt được với nhau), thứ tự theo `student_id`. Học sinh chưa có hồ sơ game
+         *     hoặc nickname đang bị đặt lại → `nickname = null`. Chỉ đọc, không ghi audit.
+         */
+        get: operations["listTenantStudentNicknames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenant/trash": {
         parameters: {
             query?: never;
@@ -17714,6 +17740,15 @@ export interface components {
                 /** Format: date */
                 week_start: string;
             }[];
+        };
+        StudentNickname: {
+            /** @description null khi học sinh chưa đặt hoặc nickname vừa bị đặt lại */
+            nickname: string | null;
+            student_id: components["schemas"]["Uuid"];
+        };
+        /** @description Nickname hiện tại của học sinh trong phạm vi của người gọi (listTenantStudentNicknames, F136-AC-22) */
+        StudentNicknameList: {
+            data: components["schemas"]["StudentNickname"][];
         };
         StudentNicknameResetRequest: {
             /** @description Lý do (audit; không gửi cho học sinh) */
@@ -44361,6 +44396,38 @@ export interface operations {
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listTenantStudentNicknames: {
+        parameters: {
+            query: {
+                student_id: components["schemas"]["Uuid"][];
+            };
+            header?: {
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentNicknameList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     listTenantTrash: {

@@ -215,3 +215,72 @@ func (q Profile) ListAvatarPresets(ctx context.Context) (out []read.Preset, err 
 	})
 	return out, err
 }
+
+// MaxStudentNicknames is maxItems of student_id of listTenantStudentNicknames.
+const MaxStudentNicknames = 100
+
+// StudentNickname is one row of listTenantStudentNicknames: the student and its current nickname only (no name,
+// username or school — R16).
+type StudentNickname struct {
+	StudentID uuid.UUID `json:"student_id"`
+	Nickname  *string   `json:"nickname"`
+}
+
+// StudentNicknames implements listTenantStudentNicknames (F136-1, F136-AC-22): the current nickname shown by the
+// "Đặt lại nickname" dialog of the portal. Same permission as resetStudentNickname — lms.student.nickname_reset
+// (authz.Require, 403 for a role without it, a student or a platform role outside its tenant permissions — R20) in the
+// tenant of the session; 1 to MaxStudentNicknames distinct ids. Students of another tenant (TenantScope + explicit
+// tenant_id), of a school outside the caller's grants, deleted or unknown are left out alike; a student without a
+// profile or after a reset has a null nickname. Read only, no audit.
+func (q Profile) StudentNicknames(ctx context.Context, ids []uuid.UUID) (out []StudentNickname, err error) {
+	ctx, done := observability.UseCase(ctx, "game.query.ListTenantStudentNicknames")
+	defer func() { done(err) }()
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if p.TenantID == nil || p.UserType == authz.UserTypeStudent {
+		return nil, problem.New(problem.PermissionDenied, "")
+	}
+	tenant := *p.TenantID
+	if !p.Has(authz.PermLmsStudentNicknameReset) {
+		// no grant holds the permission: 403 PERMISSION_DENIED, audited by Require
+		return nil, authz.Require(ctx, p, authz.PermLmsStudentNicknameReset, authz.Resource{TenantID: &tenant})
+	}
+	if len(ids) == 0 || len(ids) > MaxStudentNicknames {
+		return nil, problem.Invalid("student_id", problem.SubInvalid, "1 to 100 ids")
+	}
+	seen := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			return nil, problem.Invalid("student_id", problem.SubInvalid, "ids must be distinct")
+		}
+		seen[id] = true
+	}
+	var rows []read.StudentNickname
+	if err = q.Read.Read(ctx, func(ctx context.Context) error {
+		rows, err = q.Profiles.StudentNicknames(ctx, tenant, ids)
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	out = make([]StudentNickname, 0, len(rows))
+	for _, r := range rows {
+		if grantCovers(p, authz.PermLmsStudentNicknameReset, r.SchoolID) {
+			out = append(out, StudentNickname{StudentID: r.StudentID, Nickname: r.Nickname})
+		}
+	}
+	return out, nil
+}
+
+// grantCovers: a grant holding perm without a school limit, or limited to school.
+func grantCovers(p authz.Principal, perm authz.Permission, school uuid.UUID) bool {
+	for _, g := range p.Grants {
+		for _, have := range g.Permissions {
+			if have == perm && (g.SchoolID == nil || *g.SchoolID == school) {
+				return true
+			}
+		}
+	}
+	return false
+}

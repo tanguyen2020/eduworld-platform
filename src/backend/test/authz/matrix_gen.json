@@ -4753,6 +4753,17 @@
     ]
   },
   {
+    "operation_id": "listTenantStudentNicknames",
+    "module": "game",
+    "method": "GET",
+    "path": "/tenant/students/game-nicknames",
+    "tenant_scoped": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
     "operation_id": "listTenantTrash",
     "module": "identity",
     "method": "GET",

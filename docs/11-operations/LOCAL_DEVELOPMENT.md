@@ -216,7 +216,7 @@ Biến của composition root `core-api`/`worker` (nối binary, OQ F010-2 — g
 | `EW_DB_<MODULE>_PLATFORM_DSN`, `EW_DB_<MODULE>_RELAY_DSN` (bắt buộc), `EW_DB_<MODULE>_READ_DSN` (tùy chọn) | `core-api`, `worker` | Pool theo role của `pkg/module.Registry.SQL` (bảng trên); relay chỉ mở ở profile `events`/`all` |
 | `EW_DB_IDENTITY_PARTITION_ADMIN_DSN` | `worker` (`jobs`/`all`) | Job `partition-maintainer` của module identity (`audit.audit_logs`, `identity.login_events`) |
 | `EW_OPENAPI_SPEC` | `core-api` | Đường dẫn `specs/openapi/eduworld-api.v1.yaml` để validate request (image: `/app/specs/openapi/…`) |
-| `EW_PORTAL_MENU_CATALOG` | `core-api`, `worker` | Danh mục menu portal (workspace của `/me/permissions`, featuregate) — cũng dùng cho `cmd/migrate` |
+| `EW_PORTAL_MENU_CATALOG` | `core-api`, `worker`, `migrate` | Danh mục menu portal (workspace của `/me/permissions`, featuregate) — cũng dùng cho `cmd/migrate` (đồng bộ `platform.portal_menu_catalog` sau migration identity); image `eduworld/migrate` chứa file ở `/app/specs/portal/menu-catalog.yaml` và đặt sẵn biến này, nên job compose `migrate --all` và job Swarm `--module=identity` không cần cấu hình thêm |
 | `EW_PAGE_CURSOR_KEY` / `_FILE` | `core-api`, `worker` | Khóa HMAC cursor phân trang (≥ 32 byte, `pkg/page`), giống nhau ở mọi replica |
 | `EW_PRINCIPAL_CACHE_TTL` (60s), `EW_PRINCIPAL_CACHE_L1_TTL` (15s), `EW_PRINCIPAL_CACHE_L1_SIZE` (10000) | `core-api` | Cache Principal (`principal_cache`, CONFIG_DEFAULTS) |
 | `EW_FEATURE_TOGGLE_CACHE_TTL` (60s) | `core-api` | Cache featuregate (`feature_toggle_cache_ttl`) |

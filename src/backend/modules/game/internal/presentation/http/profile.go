@@ -34,14 +34,16 @@ type ProfileQueries interface {
 	GetCharacterCatalog(ctx context.Context) (*catalog.Catalog, error)
 	SuggestNicknames(ctx context.Context, count int, acceptLanguage string) ([]query.Suggestion, error)
 	ListAvatarPresets(ctx context.Context) ([]read.Preset, error)
+	StudentNicknames(ctx context.Context, ids []uuid.UUID) ([]query.StudentNickname, error)
 }
 
 // ProfileOperations are the player routes of F070 (F070-AC-21: staff tokens get 403 GAME_ACCESS_STUDENT_ONLY).
 var ProfileOperations = []string{"getGameProfile", "updateGameProfile", "suggestNicknames", "updateAvatar", "listAvatarPresets",
 	"saveAvatarPreset", "getCharacterCatalog"}
 
-// NicknameResetOperations is the tenant route of F136 (portal staff; lms.student.nickname_reset checked by the use case).
-var NicknameResetOperations = []string{"resetStudentNickname"}
+// NicknameResetOperations are the tenant routes of F136 (portal staff; lms.student.nickname_reset checked by the use
+// cases): the reset and the read of the current nickname shown by its dialog (F136-1).
+var NicknameResetOperations = []string{"resetStudentNickname", "listTenantStudentNicknames"}
 
 func (h Handlers) profileRoutes() map[string]http.HandlerFunc {
 	return map[string]http.HandlerFunc{
@@ -53,7 +55,8 @@ func (h Handlers) profileRoutes() map[string]http.HandlerFunc {
 		"saveAvatarPreset":    h.saveAvatarPreset,
 		"getCharacterCatalog": h.getCharacterCatalog,
 		// F136: tenant route of the portal (school_admin, tenant_admin, System Admin).
-		"resetStudentNickname": h.resetStudentNickname,
+		"resetStudentNickname":       h.resetStudentNickname,
+		"listTenantStudentNicknames": h.listTenantStudentNicknames,
 	}
 }
 
@@ -197,6 +200,27 @@ func (h Handlers) resetStudentNickname(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// listTenantStudentNicknames is GET /tenant/students/game-nicknames?student_id=…&student_id=… (F136-1; portal staff,
+// X-Tenant-Id): each student_id value is one uuid (explode form, no comma list).
+func (h Handlers) listTenantStudentNicknames(w http.ResponseWriter, r *http.Request) {
+	values := r.URL.Query()["student_id"]
+	ids := make([]uuid.UUID, 0, len(values))
+	for _, v := range values {
+		id, err := uuid.Parse(v)
+		if err != nil {
+			fail(w, r, problem.Invalid("student_id", problem.SubInvalid, "uuid"))
+			return
+		}
+		ids = append(ids, id)
+	}
+	out, err := h.ProfileQueries.StudentNicknames(r.Context(), ids)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": out})
 }
 
 func decodeAvatar(raw []byte) (profile.AvatarConfig, error) {

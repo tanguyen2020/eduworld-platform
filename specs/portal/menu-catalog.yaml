@@ -61,9 +61,9 @@ workspaces:
             can_disable: true
           - key: action.school_lms.students.reset_nickname
             label_key: portal.action.school_lms.students.reset_nickname
-            title: Đặt lại nickname học sinh (lý do bắt buộc; học sinh chọn lại tên ở bước Tên, người khác thấy "Bạn mới")
+            title: Đặt lại nickname học sinh (hộp thoại hiện nickname hiện tại; lý do bắt buộc; học sinh chọn lại tên ở bước Tên, người khác thấy "Bạn mới")
             required_permissions: [lms.student.nickname_reset]
-            operation_ids: [resetStudentNickname]
+            operation_ids: [resetStudentNickname, listTenantStudentNicknames]
             can_disable: true
           - key: action.school_lms.students.lock
             label_key: portal.action.school_lms.students.lock
