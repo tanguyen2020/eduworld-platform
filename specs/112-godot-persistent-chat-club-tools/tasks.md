@@ -115,6 +115,7 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 - [x] T041 Xem từng ảnh, ghi bảng màn × khối và lỗi đã sửa vào quickstart §5 — file: `specs/112-godot-persistent-chat-club-tools/quickstart.md` — **xong — quickstart §5**
 - [x] T042 Cập nhật dòng F112 trong CODE_PLAN (trạng thái, bằng chứng) — file: `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md` — **xong — CODE_PLAN F112: In progress (còn T038, T039)**
 - [x] T043 Ghi bằng chứng (lệnh, số pass/fail) vào tasks.md và Clarifications triển khai nếu có quyết định mới — file: `specs/112-godot-persistent-chat-club-tools/tasks.md` — **xong — bảng dưới + spec Clarifications "triển khai client"**
+- [x] T044 Giao diện chat mềm (owner 2026-11-29, spec Clarifications "giao diện chat mềm"; STUDENT_GAME_UX_SOCIAL §7, DESIGN_SYSTEM §5.1 `tokens@0.24.0`, CONFIG_DEFAULTS `chat_group_window`) — file: `design/game-tokens/*.json`, `design/sd/formats/godot-tres.mjs`, `src/game/scenes/chat/{chat_bubble,chat_message_list,chat_composer,chat_dock,chat_hub,chat_picker,chat_search_panel}.gd`, `src/game/scenes/ui/components/{chip_scroller,ui_motion}.gd` — **xong — test viết trước: `tests/scene/chat/test_chat_polish.gd` (14) + `test_chat_hub_polish.gd` (5) đỏ trước khi sửa (19 test: 9 lỗi + 33 assert hỏng), xanh sau khi sửa; perf giữ ngân sách (`test_chat_list_perf` tin mới 8,6 ms so với 9,0 ms trước — bong bóng theo tin khi chỉ số dịch); ảnh `-before-`/`-smooth-` trong `screenshots/` (7 màn × 1280×720/844×390/740×360 × vi g1_3, g8_9 + en g4_5)**
 
 ## Dependencies & Execution Order
 

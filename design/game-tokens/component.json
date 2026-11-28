@@ -213,42 +213,70 @@
       "font_size": { "$type": "dimension", "$value": "{size.font.96}", "$description": "Party start countdown 3-2-1 (CountdownLabel, F102-AC-11), the wordmark colours and white sticker outline (component.logo.*)." }
     },
     "chat": {
-      "panel_bg": { "$type": "color", "$value": "{color.surface.panel_alt}", "$description": "Chat panel surface behind the bubbles (ChatPanel, tier 2 info surface, F119): light blue-grey so white bubbles stand out on the cream window." },
-      "panel_border": { "$type": "color", "$value": "{color.outline}", "$description": "Chat panel thin ink outline (tier 2, F119)." },
-      "bubble_other_bg": { "$type": "color", "$value": "{palette.white}", "$description": "Bubble of another player (ChatBubbleOther, tier 2, F119), on the left." },
-      "bubble_mine_bg": { "$type": "color", "$value": "{palette.sky.200}", "$description": "Bubble of the student's own message (ChatBubbleMine, F119), on the right; the side and the state words also tell it apart." },
+      "panel_bg": { "$type": "color", "$value": "{color.surface.panel_alt}", "$description": "Chat panel surface behind the bubbles (ChatPanel, F119): light blue-grey so white bubbles stand out on the cream window. F112 chat polish: no outline (a soft well, not a frame in a frame)." },
+      "panel_border": { "$type": "color", "$value": "{color.outline}", "$description": "Chat panel outline colour, drawn only in high contrast (component.chat.bubble_outline, F112 chat polish)." },
+      "bubble_other_bg": { "$type": "color", "$value": "{palette.white}", "$description": "Bubble of another player (ChatBubbleOther, F119), on the left beside the sender portrait; soft shadow, no outline (F112 chat polish)." },
+      "bubble_mine_bg": { "$type": "color", "$value": "{color.accent.primary}", "$description": "Bubble of the student's own message (ChatBubbleMine), on the right: brand blue with white words (F112 chat polish 2026-11-29; F119 was sky 200)." },
       "bubble_mention_bg": { "$type": "color", "$value": "{palette.yellow.100}", "$description": "Bubble that mentions the student (ChatBubbleMention, F119), always with the words 'Nhắc tới em' — never the colour alone." },
-      "bubble_border": { "$type": "color", "$value": "{color.outline}", "$description": "Chat bubble thin ink outline (tier 2, F119)." },
-      "quote_bg": { "$type": "color", "$value": "{palette.white}", "$description": "Reply / quote excerpt box inside a bubble (ChatQuoteBox, F119)." },
-      "quote_border": { "$type": "color", "$value": "{color.accent.primary}", "$description": "Left bar of the reply / quote excerpt box (F119)." },
-      "reaction_bg": { "$type": "color", "$value": "{palette.white}", "$description": "Reaction count pill (ReactionPill, tier 2, F119)." },
+      "bubble_border": { "$type": "color", "$value": "{color.outline}", "$description": "Bubble / pill / composer outline colour, drawn only in high contrast (component.chat.bubble_outline, F112 chat polish)." },
+      "bubble_outline": { "$type": "dimension", "$value": "{size.border.0}", "$description": "Outline width of the chat panel, bubbles, reaction pills, tab pills and composer bar: none (soft shadow instead, F112 chat polish); 3 px in high contrast." },
+      "bubble_shadow": { "$type": "color", "$value": "{palette.shadow.soft}", "$description": "Soft drop shadow under a chat bubble, tab pill and the 'Tin mới' pill (F112 chat polish)." },
+      "bubble_shadow_size": { "$type": "dimension", "$value": "{size.space.4}", "$description": "Blur size of the bubble shadow (offset half of it, downwards; F112 chat polish)." },
+      "bubble_max_share": { "$type": "number", "$value": "{number.ratio.070}", "$description": "Widest a bubble grows, as a share of the message list width; a bubble is sized to its content below that (F112 chat polish)." },
+      "avatar_size": { "$type": "dimension", "$value": "{size.icon.32}", "$description": "Portrait chip beside the first bubble of another player's group (F112 chat polish); the later bubbles of the group keep its indent." },
+      "group_gap": { "$type": "dimension", "$value": "{size.space.4}", "$description": "Gap between two bubbles of one group (same sender within chat_group_window); groups keep the band spacing (F112 chat polish)." },
+      "enter_duration": { "$type": "duration", "$value": "{duration.quick}", "$description": "A new message slides up and fades in; the list scrolls smoothly to the newest message. No motion while Giảm chuyển động is on (F112 chat polish)." },
+      "enter_offset": { "$type": "dimension", "$value": "{size.space.8}", "$description": "Distance a new message slides up while it fades in (F112 chat polish)." },
+      "slide_duration": { "$type": "duration", "$value": "{duration.base}", "$description": "The HUD chat window slides in from the left / out when closed (F112 chat polish). No motion while Giảm chuyển động is on." },
+      "quote_bg": { "$type": "color", "$value": "{palette.sky.100}", "$description": "Reply / quote excerpt inside another player's bubble (ChatQuoteBox): pale blue strip, accent bar on the left, square left corners (F112 chat polish)." },
+      "quote_border": { "$type": "color", "$value": "{color.accent.primary}", "$description": "Left accent bar of the reply / quote excerpt (F119)." },
+      "quote_mine_bg": { "$type": "color", "$value": "{palette.blue.700}", "$description": "Reply / quote excerpt inside the student's blue bubble (ChatQuoteBoxMine, F112 chat polish)." },
+      "quote_mine_border": { "$type": "color", "$value": "{palette.white}", "$description": "Left accent bar of the excerpt inside the student's blue bubble (F112 chat polish)." },
+      "reaction_bg": { "$type": "color", "$value": "{palette.sky.100}", "$description": "Reaction count pill (ReactionPill): pale blue, no outline (F112 chat polish)." },
       "reaction_mine_bg": { "$type": "color", "$value": "{palette.yellow.400}", "$description": "Pill of a reaction the student gave (ReactionPillMine, F119): yellow like a chosen chip, with a tick." },
       "text": {
         "$type": "color",
         "$value": "{color.text.primary}",
-        "$description": "Message words in a bubble (ChatTextLabel, F119).",
+        "$description": "Message words in another player's bubble (ChatTextLabel, F119).",
         "$extensions": { "eduworld": { "contrastWith": [
           { "token": "component.chat.bubble_other_bg", "level": "normal" },
+          { "token": "component.chat.bubble_mention_bg", "level": "normal" },
+          { "token": "component.chat.panel_bg", "level": "normal" }
+        ] } }
+      },
+      "text_mine": {
+        "$type": "color",
+        "$value": "{color.text.on_accent}",
+        "$description": "Message words in the student's blue bubble (ChatTextLabelMine, F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
           { "token": "component.chat.bubble_mine_bg", "level": "normal" },
-          { "token": "component.chat.bubble_mention_bg", "level": "normal" }
+          { "token": "component.chat.quote_mine_bg", "level": "normal" }
         ] } }
       },
       "meta_text": {
         "$type": "color",
         "$value": "{color.text.secondary}",
-        "$description": "Time, state words, edited / forwarded labels, typing line, reply excerpt (ChatMetaLabel, F119).",
+        "$description": "Time, 'đã chỉnh sửa', forwarded label, typing line, reply excerpt (ChatMetaLabel, F119): small and muted.",
         "$extensions": { "eduworld": { "contrastWith": [
           { "token": "component.chat.bubble_other_bg", "level": "normal" },
-          { "token": "component.chat.bubble_mine_bg", "level": "normal" },
           { "token": "component.chat.bubble_mention_bg", "level": "normal" },
           { "token": "component.chat.panel_bg", "level": "normal" },
           { "token": "component.chat.quote_bg", "level": "normal" }
         ] } }
       },
+      "meta_text_mine": {
+        "$type": "color",
+        "$value": "{palette.sky.100}",
+        "$description": "Time, 'đã chỉnh sửa' and reply excerpt in the student's blue bubble (ChatMetaLabelMine, F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
+          { "token": "component.chat.bubble_mine_bg", "level": "normal" },
+          { "token": "component.chat.quote_mine_bg", "level": "normal" }
+        ] } }
+      },
       "name_text": {
         "$type": "color",
         "$value": "{palette.blue.700}",
-        "$description": "Nickname of the sender above a bubble (ChatNameLabel, F119).",
+        "$description": "Nickname of the sender on the first bubble of a group (ChatNameLabel, F119).",
         "$extensions": { "eduworld": { "contrastWith": [
           { "token": "component.chat.bubble_other_bg", "level": "normal" },
           { "token": "component.chat.bubble_mention_bg", "level": "normal" }
@@ -261,6 +289,76 @@
         "$extensions": { "eduworld": { "contrastWith": [
           { "token": "component.chat.reaction_bg", "level": "normal" },
           { "token": "component.chat.reaction_mine_bg", "level": "normal" }
+        ] } }
+      },
+      "tab_bg": { "$type": "color", "$value": "{palette.white}", "$description": "Channel tab pill of the HUD chat (ChatTabPill, F112 chat polish): white, soft shadow, no outline." },
+      "tab_text": {
+        "$type": "color",
+        "$value": "{color.text.primary}",
+        "$description": "Channel tab pill words (ChatTabPill, F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
+          { "token": "component.chat.tab_bg", "level": "normal" },
+          { "token": "component.chat.tab_hover_bg", "level": "normal" }
+        ] } }
+      },
+      "tab_hover_bg": { "$type": "color", "$value": "{palette.sky.100}", "$description": "Channel tab pill on hover / while pressed (F112 chat polish)." },
+      "tab_selected_bg": { "$type": "color", "$value": "{color.accent.primary}", "$description": "Channel tab on screen (ChatTabPillSelected, F112 chat polish): brand blue with white words and a tick." },
+      "tab_selected_text": {
+        "$type": "color",
+        "$value": "{color.text.on_accent}",
+        "$description": "Words of the channel tab on screen (F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
+          { "token": "component.chat.tab_selected_bg", "level": "normal" }
+        ] } }
+      },
+      "tab_bar_bg": { "$type": "color", "$value": "{palette.blue.700}", "$description": "Channel tab pill on the blue title bar of a phone (ChatTabPillBar, F112 chat polish)." },
+      "tab_bar_text": {
+        "$type": "color",
+        "$value": "{color.text.on_accent}",
+        "$description": "Words of a channel tab pill on the blue title bar (F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
+          { "token": "component.chat.tab_bar_bg", "level": "normal" }
+        ] } }
+      },
+      "tab_bar_selected_bg": { "$type": "color", "$value": "{palette.white}", "$description": "Channel tab on screen on the blue title bar of a phone (ChatTabPillBarSelected): white pill, blue words, tick (F112 chat polish)." },
+      "tab_bar_selected_text": {
+        "$type": "color",
+        "$value": "{palette.blue.700}",
+        "$description": "Words of the channel tab on screen on the blue title bar (F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
+          { "token": "component.chat.tab_bar_selected_bg", "level": "normal" }
+        ] } }
+      },
+      "tab_label_max": { "$type": "dimension", "$value": "{size.layout.280}", "$description": "Widest label of a channel tab pill; a longer name ends with … and keeps its full words as tooltip and accessible name (F112 chat polish)." },
+      "unread_bg": { "$type": "color", "$value": "{palette.red.700}", "$description": "Unread count / '@' dot beside a channel tab (ChatUnreadBadge, F112 chat polish). The number or @ carries the state, never the colour alone." },
+      "unread_text": {
+        "$type": "color",
+        "$value": "{color.text.on_accent}",
+        "$description": "Unread count / '@' words of a channel tab (F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
+          { "token": "component.chat.unread_bg", "level": "normal" }
+        ] } }
+      },
+      "quick_bg": { "$type": "color", "$value": "{palette.white}", "$description": "Quick-message chip above the composer (ChatQuickChip, F112 chat polish): white pill, thin pale outline." },
+      "quick_hover_bg": { "$type": "color", "$value": "{palette.sky.100}", "$description": "Quick-message chip on hover / while pressed (F112 chat polish)." },
+      "quick_border": { "$type": "color", "$value": "{palette.sky.200}", "$description": "Thin pale outline of a quick-message chip and of the composer bar (F112 chat polish) — not an ink outline." },
+      "quick_text": {
+        "$type": "color",
+        "$value": "{color.text.primary}",
+        "$description": "Words of a quick-message chip (F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
+          { "token": "component.chat.quick_bg", "level": "normal" },
+          { "token": "component.chat.quick_hover_bg", "level": "normal" }
+        ] } }
+      },
+      "composer_bg": { "$type": "color", "$value": "{palette.white}", "$description": "Rounded composer bar holding the smile button, the text field and the send button (ChatComposerBar, F112 chat polish)." },
+      "new_pill_bg": { "$type": "color", "$value": "{color.accent.primary}", "$description": "'↓ Tin mới' pill over the list when new messages arrive while the student reads older ones (ChatNewPill, F112 chat polish)." },
+      "new_pill_text": {
+        "$type": "color",
+        "$value": "{color.text.on_accent}",
+        "$description": "Words of the 'Tin mới' pill (F112 chat polish).",
+        "$extensions": { "eduworld": { "contrastWith": [
+          { "token": "component.chat.new_pill_bg", "level": "normal" }
         ] } }
       }
     },

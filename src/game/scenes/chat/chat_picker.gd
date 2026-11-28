@@ -106,7 +106,9 @@ func show_tab(tab: StringName) -> void:
 	current_tab = tab
 	for t: Variant in _tab_buttons.keys():
 		var b: Button = _tab_buttons[t] as Button
-		b.theme_type_variation = &"ChatTabButtonSelected" if t == tab else &"ChatTabButton"
+		# F112 chat polish: pills — the open tab brand blue with a white tick, the others white with their picture.
+		b.theme_type_variation = &"ChatTabPillSelected" if t == tab else &"ChatTabPill"
+		b.icon = UiBuild.icon("check" if t == tab else String(b.get_meta("idle_icon", "emoji_smile")))
 	_emoji_box.visible = tab == TAB_EMOJI
 	_sticker_box.visible = tab == TAB_STICKER
 	_sticker_hints.visible = tab == TAB_STICKER
@@ -236,9 +238,10 @@ func _build() -> void:
 	_tabs.name = "Tabs"
 	# Equal tabs across the row when they fit (the scroll box stretches an expanding row).
 	UiBuild.expand(_tabs)
-	for spec: Array in [[TAB_EMOJI, "ui.chat.picker.emoji", "tab_emoji"], [TAB_STICKER, "ui.chat.picker.sticker", "tab_sticker"],
-			[TAB_GIF, "ui.chat.picker.gif", "tab_gif"]]:
-		var b: Button = UiBuild.button(String(spec[1]), String(spec[2]), &"ChatTabButton")
+	for spec: Array in [[TAB_EMOJI, "ui.chat.picker.emoji", "emoji_smile"], [TAB_STICKER, "ui.chat.picker.sticker", "sticker"],
+			[TAB_GIF, "ui.chat.picker.gif", "gif"]]:
+		var b: Button = UiBuild.button(String(spec[1]), String(spec[2]), &"ChatTabPill")
+		b.set_meta("idle_icon", String(spec[2]))
 		b.name = "Tab" + String(spec[0]).capitalize()
 		b.autowrap_mode = TextServer.AUTOWRAP_OFF
 		UiBuild.expand(b)
@@ -246,7 +249,7 @@ func _build() -> void:
 		b.pressed.connect(func() -> void: show_tab(tab))
 		_tabs.add_child(b)
 		_tab_buttons[tab] = b
-	_tab_bar = UiBuild.chip_scroller(_tabs) as ChipScroller
+	_tab_bar = (UiBuild.chip_scroller(_tabs) as ChipScroller).make_soft()
 	_tab_bar.name = "TabBar"
 	add_child(_tab_bar)
 	_body = UiBuild.hbox(&"ToolbarBox")
@@ -263,19 +266,19 @@ func _build() -> void:
 	_emoji_row = UiBuild.hbox(&"ToolbarBox")
 	_emoji_row.name = "Emoji"
 	for code: String in ChatText.EMOJI_SET:
-		var e: Button = UiBuild.button("", ChatText.emoji_icon(code), &"IconButton")
+		var e: Button = UiBuild.button("", ChatText.emoji_icon(code), &"ChatFlatIconButton")
 		e.name = "Emoji"
 		e.tooltip_text = String(ChatText.EMOJI_KEYS[code])
 		e.expand_icon = true
 		e.pressed.connect(func() -> void: emoji_chosen.emit(code))
 		_emoji_row.add_child(e)
-	_emoji_box = UiBuild.chip_scroller(_emoji_row)
+	_emoji_box = (UiBuild.chip_scroller(_emoji_row) as ChipScroller).make_soft()
 	_stack.add_child(_emoji_box)
 	_sticker_box = UiBuild.vbox(&"FieldBox")
 	_sticker_box.name = "Stickers"
 	_stack.add_child(_sticker_box)
 	_sticker_row = UiBuild.hbox(&"ToolbarBox")
-	_sticker_box.add_child(UiBuild.chip_scroller(_sticker_row))
+	_sticker_box.add_child((UiBuild.chip_scroller(_sticker_row) as ChipScroller).make_soft())
 	# The hints of the locked packs run under the whole board ("Gõ chữ" included): fewer lines than beside it.
 	_sticker_hints = UiBuild.vbox()
 	_sticker_hints.name = "LockedHints"
@@ -284,9 +287,9 @@ func _build() -> void:
 	_gif_box.name = "Gifs"
 	_stack.add_child(_gif_box)
 	_topic_row = UiBuild.hbox(&"ToolbarBox")
-	_gif_box.add_child(UiBuild.chip_scroller(_topic_row))
+	_gif_box.add_child((UiBuild.chip_scroller(_topic_row) as ChipScroller).make_soft())
 	_gif_row = UiBuild.hbox(&"ToolbarBox")
-	_gif_box.add_child(UiBuild.chip_scroller(_gif_row))
+	_gif_box.add_child((UiBuild.chip_scroller(_gif_row) as ChipScroller).make_soft())
 	_empty = UiBuild.label("ui.chat.picker.empty", &"MutedLabel")
 	_empty.name = "Empty"
 	_stack.add_child(_empty)

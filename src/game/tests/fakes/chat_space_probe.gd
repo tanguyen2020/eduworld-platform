@@ -72,11 +72,12 @@ static func row_height(dock: ChatDock, list: ChatMessageList) -> float:
 	bubble.modulate.a = 0.0
 	dock.add_child(bubble)
 	bubble.bind(m, {"self_id": ""})
-	var width: float = maxf(list.size.x - float(list.get_v_scroll_bar().size.x), 1.0) * ChatBubble.WIDTH_SHARE
+	var list_width: float = maxf(list.size.x - float(list.get_v_scroll_bar().size.x), 1.0)
 	var h: float = 0.0
-	# Wrapped labels learn their height once laid out at the width: settle a few frames.
+	# Wrapped labels learn their height once laid out at the width: settle a few frames. F112 chat polish: the bubble is
+	# as wide as its words (ChatBubble.fit_width, at most `component.chat.bubble_max_share` of the list), as in the list.
 	for i: int in 3:
-		bubble.size = Vector2(width, h)
+		bubble.size = Vector2(bubble.fit_width(list_width), h)
 		await dock.get_tree().process_frame
 		h = bubble.get_combined_minimum_size().y
 	dock.remove_child(bubble)

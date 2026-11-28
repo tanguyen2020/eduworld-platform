@@ -10,6 +10,11 @@ extends VBoxContainer
 ## - "Đang trả lời / Đang trích dẫn / Đang sửa tin" strip with a cancel button;
 ## - locked (sanction, channel closed, curfew) → the input and buttons are disabled with the reason in words; reading
 ##   goes on. A school preset quick + emote (server `allowed_kinds`) hides the free text row — no client flag (R15).
+## F112 chat polish (owner 2026-11-29, STUDENT_GAME_UX_SOCIAL §7 "Giao diện chat mềm"): the quick messages are small
+## chips in a row that is swiped / wheeled sideways (no arrow buttons on a phone); the smile button, the text field and
+## the round send button sit in one rounded composer bar (its outline turns to the focus colour while typing); the
+## counter shows only from `COUNTER_SHARE` of the channel limit (red past it); the reply / quote / edit strip is the soft
+## quote strip of the bubbles.
 ## UI only: it emits intents, the dock calls ChatService (AGENTS R1).
 
 signal text_submitted(text: String, reply_to: String, quote: Dictionary, mention_ids: PackedStringArray)
@@ -29,6 +34,8 @@ const G13_QUICK_SCALE: float = 1.2
 const MENTION_SHOWN: int = 5
 ## Visible lines of the text field.
 const INPUT_LINES: float = 1.6
+## The character counter shows from this share of the channel limit on (F112 chat polish: "only near the limit").
+const COUNTER_SHARE: float = 0.8
 
 
 ## Multi-line field: Enter sends, Shift+Enter keeps the new line (PC).
@@ -62,6 +69,8 @@ var _quick_row: HBoxContainer = null
 var _quick_scroller: Control = null
 var _picker: ChatPicker = null
 var _input_row: HBoxContainer = null
+## F112 chat polish: the rounded bar holding the smile button, the text field, the counter and the send button.
+var _bar: PanelContainer = null
 var _smile: Button = null
 var _keyboard: Button = null
 ## The smile board is shown instead of the text row.
@@ -105,7 +114,7 @@ func refresh_quick() -> void:
 	if catalog == null:
 		return
 	for it: QuickMessageCatalog.Item in catalog.items:
-		var b: Button = UiBuild.button("", ChatText.emoji_icon(it.emoji) if not it.emoji.is_empty() else "emote", &"SecondaryButton")
+		var b: Button = UiBuild.button("", ChatText.emoji_icon(it.emoji) if not it.emoji.is_empty() else "emote", &"ChatQuickChip")
 		b.name = "Quick"
 		b.text = catalog.text_for(it.id)
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -292,8 +301,8 @@ func _update_counter() -> void:
 			{"count": count, "max": limit})
 	_counter.theme_type_variation = &"InlineErrorLabel" if over else &"ChatMetaLabel"
 	UiBuild.fit_words(_counter)
-	# F125: on the compact phone canvas the counter shows once the student types (the list keeps its 3 messages).
-	_counter.visible = count > 0 or not AppState.compact
+	# F112 chat polish: the counter shows only near the limit (and in red past it).
+	_counter.visible = over or float(count) >= float(limit) * COUNTER_SHARE
 	_send.disabled = locked or count == 0 or over
 	# The white plane is for the blue face; the grey disabled button shows the blue one so it stays readable.
 	_send.icon = UiBuild.icon("send_blue" if _send.disabled else "send")
@@ -358,20 +367,20 @@ func _show_context(text: String) -> void:
 
 
 func _build() -> void:
-	_context_bar = UiBuild.panel(&"InfoBannerPanel")
+	_context_bar = UiBuild.panel(&"ChatQuoteBox")
 	_context_bar.name = "ContextBar"
 	_context_bar.visible = false
 	add_child(_context_bar)
 	var ctx_row: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
 	_context_bar.add_child(ctx_row)
 	ctx_row.add_child(UiBuild.icon_rect("reply", 0.75))
-	_context_label = UiBuild.data_label("", &"InfoBannerLabel")
+	_context_label = UiBuild.data_label("", &"ChatTextLabel")
 	_context_label.name = "ContextText"
 	_context_label.max_lines_visible = 2
 	_context_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	UiBuild.expand(_context_label)
 	ctx_row.add_child(_context_label)
-	var cancel: Button = UiBuild.button("", "cross", &"IconButton")
+	var cancel: Button = UiBuild.button("", "cross", &"ChatFlatIconButton")
 	cancel.name = "CancelContext"
 	cancel.tooltip_text = "ui.chat.cancel_context"
 	cancel.pressed.connect(func() -> void:
@@ -383,7 +392,7 @@ func _build() -> void:
 	ctx_row.add_child(cancel)
 	_quick_row = UiBuild.hbox(&"ToolbarBox")
 	_quick_row.name = "QuickRow"
-	_quick_scroller = UiBuild.chip_scroller(_quick_row)
+	_quick_scroller = (UiBuild.chip_scroller(_quick_row) as ChipScroller).make_soft()
 	_quick_scroller.name = "QuickBar"
 	add_child(_quick_scroller)
 	_picker = ChatPicker.new()
@@ -405,16 +414,27 @@ func _build() -> void:
 	_input_row = UiBuild.hbox(&"ToolbarBox")
 	_input_row.name = "InputRow"
 	add_child(_input_row)
-	_smile = UiBuild.button("", "emoji_smile", &"IconButton")
+	_bar = UiBuild.panel(&"ChatComposerBar")
+	_bar.name = "ComposerBar"
+	UiBuild.expand(_bar)
+	_input_row.add_child(_bar)
+	var bar_row: HBoxContainer = UiBuild.hbox()
+	bar_row.name = "BarRow"
+	_bar.add_child(bar_row)
+	_smile = UiBuild.button("", "emoji_smile", &"ChatFlatIconButton")
 	_smile.name = "Smile"
 	_smile.tooltip_text = "ui.chat.picker.open"
+	_smile.size_flags_vertical = Control.SIZE_SHRINK_END
 	_smile.pressed.connect(func() -> void: set_board(true))
-	_input_row.add_child(_smile)
+	bar_row.add_child(_smile)
 	var field: VBoxContainer = UiBuild.vbox()
 	UiBuild.expand(field)
-	_input_row.add_child(field)
+	bar_row.add_child(field)
 	_input = ChatInput.new()
 	_input.name = "Input"
+	_input.theme_type_variation = &"ChatComposerInput"
+	_input.focus_entered.connect(func() -> void: _bar.theme_type_variation = &"ChatComposerBarFocus")
+	_input.focus_exited.connect(func() -> void: _bar.theme_type_variation = &"ChatComposerBar")
 	_input.placeholder_text = "ui.chat.input_placeholder"
 	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_input.scroll_fit_content_height = false
@@ -427,12 +447,13 @@ func _build() -> void:
 	_counter = UiBuild.keep_words(UiBuild.data_label("", &"ChatMetaLabel"))
 	_counter.name = "Counter"
 	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	field.add_child(_counter)
-	_send = UiBuild.button("ui.chat.send", "send")
+	_counter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar_row.add_child(_counter)
+	_send = UiBuild.button("ui.chat.send", "send", &"ChatSendButton")
 	_send.name = "Send"
-	_send.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_send.size_flags_vertical = Control.SIZE_SHRINK_END
 	_send.pressed.connect(submit)
-	_input_row.add_child(_send)
+	bar_row.add_child(_send)
 	_input.resized.connect(_fit_send)
 	_lock = UiBuild.panel(&"WarningBannerPanel")
 	_lock.name = "Lock"

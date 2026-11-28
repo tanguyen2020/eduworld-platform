@@ -17,6 +17,10 @@ extends Control
 ## - `external_toggle`: a host with its own chat button (phone lobby) hides the collapsed dock and shows its own badge
 ##   from `unread_changed`.
 ## Typing and receipt redraws are coalesced to ≤ 1 per second (AC-21). UI only: ChatService does the work (R1).
+## F112 chat polish (owner 2026-11-29, STUDENT_GAME_UX_SOCIAL §7 "Giao diện chat mềm"): soft panel (no outline), "Đội" /
+## "Cả trận" as pills, unread counts as small red badges, a "↓ Tin mới" pill over the list while the student reads older
+## messages (tap: glide to the newest), the list rises in when the dock opens again — no motion while "Giảm chuyển
+## động" is on.
 
 signal mode_changed(mode: int)
 signal unread_changed(count: int, mentions: int)
@@ -92,6 +96,8 @@ var _care_label: Label = null
 var _pins: VBoxContainer = null
 var _list_box: Control = null
 var _list: ChatMessageList = null
+## F112 chat polish: "↓ Tin mới" over the list (new messages below while the student reads older ones).
+var _new_pill: Button = null
 var _empty: Label = null
 var _typing: Label = null
 var _retention: HBoxContainer = null
@@ -219,6 +225,8 @@ func clear_context() -> void:
 			service.leave_channel(id)
 	channel_ids.clear()
 	current_channel = ""
+	if _list != null:
+		_list.reset_view()
 	context_kind = &""
 	context_id = ""
 
@@ -254,10 +262,12 @@ func select_channel(id: String) -> void:
 		return
 	if not current_channel.is_empty() and service != null:
 		service.set_viewing(current_channel, false)
+	if id != current_channel:
+		_list.reset_view()
 	current_channel = id
 	_dialogs.context = _report_context()
 	for t: Variant in _tab_buttons.keys():
-		(_tab_buttons[t] as Button).theme_type_variation = &"ChatTabButtonSelected" if String(t) == id else &"ChatTabButton"
+		_style_tab(_tab_buttons[t] as Button, String(t) == id)
 	_render_channel()
 	_update_viewing()
 
@@ -267,8 +277,11 @@ func select_channel(id: String) -> void:
 func set_mode(next: Mode) -> void:
 	if next == mode:
 		return
+	var was_open: bool = mode == Mode.EXPANDED
 	mode = next
 	_apply_mode()
+	if mode == Mode.EXPANDED and not was_open and not hub_mode:
+		UiMotion.rise_in(_list, float(UiTokens.COMPONENT_CHAT_ENTER_OFFSET), Settings.reduce_motion)
 	_update_viewing()
 	mode_changed.emit(int(mode))
 
@@ -393,6 +406,11 @@ func tab_badge_text(id: String) -> String:
 
 func list() -> ChatMessageList:
 	return _list
+
+
+## F112 chat polish: the "↓ Tin mới" pill over the list.
+func new_pill() -> Button:
+	return _new_pill
 
 
 func composer() -> ChatComposer:
@@ -753,14 +771,15 @@ func _build_tabs() -> void:
 		var team: bool = id == channel_ids[0]
 		var wrap: HBoxContainer = UiBuild.hbox()
 		UiBuild.expand(wrap)
-		var b: Button = UiBuild.button("ui.chat.tab.team" if team else "ui.chat.tab.match", "tab_team" if team else "tab_match",
-				&"ChatTabButton")
+		var b: Button = UiBuild.button("ui.chat.tab.team" if team else "ui.chat.tab.match", "", &"ChatTabPill")
 		b.name = "TabTeam" if team else "TabMatch"
+		b.set_meta("idle_icon", "group" if team else "emoji_trophy")
+		_style_tab(b, id == current_channel)
 		b.autowrap_mode = TextServer.AUTOWRAP_OFF
 		UiBuild.expand(b)
 		b.pressed.connect(func() -> void: select_channel(id))
 		wrap.add_child(b)
-		var badge: Label = UiBuild.data_label("", &"CountBadge", false)
+		var badge: Label = UiBuild.data_label("", &"ChatUnreadBadge", false)
 		badge.name = "Badge"
 		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		badge.visible = false
@@ -769,6 +788,12 @@ func _build_tabs() -> void:
 		_tab_buttons[id] = b
 		_tab_badges[id] = badge
 	UiBuild.size_buttons(_tabs)
+
+
+## F112 chat polish: the tab on screen is a brand-blue pill with a white tick, the other one a white pill with its icon.
+static func _style_tab(b: Button, selected: bool) -> void:
+	b.theme_type_variation = &"ChatTabPillSelected" if selected else &"ChatTabPill"
+	b.icon = UiBuild.icon("check" if selected else String(b.get_meta("idle_icon", "chat")))
 
 
 func _build() -> void:
@@ -792,12 +817,12 @@ func _build() -> void:
 	_title.uppercase = true
 	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_header.add_child(_title)
-	_badge = UiBuild.data_label("", &"CountBadge", false)
+	_badge = UiBuild.data_label("", &"ChatUnreadBadge", false)
 	_badge.name = "Badge"
 	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_badge.visible = false
 	_header.add_child(_badge)
-	_mention_badge = UiBuild.label("ui.chat.mention_badge", &"CountBadge", false)
+	_mention_badge = UiBuild.label("ui.chat.mention_badge", &"ChatUnreadBadge", false)
 	_mention_badge.name = "MentionBadge"
 	_mention_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_mention_badge.visible = false
@@ -807,13 +832,13 @@ func _build() -> void:
 	_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiBuild.expand(_spacer)
 	_header.add_child(_spacer)
-	_players = UiBuild.button("", "group", &"IconButton")
+	_players = UiBuild.button("", "group", &"ChatFlatIconButton")
 	_players.name = "Players"
 	_players.tooltip_text = "ui.chat.players.open"
 	_players.visible = false
 	_players.pressed.connect(func() -> void: _dialogs.open_players(members))
 	_header.add_child(_players)
-	_collapse = UiBuild.button("", "arrow_down", &"IconButton")
+	_collapse = UiBuild.button("", "arrow_down", &"ChatFlatIconButton")
 	_collapse.name = "Collapse"
 	_collapse.tooltip_text = "ui.chat.collapse"
 	_collapse.pressed.connect(collapse)
@@ -832,7 +857,7 @@ func _build() -> void:
 	# much longer translation scrolls sideways with the arrows instead of taking a line of its own.
 	_tabs = UiBuild.hbox(&"ToolbarBox")
 	_tabs.name = "Tabs"
-	_tab_bar = UiBuild.chip_scroller(_tabs) as ChipScroller
+	_tab_bar = (UiBuild.chip_scroller(_tabs) as ChipScroller).make_soft()
 	_tab_bar.name = "TabBar"
 	_tab_bar.visible = false
 	_header.add_child(_tab_bar)
@@ -903,6 +928,18 @@ func _build() -> void:
 		if service != null and service.store.has_older(current_channel):
 			service.load_history(current_channel, service.store.oldest_seq(current_channel)))
 	_list_box.add_child(_list)
+	_new_pill = UiBuild.button("ui.chat.new_messages", "arrow_down_light", &"ChatNewPill")
+	_new_pill.name = "NewMessages"
+	_new_pill.visible = false
+	_new_pill.pressed.connect(func() -> void:
+		_new_pill.visible = false
+		_list.scroll_to_bottom())
+	_list_box.add_child(_new_pill)
+	_new_pill.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE,
+			UiTokens.SIZE_SPACE_8)
+	_new_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_new_pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_list.unseen_changed.connect(func(count: int) -> void: _new_pill.visible = count > 0)
 	_empty = UiBuild.label("ui.chat.empty", &"MutedLabel")
 	_empty.name = "Empty"
 	_empty.set_anchors_preset(Control.PRESET_CENTER)

@@ -37,9 +37,10 @@ function resource(type, subs, ext, props, comment) {
  * (room for the number badge of an answer tile); `padT` a tall top margin (picture tiles: picture above the label).
  * F114 cartoon outline: `padB` a bottom margin of its own (room for the hard bottom edge), `sides` border widths per
  * side (tab column: right border only), `expandTop` a negative value draws the box lower than the control — the face
- * of a pressed control sinks while the control keeps its height.
+ * of a pressed control sinks while the control keeps its height. `corners` sets a radius per corner (`top_left`…), e.g. the
+ * square left corners of the chat quote strip whose accent bar would otherwise bend like a "(" (F112 chat polish).
  */
-function styleBox(id, { bg, border, borderWidth = 0, borderBottom, sides, radius = 0, padH = 0, padV = 0, padL, padT, padB, shadow, shadowSize = 0, expand = 0, expandTop }) {
+function styleBox(id, { bg, border, borderWidth = 0, borderBottom, sides, radius = 0, corners, padH = 0, padV = 0, padL, padT, padB, shadow, shadowSize = 0, expand = 0, expandTop }) {
   const props = [
     ['content_margin_left', gdFloat(padL ?? padH)],
     ['content_margin_top', gdFloat(padT ?? padV)],
@@ -55,7 +56,7 @@ function styleBox(id, { bg, border, borderWidth = 0, borderBottom, sides, radius
     for (const side of ['left', 'top', 'right', 'bottom']) props.push([`border_width_${side}`, String(side === 'bottom' && borderBottom !== undefined ? borderBottom : borderWidth)]);
     props.push(['border_color', godotColor(border)]);
   }
-  for (const c of ['top_left', 'top_right', 'bottom_right', 'bottom_left']) props.push([`corner_radius_${c}`, String(radius)]);
+  for (const c of ['top_left', 'top_right', 'bottom_right', 'bottom_left']) props.push([`corner_radius_${c}`, String(corners?.[c] ?? radius)]);
   if (expand > 0) for (const side of ['left', 'top', 'right', 'bottom']) props.push([`expand_margin_${side}`, gdFloat(expand)]);
   if (expandTop !== undefined && expandTop !== 0) props.push(['expand_margin_top', gdFloat(expandTop)]);
   if (shadow !== undefined && shadowSize > 0) {
@@ -199,6 +200,15 @@ export function formatTheme(map, band, version, label) {
   const titleBar = { ...frame, radius: btnRadius, padH: space, padT: halfSpace, padB: halfSpace + d };
   // Slider groove and filled part: outline + edge; the groove height comes from the content margins.
   const groove = { ...frame, radius: btnRadius, padH: 0, padT: halfSpace, padB: halfSpace + d };
+  // F112 chat polish: the soft chat look (component.chat.*).
+  const chatO = n('component.chat.bubble_outline');
+  const bubbleShadow = { shadow: v('component.chat.bubble_shadow'), shadowSize: n('component.chat.bubble_shadow_size') };
+  const bubble = { border: v('component.chat.bubble_border'), borderWidth: chatO, radius: tileR, padH: halfSpace + Math.round(space4 / 2), padV: Math.round(space4 * 1.5), ...bubbleShadow };
+  const quoteR = Math.round(btnRadius / 2);
+  const quote = { sides: { left: Math.max(oi, n('size.border.3')) }, corners: { top_left: 0, bottom_left: 0, top_right: quoteR, bottom_right: quoteR }, padH: halfSpace, padV: Math.round(space4 / 2) };
+  const reaction = { border: v('component.chat.bubble_border'), borderWidth: chatO, radius: tileR, padH: Math.round(halfSpace / 2), padV: Math.round(space4 / 4) };
+  const pill = { border: v('component.chat.bubble_border'), borderWidth: chatO, radius: tileR, padH: halfSpace + Math.round(space4 / 2), padV: space4 };
+  const quick = { border: chatO > 0 ? v('component.chat.bubble_border') : v('component.chat.quick_border'), borderWidth: Math.max(chatO, n('size.border.1')), radius: tileR, padH: halfSpace + Math.round(space4 / 2), padV: space4 };
   const subs = [
     styleBox('button_normal', { ...tb.rest, bg: v('component.button.primary.bg') }),
     styleBox('button_hover', { ...tb.rest, bg: v('component.button.primary.bg_pressed') }),
@@ -278,13 +288,34 @@ export function formatTheme(map, band, version, label) {
     styleBox('party_card_away', { bg: v('component.party_card.away_bg'), border: v('component.party_card.away_border'), borderWidth: oi, radius: tileR, padH: halfSpace, padV: halfSpace }),
     styleBox('warning_banner', { ...message, bg: v('component.warning_banner.bg'), border: v('component.warning_banner.border') }),
     // F119: chat panel, bubbles (tier 2, thin ink outline), reply / quote box (accent bar on the left), reaction pills.
-    styleBox('chat_panel', { bg: v('component.chat.panel_bg'), border: v('component.chat.panel_border'), borderWidth: oi, radius: tileR, padH: halfSpace, padV: halfSpace }),
-    styleBox('chat_bubble_other', { bg: v('component.chat.bubble_other_bg'), border: v('component.chat.bubble_border'), borderWidth: oi, radius: tileR, padH: halfSpace, padV: Math.round(space4 * 1.5) }),
-    styleBox('chat_bubble_mine', { bg: v('component.chat.bubble_mine_bg'), border: v('component.chat.bubble_border'), borderWidth: oi, radius: tileR, padH: halfSpace, padV: Math.round(space4 * 1.5) }),
-    styleBox('chat_bubble_mention', { bg: v('component.chat.bubble_mention_bg'), border: v('component.chat.bubble_border'), borderWidth: oi, radius: tileR, padH: halfSpace, padV: Math.round(space4 * 1.5) }),
-    styleBox('chat_quote', { bg: v('component.chat.quote_bg'), border: v('component.chat.quote_border'), sides: { left: o }, radius: btnRadius, padH: halfSpace, padV: Math.round(space4 / 2) }),
-    styleBox('reaction_pill', { bg: v('component.chat.reaction_bg'), border: ink, borderWidth: oi, radius: tileR, padH: Math.round(halfSpace / 2), padV: Math.round(space4 / 4) }),
-    styleBox('reaction_pill_mine', { bg: v('component.chat.reaction_mine_bg'), border: ink, borderWidth: oi, radius: tileR, padH: Math.round(halfSpace / 2), padV: Math.round(space4 / 4) }),
+    // F119 + F112 chat polish (2026-11-29): soft chat — no ink outline (high contrast puts a 3 px one back through
+    // component.chat.bubble_outline), soft shadow under the bubbles, bubbles sized to their words, brand-blue own bubble,
+    // quote strip with square left corners (a rounded left bar drew a stray "("), pills for tabs / quick replies / reactions.
+    styleBox('chat_panel', { bg: v('component.chat.panel_bg'), border: v('component.chat.panel_border'), borderWidth: chatO, radius: tileR, padH: halfSpace, padV: halfSpace }),
+    styleBox('chat_bubble_other', { ...bubble, bg: v('component.chat.bubble_other_bg') }),
+    styleBox('chat_bubble_mine', { ...bubble, bg: v('component.chat.bubble_mine_bg') }),
+    styleBox('chat_bubble_mention', { ...bubble, bg: v('component.chat.bubble_mention_bg') }),
+    styleBox('chat_quote', { ...quote, bg: v('component.chat.quote_bg'), border: v('component.chat.quote_border') }),
+    styleBox('chat_quote_mine', { ...quote, bg: v('component.chat.quote_mine_bg'), border: v('component.chat.quote_mine_border') }),
+    styleBox('reaction_pill', { ...reaction, bg: v('component.chat.reaction_bg') }),
+    styleBox('reaction_pill_mine', { ...reaction, bg: v('component.chat.reaction_mine_bg') }),
+    styleBox('chat_pill', { ...pill, bg: v('component.chat.tab_bg') }),
+    styleBox('chat_pill_hover', { ...pill, bg: v('component.chat.tab_hover_bg') }),
+    styleBox('chat_pill_selected', { ...pill, bg: v('component.chat.tab_selected_bg') }),
+    styleBox('chat_pill_bar', { ...pill, bg: v('component.chat.tab_bar_bg') }),
+    styleBox('chat_pill_bar_selected', { ...pill, bg: v('component.chat.tab_bar_selected_bg') }),
+    styleBox('chat_quick', { ...quick, bg: v('component.chat.quick_bg') }),
+    styleBox('chat_quick_hover', { ...quick, bg: v('component.chat.quick_hover_bg') }),
+    styleBox('chat_composer_bar', { ...quick, bg: v('component.chat.composer_bg'), padH: space4, padV: Math.round(space4 / 2) }),
+    styleBox('chat_composer_bar_focus', { ...quick, bg: v('component.chat.composer_bg'), border: v('component.focus_ring.color'), borderWidth: focusW, padH: space4, padV: Math.round(space4 / 2) }),
+    styleBox('chat_composer_input', { padH: halfSpace, padV }),
+    styleBox('chat_send', { radius: tileR, padH: padIcon, padV: 0, bg: v('component.button.primary.bg') }),
+    styleBox('chat_send_pressed', { radius: tileR, padH: padIcon, padV: 0, bg: v('component.button.primary.bg_pressed') }),
+    styleBox('chat_send_disabled', { radius: tileR, padH: padIcon, padV: 0, bg: v('component.progress.track') }),
+    styleBox('chat_flat_icon', { radius: tileR, padH: padIcon, padV: 0 }),
+    styleBox('chat_flat_icon_hover', { radius: tileR, padH: padIcon, padV: 0, bg: v('component.chat.tab_hover_bg') }),
+    styleBox('chat_unread', { bg: v('component.chat.unread_bg'), border: v('component.chat.bubble_border'), borderWidth: chatO, radius: tileR, padH: Math.max(Math.round(halfSpace / 2), space4), padV: 0 }),
+    styleBox('chat_new_pill', { bg: v('component.chat.new_pill_bg'), border: v('component.chat.bubble_border'), borderWidth: chatO, radius: tileR, padH: space, padV: space4, ...bubbleShadow }),
     styleBox('value_chip', { bg: v('component.settings.value_bg'), border: ink, borderWidth: oi, radius: btnRadius, padH: halfSpace, padV: Math.round(space4 / 2) }),
     styleBox('scrim', { bg: v('color.overlay.scrim') }),
     styleBox('scrim_nested', { bg: v('color.overlay.scrim_nested') }),
@@ -324,6 +355,22 @@ export function formatTheme(map, band, version, label) {
     [`${type}/colors/font_hover_color`, color],
     [`${type}/colors/font_hover_pressed_color`, pressed],
     [`${type}/colors/font_pressed_color`, pressed],
+  ];
+  // F112 chat polish: a soft chat button (pill / chip / round send): one style per state, bold words, icons keep their
+  // own colours, the shared focus ring.
+  const chatButton = (type, color, normal, hover, pressed, disabled = normal) => [
+    [`${type}/base_type`, '&"Button"'],
+    ...fontColors(type, color),
+    ...iconColors(type, white),
+    [`${type}/constants/h_separation`, String(Math.round(halfSpace / 2))],
+    [`${type}/constants/icon_max_width`, String(icon)],
+    [`${type}/fonts/font`, 'ExtResource("2_body_bold")'],
+    [`${type}/styles/disabled`, sub(disabled)],
+    [`${type}/styles/focus`, sub('focus_ring')],
+    [`${type}/styles/hover`, sub(hover)],
+    [`${type}/styles/hover_pressed`, sub(pressed)],
+    [`${type}/styles/normal`, sub(normal)],
+    [`${type}/styles/pressed`, sub(pressed)],
   ];
   const props = [
     ['default_font', 'ExtResource("1_body")'],
@@ -685,15 +732,22 @@ export function formatTheme(map, band, version, label) {
     ['ChatBubbleMention/styles/panel', sub('chat_bubble_mention')],
     ['ChatQuoteBox/base_type', '&"PanelContainer"'],
     ['ChatQuoteBox/styles/panel', sub('chat_quote')],
+    ['ChatQuoteBoxMine/base_type', '&"PanelContainer"'],
+    ['ChatQuoteBoxMine/styles/panel', sub('chat_quote_mine')],
     ['ReactionPill/base_type', '&"PanelContainer"'],
     ['ReactionPill/styles/panel', sub('reaction_pill')],
     ['ReactionPillMine/base_type', '&"PanelContainer"'],
     ['ReactionPillMine/styles/panel', sub('reaction_pill_mine')],
     ['ChatTextLabel/base_type', '&"Label"'],
     ['ChatTextLabel/colors/font_color', c('component.chat.text')],
+    ['ChatTextLabelMine/base_type', '&"Label"'],
+    ['ChatTextLabelMine/colors/font_color', c('component.chat.text_mine')],
     ['ChatMetaLabel/base_type', '&"Label"'],
     ['ChatMetaLabel/colors/font_color', c('component.chat.meta_text')],
     ['ChatMetaLabel/font_sizes/font_size', String(small)],
+    ['ChatMetaLabelMine/base_type', '&"Label"'],
+    ['ChatMetaLabelMine/colors/font_color', c('component.chat.meta_text_mine')],
+    ['ChatMetaLabelMine/font_sizes/font_size', String(small)],
     ['ChatNameLabel/base_type', '&"Label"'],
     ['ChatNameLabel/colors/font_color', c('component.chat.name_text')],
     ['ChatNameLabel/font_sizes/font_size', String(small)],
@@ -702,6 +756,28 @@ export function formatTheme(map, band, version, label) {
     ['ReactionLabel/colors/font_color', c('component.chat.reaction_text')],
     ['ReactionLabel/font_sizes/font_size', String(small)],
     ['ReactionLabel/fonts/font', 'ExtResource("2_body_bold")'],
+    ['ChatUnreadBadge/base_type', '&"Label"'],
+    ['ChatUnreadBadge/colors/font_color', c('component.chat.unread_text')],
+    ['ChatUnreadBadge/font_sizes/font_size', String(small)],
+    ['ChatUnreadBadge/fonts/font', 'ExtResource("2_body_bold")'],
+    ['ChatUnreadBadge/styles/normal', sub('chat_unread')],
+    // F112 chat polish: channel tab pills (body / blue title bar of a phone), quick-message chips, composer bar, send.
+    ...chatButton('ChatTabPill', c('component.chat.tab_text'), 'chat_pill', 'chat_pill_hover', 'chat_pill_hover'),
+    ...chatButton('ChatTabPillSelected', c('component.chat.tab_selected_text'), 'chat_pill_selected', 'chat_pill_selected', 'chat_pill_selected'),
+    ...chatButton('ChatTabPillBar', c('component.chat.tab_bar_text'), 'chat_pill_bar', 'chat_pill_bar', 'chat_pill_bar'),
+    ...chatButton('ChatTabPillBarSelected', c('component.chat.tab_bar_selected_text'), 'chat_pill_bar_selected', 'chat_pill_bar_selected', 'chat_pill_bar_selected'),
+    ...chatButton('ChatQuickChip', c('component.chat.quick_text'), 'chat_quick', 'chat_quick_hover', 'chat_quick_hover'),
+    ...chatButton('ChatSendButton', c('component.button.primary.text'), 'chat_send', 'chat_send_pressed', 'chat_send_pressed', 'chat_send_disabled'),
+    ...chatButton('ChatFlatIconButton', c('component.button.secondary.text'), 'chat_flat_icon', 'chat_flat_icon_hover', 'chat_flat_icon_hover'),
+    ...chatButton('ChatNewPill', c('component.chat.new_pill_text'), 'chat_new_pill', 'chat_new_pill', 'chat_new_pill'),
+    ['ChatComposerBar/base_type', '&"PanelContainer"'],
+    ['ChatComposerBar/styles/panel', sub('chat_composer_bar')],
+    ['ChatComposerBarFocus/base_type', '&"PanelContainer"'],
+    ['ChatComposerBarFocus/styles/panel', sub('chat_composer_bar_focus')],
+    ['ChatComposerInput/base_type', '&"TextEdit"'],
+    ['ChatComposerInput/styles/focus', sub('chat_composer_input')],
+    ['ChatComposerInput/styles/normal', sub('chat_composer_input')],
+    ['ChatComposerInput/styles/read_only', sub('chat_composer_input')],
     ['CountdownLabel/base_type', '&"Label"'],
     ['CountdownLabel/colors/font_color', c('component.logo.text')],
     ['CountdownLabel/colors/font_outline_color', c('component.logo.outline')],

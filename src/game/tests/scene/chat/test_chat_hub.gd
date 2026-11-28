@@ -156,4 +156,10 @@ func test_window_close_and_tiers() -> void:
 	assert_str(closes[0].text).is_equal("ui.common.close")
 	closes[0].pressed.emit()
 	await s.settle(2)
+	# F112 chat polish: closed at once (channels left), then the window slides out and hides.
+	assert_bool(hub_screen.is_open()).is_false()
+	for i: int in 120:
+		if not hub_screen.visible:
+			break
+		await s.settle(1)
 	assert_bool(hub_screen.visible).is_false()

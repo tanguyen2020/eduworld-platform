@@ -220,6 +220,7 @@
       "88": { "$value": "88px", "$description": "Control height 88 (answer tile g1_3, F097)." }
     },
     "border": {
+      "0": { "$value": "0px", "$description": "No border (soft chat bubbles, pills and the composer bar draw no outline; high contrast puts one back, F112 chat polish)." },
       "1": { "$value": "1px", "$description": "Border 1 (pressed depth edge of interactive controls, F114)." },
       "2": { "$value": "2px", "$description": "Border 2." },
       "3": { "$value": "3px", "$description": "Border 3." },
@@ -250,12 +251,14 @@
   "duration": {
     "$type": "duration",
     "fast": { "$value": "120ms", "$description": "Fast tween (press feedback)." },
+    "quick": { "$value": "150ms", "$description": "Quick tween: a chat message sliding in, the newest-message scroll (F112 chat polish)." },
     "base": { "$value": "200ms", "$description": "Default tween." },
     "slow": { "$value": "320ms", "$description": "Panel open/close." }
   },
   "number": {
     "$type": "number",
     "ratio": {
+      "070": { "$value": 0.7, "$description": "0.7× (widest chat bubble as a share of the message list, F112 chat polish)." },
       "085": { "$value": 0.85, "$description": "0.85×." },
       "096": { "$value": 0.96, "$description": "0.96× (start scale of a window opening, F114)." },
       "100": { "$value": 1, "$description": "1.0×." },

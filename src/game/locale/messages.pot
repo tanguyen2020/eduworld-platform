@@ -1398,6 +1398,9 @@ msgstr ""
 msgid "ui.chat.muted_until"
 msgstr ""
 
+msgid "ui.chat.new_messages"
+msgstr ""
+
 msgid "ui.chat.original_gone"
 msgstr ""
 

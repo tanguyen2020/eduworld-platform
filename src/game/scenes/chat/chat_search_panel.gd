@@ -8,6 +8,8 @@ extends PanelContainer
 ## off — nothing from the server or a student is ever parsed, F112-AC-16, AC-30); "Xem thêm" pages on; no hit → Mây
 ## with a hint. "Xem" of a hit opens its channel at that message (ChatHub.jump_to). The query is never stored or logged
 ## (AGENTS R14). UI only (R1).
+## F112 chat polish (owner 2026-11-29): hits are soft white cards (`ChatBubbleOther`, no ink outline), "Xem" a chip, the
+## back arrow flat (STUDENT_GAME_UX_SOCIAL §7 "Giao diện chat mềm").
 
 signal hit_chosen(hit: Dictionary)
 
@@ -147,7 +149,7 @@ func _render() -> void:
 
 func _row(hit: Dictionary) -> Control:
 	var m: ChatMessageModel = hit["message"] as ChatMessageModel
-	var card: PanelContainer = UiBuild.panel(&"PartyMemberCard")
+	var card: PanelContainer = UiBuild.panel(&"ChatBubbleOther")
 	card.name = "Hit"
 	var row: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
 	card.add_child(row)
@@ -201,7 +203,7 @@ func _row(hit: Dictionary) -> Control:
 		else:
 			excerpt.add_text(String(piece["text"]))
 	texts.add_child(excerpt)
-	var open: Button = UiBuild.button("ui.chat.search.open_hit", "arrow_right", &"SecondaryButton")
+	var open: Button = UiBuild.button("ui.chat.search.open_hit", "arrow_right", &"ChatQuickChip")
 	open.name = "Open"
 	open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	open.pressed.connect(func() -> void: hit_chosen.emit(hit))
@@ -239,7 +241,7 @@ func _build() -> void:
 	var head: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
 	head.name = "Head"
 	box.add_child(head)
-	var back: Button = UiBuild.button("", "arrow_left", &"SecondaryButton")
+	var back: Button = UiBuild.button("", "arrow_left", &"ChatFlatIconButton")
 	back.name = "Back"
 	back.tooltip_text = "ui.chat.search.back"
 	back.accessibility_name = TranslationServer.translate("ui.chat.search.back")

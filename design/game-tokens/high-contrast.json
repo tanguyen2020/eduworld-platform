@@ -27,5 +27,10 @@
     "g4_5": { "outline": { "interactive": { "$value": "{size.border.3}", "$description": "Tier 1 outline (high contrast, g4_5)." }, "info": { "$value": "{size.border.3}", "$description": "Tier 2 outline (high contrast, g4_5)." } } },
     "g6_7": { "outline": { "interactive": { "$value": "{size.border.3}", "$description": "Tier 1 outline (high contrast, g6_7)." }, "info": { "$value": "{size.border.3}", "$description": "Tier 2 outline (high contrast, g6_7)." } } },
     "g8_9": { "outline": { "interactive": { "$value": "{size.border.3}", "$description": "Tier 1 outline (high contrast, g8_9)." }, "info": { "$value": "{size.border.3}", "$description": "Tier 2 outline (high contrast, g8_9)." } } }
+  },
+  "component": {
+    "chat": {
+      "bubble_outline": { "$type": "dimension", "$value": "{size.border.3}", "$description": "High contrast: chat panel, bubbles, pills and the composer bar get back a 3 px ink outline (F112 chat polish, F114-AC-06)." }
+    }
   }
 }

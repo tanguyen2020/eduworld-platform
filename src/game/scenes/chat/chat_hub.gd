@@ -10,6 +10,12 @@ extends Control
 ## `context.channel_id`, the "≥ 3 tin" rule); only the tab on screen is joined, closing the window or changing tab leaves
 ## it (F112-AC-04). "Bạn bè" lists the friends with their DM unread count and "Nhắn tin" (ChatFriendsList). The magnifier
 ## opens ChatSearchPanel over the tabs. UI only: ChatHubService / ChatService / ChatSearchService do the work (R1).
+## F112 chat polish (owner 2026-11-29, STUDENT_GAME_UX_SOCIAL §7 "Giao diện chat mềm"): the tabs are pills in a row that
+## is swiped / wheeled sideways (no arrow buttons on a phone or touch screen; focus scrolls the chosen pill into view) —
+## the tab on screen brand blue with a tick (on the blue title bar of a phone: a white pill with a tick), the unread
+## count / "@" a small red badge; a name wider than `component.chat.tab_label_max` ends with … and keeps its full words as
+## tooltip and accessible name. The window slides in from the left and out when closed (no motion while "Giảm chuyển
+## động" is on).
 
 signal closed()
 
@@ -37,6 +43,9 @@ var _search: ChatSearchPanel = null
 var _notice: PanelContainer = null
 var _notice_label: Label = null
 var _notice_left: float = 0.0
+## The window slide (in or out) running, and whether it is the closing one (the screen hides when it ends).
+var _slide: Tween = null
+var _closing: bool = false
 ## True while `open` reads the channels: the tab asked for is chosen at the end (no join of another tab meanwhile).
 var _opening: bool = false
 
@@ -67,8 +76,9 @@ func open(args: Dictionary = {}) -> void:
 		return
 	_fit()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stop_slide()
 	show()
-	UiMotion.pop_in(_ui["window"] as Control, Settings.reduce_motion)
+	_slide = UiMotion.slide_in_left(_ui["window"] as Control, Settings.reduce_motion)
 	(_ui["close"] as Button).grab_focus.call_deferred(true)
 	_search.visible = false
 	_opening = true
@@ -94,16 +104,54 @@ func open(args: Dictionary = {}) -> void:
 	select_tab(wanted if hub_service != null and hub_service.state.tab(wanted) != null else _first_tab())
 
 
-func close() -> void:
+## Closes the window: the channels are left at once; `animate` slides the window out (a test / exam starting hides it
+## at once — `_on_availability`).
+func close(animate: bool = true) -> void:
+	if _closing:
+		return
 	_search.visible = false
 	if _dock != null:
 		_dock.clear_context()
 	if hub_service != null:
 		hub_service.leave_all()
 		hub_service.state.open_tab = ""
-	hide()
 	_unbind()
+	_stop_slide()
+	# The channels are left and the world gets its input back at once; the window then slides out (the screen takes no
+	# input meanwhile) and hides.
+	_closing = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	closed.emit()
+	_slide = UiMotion.slide_out_left(_ui["window"] as Control, Settings.reduce_motion or not animate, _finish_close)
+
+
+## Open for the student (not closed, not sliding out).
+func is_open() -> bool:
+	return visible and not _closing
+
+
+## The window is sliding in or out.
+func is_sliding() -> bool:
+	return _slide != null and _slide.is_valid() and _slide.is_running()
+
+
+func _finish_close() -> void:
+	_closing = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	hide()
+
+
+func _stop_slide() -> void:
+	if _slide != null:
+		_slide.kill()
+		_slide = null
+	if _closing:
+		_closing = false
+		mouse_filter = Control.MOUSE_FILTER_STOP
+	var win: Control = _ui.get("window") as Control
+	if win != null:
+		win.offset_left = 0.0
+		win.offset_right = 0.0
 
 
 func social_ready() -> bool:
@@ -212,7 +260,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed(&"ui_cancel"):
+	if visible and not _closing and event.is_action_pressed(&"ui_cancel"):
 		if _search.visible:
 			_search.visible = false
 		else:
@@ -284,7 +332,7 @@ func _on_channel_removed(channel_id: String) -> void:
 
 func _on_availability(available: bool) -> void:
 	if not available and visible:
-		close()
+		close(false)
 
 
 func _on_locale_changed(_locale: String) -> void:
@@ -342,12 +390,16 @@ func _render_tabs() -> void:
 		wrap.name = "Tab_" + t.tab_id.replace(":", "_")
 		var on_bar: bool = _tab_row.get_parent() == _ui["header"]
 		var selected: bool = t.tab_id == current_tab
-		# On the blue title bar (phone): light tabs, the chosen one yellow with a tick (F114 chips); in the body: chat tabs.
-		var variation: StringName = &"ChatTabButtonSelected" if selected else &"ChatTabButton"
+		# F112 chat polish: pills. In the body the tab on screen is brand blue with a white tick, the others white with
+		# their line icon; on the blue title bar of a phone the tab on screen is a white pill with a tick, the others
+		# darker blue pills with their words only (a line icon would vanish on blue, the row stays short).
+		var variation: StringName = &"ChatTabPillSelected" if selected else &"ChatTabPill"
+		var icon_name: String = "check" if selected else _tab_icon(t)
 		if on_bar:
-			variation = &"ChoiceChip" if selected else &"SecondaryButton"
-		# The chosen tab shows a tick (a white mark that reads on the blue tab; its line icon would vanish there).
-		var b: Button = UiBuild.button("", "check" if selected else _tab_icon(t), variation)
+			variation = &"ChatTabPillBarSelected" if selected else &"ChatTabPillBar"
+			icon_name = "tick" if selected else ""
+		var b: Button = UiBuild.button("", icon_name, variation)
+		b.name = "Pill"
 		b.text = t.label()
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		b.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -356,7 +408,7 @@ func _render_tabs() -> void:
 		var id: String = t.tab_id
 		b.pressed.connect(func() -> void: select_tab(id))
 		wrap.add_child(b)
-		var badge: Label = UiBuild.data_label("", &"CountBadge", false)
+		var badge: Label = UiBuild.data_label("", &"ChatUnreadBadge", false)
 		badge.name = "Badge"
 		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if t.unread > 0 and t.tab_id != current_tab:
@@ -366,7 +418,7 @@ func _render_tabs() -> void:
 		badge.visible = not badge.text.is_empty()
 		wrap.add_child(badge)
 		if t.muted:
-			var muted: TextureRect = UiBuild.icon_rect("sound_off", 0.7)
+			var muted: TextureRect = UiBuild.icon_rect("sound_off_light" if on_bar else "sound_off", 0.7)
 			muted.name = "Muted"
 			muted.tooltip_text = "ui.chat.hub.muted"
 			muted.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -376,6 +428,11 @@ func _render_tabs() -> void:
 		_tab_buttons[t.tab_id] = b
 		_tab_badges[t.tab_id] = badge
 	UiBuild.size_buttons(_tabs_box)
+	# Only names (a club, a friend's nickname) may end with …; the tab words of the game (Khu vực, Cả trường, Bạn bè) are
+	# translations and always show whole.
+	for t: PersistentChannelTab in hub_service.state.tabs:
+		if t.kind in [PersistentChannelTab.KIND_CLUB, PersistentChannelTab.KIND_DM]:
+			_cap_label(_tab_buttons[t.tab_id] as Button)
 	_search_button.visible = _searchable()
 	# The tab on screen is scrolled into view (a DM opened at the end of the row).
 	_scroll_to_tab.call_deferred(current_tab)
@@ -389,6 +446,29 @@ func _scroll_to_tab(tab_id: String) -> void:
 	var shown: Button = _tab_buttons.get(tab_id) as Button
 	if shown != null and is_instance_valid(shown) and shown.is_inside_tree():
 		(_tab_row as ChipScroller).scroll.ensure_control_visible(shown.get_parent() as Control)
+
+
+## F112 chat polish: a club / friend name wider than `component.chat.tab_label_max` ends with … — its full words stay as tooltip
+## and accessible name; a shorter one shows whole (no tooltip).
+func _cap_label(b: Button) -> void:
+	var font: Font = b.get_theme_font(&"font")
+	if font == null or not b.is_inside_tree():
+		return
+	var full: float = font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, b.get_theme_font_size(&"font_size")).x
+	var cap: float = float(UiTokens.COMPONENT_CHAT_TAB_LABEL_MAX)
+	var long: bool = full > cap
+	b.clip_text = long
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if long else TextServer.OVERRUN_NO_TRIMMING
+	b.tooltip_text = b.text if long else ""
+	b.accessibility_name = b.text if long else ""
+	if not long:
+		return
+	var box: StyleBox = b.get_theme_stylebox(&"normal")
+	var pad: float = box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box != null else 0.0
+	var icon_w: float = 0.0
+	if b.icon != null:
+		icon_w = float(b.get_theme_constant(&"icon_max_width") + b.get_theme_constant(&"h_separation"))
+	b.custom_minimum_size.x = ceilf(cap + pad + icon_w)
 
 
 static func _tab_icon(t: PersistentChannelTab) -> String:
@@ -439,7 +519,7 @@ func _build() -> void:
 	var body: VBoxContainer = _ui["body"] as VBoxContainer
 	_tabs_box = UiBuild.hbox(&"ToolbarBox")
 	_tabs_box.name = "Tabs"
-	_tab_row = UiBuild.chip_scroller(_tabs_box)
+	_tab_row = (UiBuild.chip_scroller(_tabs_box) as ChipScroller).make_soft()
 	_tab_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	body.add_child(_tab_row)
 	_notice = UiBuild.panel(&"InfoBannerPanel")

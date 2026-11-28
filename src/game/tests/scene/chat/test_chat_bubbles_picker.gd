@@ -86,15 +86,15 @@ func test_state_of_own_messages_has_an_icon_and_a_word() -> void:
 	assert_str(_bubble(ChatFixtures.MSG_TEXT).state_text()).is_empty()
 
 
-## F119 "≥ 3 tin": another player's text shows the time on the name line (a typical message is two lines, the bottom
-## line is gone); the student's own message keeps time + state at the bottom.
-func test_time_sits_beside_the_name_of_another_player() -> void:
+## F119 "≥ 3 tin" + F112 chat polish (owner 2026-11-29): a typical message of another player is two lines (name, then
+## the words with the time at the end of the line); the student's own message keeps time + state tick on its one line.
+func test_time_sits_at_the_end_of_the_words() -> void:
 	var other: ChatBubble = _bubble(ChatFixtures.MSG_TEXT)
-	var head_time: Label = other.find_child("HeadTime", true, false) as Label
-	assert_bool(head_time.visible).is_true()
-	assert_str(head_time.text).is_not_empty()
-	assert_bool((other.find_child("Head", true, false) as Control).is_ancestor_of(head_time)).is_true()
-	assert_bool((other.find_child("Time", true, false) as Control).visible).is_false()
+	var time: Label = other.find_child("Time", true, false) as Label
+	assert_bool(time.visible).is_true()
+	assert_str(time.text).is_not_empty()
+	assert_bool((other.find_child("Content", true, false) as Control).is_ancestor_of(time)).is_true()
+	assert_bool((other.find_child("Head", true, false) as Control).is_ancestor_of(time)).is_false()
 	var mine: ChatBubble = _bubble(ChatFixtures.MSG_MINE)
 	assert_bool((mine.find_child("Head", true, false) as Control).visible).is_false()
 	assert_bool((mine.find_child("Time", true, false) as Control).visible).is_true()

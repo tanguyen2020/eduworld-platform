@@ -2860,6 +2860,9 @@ msgstr "99+"
 msgid "ui.chat.mention_badge"
 msgstr "@"
 
+msgid "ui.chat.new_messages"
+msgstr "New messages"
+
 msgid "ui.chat.empty"
 msgstr "Say hi to everyone with a quick message!"
 
