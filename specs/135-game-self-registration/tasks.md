@@ -82,20 +82,20 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 ### Tests cho User Story 5
 
-- [ ] T033 [P] [US5] E2E chéo module F135-AC-27: cùng bộ kiểm quyền (chat policy, kết bạn, club, ghép trận, quest, luyện tập) cho học sinh `self_registration` và `platform_common` → cùng kết quả; quét mã: không nhánh nào đọc `account_source` ngoài màn quản trị (TC-AUTH-102, TC-CHAT-047) — file: `tests/e2e/self_registered_parity_test.go`, `src/backend/tools/archcheck/` — phải FAIL trước khi code
+- [x] T033 [P] [US5] E2E chéo module F135-AC-27: cùng bộ kiểm quyền (chat policy, kết bạn, club, ghép trận, quest, luyện tập) cho học sinh `self_registration` và `platform_common` → cùng kết quả; quét mã: không nhánh nào đọc `account_source` ngoài màn quản trị (TC-AUTH-102, TC-CHAT-047) — file: `tests/e2e/self_registered_parity_test.go`, `src/backend/tools/archcheck/` — phải FAIL trước khi code — ✅ 2026-11-29: `src/backend/cmd/worker/self_registered_parity_integration_test.go::TestSelfRegisteredStudentParity` (vị trí theo Clarifications 2026-11-29) + quét mã `tests/contract/account_source_scope_test.go`
 - [ ] T034 [P] [US5] Scene F135-AC-28: "Nhà trường giao" rỗng thân thiện — file: `src/game/tests/scene/hub/test_school_tasks_empty.gd` — phải FAIL trước khi code
-- [ ] T035 [P] [US5] Integration F135-AC-29, F135-AC-30: saga gộp giữ XP/vật phẩm/quest/attempts (câu hỏi mở F135-2), dọn + ẩn danh hóa xóa ngày sinh/email/mã (TC-AUTH-107) — file: `src/backend/modules/identity/tests/integration/self_registered_lifecycle_test.go` — phải FAIL trước khi code
+- [ ] T035 [P] [US5] Integration F135-AC-29, F135-AC-30: saga gộp giữ XP/vật phẩm/quest/attempts (câu hỏi mở F135-2), dọn + ẩn danh hóa xóa ngày sinh/email/mã (TC-AUTH-107) — file: `src/backend/modules/identity/tests/integration/self_registered_lifecycle_test.go` — phải FAIL trước khi code — 2026-11-29: AC-30 ✅ (`TestSelfRegisteredCleanupLikeCommon`, `TestSelfRegisteredAnonymize`); AC-29 ❌ không đạt được bằng F045 — `TestSelfRegisteredMergeAcrossTenantsRefused` ghim hành vi từ chối an toàn, gộp chéo tenant cần feature + ADR riêng (F135-2, Clarifications 2026-11-29)
 
 ### Implementation cho User Story 5
 
-- [ ] T036 [US5] Ẩn danh hóa mở rộng (`self_registrations.parent_email_*`, `recovery_codes` revoke `anonymized`); trạng thái rỗng "Nhà trường giao" nếu thiếu — file: `src/backend/modules/identity/internal/application/command/lifecycle/anonymize_user.go`, `src/game/scenes/ui/hud/`
+- [ ] T036 [US5] Ẩn danh hóa mở rộng (`self_registrations.parent_email_*`, `recovery_codes` revoke `anonymized`); trạng thái rỗng "Nhà trường giao" nếu thiếu — file: `src/backend/modules/identity/internal/application/command/lifecycle/anonymize_user.go`, `src/game/scenes/ui/hud/` — 2026-11-29: phần backend ✅ (`write/anonymize_repo.go`, `TestSelfRegisteredAnonymize`; API trả danh sách rỗng `data: []` cho "Nhà trường giao" — `TestSelfRegisteredStudentParity`); còn trạng thái rỗng phía Godot (slot Godot)
 
 ## Phase 8: User Story 6 — System Admin quản lý (Priority: P2)
 
 ### Tests cho User Story 6
 
 - [x] T037 [P] [US6] Integration F135-AC-31, F135-AC-32, F135-AC-33: `account_source` + lọc + phân trang, tenant isolation (role tenant `404`), bằng chứng (email che, audit mỗi lần xem), `resetStudentPassword` cấp mã mới (TC-AUTH-107) — file: `src/backend/modules/identity/tests/integration/self_registration_admin_test.go` — phải FAIL trước khi code
-- [ ] T038 [P] [US6] Vitest + Playwright portal: nhãn/bộ lọc "Tự đăng ký", khung bằng chứng — file: `src/cms/frontend/apps/portal/src/workspaces/platform/students/CommonStudentsList.test.tsx`, `src/cms/frontend/apps/portal/tests/e2e/platform/self-registered.spec.ts` — phải FAIL trước khi code
+- [x] T038 [P] [US6] Vitest + Playwright portal: nhãn/bộ lọc "Tự đăng ký", khung bằng chứng — file: `src/cms/frontend/apps/portal/src/workspaces/platform-admin/__tests__/SelfRegistered.test.tsx` (+ `SystemSettings.test.tsx`, `src/auth/ParentPages.test.tsx`), `src/cms/frontend/apps/portal/tests/e2e/platform/self-registered.spec.ts` (@F135, 5 test) — phải FAIL trước khi code — ✅ 2026-11-29 (bằng chứng dưới)
 
 ### Implementation cho User Story 6
 
@@ -141,6 +141,19 @@ Phần Godot (T011, T014, T017, T019, T022, T025, T028, T034, T041, T042, T043, 
 | promtool `identity.test.yaml` `SelfRegistrationSpike` | — | SUCCESS |
 
 Gate (2026-11-29): gofmt sạch; `go build ./...`; `go vet` ± `-tags integration`; golangci-lint main + arch (`--build-tags integration`) identity + httpx 0 issue; archgen 0 vi phạm, ewlint, routematrix (615 operation, 0 vấn đề), entlint, tenancyguard, allowedcallers/facadegen/infragen/routegroups `--check`; specs: check-features, check-cross-features, check-portal-catalog, check-problem-codes (189 mã), check-maxlength (0 vi phạm), check-enums, validate-schemas, check-client-authoritative, split-public/sync-platform-ops `--check`, spectral-functions 6/6, check-acl-templates; oasdiff `tufin/oasdiff:v1.11.7` 0 breaking (spec chỉ thêm); APISIX check-routes/check-no-body-logging/node test 45/45; check-secret-refs 2 môi trường ok; check-alerts 0 vi phạm; docs check-links 0 hỏng, RTM khớp; portal ESLint sạch, `tsc` sạch, `gen:check` khớp; `gen_fixtures.mjs --check` OK (285 file — fixture Godot không đổi).
+
+## Bằng chứng T033, T035, T038 (2026-11-29)
+
+Chỉ thêm test + tài liệu (không đổi mã sản phẩm, contract, migration). Quyết định ở spec Clarifications 2026-11-29.
+
+| Test (viết trước) | Lần chạy đầu (FAIL) | Sau cùng (PASS) |
+|---|---|---|
+| `cmd/worker/self_registered_parity_integration_test.go::TestSelfRegisteredStudentParity` (T033, core-api + worker events thật, Keycloak TEST DOUBLE) | lần 1: `428 IDEMPOTENCY_KEY_REQUIRED` (test quên `Idempotency-Key`); lần 2: chiếu `ref.students` 4 module đạt, nhưng `/auth/session` `404` cả hai (bootstrap game lấy từ `gameLogin`, không phải route đó) và danh sách đọc sai khóa `items` (API trả `data`) | PASS (60 s): `gameLogin` hai em, PlayerBootstrap giống nhau, 14 lời gọi cùng mã (`201` game session, `200` hồ sơ/quest/luyện tập/"Nhà trường giao" `data: []`/bạn bè/channel/club/chế độ/rating, `201` mã kết bạn, `404` party; tiến trình/XP `503` cả hai vì database thử chưa có cấu hình tiến trình), kết bạn hai em chạy, quét 4 database không thấy ngày sinh/email phụ huynh/tên đăng nhập |
+| `self_registered_lifecycle_test.go::TestSelfRegisteredMergeAcrossTenantsRefused` (T035, AC-29 — F135-2) | viết theo AC-29 (chờ `202`): FAIL `404 NOT_FOUND` — F045 chỉ gộp trong một tenant | test đổi sang ghim hành vi từ chối an toàn (`404` hai hướng, không ghi gì) → PASS; **AC-29 vẫn mở** |
+| `self_registered_lifecycle_test.go::TestSelfRegisteredCleanupLikeCommon` (T035, AC-30) | PASS ngay lần đầu (hành vi có sẵn từ F016; test ghim nó) | PASS |
+| Playwright `tests/e2e/platform/self-registered.spec.ts` @F135 (T038, stack compose thật, portal dev của worktree) | 2 test trang công khai FAIL: kiểm "không API nào khác" bắt lời khôi phục phiên `token:refresh` của shell (đúng thiết kế F051) | trang công khai 2/2 PASS; công tắc `self_registration_enabled` tắt → bật lại PASS (đọc lại `registration-terms` `enabled = true`); test link Mailpit + nhãn/bộ lọc/bằng chứng + audit: xem T047 |
+
+Gate (2026-11-29): gofmt sạch; `go build ./...`; `go vet` ± `-tags integration` (`./...`); golangci-lint main + arch (`--build-tags integration`, `./cmd/... ./modules/identity/...`) 0 issue (lần đầu 4 issue trong test mới — `rowserrcheck`, `sqlclosecheck`, `unused` — đã sửa); archgen 750 package 0 vi phạm, allowedcallers/facadegen/infragen/routegroups `--check`, ewlint, routematrix 617 operation 0 vấn đề, entlint, tenancyguard; unit `./modules/identity/... ./cmd/...` + contract (`pkg/testkit/contract`, `cmd/internal/wiring`, `-run Facade ./modules/...`) 223 package ok; integration `TestSelfRegisteredStudentParity` PASS (56 s), identity 12 test F135 (`TestRegisterStudent*`, `TestSelfRegistration*`, `TestRecoverStudentPassword`, `TestParentEmailFlow`, `TestSelfRegistered*`, `TestSchoolScopedRoutes`) ok (139 s); check-features 108 feature 0 lỗi, check-cross-features 0 lỗi, docs check-links 0 hỏng, RTM khớp; portal ESLint sạch, `tsc` sạch, Vitest `ParentPages` + `SelfRegistered` + `SystemSettings` 3 file 16/16; Playwright `--list` 5 test @F135. Contract không đổi → không chạy specs-lint/oasdiff.
 
 ## Dependencies & Execution Order
 

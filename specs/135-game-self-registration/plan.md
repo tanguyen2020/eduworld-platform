@@ -46,9 +46,9 @@ Module identity thêm bounded context `selfreg`: use case `RegisterStudent` (wri
 | F135-AC-10…AC-15 | integration `TestSelfRegistrationEvidence`, `TestParentEmailConfirm`; `tests/scene/auth/test_parent_step.gd`; portal `ParentConfirmPage.test.tsx` |
 | F135-AC-16…AC-21 | integration `TestRecoverStudentPassword`, `TestParentPasswordReset`; domain `recovery_code_test.go`; `tests/scene/auth/test_recovery_code_card.gd`, `test_forgot_password.gd`; portal `ParentResetPasswordPage.test.tsx` |
 | F135-AC-22…AC-26 | integration `TestSelfRegistrationLimits`, `TestSelfRegistrationIdempotency`, `TestSelfRegistrationSwitch`; `deploy/apisix` route test; `TestPublicAuthRoutesNoBodyLog` |
-| F135-AC-27, AC-28 | integration chéo module `tests/e2e/self_registered_parity_test.go` (cùng bộ quyền với học sinh `platform_common`); `tests/scene/hub/test_school_tasks_empty.gd` |
-| F135-AC-29, AC-30 | integration `TestSelfRegisteredMergeKeepsProgress` (saga F045), `TestSelfRegisteredCleanupAndAnonymize` |
-| F135-AC-31…AC-33 | integration `TestAccountSourceFilter`, `TestSelfRegistrationEvidenceAuthz`, `TestResetPasswordIssuesRecoveryCode`; portal Vitest `CommonStudentsList.test.tsx`; Playwright `platform/self-registered.spec.ts` |
+| F135-AC-27, AC-28 | integration chéo module `src/backend/cmd/worker/self_registered_parity_integration_test.go::TestSelfRegisteredStudentParity` (core-api + worker events thật, cùng bộ quyền với học sinh `platform_common`, "Nhà trường giao" rỗng, quét PII 4 database); contract `TestAccountSourceOnlyInAdminPaths`; `tests/scene/hub/test_school_tasks_empty.gd` |
+| F135-AC-29, AC-30 | integration `self_registered_lifecycle_test.go::TestSelfRegisteredMergeAcrossTenantsRefused` (F045 chỉ gộp trong một tenant — AC-29 mở, Clarifications 2026-11-29), `TestSelfRegisteredCleanupLikeCommon`, `self_registration_test.go::TestSelfRegisteredAnonymize` |
+| F135-AC-31…AC-33 | integration `TestAccountSourceFilter`, `TestSelfRegistrationEvidenceAuthz`, `TestResetPasswordIssuesRecoveryCode`; portal Vitest `platform-admin/__tests__/SelfRegistered.test.tsx`, `SystemSettings.test.tsx`; Playwright `apps/portal/tests/e2e/platform/self-registered.spec.ts` (@F135, cả trang công khai `/phu-huynh/*`) |
 | F135-AC-34…AC-36 | `tests/scene/test_grade_band_matrix.gd` (màn mới), `tests/scene/test_pseudo_locale.gd`, `tools/capture_screens.gd`, quickstart §5 |
 | F135-AC-37, AC-38 | `tests/unit/auth/test_registration_privacy.gd` (quét log/`user://`), `tests/unit/auth/test_auth_boundaries.gd` |
 
