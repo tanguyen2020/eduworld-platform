@@ -11,11 +11,11 @@
     },
     "openapi/GameLoginResponse.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/GameLoginResponse",
-      "sha256": "8d0597a8ab0943933bf245320d4c82758bd84f25a1ee18950a03a0588f11c784"
+      "sha256": "ec9f00ccd802f380a982a5747e1c0db1d341184de3f77c0ecb57be39345a496a"
     },
     "openapi/GameTokenRefreshResponse.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/GameTokenRefreshResponse",
-      "sha256": "44220682a7f8076e03cc092a8d637a445394ec09d703ac88e66577e0722901f6"
+      "sha256": "f29f029f6c0b87f415fb44803e6787ad58005858bf5c412dede20a41c3afec2b"
     },
     "openapi/GameLoginProblem.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/GameLoginProblem",
@@ -59,7 +59,7 @@
     },
     "openapi/GameProfile.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/GameProfile",
-      "sha256": "47cc27fe3db7192cb70ae2a76017c717ddf9cebf26bf91c29fdf3ab1d25ecd3e"
+      "sha256": "7d336dc9f8d183684b0e031f7d87279592cd3ae8a695b33c9c1fdd4a9bbfe834"
     },
     "openapi/CharacterCatalog.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/CharacterCatalog",
@@ -191,7 +191,7 @@
     },
     "openapi/ReportCreate.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/ReportCreate",
-      "sha256": "77df6425e87ab9b6f2dc30c8c0314706a6270a2041e57c3536c226bb09cd711f"
+      "sha256": "6e115224391dbffc265509f01e3a4865b5fc477d840b30b28191f13086bbfb08"
     },
     "openapi/BossSummary.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/BossSummary",
