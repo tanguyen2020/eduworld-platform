@@ -71,4 +71,15 @@ cd src/cms/frontend && pnpm --filter portal test -- src/workspaces/content-studi
 | 17, 18 | ⏳ cần Web export + thiết bị (T048) | — |
 | 21 | ⏳ cần `hs.dung.7a`/`ad.truong.a` — `404`/`403` có bằng chứng ở integration testcontainers | — |
 
-Còn lại cho Done: dựng lại `core-api` từ `main` rồi chạy lại T040 (kịch bản 3) với một lần đăng nhập, các kịch bản ⏳ ở trên, T048, AC-15.
+**2026-11-29 (chạy lại) — `core-api`/`realtime`/`worker` + `migrate` dựng lại từ `main` `a0c77deb`, cùng stack và cùng hai activity, một lần đăng nhập `hs.binh.3a`** (T040: **1/1 PASSED, 0 lỗi, 0 failure, 5,8 s**; mật khẩu chỉ qua env, không ghi log):
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 2 | ✅ phần API: start `201`, `plays_used = 0` | attempt `01a225c0-877d-77ae-b6e8-5d78d57eec95`, trace `7085ecca5b2abd22e5061bdef50552d8` |
+| 3 | ✅ **đã đóng lỗi `500`:** `play_started` lượt 1, 2 → `200`; lượt 3 → `422 AUDIO_PLAY_LIMIT_REACHED`; vẫn trả lời được (2 câu `200`). DB: `plays_used = 2`, `watched_ranges = []` | trace `d0eb2d275069b8bddf23146f5e8caf87`, `0b690d68bc07137877f332052c4998d2`, `bd01ecfb008b4712553e4537ee2328e8` |
+| 6 | ✅ submit `200`; cùng key `200` cùng trạng thái; key khác `409 ATTEMPT_ALREADY_SUBMITTED` | trace `2d2ef71373061e9775783d8eb0dcc63f`, `c571c21e6d76e443300ddb0f8aa42415`, `310521727107158c12da37e2d7fbd4ef` |
+| 9, 10 | ✅ phần API: start mô phỏng `201`; run 1 `verified`, goal `balance` met; learning event `simulation.goal_met` 1, outbox `simulation.run_verified` 1 | attempt `01a225c0-932f-7826-8a48-aced74d19c2a`, trace `a670013b5720c651a7f0301e45f02714` |
+| 15 | ✅ câu kết luận `200`, submit `200`, `activity.completed` 1 | trace `73cbd02f4d2643c54d7484dacbfaedfc` |
+| — | Learning events của hai activity: `activity.started` 2, `question.answered` 3, `activity.submitted` 2, `activity.graded` 2; 0 event outbox chưa publish; log `core-api` 0 dòng ERROR; kết thúc phiên `204`, `gameLogout` `204` | trace đăng nhập `c4187d3e17c0f2baaf1414bcc065c3dc` |
+
+Còn lại cho Done: các kịch bản ⏳ ở trên (T051), T048, AC-15.
