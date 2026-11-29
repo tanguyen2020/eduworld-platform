@@ -176,7 +176,7 @@ Kiểm duyệt tập trung ở platform (ADR-0072):
 
 | Vai trò | Phạm vi được xem | Hành động |
 |---|---|---|
-| `safety_moderator` (Platform Safety Team, role platform) | Case của **mọi tenant**, chỉ trong module moderation: case, snapshot bằng chứng, tin liên quan case (±200 tin ngữ cảnh). Đọc liên tenant qua `tenancy.Bypass(ctx, "moderation_case")`, có audit và metric | Mọi sanction (§7), gỡ tin, escalate nội bộ, gửi thông báo nhà trường (§6.4), ghi mục từ bổ sung và bật/tắt nhóm từ của tenant (§11.3) |
+| `safety_moderator` (Platform Safety Team, role platform) | Case của **mọi tenant**, chỉ trong module moderation: case, snapshot bằng chứng, tin liên quan case (±200 tin ngữ cảnh). Đọc liên tenant qua `tenancy.Bypass(ctx, "moderation_case")`, có audit và metric; ghi gửi `X-Tenant-Id` = tenant của case (identity resolve vào tenant đó chỉ trên route moderation có `x-cross-tenant-reason`, audit + metric mỗi request — F012 T058) | Mọi sanction (§7), gỡ tin, escalate nội bộ, gửi thông báo nhà trường (§6.4), ghi mục từ bổ sung và bật/tắt nhóm từ của tenant (§11.3) |
 | Trưởng ca Safety Team (`safety_moderator` được gán `lead`) | Như trên + case quá SLA, kháng nghị | Duyệt sanction dài hạn (`account_lock`, `restrict_multiplayer` > 7 ngày), phối hợp pháp lý, cơ quan chức năng |
 | `system_admin` | Không xử lý case thường ngày; truy cập nội dung ngoài phạm vi case chỉ qua quy trình **break-glass** (lý do, thời hạn, phê duyệt hai người) | Danh mục platform, công tắc kiểm duyệt (§11–§12), khóa tài khoản toàn hệ thống khi có yêu cầu pháp lý |
 | `school_admin` | **Không** đọc case hay nội dung chat; chỉ nhận thông báo tóm tắt về học sinh trường mình (§6.4) | Xác nhận đã liên hệ phụ huynh; đặt chat policy cấp trường (§8) |

@@ -174,6 +174,12 @@ func (f *fakeResolver) Resolve(_ context.Context, req authz.ResolveRequest) (aut
 	if !ok {
 		return authz.Principal{}, authz.ErrNotMember
 	}
+	if req.TenantID != nil && d.TenantID == nil && !d.IsSystemAdmin && req.TenantReason == tenancy.ReasonModerationCase &&
+		authz.NewPrincipal(d).Has(authz.PermModerationCaseRead) {
+		t := *req.TenantID // as identity (F012 T058): the Safety Team in the target tenant with its platform grants
+		d.TenantID, d.TenantType, d.TenantAccess = &t, authz.TenantTypeSchool, tenancy.ReasonModerationCase
+		return authz.NewPrincipal(d), nil
+	}
 	if req.TenantID != nil && !d.IsSystemAdmin && (d.TenantID == nil || *d.TenantID != *req.TenantID) {
 		return authz.Principal{}, authz.ErrNotMember
 	}

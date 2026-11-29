@@ -33,6 +33,14 @@ var ErrNoGrants = errors.New("wiring: principal without grants")
 func (r PrincipalResolver) Resolve(ctx context.Context, req authz.ResolveRequest) (authz.Principal, error) {
 	iss, sub, client := req.Subject.Issuer, req.Subject.Subject, req.ClientID
 	body := identityapi.PrincipalResolveRequest{Issuer: &iss, Subject: &sub, ClientId: &client, TenantId: req.TenantID}
+	switch req.TenantReason {
+	case "":
+	case tenancy.ReasonModerationCase: // F012 T058: the Safety Team on a moderation route of module chat
+		reason := identityapi.PrincipalResolveRequestTenantAccessReasonModerationCase
+		body.TenantAccessReason = &reason
+	default:
+		return authz.Principal{}, authz.ErrNotMember // no other reason resolves into a foreign tenant
+	}
 	call := func(ctx context.Context) (identityapi.ResolvePrincipalResponseObject, error) {
 		return r.Identity.ResolvePrincipal(ctx, identityapi.ResolvePrincipalRequestObject{Body: &body})
 	}
@@ -80,6 +88,12 @@ func toPrincipal(p identityapi.Principal) (authz.Principal, error) {
 	}
 	if p.TenantType != nil {
 		d.TenantType = authz.TenantType(*p.TenantType)
+	}
+	if p.TenantAccessReason != nil {
+		if *p.TenantAccessReason != identityapi.PrincipalTenantAccessReasonModerationCase || d.TenantID == nil {
+			return authz.Principal{}, problem.New(problem.Unavailable, "unexpected tenant access of identity").Retry()
+		}
+		d.TenantAccess = tenancy.ReasonModerationCase
 	}
 	for _, g := range *p.Grants {
 		grant := authz.Grant{Role: g.RoleCode, ScopeKind: authz.RoleScopeKind(g.RoleScopeKind)}

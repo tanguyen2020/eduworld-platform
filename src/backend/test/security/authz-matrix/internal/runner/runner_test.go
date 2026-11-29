@@ -80,7 +80,9 @@ func (s standIn) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		problem(w, 400, "TENANT_HEADER_REQUIRED")
 		return
 	}
-	if hdr != "" && hdr != tenantA {
+	// The Safety Team has no membership: naming a tenant is TENANT_MISMATCH (no operation of the fixture declares
+	// x-cross-tenant-reason — F012 T058, ADR-0108).
+	if hdr != "" && (hdr != tenantA || role == cases.SafetyModerator) {
 		problem(w, 403, "TENANT_MISMATCH")
 		return
 	}

@@ -20,6 +20,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
 )
 
 // CatalogCommands are the write use cases of the sensitive-term catalogue (command.CatalogAdmin, F116 US2).
@@ -118,9 +119,19 @@ func init() {
 		{ID: "getTenantModerationStatus", Module: "chat", Method: http.MethodGet, Pattern: "/tenant/chat/moderation-status",
 			Tenant: httpx.TenantRequired, SuccessStatus: http.StatusOK},
 	} {
+		if crossTenantCatalog[o.ID] {
+			o.CrossTenantReason = tenancy.ReasonModerationCase
+		}
 		Operations[o.ID] = o
 	}
 }
+
+// crossTenantCatalog are the tenant terms and tenant categories the Platform Safety Team reads and writes for a target tenant
+// on request of the Tenant Admin (MODERATION §11.3, F122-AC-16): X-Tenant-Id names a tenant the moderator is not a member of
+// (F012 T058, ADR-0072 §4, x-cross-tenant-reason). School roles keep their membership resolution.
+var crossTenantCatalog = map[string]bool{"listTenantSensitiveTerms": true, "createTenantSensitiveTerm": true,
+	"updateTenantSensitiveTerm": true, "deleteTenantSensitiveTerm": true, "publishTenantSensitiveCatalog": true,
+	"listTenantSensitiveCategories": true, "toggleTenantSensitiveCategory": true}
 
 // registerCatalog mounts the F116 US2 operations.
 func registerCatalog(s *httpx.Server, h *CatalogHandlers) error {

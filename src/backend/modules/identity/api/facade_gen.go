@@ -137,6 +137,21 @@ func (e PrincipalStatus) Valid() bool {
 	}
 }
 
+// Defines values for PrincipalTenantAccessReason.
+const (
+	PrincipalTenantAccessReasonModerationCase PrincipalTenantAccessReason = "moderation_case"
+)
+
+// Valid indicates whether the value is a known member of the PrincipalTenantAccessReason enum.
+func (e PrincipalTenantAccessReason) Valid() bool {
+	switch e {
+	case PrincipalTenantAccessReasonModerationCase:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PrincipalUserType.
 const (
 	PrincipalUserTypeStaff   PrincipalUserType = "staff"
@@ -167,6 +182,21 @@ func (e PrincipalGrantRoleScopeKind) Valid() bool {
 	case PrincipalGrantRoleScopeKindPlatform:
 		return true
 	case PrincipalGrantRoleScopeKindTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrincipalResolveRequestTenantAccessReason.
+const (
+	PrincipalResolveRequestTenantAccessReasonModerationCase PrincipalResolveRequestTenantAccessReason = "moderation_case"
+)
+
+// Valid indicates whether the value is a known member of the PrincipalResolveRequestTenantAccessReason enum.
+func (e PrincipalResolveRequestTenantAccessReason) Valid() bool {
+	switch e {
+	case PrincipalResolveRequestTenantAccessReasonModerationCase:
 		return true
 	default:
 		return false
@@ -391,6 +421,12 @@ type Principal struct {
 	// StudentExternalId Mã học sinh trong SIS nguồn (chỉ duy nhất trong phạm vi sis_connection_id)
 	StudentExternalId *string `json:"student_external_id,omitempty"`
 
+	// TenantAccessReason Có khi Principal được resolve vào tenant đích không qua membership theo `tenant_access_reason` của request (F012 T058);
+	// `grants` là grant platform của người dùng. Bên gọi không cache Principal này, chỉ nhận nó ở operation có
+	// `x-cross-tenant-reason` trùng lý do, và ghi audit `cross_tenant.accessed` + metric
+	// `eduworld_tenant_filter_bypass_total{reason="moderation_case"}` mỗi request. Vắng mặt = membership hoặc System Admin.
+	TenantAccessReason *PrincipalTenantAccessReason `json:"tenant_access_reason,omitempty"`
+
 	// TenantId null khi resolve ở phạm vi platform
 	TenantId *openapi_types.UUID `json:"tenant_id"`
 
@@ -407,6 +443,12 @@ type Principal struct {
 
 // PrincipalStatus defines model for Principal.Status.
 type PrincipalStatus string
+
+// PrincipalTenantAccessReason Có khi Principal được resolve vào tenant đích không qua membership theo `tenant_access_reason` của request (F012 T058);
+// `grants` là grant platform của người dùng. Bên gọi không cache Principal này, chỉ nhận nó ở operation có
+// `x-cross-tenant-reason` trùng lý do, và ghi audit `cross_tenant.accessed` + metric
+// `eduworld_tenant_filter_bypass_total{reason="moderation_case"}` mỗi request. Vắng mặt = membership hoặc System Admin.
+type PrincipalTenantAccessReason string
 
 // PrincipalUserType ADR-0081: nhân sự platform = staff có primary_tenant_id null
 type PrincipalUserType string
@@ -438,11 +480,27 @@ type PrincipalResolveRequest struct {
 	// Subject Claim `sub` của token người dùng gốc
 	Subject *string `json:"subject,omitempty"`
 
+	// TenantAccessReason Lý do cho phép nhân sự platform **không phải** System Admin vào tenant đích `tenant_id` mà không có membership (F012 T058,
+	// ADR-0072 mục 4). Chỉ `moderation_case`: middleware `principal` gửi khi operation public có `x-cross-tenant-reason: moderation_case`
+	// (route Platform Safety Team của module chat; tenant đích = tenant của case, của người bị áp sanction hoặc tenant được chọn).
+	// Identity chỉ chấp nhận khi bên gọi là module `chat` (khác → `403 CALLER_NOT_ALLOWED`) và người dùng có grant platform chứa
+	// `moderation.case.read`; Principal khi đó mang grant platform của người dùng trong tenant đích và `tenant_access_reason`.
+	// Không có quyền đó hoặc tenant không active → `404` như thường. Vắng mặt = chỉ membership (và System Admin).
+	TenantAccessReason *PrincipalResolveRequestTenantAccessReason `json:"tenant_access_reason,omitempty"`
+
 	// TenantId Tenant của phiên (`X-Tenant-Id`); null = phạm vi platform (chỉ người có role platform)
 	TenantId *openapi_types.UUID `json:"tenant_id"`
 	UserId   *openapi_types.UUID `json:"user_id,omitempty"`
 	union    json.RawMessage
 }
+
+// PrincipalResolveRequestTenantAccessReason Lý do cho phép nhân sự platform **không phải** System Admin vào tenant đích `tenant_id` mà không có membership (F012 T058,
+// ADR-0072 mục 4). Chỉ `moderation_case`: middleware `principal` gửi khi operation public có `x-cross-tenant-reason: moderation_case`
+// (route Platform Safety Team của module chat; tenant đích = tenant của case, của người bị áp sanction hoặc tenant được chọn).
+// Identity chỉ chấp nhận khi bên gọi là module `chat` (khác → `403 CALLER_NOT_ALLOWED`) và người dùng có grant platform chứa
+// `moderation.case.read`; Principal khi đó mang grant platform của người dùng trong tenant đích và `tenant_access_reason`.
+// Không có quyền đó hoặc tenant không active → `404` như thường. Vắng mặt = chỉ membership (và System Admin).
+type PrincipalResolveRequestTenantAccessReason string
 
 // PrincipalResolveRequest0 defines model for PrincipalResolveRequest.0.
 type PrincipalResolveRequest0 = interface{}
@@ -774,6 +832,13 @@ func (t PrincipalResolveRequest) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if t.TenantAccessReason != nil {
+		object["tenant_access_reason"], err = json.Marshal(t.TenantAccessReason)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'tenant_access_reason': %w", err)
+		}
+	}
+
 	object["tenant_id"], err = json.Marshal(t.TenantId)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'tenant_id': %w", err)
@@ -818,6 +883,13 @@ func (t *PrincipalResolveRequest) UnmarshalJSON(b []byte) error {
 		err = json.Unmarshal(raw, &t.Subject)
 		if err != nil {
 			return fmt.Errorf("error reading 'subject': %w", err)
+		}
+	}
+
+	if raw, found := object["tenant_access_reason"]; found {
+		err = json.Unmarshal(raw, &t.TenantAccessReason)
+		if err != nil {
+			return fmt.Errorf("error reading 'tenant_access_reason': %w", err)
 		}
 	}
 

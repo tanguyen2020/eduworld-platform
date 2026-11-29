@@ -92,7 +92,7 @@
 
 ## Nhận từ F117 (owner chốt 2026-11-22)
 
-- [ ] T040 Party và trận (F101/F105) trả `chat_channel_id` / `chat_channel_ids` cho client, sinh bằng `src/backend/pkg/chatid` (UUIDv5 cố định theo party/match/team, cùng hàm module chat dùng) — contract + test khớp id với channel chat đã mở — cỡ S
+- [x] T040 Party và trận (F101/F105) trả `chat_channel_id` / `chat_channel_ids` cho client, sinh bằng `src/backend/pkg/chatid` (UUIDv5 cố định theo party/match/team, cùng hàm module chat dùng) — contract + test khớp id với channel chat đã mở — cỡ S — ✅ 2026-11-29: `Party` (`getMyParty`, `getParty`, mọi command trả Party và kết quả idempotent) và `party.state.snapshot` có `chat_channel_id = chatid.Party(party_id)` (UUIDv5 `"party:<party_id>"` — cùng hàm module chat mở channel party, `gameplay_channel.go`); contract OpenAPI/AsyncAPI đã có trường (`Uuid`) nên không đổi spec, ví dụ không đổi (fixture Godot không cần sinh lại); phần trận (`chat_channel_ids`) đã có từ F104/F105. Test: `TestPartyChatChannelID` (unit view, FAIL → PASS), `TestGetParty`, `TestLobbySnapshotRebuild` (integration, khớp vector `uuid.NewSHA1(chatid.Namespace, "party:"+id)`)
 
 ## Dependencies & Execution Order
 

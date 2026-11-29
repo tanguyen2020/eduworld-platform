@@ -68,6 +68,37 @@ type Operation struct {
 	// from the request body, in place of the user of the token: e.g. a UUIDv5 of the device id of registerStudent (F135).
 	// Required when a public operation declares Idempotency; it never sees a password (only the fields it reads).
 	PublicIdempotencySubject func(body []byte) (uuid.UUID, error)
+	// CrossTenantReason lets platform staff that are not System Admin act in the tenant of X-Tenant-Id without a
+	// membership, for this reason only: tenancy.ReasonModerationCase on the Platform Safety Team routes of module chat
+	// (F012 T058, ADR-0072 §4 — the target tenant is the tenant of the case, of the sanctioned student or the chosen
+	// tenant). It must match the x-cross-tenant-reason extension of the spec operation. Empty: membership (and System
+	// Admin) only — a platform principal sending X-Tenant-Id is 403 TENANT_MISMATCH.
+	CrossTenantReason tenancy.BypassReason
+}
+
+// ExtCrossTenantReason is the OpenAPI extension that declares Operation.CrossTenantReason (F012 T058).
+const ExtCrossTenantReason = "x-cross-tenant-reason"
+
+// crossTenantModules are the modules whose operations may declare a CrossTenantReason, by reason (closed: R20 — the
+// Safety Team reads and acts across tenants only in moderation, ADR-0072 §4).
+var crossTenantModules = map[tenancy.BypassReason]string{tenancy.ReasonModerationCase: "chat"}
+
+// checkCrossTenant refuses a CrossTenantReason outside the closed list, outside its module, or on an operation that never
+// reads X-Tenant-Id.
+func checkCrossTenant(op Operation) error {
+	if op.CrossTenantReason == "" {
+		return nil
+	}
+	mod, ok := crossTenantModules[op.CrossTenantReason]
+	switch {
+	case !ok:
+		return fmt.Errorf("httpx: operation %s: cross-tenant reason %q is not allowed on an operation", op.ID, op.CrossTenantReason)
+	case op.Module != mod:
+		return fmt.Errorf("httpx: operation %s: cross-tenant reason %q is reserved to module %s", op.ID, op.CrossTenantReason, mod)
+	case op.Public || op.Tenant == TenantNone:
+		return fmt.Errorf("httpx: operation %s: a cross-tenant reason needs an authenticated operation that reads X-Tenant-Id", op.ID)
+	}
+	return nil
 }
 
 var (
@@ -203,12 +234,19 @@ func (s *Server) chain(op Operation, h http.Handler) (http.Handler, error) {
 	if op.Public && effectiveGuard(op) != GuardNone {
 		return nil, fmt.Errorf("httpx: operation %s: a public operation cannot be guarded", op.ID)
 	}
+	if err := checkCrossTenant(op); err != nil {
+		return nil, err
+	}
 	chain := h
 	var gate func(http.Handler) http.Handler
 	if s.d.Spec != nil {
 		route, err := specRoute(s.d.Spec, op)
 		if err != nil {
 			return nil, err
+		}
+		if ext, _ := route.Operation.Extensions[ExtCrossTenantReason].(string); ext != string(op.CrossTenantReason) {
+			return nil, fmt.Errorf("httpx: operation %s: CrossTenantReason %q differs from %s %q of the spec", op.ID, op.CrossTenantReason,
+				ExtCrossTenantReason, ext)
 		}
 		chain = validate(route, chain)
 		if s.d.FeatureGate != nil {

@@ -2,12 +2,14 @@ package query
 
 import (
 	"context"
+	"slices"
 	"sort"
 
 	"github.com/google/uuid"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/read"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
@@ -18,6 +20,9 @@ type ResolvePrincipalInput struct {
 	Issuer, Subject string
 	UserID          *uuid.UUID
 	TenantID        *uuid.UUID // nil: platform scope
+	// TenantReason (tenant_access_reason): moderation_case lets platform staff holding moderation.case.read act in the active
+	// TenantID without membership (F012 T058, ADR-0072 §4). The facade accepts it from module chat only.
+	TenantReason tenancy.BypassReason
 }
 
 // ResolvePrincipal builds the Principal of resolvePrincipal/getPrincipal (F012-AC-11, AC-12). It is a
@@ -26,7 +31,10 @@ type ResolvePrincipalInput struct {
 //
 //   - tenant given: the user must be a member of the active tenant (effective student — ADR-0095 — or valid tenant
 //     UserRole, identity.tenant_memberships_v); a System Admin may act in any active tenant with its
-//     platform grants. Otherwise 404 (the caller maps it to TENANT_MISMATCH and records the denial).
+//     platform grants. With TenantReason moderation_case, platform staff whose platform grants hold moderation.case.read
+//     (the Platform Safety Team) may act in any active tenant with those grants, marked TenantAccess (F012 T058, ADR-0072
+//     §4: the caller audits and counts every such request, never caches it). Otherwise 404 (the caller maps it to
+//     TENANT_MISMATCH and records the denial).
 //   - no tenant: the platform grants of the user (none for tenant users: they can only call the routes
 //     exempt from X-Tenant-Id, such as listMyTenants).
 //
@@ -60,9 +68,10 @@ func (q ResolvePrincipal) Handle(ctx context.Context, in ResolvePrincipalInput) 
 	if err != nil {
 		return out, err
 	}
-	sysAdmin := false
+	sysAdmin, moderator := false, false
 	for _, g := range platform {
 		sysAdmin = sysAdmin || (g.RoleCode == "system_admin" && g.RoleScopeKind == "platform")
+		moderator = moderator || (g.RoleScopeKind == "platform" && slices.Contains(g.Permissions, string(authz.PermModerationCaseRead)))
 	}
 	out.IsSystemAdmin = sysAdmin
 	if in.TenantID == nil {
@@ -85,7 +94,7 @@ func (q ResolvePrincipal) Handle(ctx context.Context, in ResolvePrincipalInput) 
 		out.TenantType = &mem.TenantType
 		out.SchoolIDs, out.GradeLevel = mem.SchoolIDs, mem.GradeLevel
 		out.SisConnectionID, out.StudentExternalID = mem.SisConnectionID, mem.StudentExternalID
-	case sysAdmin:
+	case sysAdmin, in.TenantReason == tenancy.ReasonModerationCase && moderator && u.UserType == "staff":
 		tt, err := q.Model.ActiveTenantType(ctx, t)
 		if err != nil {
 			return out, err
@@ -95,6 +104,9 @@ func (q ResolvePrincipal) Handle(ctx context.Context, in ResolvePrincipalInput) 
 		}
 		fill(&out, platform)
 		out.TenantType = tt
+		if !sysAdmin {
+			out.TenantAccess = string(tenancy.ReasonModerationCase)
+		}
 	default:
 		return dto.Principal{}, problem.New(problem.NotFound, "")
 	}

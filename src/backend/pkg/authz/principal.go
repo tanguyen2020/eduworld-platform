@@ -73,8 +73,13 @@ type PrincipalData struct {
 	TenantType    TenantType `json:"tenant_type,omitempty"`
 	Grants        []Grant    `json:"grants,omitempty"`
 	IsSystemAdmin bool       `json:"is_system_admin,omitempty"`
-	ClientID      string     `json:"-"` // azp (per request, not cached)
-	SessionID     string     `json:"-"` // sid (per request, not cached)
+	// TenantAccess is set when identity resolved platform staff into TenantID without membership for the
+	// ResolveRequest.TenantReason (only tenancy.ReasonModerationCase — F012 T058, ADR-0072 §4); Grants are then the platform
+	// grants of the user. Such a principal is never cached, and httpx accepts it only on an operation whose
+	// CrossTenantReason is the same reason (audited cross_tenant.accessed and counted on every request).
+	TenantAccess tenancy.BypassReason `json:"-"`
+	ClientID     string               `json:"-"` // azp (per request, not cached)
+	SessionID    string               `json:"-"` // sid (per request, not cached)
 	// Channel comes from the verified token on each request, never from the cache.
 	Channel Channel `json:"-"`
 }
@@ -121,6 +126,9 @@ type ResolveRequest struct {
 	Subject  SubjectRef
 	TenantID *uuid.UUID // the X-Tenant-Id header; nil for platform staff and exempt routes
 	ClientID string     // azp
+	// TenantReason asks identity to resolve platform staff into TenantID without membership: the CrossTenantReason of the
+	// operation (only tenancy.ReasonModerationCase — F012 T058). Empty = membership (and System Admin) only.
+	TenantReason tenancy.BypassReason
 }
 
 // ErrNotMember means the user has no membership in the requested tenant (403 TENANT_MISMATCH).

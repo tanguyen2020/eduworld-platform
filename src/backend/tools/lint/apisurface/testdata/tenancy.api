@@ -50,6 +50,7 @@ const ReasonTenantClone BypassReason
 const ReasonTrash BypassReason
 func Reasons() []BypassReason
 func RecordCrossTenantScope(ctx context.Context, s CrossTenantScope, mode Mode) error
+func RecordTenantAccess(ctx context.Context, reason BypassReason, tenantID github.com/google/uuid.UUID, mode Mode) error
 type Scope interface{PlatformOnly() bool; SessionTenantID() (github.com/google/uuid.UUID, bool); TenantIDs() []github.com/google/uuid.UUID; Valid() bool; sealed()}
 func ScopeFrom(ctx context.Context) (Scope, bool)
 type TableKind string

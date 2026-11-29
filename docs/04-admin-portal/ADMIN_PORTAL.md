@@ -468,7 +468,7 @@ Nguyên tắc bổ sung:
 | Hạng mục | Quy tắc |
 |---|---|
 | Phạm vi đọc | Chỉ dữ liệu của module moderation: case, bằng chứng, tin nhắn **liên quan case** (cửa sổ ngữ cảnh quanh tin bị báo cáo theo [MODERATION](../03-social-multiplayer/MODERATION.md)), sanction, thông báo nhà trường. Không đọc học sinh, kết quả học tập, nội dung, LMS hay chat ngoài case |
-| Cơ chế | Handler moderation gọi `tenancy.Bypass(ctx, "moderation_case")` (R27), có audit và metric; mọi API khác vẫn áp `TenantScope` và trả `403 PERMISSION_DENIED` cho role này |
+| Cơ chế | Đọc liên tenant (hàng đợi, chi tiết case, tin nhắn của case): handler moderation gọi `tenancy.Bypass(ctx, "moderation_case")` (R27), có audit và metric. Ghi theo tenant đích (bảng dưới) [Confirmed — F012 T058 2026-11-29]: operation có `x-cross-tenant-reason: moderation_case` ([API_DESIGN §11 mục 0b](../07-backend/API_DESIGN.md#11-authorization-per-route--quy-tắc-chung)) → identity resolve Safety Moderator vào tenant `X-Tenant-Id` với grant platform, mỗi request audit `cross_tenant.accessed` + metric, case/sanction phải thuộc đúng tenant đó (khác → `403 TENANT_MISMATCH`). Mọi API khác vẫn áp `TenantScope` và trả `403` (`TENANT_MISMATCH`/`PERMISSION_DENIED`) cho role này |
 | Bộ lọc tenant | Hàng đợi case có dropdown tenant (mặc định "Tất cả", chọn nhiều) như §2.5 nhưng chỉ trong module Kiểm duyệt |
 | Thao tác ghi | Mỗi thao tác (ẩn tin, sanction, đóng case, gửi thông báo trường, sửa từ bổ sung) gửi `X-Tenant-Id` = tenant của case/tenant đích |
 | Audit | `moderation.case.viewed`, `moderation.case.messages_viewed` (tenant, case, số tin), mọi thao tác ghi; metric số lần bypass theo người dùng |

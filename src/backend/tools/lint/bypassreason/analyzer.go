@@ -1,4 +1,4 @@
-// Package bypassreason reports tenancy.Bypass and authz.CrossTenantScope calls whose reason is not one
+// Package bypassreason reports tenancy.Bypass, tenancy.RecordTenantAccess and authz.CrossTenantScope calls whose reason is not one
 // of the tenancy.Reason* constants of the closed list (F002 T058, F002-AC-30, ADR-0089 §3, AGENTS R27).
 package bypassreason
 
@@ -20,13 +20,13 @@ const (
 // Analyzer is the bypassreason analyzer.
 var Analyzer = &analysis.Analyzer{
 	Name:     "bypassreason",
-	Doc:      "reason of tenancy.Bypass / authz.CrossTenantScope must be a tenancy.Reason* constant (ADR-0089 §3)",
+	Doc:      "reason of tenancy.Bypass / tenancy.RecordTenantAccess / authz.CrossTenantScope must be a tenancy.Reason* constant (ADR-0089 §3)",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
 }
 
 // reasonArg maps each guarded function to the index of its reason argument.
-var reasonArg = map[string]int{tenancyPath + ".Bypass": 1, authzPath + ".CrossTenantScope": 2}
+var reasonArg = map[string]int{tenancyPath + ".Bypass": 1, tenancyPath + ".RecordTenantAccess": 1, authzPath + ".CrossTenantScope": 2}
 
 func run(pass *analysis.Pass) (any, error) {
 	// Packages tenancy and authz (and their external tests) define and exercise the gate itself.

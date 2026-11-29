@@ -97,7 +97,9 @@ func subjectHash(s SubjectRef) string {
 
 // Resolve returns the principal from L1, then Valkey, then the identity resolver. Resolver errors other
 // than ErrNotMember become 503 UNAVAILABLE (retryable): the request is never let through (fail closed).
-// Per-request fields (ClientID; SessionID and Channel are set by httpx) are never cached.
+// Per-request fields (ClientID; SessionID and Channel are set by httpx) are never cached. A principal resolved into a tenant
+// without membership (TenantAccess, asked by ResolveRequest.TenantReason — F012 T058) is never cached either: the cached
+// entry of (subject, tenant) is only ever a membership or System Admin principal, valid for every operation.
 func (c *CachedResolver) Resolve(ctx context.Context, req ResolveRequest) (Principal, error) {
 	sh := subjectHash(req.Subject)
 	tp := tenantPart(req.TenantID)
@@ -123,6 +125,12 @@ func (c *CachedResolver) Resolve(ctx context.Context, req ResolveRequest) (Princ
 			return Principal{}, err
 		}
 		return Principal{}, problem.New(problem.Unavailable, "identity unavailable").Retry().Wrap(err)
+	}
+	if p.TenantAccess != "" {
+		if req.TenantReason == "" || p.TenantAccess != req.TenantReason {
+			return Principal{}, ErrNotMember // a tenant access nobody asked for is never let through
+		}
+		return c.finish(p.PrincipalData, req), nil
 	}
 	d := p.PrincipalData
 	d.ClientID, d.SessionID, d.Channel = "", "", ChannelUnknown

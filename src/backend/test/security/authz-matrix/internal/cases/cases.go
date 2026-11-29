@@ -164,12 +164,16 @@ func Generate(ops []spec.Operation, ov Overrides) []Case {
 		}
 		add(Anonymous, None, false, Expect{Statuses: []int{401}, Rule: "no_token_401"})
 		for _, r := range Roles {
-			add(r, SameSchool, false, roleExpect(cl, r))
+			own := roleExpect(cl, r)
+			if moderatorNamesTenant(r, op) {
+				own = moderatorOutsideModeration
+			}
+			add(r, SameSchool, false, own)
 			if op.HasIDParam {
 				add(r, OtherSchoolSameTenant, false, Expect{Observe: true, Rule: "other_school_observed"})
 			}
 			if op.HasIDParam || op.TenantScoped {
-				add(r, OtherTenant, !op.HasIDParam, crossExpect(r))
+				add(r, OtherTenant, !op.HasIDParam, crossExpect(r, op))
 			}
 		}
 	}
@@ -202,8 +206,23 @@ func roleExpect(cl Class, r Role) Expect {
 	return Expect{Observe: true, Rule: "own_scope_observed"}
 }
 
-// crossExpect is the expectation of a role on a resource (or X-Tenant-Id) of another tenant.
-func crossExpect(r Role) Expect {
+// moderatorOutsideModeration: a safety_moderator naming a tenant outside x-cross-tenant-reason (R20, ADR-0108).
+var moderatorOutsideModeration = Expect{Statuses: forbidden, Codes: []string{"TENANT_MISMATCH", "PERMISSION_DENIED", "GAME_ACCESS_STUDENT_ONLY"},
+	Rule: "safety_moderator_outside_moderation_403"}
+
+// moderatorNamesTenant reports a safety_moderator case that sends X-Tenant-Id (the runner sends it to a platform role only
+// when the operation requires it) on an operation without x-cross-tenant-reason.
+func moderatorNamesTenant(r Role, op spec.Operation) bool {
+	return r == SafetyModerator && op.TenantRequired && op.CrossTenantReason == ""
+}
+
+// crossExpect is the expectation of a role on a resource (or X-Tenant-Id) of another tenant. A safety_moderator naming a
+// tenant in X-Tenant-Id is legitimate only on an operation with x-cross-tenant-reason (moderation, F012 T058, R20,
+// AC-ORG-025); anywhere else it is 403 (TENANT_MISMATCH; a guard may answer first on player/platform routes).
+func crossExpect(r Role, op spec.Operation) Expect {
+	if moderatorNamesTenant(r, op) {
+		return moderatorOutsideModeration
+	}
 	if r.Platform() {
 		return Expect{Observe: true, Rule: "platform_cross_tenant_observed"} // R20: legitimately cross-tenant
 	}

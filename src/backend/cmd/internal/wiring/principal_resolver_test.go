@@ -114,3 +114,50 @@ func TestGeneratedFake(t *testing.T) {
 		t.Fatalf("faked 404: %v", err)
 	}
 }
+
+// F012 T058: TenantReason moderation_case is sent as tenant_access_reason; the Principal answered with
+// tenant_access_reason = moderation_case carries TenantAccess; an unknown reason never reaches identity.
+func TestPrincipalResolverTenantAccess(t *testing.T) {
+	tenant := uuid.New()
+	tid := tenant
+	tt := identityapi.TenantType("school")
+	reason := identityapi.PrincipalTenantAccessReasonModerationCase
+	grants := []identityapi.PrincipalGrant{{RoleCode: "safety_moderator", RoleScopeKind: "platform", Permissions: []string{"moderation.case.act"}}}
+	ok := identityapi.ResolvePrincipal200JSONResponse{UserId: uuid.New(), TenantId: &tid, TenantType: &tt, UserType: "staff",
+		Status: identityapi.PrincipalStatusActive, Grants: &grants, TenantAccessReason: &reason}
+	fake := &fakeIdentity{resp: ok}
+	r := wiring.PrincipalResolver{Identity: fake}
+	ctx := tenancy.WithModule(context.Background(), "chat")
+	req := authz.ResolveRequest{Subject: authz.SubjectRef{Issuer: "https://kc/realms/eduworld", Subject: "kc-sm"}, TenantID: &tenant,
+		ClientID: "eduworld-portal", TenantReason: tenancy.ReasonModerationCase}
+	p, err := r.Resolve(ctx, req)
+	if err != nil || p.TenantAccess != tenancy.ReasonModerationCase || *p.TenantID != tenant || !p.Has(authz.PermModerationCaseAct) {
+		t.Fatalf("principal: %+v %v", p.PrincipalData, err)
+	}
+	if fake.got.Body.TenantAccessReason == nil || *fake.got.Body.TenantAccessReason != identityapi.PrincipalResolveRequestTenantAccessReasonModerationCase {
+		t.Fatalf("request: %+v", fake.got.Body)
+	}
+	// Without the reason the request carries none.
+	plain := req
+	plain.TenantReason = ""
+	member := ok
+	member.TenantAccessReason = nil
+	fake.resp = member
+	if p, err := r.Resolve(ctx, plain); err != nil || p.TenantAccess != "" || fake.got.Body.TenantAccessReason != nil {
+		t.Fatalf("member: %+v %v %+v", p.PrincipalData, err, fake.got.Body)
+	}
+	// Another reason of the closed list does not resolve into a foreign tenant.
+	other := req
+	other.TenantReason = tenancy.ReasonTrash
+	fake.got = identityapi.ResolvePrincipalRequestObject{}
+	if _, err := r.Resolve(ctx, other); !errors.Is(err, authz.ErrNotMember) || fake.got.Body != nil {
+		t.Fatalf("other reason: %v (identity called: %v)", err, fake.got.Body != nil)
+	}
+	// A tenant access of a platform principal (no tenant) is an identity bug: fail closed.
+	broken := ok
+	broken.TenantId = nil
+	fake.resp = broken
+	if _, err := r.Resolve(ctx, req); codeOf(err) != problem.Unavailable {
+		t.Fatalf("tenant access without tenant: %v", err)
+	}
+}

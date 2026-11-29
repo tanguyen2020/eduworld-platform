@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/chatid"
 )
 
 // T014 — F101-AC-06 (TC-PTY-004): getParty gives the full lobby (members, presence, Ready, selected activity, state_version,
@@ -51,7 +53,8 @@ func TestLobbySnapshotRebuild(t *testing.T) {
 		t.Fatal("no party.state.snapshot on reconnection")
 	}
 	s := snaps[len(snaps)-1]
-	if s["state_version"] != v || s["current_activity"].(map[string]any)["id"] != "meadow" || len(s["members"].([]any)) != 2 {
+	if s["state_version"] != v || s["current_activity"].(map[string]any)["id"] != "meadow" || len(s["members"].([]any)) != 2 ||
+		s["chat_channel_id"] != chatid.Party(pid).String() { // F101 T040
 		t.Fatalf("snapshot: %v", s)
 	}
 

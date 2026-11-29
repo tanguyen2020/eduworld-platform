@@ -151,3 +151,50 @@ func TestGenerateRealContract(t *testing.T) {
 	}
 	t.Logf("%d operations → %d cases (%d asserted: %d no-token, %d player-staff, %d cross-tenant)", len(ops), len(cs), asserted, anon, player, cross)
 }
+
+// F012 T058 (R20, AC-ORG-025, ADR-0108): a safety_moderator naming a tenant (X-Tenant-Id required, own or other tenant,
+// with or without an id) is asserted 403 on every operation without x-cross-tenant-reason; on those that declare it (and
+// for System Admin) it stays an observation; school and tenant roles never get the exception (cross-tenant 403/404).
+func TestSafetyModeratorOutsideModeration(t *testing.T) {
+	ops := []spec.Operation{
+		{ID: "listCmsThings", Module: "learning", Method: "GET", Path: "/cms/things", TenantScoped: true, TenantRequired: true},
+		{ID: "getCmsThing", Module: "learning", Method: "GET", Path: "/cms/things/{thing_id}", TenantScoped: true, TenantRequired: true,
+			HasIDParam: true, PathParams: []string{"thing_id"}},
+		{ID: "listReports", Module: "learning", Method: "GET", Path: "/lms/reports", TenantScoped: true}, // optional header: not sent
+		{ID: "listTenantSensitiveTerms", Module: "chat", Method: "GET", Path: "/admin/chat/tenant-terms", TenantScoped: true,
+			TenantRequired: true, CrossTenantReason: "moderation_case"},
+		{ID: "assignModerationCase", Module: "chat", Method: "POST", Path: "/admin/moderation/cases/{case_id}:assign", TenantScoped: true,
+			TenantRequired: true, HasIDParam: true, PathParams: []string{"case_id"}, CrossTenantReason: "moderation_case"},
+		{ID: "getModerationCase", Module: "chat", Method: "GET", Path: "/admin/moderation/cases/{case_id}", HasIDParam: true,
+			PathParams: []string{"case_id"}},
+	}
+	cs := Generate(ops, Overrides{})
+	for _, k := range []struct {
+		op  string
+		rel Relation
+	}{{"listCmsThings", OtherTenant}, {"listCmsThings", SameSchool}, {"getCmsThing", OtherTenant}, {"getCmsThing", SameSchool}} {
+		c, ok := find(cs, k.op, SafetyModerator, k.rel)
+		if !ok || c.Expect.Observe || !slices.Equal(c.Expect.Statuses, []int{403}) || c.Expect.Rule != "safety_moderator_outside_moderation_403" {
+			t.Fatalf("%s %s outside moderation: %+v", k.op, k.rel, c)
+		}
+	}
+	for _, tc := range []struct {
+		op   string
+		role Role
+		rel  Relation
+	}{{"listTenantSensitiveTerms", SafetyModerator, OtherTenant}, {"assignModerationCase", SafetyModerator, OtherTenant},
+		{"getModerationCase", SafetyModerator, OtherTenant}, {"listReports", SafetyModerator, OtherTenant},
+		{"listCmsThings", SystemAdmin, OtherTenant}} {
+		if c, ok := find(cs, tc.op, tc.role, tc.rel); !ok || !c.Expect.Observe {
+			t.Fatalf("%s %s %s: %+v", tc.op, tc.role, tc.rel, c)
+		}
+	}
+	for _, r := range []Role{Student, SchoolAdmin, AcademicManager, TenantAdmin} {
+		for _, op := range []string{"listTenantSensitiveTerms", "assignModerationCase"} {
+			c, ok := find(cs, op, r, OtherTenant)
+			if !ok || c.Expect.Observe || !slices.Equal(c.Expect.Statuses, []int{403, 404}) {
+				t.Fatalf("%s %s on a declared operation of another tenant: %+v", r, op, c)
+			}
+		}
+	}
+}

@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/chatid"
 )
 
 // T016 — F100-AC-06 (TC-TEN-001, R16): getMyParty / getParty return the members with student_id, nickname, avatar,
@@ -24,6 +26,11 @@ func TestGetParty(t *testing.T) {
 				t.Fatalf("%s by %s: %d %s", path, k.nickname, r.status, r.raw)
 			}
 			noPII(t, r)
+			// F101 T040: the deterministic id of the party channel module chat opens (pkg/chatid, "party:<party_id>").
+			if want := uuid.NewSHA1(chatid.Namespace, []byte("party:"+id)).String(); r.str("chat_channel_id") != want ||
+				want != chatid.Party(uuid.MustParse(id)).String() {
+				t.Fatalf("chat_channel_id of %s: %s, want %s", path, r.str("chat_channel_id"), want)
+			}
 			ms := r.members()
 			if len(ms) != 2 {
 				t.Fatalf("members: %s", r.raw)

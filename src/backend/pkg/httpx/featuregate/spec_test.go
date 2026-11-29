@@ -17,6 +17,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/clock"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx/httpxtest"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
 )
 
 const mergedSpec = "../../../../../specs/openapi/eduworld-api.v1.yaml"
@@ -64,6 +65,9 @@ func TestEveryPortalOperation(t *testing.T) {
 				continue
 			}
 			op := httpx.Operation{ID: o.OperationID, Method: method, Pattern: path, Tenant: httpx.TenantOptional}
+			if ext, ok := o.Extensions[httpx.ExtCrossTenantReason].(string); ok { // F012 T058 (ADR-0108): chat only
+				op.Module, op.CrossTenantReason = "chat", tenancy.BypassReason(ext)
+			}
 			if err := srv.Handle(op, ok); err != nil {
 				t.Fatalf("register %s: %v", o.OperationID, err)
 			}

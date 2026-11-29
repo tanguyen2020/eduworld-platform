@@ -14357,6 +14357,7 @@ paths:
       x-service: chat
       tags: [tenant]
       operationId: listTenantSensitiveTerms
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.tenant_terms.view
       summary: Term bổ sung của một tenant (safety_moderator · chat.sensitive_terms.read; X-Tenant-Id = tenant đích)
@@ -14379,6 +14380,7 @@ paths:
       x-service: chat
       tags: [tenant]
       operationId: createTenantSensitiveTerm
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.tenant_terms.edit
       summary: Thêm term bổ sung cho tenant theo yêu cầu của tenant (Platform Safety Team · chat.sensitive_terms.write; chỉ siết chặt, vào category có sẵn)
@@ -14407,6 +14409,7 @@ paths:
       x-service: chat
       tags: [tenant]
       operationId: updateTenantSensitiveTerm
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.tenant_terms.edit
       summary: Sửa term của tenant (Safety Team; không sửa được term platform)
@@ -14432,6 +14435,7 @@ paths:
       x-service: chat
       tags: [tenant]
       operationId: deleteTenantSensitiveTerm
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.tenant_terms.edit
       summary: Xóa mềm term của tenant (Safety Team)
@@ -14446,6 +14450,7 @@ paths:
       x-service: chat
       tags: [tenant]
       operationId: publishTenantSensitiveCatalog
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.tenant_terms.edit
       summary: Publish term bổ sung của tenant thành version tenant mới (Safety Team)
@@ -14567,6 +14572,7 @@ paths:
       x-service: chat
       tags: [tenant]
       operationId: listTenantSensitiveCategories
+      x-cross-tenant-reason: moderation_case
       x-portal-action: action.school_lms.chat_safety.view
       summary: Category platform, trạng thái bật/tắt trong tenant và trạng thái công tắc hiệu lực (cho banner)
       description: Category là một trang keyset `(code, category_id)` trong SQL (`limit`/`cursor`, API_DESIGN §5 — owner 2026-11-23); `moderation_switches` có ở mọi trang.
@@ -14617,6 +14623,7 @@ paths:
       x-service: chat
       tags: [tenant]
       operationId: toggleTenantSensitiveCategory
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.tenant_terms.toggle_category
       summary: Bật/tắt một category cho tenant theo yêu cầu của tenant (Safety Team; chỉ khi allow_tenant_toggle)
@@ -14783,6 +14790,7 @@ paths:
       x-service: chat
       tags: [moderation]
       operationId: assignModerationCase
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.moderation_cases.act
       summary: Nhận/gán case cho một safety_moderator (assignee_moderator_id; phát moderation.case_assigned)
@@ -14816,6 +14824,7 @@ paths:
       x-service: chat
       tags: [moderation]
       operationId: actOnModerationCase
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.moderation_cases.act
       summary: Xử lý case — warn/mute/restrict/remove_message/escalate/dismiss/close (moderation.case.act; ghi X-Tenant-Id = tenant của case; MODERATION_CASE_CLOSED)
@@ -14848,6 +14857,7 @@ paths:
       x-service: chat
       tags: [moderation]
       operationId: notifySchoolForCase
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.moderation_cases.notify_school
       summary: Gửi thông báo vụ việc cho school_admin của trường liên quan — tóm tắt theo mẫu, không có chat thô (moderation.school_notification.send; MODERATION §6.4)
@@ -14910,6 +14920,7 @@ paths:
       x-service: chat
       tags: [moderation]
       operationId: createSanction
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.sanctions.write
       summary: Áp sanction (moderation.sanction.write; gắn case_id; ghi X-Tenant-Id = tenant của người bị áp; phát chat.sanction.applied)
@@ -14938,6 +14949,7 @@ paths:
       x-service: chat
       tags: [moderation]
       operationId: revokeSanction
+      x-cross-tenant-reason: moderation_case
       x-internal: true
       x-portal-action: action.live_ops.sanctions.write
       summary: Gỡ sanction trước hạn (lý do bắt buộc, audit)

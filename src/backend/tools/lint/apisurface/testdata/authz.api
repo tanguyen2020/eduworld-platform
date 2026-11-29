@@ -178,13 +178,14 @@ type Principal struct{PrincipalData; perms PermissionSet}
   func (Principal).Has(perm Permission) bool
   func (Principal).IsPlatform() bool
   field PrincipalData PrincipalData
-type PrincipalData struct{UserID github.com/google/uuid.UUID "json:\"user_id\""; UserType UserType "json:\"user_type\""; TenantID *github.com/google/uuid.UUID "json:\"tenant_id,omitempty\""; TenantType TenantType "json:\"tenant_type,omitempty\""; Grants []Grant "json:\"grants,omitempty\""; IsSystemAdmin bool "json:\"is_system_admin,omitempty\""; ClientID string "json:\"-\""; SessionID string "json:\"-\""; Channel Channel "json:\"-\""}
+type PrincipalData struct{UserID github.com/google/uuid.UUID "json:\"user_id\""; UserType UserType "json:\"user_type\""; TenantID *github.com/google/uuid.UUID "json:\"tenant_id,omitempty\""; TenantType TenantType "json:\"tenant_type,omitempty\""; Grants []Grant "json:\"grants,omitempty\""; IsSystemAdmin bool "json:\"is_system_admin,omitempty\""; TenantAccess github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy.BypassReason "json:\"-\""; ClientID string "json:\"-\""; SessionID string "json:\"-\""; Channel Channel "json:\"-\""}
   field UserID github.com/google/uuid.UUID
   field UserType UserType
   field TenantID *github.com/google/uuid.UUID
   field TenantType TenantType
   field Grants []Grant
   field IsSystemAdmin bool
+  field TenantAccess github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy.BypassReason
   field ClientID string
   field SessionID string
   field Channel Channel
@@ -192,10 +193,11 @@ func PrincipalFrom(ctx context.Context) (Principal, bool)
 type PrincipalResolver interface{Resolve(ctx context.Context, req ResolveRequest) (Principal, error)}
 func RecordDenied(ctx context.Context, reason string, metadata map[string]any)
 func Require(ctx context.Context, p Principal, perm Permission, res Resource) error
-type ResolveRequest struct{Subject SubjectRef; TenantID *github.com/google/uuid.UUID; ClientID string}
+type ResolveRequest struct{Subject SubjectRef; TenantID *github.com/google/uuid.UUID; ClientID string; TenantReason github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy.BypassReason}
   field Subject SubjectRef
   field TenantID *github.com/google/uuid.UUID
   field ClientID string
+  field TenantReason github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy.BypassReason
 type Resource struct{TenantID *github.com/google/uuid.UUID; SchoolID *github.com/google/uuid.UUID; SubjectID *github.com/google/uuid.UUID}
   field TenantID *github.com/google/uuid.UUID
   field SchoolID *github.com/google/uuid.UUID

@@ -17,6 +17,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/application/service"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
 )
 
 // SafetyCommands are the write use cases of the Safety Team (command.Safety, F121).
@@ -87,9 +88,17 @@ func init() {
 			Idempotency: httpx.IdempotencyRequired, SuccessStatus: http.StatusOK},
 	} {
 		o.Module = "chat"
+		if crossTenantSafety[o.ID] {
+			o.CrossTenantReason = tenancy.ReasonModerationCase
+		}
 		Operations[o.ID] = o
 	}
 }
+
+// crossTenantSafety are the writes of the Platform Safety Team in the tenant of the case (or of the sanctioned student):
+// X-Tenant-Id names a tenant the moderator is not a member of (F012 T058, ADR-0072 §4, x-cross-tenant-reason).
+var crossTenantSafety = map[string]bool{"assignModerationCase": true, "actOnModerationCase": true, "notifySchoolForCase": true,
+	"createSanction": true, "revokeSanction": true}
 
 // registerSafety mounts the F121 operations.
 func registerSafety(s *httpx.Server, h *SafetyHandlers) error {

@@ -79,11 +79,15 @@ func (s *Server) principal(op Operation, next http.Handler) http.Handler {
 			return
 		}
 		var hdr *uuid.UUID
+		req := authz.ResolveRequest{Subject: c.SubjectRef(), ClientID: c.AZP}
 		if t, ok := HeaderTenant(ctx); ok {
 			hdr = &t
+			req.TenantID, req.TenantReason = hdr, op.CrossTenantReason
 		}
-		p, err := s.d.Resolver.Resolve(ctx, authz.ResolveRequest{Subject: c.SubjectRef(), TenantID: hdr, ClientID: c.AZP})
-		if errors.Is(err, authz.ErrNotMember) || (err == nil && hdr != nil && (p.TenantID == nil || *p.TenantID != *hdr)) {
+		p, err := s.d.Resolver.Resolve(ctx, req)
+		// A tenant access without membership is accepted only for the reason this operation declares (F012 T058).
+		strayAccess := err == nil && p.TenantAccess != "" && (hdr == nil || p.TenantAccess != op.CrossTenantReason)
+		if errors.Is(err, authz.ErrNotMember) || strayAccess || (err == nil && hdr != nil && (p.TenantID == nil || *p.TenantID != *hdr)) {
 			tenantMismatch.Inc()
 			authz.RecordDenied(ctx, string(problem.TenantMismatch), map[string]any{"operation": op.ID})
 			WriteError(w, r, problem.New(problem.TenantMismatch, ""))
@@ -113,11 +117,38 @@ func (s *Server) principal(op Operation, next http.Handler) http.Handler {
 		}
 		observability.InfoFrom(ctx).SetPrincipal(p.UserID.String(), tenant)
 		ctx = authz.WithPrincipal(ctx, p)
+		if p.TenantAccess != "" {
+			if err := recordTenantAccess(ctx, p, r.Method); err != nil {
+				WriteError(w, r, err)
+				return
+			}
+		}
 		if scope != nil {
 			ctx = tenancy.WithScope(ctx, scope)
 		}
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// recordTenantAccess audits (cross_tenant.accessed) and counts (eduworld_tenant_filter_bypass_total) every request of
+// platform staff acting in a tenant without membership (F012 T058, ADR-0072 §4, ADMIN_PORTAL §2.5b); an audit failure
+// denies the request (fail closed).
+func recordTenantAccess(ctx context.Context, p authz.Principal, method string) error {
+	mode := tenancy.ModeWrite
+	if method == http.MethodGet || method == http.MethodHead {
+		mode = tenancy.ModeRead
+	}
+	var err error
+	switch p.TenantAccess {
+	case tenancy.ReasonModerationCase:
+		err = tenancy.RecordTenantAccess(ctx, tenancy.ReasonModerationCase, *p.TenantID, mode)
+	default:
+		return problem.New(problem.TenantMismatch, "")
+	}
+	if err != nil {
+		return problem.New(problem.Unavailable, "audit unavailable").Retry().Wrap(err)
+	}
+	return nil
 }
 
 // scopeFor: tenant principal → TenantScope (tenant_ids ignored); platform principal with tenant_ids and

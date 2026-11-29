@@ -330,6 +330,16 @@ components:
           type: [string, 'null']
           maxLength: 64
           description: '`azp` của token người dùng gốc (`eduworld-game-backend` cho game — ADR-0068, `eduworld-portal` cho portal — ADR-0066) để áp quy tắc ADR-0027/0031/0066 (game chỉ cho học sinh, portal chỉ cho nhân sự, permission platform chỉ với eduworld-portal — không MFA, ADR-0094)'
+        tenant_access_reason:
+          type: string
+          enum: [moderation_case]
+          description: |
+            Lý do cho phép nhân sự platform **không phải** System Admin vào tenant đích `tenant_id` mà không có membership (F012 T058,
+            ADR-0072 mục 4). Chỉ `moderation_case`: middleware `principal` gửi khi operation public có `x-cross-tenant-reason: moderation_case`
+            (route Platform Safety Team của module chat; tenant đích = tenant của case, của người bị áp sanction hoặc tenant được chọn).
+            Identity chỉ chấp nhận khi bên gọi là module `chat` (khác → `403 CALLER_NOT_ALLOWED`) và người dùng có grant platform chứa
+            `moderation.case.read`; Principal khi đó mang grant platform của người dùng trong tenant đích và `tenant_access_reason`.
+            Không có quyền đó hoặc tenant không active → `404` như thường. Vắng mặt = chỉ membership (và System Admin).
 
     Scope:
       type: object
@@ -393,6 +403,14 @@ components:
           type: integer
           minimum: 0
           description: Tăng khi role/membership/trạng thái đổi; bên gọi dùng để vô hiệu cache.
+        tenant_access_reason:
+          type: string
+          enum: [moderation_case]
+          description: |
+            Có khi Principal được resolve vào tenant đích không qua membership theo `tenant_access_reason` của request (F012 T058);
+            `grants` là grant platform của người dùng. Bên gọi không cache Principal này, chỉ nhận nó ở operation có
+            `x-cross-tenant-reason` trùng lý do, và ghi audit `cross_tenant.accessed` + metric
+            `eduworld_tenant_filter_bypass_total{reason="moderation_case"}` mỗi request. Vắng mặt = membership hoặc System Admin.
 
     PrincipalGrant:
       type: object

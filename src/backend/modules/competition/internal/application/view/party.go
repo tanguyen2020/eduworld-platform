@@ -10,6 +10,7 @@ import (
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/domain/party"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/chatid"
 )
 
 // Presence values of PartyMember.presence (REST) and PartyMemberState.status (realtime).
@@ -89,7 +90,8 @@ func (v Party) Body() map[string]any {
 	}
 	out := map[string]any{"party_id": p.ID, "name": p.Name, "leader_id": p.LeaderID, "party_type": p.Type, "visibility": p.Visibility,
 		"invitation_policy": p.InvitationPolicy, "max_members": p.MaxMembers, "status": p.Status, "members": members,
-		"state_version": p.StateVersion, "created_at": p.CreatedAt.UTC(), "updated_at": p.UpdatedAt.UTC()}
+		"state_version": p.StateVersion, "created_at": p.CreatedAt.UTC(), "updated_at": p.UpdatedAt.UTC(),
+		"chat_channel_id": chatid.Party(p.ID)} // F101 T040: the party channel opened by module chat (same pkg/chatid id)
 	if p.Selected != nil {
 		out["current_activity"] = Selection(*p.Selected)
 	}
@@ -171,7 +173,8 @@ func (v Party) Snapshot() map[string]any {
 		members = append(members, st)
 	}
 	out := map[string]any{"party_id": p.ID, "state_version": p.StateVersion, "name": p.Name, "party_type": p.Type,
-		"visibility": p.Visibility, "leader_id": p.LeaderID, "max_members": p.MaxMembers, "status": p.Status, "members": members}
+		"visibility": p.Visibility, "leader_id": p.LeaderID, "max_members": p.MaxMembers, "status": p.Status, "members": members,
+		"chat_channel_id": chatid.Party(p.ID).String()} // F101 T040
 	if p.Selected != nil {
 		out["current_activity"] = ActivityRef(p.Selected.Type, p.Selected.Ref)
 	}

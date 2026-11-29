@@ -138,6 +138,24 @@ func Bypass(ctx context.Context, reason BypassReason, opts ...BypassOption) (con
 	return context.WithValue(ctx, bypassKey{}, reason), nil
 }
 
+// RecordTenantAccess records one request of platform staff acting in a tenant it is not a member of, resolved by identity
+// for reason (only ReasonModerationCase: the Platform Safety Team on a moderation route, F012 T058, ADR-0072 §4): audit
+// cross_tenant.accessed (tenant, mode) and eduworld_tenant_filter_bypass_total{module,reason}. It lifts no filter — the
+// request keeps the TenantScope of the target tenant — and fails closed: an audit failure denies the request.
+func RecordTenantAccess(ctx context.Context, reason BypassReason, tenantID uuid.UUID, mode Mode) error {
+	if !reason.Valid() {
+		return fmt.Errorf("%w: %q", ErrBypassReason, string(reason))
+	}
+	if tenantID == uuid.Nil {
+		return errors.New("tenancy: tenant access needs the target tenant")
+	}
+	if err := recordCrossTenant(ctx, reason, []uuid.UUID{tenantID}, mode); err != nil {
+		return err
+	}
+	BypassCounter().WithLabelValues(ModuleFrom(ctx), string(reason)).Inc()
+	return nil
+}
+
 // RecordCrossTenantScope records the audit of a CrossTenantScope use (called by authz).
 func RecordCrossTenantScope(ctx context.Context, s CrossTenantScope, mode Mode) error {
 	if err := recordCrossTenant(ctx, s.reason, s.ids, mode); err != nil {

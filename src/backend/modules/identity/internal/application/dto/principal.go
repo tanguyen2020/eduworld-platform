@@ -34,4 +34,7 @@ type Principal struct {
 	SisConnectionID   *uuid.UUID
 	StudentExternalID *string
 	Version           int
+	// TenantAccess is the reason a platform staff member was resolved into TenantID without membership
+	// ("moderation_case" only, F012 T058); empty for a member or a System Admin.
+	TenantAccess string
 }

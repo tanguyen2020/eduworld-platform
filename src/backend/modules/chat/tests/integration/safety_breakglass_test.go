@@ -57,8 +57,9 @@ func TestBreakGlassRequestAndDecision(t *testing.T) {
 	hs := s.student(s.tenantA, s.schoolA)
 	now := s.clock.Now()
 	from, to := now.Add(-7*24*time.Hour), now
-	// AC-21: safety_moderator (even team lead) and tenant roles → 403; limits → 422.
-	if r := s.glassRequest(sm, s.tenantA, "user", hs.id, from, to, 60, glassReason); r.status != http.StatusForbidden || r.code() != "PERMISSION_DENIED" {
+	// AC-21: safety_moderator (even team lead) and tenant roles → 403; limits → 422. Break-glass is not a moderation operation
+	// (no x-cross-tenant-reason, F012 T058): the platform token of the Safety Team naming a tenant is TENANT_MISMATCH (R20).
+	if r := s.glassRequest(sm, s.tenantA, "user", hs.id, from, to, 60, glassReason); r.status != http.StatusForbidden || r.code() != "TENANT_MISMATCH" {
 		t.Fatalf("safety_moderator: %d %s", r.status, r.raw)
 	}
 	for _, tok := range []string{s.staff(s.tenantA, "tenant_admin"), s.staff(s.tenantA, "school_admin")} {

@@ -167,6 +167,18 @@ func TestSafetyCaseReadAndAssign(t *testing.T) {
 	if n := s.checkEvents("moderation.case_assigned")["moderation.case_assigned"]; n != 1 {
 		t.Fatalf("moderation.case_assigned: %d", n)
 	}
+	// F012 T058: the platform token wrote in the tenant of the case without membership — each such request is audited
+	// cross_tenant.accessed (moderation_case, write, the target tenant).
+	writes := 0
+	for _, m := range s.auditMeta("cross_tenant.accessed") {
+		ids, _ := m["tenant_ids"].(string) // audit metadata values are strings (outbox payload)
+		if m["reason"] == "moderation_case" && m["mode"] == "write" && ids == "["+s.tenantA.String()+"]" {
+			writes++
+		}
+	}
+	if writes < 2 { // the refused assignment of another moderator and the claim
+		t.Fatalf("audit cross_tenant.accessed of the writes in tenant A: %d", writes)
+	}
 	d := sm1.get(path)
 	if d.status != http.StatusOK || d.header.Get("ETag") == "" || len(d.body["reports"].([]any)) != 1 || len(d.body["evidence"].([]any)) != 1 {
 		t.Fatalf("assignee reads: %d %s", d.status, d.raw)
@@ -279,6 +291,22 @@ func TestSafetyAuthzMatrix(t *testing.T) {
 	}
 	if r := s.do(http.MethodGet, "/social/friends", sm.in(s.tenantA), map[string]string{"X-Tenant-Id": s.tenantA.String()}, nil); r.status != http.StatusForbidden {
 		t.Fatalf("safety_moderator on a player route: %d", r.status)
+	}
+	// F012 T058 (AC-MOD-026, AC-ORG-025): the platform token of the Safety Team resolves into the tenant of X-Tenant-Id only on
+	// a moderation operation; any other tenant-scoped route is 403 TENANT_MISMATCH (R20).
+	for _, rq := range []struct{ method, path string }{{http.MethodGet, "/tenant/safety/school-notifications"},
+		{http.MethodGet, "/social/friends"}, {http.MethodGet, "/chat/channels"}, {http.MethodPut, "/admin/chat/moderation-switches"}} {
+		r := s.do(rq.method, rq.path, sm.token, map[string]string{"X-Tenant-Id": s.tenantA.String(), "Idempotency-Key": newKey()},
+			map[string]any{"scope": "tenant", "tenant_id": s.tenantA, "reason": "abcdefghijk"})
+		if r.status != http.StatusForbidden || (rq.path != "/social/friends" && rq.path != "/chat/channels" && r.code() != "TENANT_MISMATCH") {
+			t.Errorf("safety_moderator %s %s with X-Tenant-Id: %d %s", rq.method, rq.path, r.status, r.raw)
+		}
+	}
+	// School roles keep their membership: a school_admin of tenant A naming tenant B on a moderation write is TENANT_MISMATCH.
+	other := map[string]string{"X-Tenant-Id": s.tenantB.String(), "Idempotency-Key": newKey()}
+	if r := s.do(http.MethodPost, "/admin/moderation/cases/"+caseID.String()+":assign", s.staff(s.tenantA, "school_admin"), other,
+		map[string]any{"assignee_moderator_id": uuid.New()}); r.status != http.StatusForbidden || r.code() != "TENANT_MISMATCH" {
+		t.Errorf("school_admin naming tenant B: %d %s", r.status, r.raw)
 	}
 	// ADR-0094: username + password is enough for the platform route, no second factor.
 	sub := "kc-pwonly-" + uuid.NewString()

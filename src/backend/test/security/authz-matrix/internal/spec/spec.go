@@ -35,13 +35,16 @@ type Operation struct {
 	TenantRequired bool   // X-Tenant-Id is required (TenantIdHeader → 400 TENANT_HEADER_REQUIRED when missing)
 	HasIDParam     bool
 	Internal       bool // x-internal: routed only by the internal gateway (ADR-0027)
-	AdminBearer    bool // security keycloakAdminBearer (Admin Portal token of a platform role)
-	PathParams     []string
-	NeedsIfMatch   bool
-	Idempotent     bool // Idempotency-Key parameter
-	NeedsDeviceID  bool
-	Body           *openapi3.Schema // application/json request body, nil when none
-	BodyRequired   bool
+	// CrossTenantReason is x-cross-tenant-reason: the Platform Safety Team may name a tenant it is not a member of in
+	// X-Tenant-Id (moderation_case, F012 T058); elsewhere a safety_moderator naming a tenant is 403.
+	CrossTenantReason string
+	AdminBearer       bool // security keycloakAdminBearer (Admin Portal token of a platform role)
+	PathParams        []string
+	NeedsIfMatch      bool
+	Idempotent        bool // Idempotency-Key parameter
+	NeedsDeviceID     bool
+	Body              *openapi3.Schema // application/json request body, nil when none
+	BodyRequired      bool
 }
 
 // matrixEntry mirrors routematrix Entry (test/authz/matrix_gen.json).
@@ -100,6 +103,9 @@ func build(e matrixEntry, item *openapi3.PathItem, o *openapi3.Operation) Operat
 		TenantScoped: e.TenantScoped, HasIDParam: e.HasIDParam}
 	if v, ok := o.Extensions["x-internal"].(bool); ok && v {
 		op.Internal = true
+	}
+	if v, ok := o.Extensions["x-cross-tenant-reason"].(string); ok {
+		op.CrossTenantReason = v
 	}
 	if o.Security != nil {
 		for _, req := range *o.Security {

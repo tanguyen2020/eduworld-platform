@@ -10,7 +10,9 @@ import (
 	identityapi "github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/api"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/query"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/modcall"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
 )
 
 // Principals serves resolvePrincipal, getPrincipal and checkMemberships (F012 US3).
@@ -35,6 +37,15 @@ func (f Principals) ResolvePrincipal(ctx context.Context, req identityapi.Resolv
 		return nil, problem.Invalid("body", problem.SubRequired, "required")
 	}
 	in := query.ResolvePrincipalInput{TenantID: req.Body.TenantId, UserID: req.Body.UserId}
+	if req.Body.TenantAccessReason != nil {
+		// moderation_case is the access of the Platform Safety Team on the moderation routes of module chat only (F012 T058).
+		if *req.Body.TenantAccessReason != identityapi.PrincipalResolveRequestTenantAccessReasonModerationCase || modcall.CallerFrom(ctx) != "chat" {
+			return identityapi.ResolvePrincipal403ApplicationProblemPlusJSONResponse{
+				CommonInternalCommonV1CallerNotAllowedApplicationProblemPlusJSONResponse: identityapi.CommonInternalCommonV1CallerNotAllowedApplicationProblemPlusJSONResponse(problemBody(403, problem.CallerNotAllowed)),
+			}, nil
+		}
+		in.TenantReason = tenancy.ReasonModerationCase
+	}
 	if req.Body.Issuer != nil {
 		in.Issuer = *req.Body.Issuer
 	}
@@ -109,6 +120,10 @@ func toAPI(p dto.Principal) identityapi.Principal {
 	if p.TenantType != nil {
 		tt := identityapi.TenantType(*p.TenantType)
 		out.TenantType = &tt
+	}
+	if p.TenantAccess != "" {
+		ta := identityapi.PrincipalTenantAccessReason(p.TenantAccess)
+		out.TenantAccessReason = &ta
 	}
 	if len(p.SchoolIDs) > 0 {
 		s := append([]uuid.UUID(nil), p.SchoolIDs...)

@@ -14,17 +14,51 @@ import (
 
 // T002 / F121-AC-06, AGENTS R27, ADR-0072: tenancy.Bypass(moderation_case) is used only by the moderation use cases of
 // module chat (the Safety Team queue, case reads and the tenant check of a write); no other file lifts the tenant filter
-// for that reason.
+// for that reason. The route declarations of presentation/http may only name it as the CrossTenantReason of a Safety Team
+// operation (x-cross-tenant-reason, F012 T058) — a declaration, never a bypass.
 func TestModerationBypassOnlyInModeration(t *testing.T) {
 	root := moduleDir(t)
-	allowed := []string{"internal/application/query/safety.go", "internal/application/command/safety.go"}
 	for path, src := range goFiles(t, root) {
-		if !strings.Contains(src, "ReasonModerationCase") {
-			continue
-		}
 		rel, _ := filepath.Rel(root, path)
-		if !slices.Contains(allowed, filepath.ToSlash(rel)) {
+		if moderationReasonMisused(filepath.ToSlash(rel), src) {
 			t.Errorf("%s uses tenancy.ReasonModerationCase outside the moderation use cases", rel)
+		}
+	}
+}
+
+// crossTenantDeclaration is the only form in which presentation/http may name the reason (F012 T058, ADR-0108).
+const crossTenantDeclaration = "o.CrossTenantReason = tenancy.ReasonModerationCase"
+
+// moderationReasonMisused reports a file naming tenancy.ReasonModerationCase outside the moderation use cases; a route
+// file of presentation/http is accepted only when every mention is the CrossTenantReason declaration.
+func moderationReasonMisused(rel, src string) bool {
+	if !strings.Contains(src, "ReasonModerationCase") {
+		return false
+	}
+	if slices.Contains([]string{"internal/application/query/safety.go", "internal/application/command/safety.go"}, rel) {
+		return false
+	}
+	return !strings.HasPrefix(rel, "internal/presentation/http/") ||
+		strings.Contains(strings.ReplaceAll(src, crossTenantDeclaration, ""), "ReasonModerationCase")
+}
+
+// The exception stays narrow: a real bypass in a route file is still flagged, even next to a declaration; the declaration
+// outside presentation/http is flagged too.
+func TestModerationReasonMisusedNegative(t *testing.T) {
+	for _, c := range []struct {
+		rel, src string
+		want     bool
+	}{
+		{"internal/presentation/http/safety.go", "if x { " + crossTenantDeclaration + " }", false},
+		{"internal/presentation/http/safety.go", "ctx, err := tenancy.Bypass(ctx, tenancy.ReasonModerationCase)", true},
+		{"internal/presentation/http/safety.go", crossTenantDeclaration + "; ctx, _ = tenancy.Bypass(ctx, tenancy.ReasonModerationCase)", true},
+		{"internal/presentation/http/catalog.go", "r := tenancy.ReasonModerationCase", true},
+		{"internal/application/command/clubs.go", crossTenantDeclaration, true},
+		{"internal/application/query/safety.go", "tenancy.Bypass(ctx, tenancy.ReasonModerationCase)", false},
+		{"internal/infrastructure/persistence/x.go", "no reason here", false},
+	} {
+		if got := moderationReasonMisused(c.rel, c.src); got != c.want {
+			t.Errorf("%s %q: misused = %v, want %v", c.rel, c.src, got, c.want)
 		}
 	}
 }

@@ -35,7 +35,8 @@ import (
 
 // safetyEnv is the chat environment with the real moderation pipeline and the F121 use cases (Safety Team) behind the
 // real pkg/httpx chain. Messages are placeholders (R15); the identity resolution of a safety_moderator into the target
-// tenant of X-Tenant-Id (F012 T058) is simulated by registering an already resolved principal (as F116's tests do).
+// tenant of X-Tenant-Id (F012 T058) is the one of httpxtest.Resolver (as identity: only for an operation with
+// x-cross-tenant-reason moderation_case, TenantAccess audited and counted by pkg/httpx).
 type safetyEnv struct {
 	*chatEnv
 	cmd      command.Safety
@@ -119,7 +120,8 @@ func (s *safetyEnv) moderator(role string, lead bool) *moderator {
 	return &moderator{s: s, data: d, id: d.UserID, token: s.idp.Token(sub, httpxtest.PortalClient, time.Now())}
 }
 
-// in returns the token of the moderator resolved into tenant (the principal identity would build for X-Tenant-Id).
+// in returns a token whose principal is a MEMBER of tenant (a principal identity never builds for the Safety Team, which has no
+// membership): used to show that even then a player route stays closed.
 func (m *moderator) in(tenant uuid.UUID) string {
 	d := m.data
 	t := tenant
@@ -134,13 +136,14 @@ func (m *moderator) get(path string) resp {
 	return m.s.do(http.MethodGet, path, m.token, nil, nil)
 }
 
-// post calls a write of the Safety Team in tenant with a new Idempotency-Key (and If-Match when version > 0).
+// post calls a write of the Safety Team in tenant with a new Idempotency-Key (and If-Match when version > 0): the platform token
+// with X-Tenant-Id = tenant, resolved into tenant without membership by the moderation operation (F012 T058).
 func (m *moderator) post(tenant uuid.UUID, path string, body any, version int64) resp {
 	h := map[string]string{"X-Tenant-Id": tenant.String(), "Idempotency-Key": newKey()}
 	if version > 0 {
 		h["If-Match"] = `W/"` + jsonNum(version) + `"`
 	}
-	return m.s.do(http.MethodPost, path, m.in(tenant), h, body)
+	return m.s.do(http.MethodPost, path, m.token, h, body)
 }
 
 func jsonNum(n int64) string { b, _ := json.Marshal(n); return string(b) }

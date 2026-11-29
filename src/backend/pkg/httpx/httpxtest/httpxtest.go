@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
 )
 
 // Client ids and audience of the fake realm.
@@ -93,7 +95,9 @@ func (p *IDP) sign(sub, azp, sid string, now time.Time) string {
 }
 
 // Resolver resolves principals by subject. A tenant user asking another tenant gets ErrNotMember; System
-// Admin is resolved into the requested tenant (session tenant = X-Tenant-Id).
+// Admin is resolved into the requested tenant (session tenant = X-Tenant-Id); as identity does (F012 T058), a platform
+// principal holding moderation.case.read is resolved into the requested tenant with TenantAccess when the request carries
+// TenantReason moderation_case (an operation with x-cross-tenant-reason).
 type Resolver struct {
 	mu   sync.Mutex
 	byID map[string]authz.PrincipalData
@@ -118,10 +122,18 @@ func (r *Resolver) Resolve(_ context.Context, req authz.ResolveRequest) (authz.P
 		return authz.Principal{}, authz.ErrNotMember
 	}
 	if req.TenantID != nil {
-		if d.IsSystemAdmin {
+		moderator := false
+		for _, g := range d.Grants {
+			moderator = moderator || (g.ScopeKind == authz.RoleScopePlatform && slices.Contains(g.Permissions, authz.PermModerationCaseRead))
+		}
+		switch {
+		case d.IsSystemAdmin:
 			t := *req.TenantID
 			d.TenantID = &t
-		} else if d.TenantID == nil || *d.TenantID != *req.TenantID {
+		case d.TenantID == nil && moderator && req.TenantReason == tenancy.ReasonModerationCase:
+			t := *req.TenantID
+			d.TenantID, d.TenantType, d.TenantAccess = &t, authz.TenantTypeSchool, tenancy.ReasonModerationCase
+		case d.TenantID == nil || *d.TenantID != *req.TenantID:
 			return authz.Principal{}, authz.ErrNotMember
 		}
 	}
