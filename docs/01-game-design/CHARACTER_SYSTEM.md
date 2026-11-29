@@ -1,6 +1,6 @@
 # Character System
 
-> Trạng thái: Draft · Phiên bản: 0.5 · Owner: Game Director + Senior Godot Developer · Cập nhật: 2026-11-29 (ADR-0107 / F138: §4.2 nhân vật có texture — pack CC0 dựng bằng Blender, rig `kid_base` giữ tên xương, slot, 3 material + atlas, LOD, clip mới, `chr_anim_blend_time`, asset sinh bằng code làm dự phòng) · 2026-11-29 (§5.3: `nickname_reset_pending` trong GameProfile, ngưỡng nickname trong client-config — F136) · 2026-11-28 (ADR-0105: nickname tự gõ qua kiểm duyệt server, giữ gợi ý, báo cáo và đặt lại — §5.3, F136) · 2026-11-25 (ADR-0103: chibi anime cartoon 3D — rig `kid_base`, clip, biểu cảm, tỉ lệ, F068) · 2026-11-21 (ADR-0095: bỏ lớp, theo khối) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.6 · Owner: Game Director + Senior Godot Developer · Cập nhật: 2026-11-29 (F138 v2 — owner giao quyết định: hình khối bo tròn, tư thế nghỉ tay buông, kiểu tóc khác dáng, mũ ôm mọi kiểu tóc, bộ 22 clip mới tự dựng có giải tiếp đất/không trượt chân, dòng thời gian biểu cảm theo clip — §4.2) · 2026-11-29 (ADR-0107 / F138: §4.2 nhân vật có texture — pack CC0 dựng bằng Blender, rig `kid_base` giữ tên xương, slot, 3 material + atlas, LOD, clip mới, `chr_anim_blend_time`, asset sinh bằng code làm dự phòng) · 2026-11-29 (§5.3: `nickname_reset_pending` trong GameProfile, ngưỡng nickname trong client-config — F136) · 2026-11-28 (ADR-0105: nickname tự gõ qua kiểm duyệt server, giữ gợi ý, báo cáo và đặt lại — §5.3, F136) · 2026-11-25 (ADR-0103: chibi anime cartoon 3D — rig `kid_base`, clip, biểu cảm, tỉ lệ, F068) · 2026-11-21 (ADR-0095: bỏ lớp, theo khối) · 2026-11-15
 > Liên quan: [DOMAIN_MODEL §5](../06-architecture/DOMAIN_MODEL.md) · [WORLD_RENDERING](../08-game-client/WORLD_RENDERING.md) · [WORLD_DESIGN](WORLD_DESIGN.md) · [GAME_NETWORKING](../08-game-client/GAME_NETWORKING.md) · [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) · [INVENTORY_ECONOMY](INVENTORY_ECONOMY.md) · [PROGRESSION_SYSTEM](PROGRESSION_SYSTEM.md)
 
 ## 1. Mục đích và phạm vi
@@ -97,7 +97,7 @@ Nguồn quy tắc của nhân vật theo art direction "Chibi anime cartoon 3D" 
 
 ### 4.2. Nhân vật có texture (F138)
 
-Nguồn quy tắc của **model nhân vật có texture** dựng từ pack CC0 bằng script Blender headless ([ADR-0107](../adr/ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit-dung-bang-blender-headless.md); triển khai [F138](../../specs/138-textured-characters/spec.md); pipeline và lint ở [WORLD_RENDERING §8.5](../08-game-client/WORLD_RENDERING.md#85-asset-đồ-họa-nhập-có-texture-dựng-bằng-blender-f138-f140)). Tỉ lệ, khuôn mặt, biểu cảm, bộ clip của §4.1 giữ nguyên; mục này chỉ thêm cách dựng.
+Nguồn quy tắc của **model nhân vật có texture** dựng từ pack CC0 bằng script Blender headless ([ADR-0107](../adr/ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit-dung-bang-blender-headless.md); triển khai [F138](../../specs/138-textured-characters/spec.md); pipeline và lint ở [WORLD_RENDERING §8.5](../08-game-client/WORLD_RENDERING.md#85-asset-đồ-họa-nhập-có-texture-dựng-bằng-blender-f138-f140)). Tỉ lệ, khuôn mặt, biểu cảm của §4.1 giữ nguyên; bộ clip của model có texture là bộ v2 ở bảng cuối mục (giữ tên clip F068, thêm clip mới) — clip sinh bằng code của §4.1 vẫn là dự phòng.
 
 | Khía cạnh | Quy tắc | Nhãn |
 |---|---|---|
@@ -106,10 +106,41 @@ Nguồn quy tắc của **model nhân vật có texture** dựng từ pack CC0 b
 | Slot (file `.glb`) | Thân `chr_body_kid_a` (đầu + tay — phần da); tóc `chr_hair_<kiểu>_a` (6 kiểu của catalog); trang phục `chr_outfit_<tên>_a` (6 bộ của catalog), mỗi bộ gồm ba mesh con có tên `top`, `bottom`, `shoes` để sau này tách slot nếu catalog thêm (không thêm slot ở F138 — slot chuẩn do [INVENTORY_ECONOMY §2](INVENTORY_ECONOMY.md) sở hữu); phụ kiện `chr_acc_<tên>_a` (4 món của catalog, gắn theo điểm neo §5.2 — mũ, ba lô, cờ dựng bằng script; kính lấy gọng của pack, bỏ tròng để mắt anime lộ ra; cờ là đuôi nheo trơn như F068, không hình giống quốc kỳ/biểu tượng); mặt `chr_face_<biểu cảm>_a` (`neutral`, `blink`, `happy`, `surprised`, `trying`); clip `anim_kid_a` (một file, mọi clip). Dáng người `kid_a`–`kid_d` vẫn là `body_scale`. Không có hình học ẩn chồng nhau (thân không có phần bị trang phục che) | [Proposed] |
 | Material và texture | Tối đa **3 material** mỗi avatar: `chr_skin` (atlas × màu da `avatar.skin_tone`), `chr_hair` (atlas × màu tóc `avatar.hair_color`), `chr_cloth` (atlas, không tô thêm). Một atlas chung `chr_kit_a_albedo.png` (512², lũy thừa 2) cho mọi slot; kênh alpha của atlas là **mặt nạ tô** (1 = nhân màu da/tóc, 0 = giữ màu atlas: mắt, điểm sáng, má hồng, miệng). File `.glb` không nhúng ảnh; client gán material dùng chung theo tên (cel shading + viền mực của [DESIGN_SYSTEM §5.3](../05-ux/DESIGN_SYSTEM.md#53-token-3dart-art3djson)) | [Proposed] |
 | LOD | Mỗi mesh có `_LOD0` (bo tròn, mượt), `_LOD1` (hình khối gốc), `_LOD2` (giản lược); tổng một avatar nặng nhất ≤ `character_asset_budget` theo từng mức; impostor > 30 m như §5.2 | [Confirmed] ngân sách · cách chia [Proposed] |
-| Clip | Mười clip của §4.1 dựng lại bằng Blender theo **cùng công thức** (góc, thời lượng, squash & stretch giữ thể tích, nội suy mượt) và thêm clip lấy từ pack (retarget về `kid_base`, chỉ clip phù hợp trẻ em): `fall` (rơi), `land` (tiếp đất), `sit` (ngồi), `interact` (với tay tương tác), `pick_up` (nhặt đồ), `nod` (gật đầu), `shake_head` (lắc đầu) cho các trạng thái Fall/Land/Sit/Interact của §4 (`nod`/`shake_head` chưa là emote catalog). Không clip đánh, ngã chết, vũ khí | [Proposed] |
+| Hình khối (v2) | Hình khối của pack được **bo tròn bằng script** (`chr_refine.py`): hàn đỉnh → chia lưới Catmull-Clark → kéo từng phần về siêu-elipxoit theo hướng từ tâm (đầu tròn, thân hình hạt đậu, tay/chân tròn mặt cắt, bàn tay tròn, giày đế phẳng mũi tròn; lớp chồng nhau như tóc/da đầu, tay áo/tay giữ thứ tự), xóa mặt bị che cùng xương, dải eo/viền áo rộng hơn thân được thu về sát thân; LOD0/LOD1 = bỏ chia lưới (giữ dáng tròn, viền màu sạch), LOD2 = giản lược. **Tư thế nghỉ**: tay buông dọc thân (hạ 66° từ tư thế chữ T, đưa trước 6°) — không clip nào giữ tư thế "bưng khay" | [Confirmed — owner giao quyết định 2026-11-29] · tham số [Proposed] |
+| Tóc (v2) | Mỗi kiểu tóc có dáng riêng: `bob` (loe chuông tới hàm, mái thẳng), `braids` (hai bím tết 4 hạt + dây buộc, che chỗ búi cũ), `curly` (cụm lọn tròn xếp theo xoắn Fibonacci trên mũ tóc, nhỏ dần ở đỉnh), `ponytail` (đuôi ngựa buộc cao, vắt sang phải, thấy được ở góc ¾ và bên), `short` (gọn sát đầu), `spiky` (chỏm nhọn mềm hướng lên-ra sau). Mũ `acc_cap_star` được nắn theo **mọi** kiểu tóc của bộ (đỉnh mũ = đỉnh tóc cao nhất + 1,2 cm theo từng hướng) nên không tóc nào xuyên mũ; vành mũ chỉ ở phía trước | [Confirmed — owner giao quyết định 2026-11-29] · dáng từng kiểu [Proposed] |
+| Clip (v2) | Bộ clip **tự dựng toàn bộ** bằng `chr_anim.py` (không còn retarget clip của pack), giữ tên clip của F068 và F138, thêm clip mới — bảng dưới. Mọi clip key cùng tập track (quay 8 xương, vị trí + scale `root`, scale `chest`), squash & stretch giữ thể tích, clip lặp khóa cuối = khóa đầu; **giải tiếp đất** bằng động học thuận: điểm thấp nhất của đế giày chạm đất y = 0 ở mọi khung có chân trên đất (không lơ lửng, không lún). `walk`/`run` được giải **không trượt chân** ở `walk_speed`/`run_speed` của [CONFIG_DEFAULTS](../00-overview/CONFIG_DEFAULTS.md) (chân đứng xoay quanh gót rồi mũi với dθ/dt = −v/D(θ)); vì nhân vật chibi chân ngắn (khớp hông 0,32 m) nên ở 3,0 m/s `walk` là bước nhún nhanh có pha bay ngắn (chu kỳ 0,4 s), `run` có pha bay rõ. Clip mang `extras.ground_speed` (m/s ở time scale 1) và `extras.face` (dòng thời gian biểu cảm "t biểu_cảm|…": chớp mắt trong `idle`/`sit`, `happy` ở emote vui, `trying` khi chạy). Không clip đánh, ngã chết, vũ khí, chế giễu | [Confirmed — owner giao quyết định 2026-11-29] · độ dài/biên độ [Proposed] |
+| Dùng `chr_anim_blend_time` | Crossfade 0,15 s giữa locomotion ↔ emote/tương tác; 0,1 s cho `jump` → `fall` → `land` (clip `jump` kết thúc đúng tư thế trên không của `fall`, `land` bắt đầu từ tư thế đó nên blend ngắn không giật). `walk`/`run`: client đặt time scale = tốc độ thật / `ground_speed` (giữ không trượt chân khi tốc độ khác mặc định, BlendSpace1D đồng bộ pha vì hai clip cùng 0,4 s và cùng pha chạm gót). `sit` lặp tại chỗ (scene đặt hông lên ghế). Emote/tương tác một lần rồi về Locomotion bằng crossfade | [Proposed] |
 | Dự phòng | Mesh/clip sinh bằng code (`tools/art/`, F068) **giữ nguyên** làm dự phòng: client dùng model có texture khi có và qua ngân sách, ngược lại dùng asset sinh bằng code — mọi item, dáng người, màu, biểu cảm, emote, luồng tạo nhân vật, Tủ đồ, RemotePlayer, NPC vẫn hoạt động | [Confirmed — owner 2026-11-29] |
 | NPC | NPC chính dùng tổ hợp cố định của cùng bộ (thân + tóc + trang phục) xuất `chr_npc_<tên>_a`; tới khi có, giữ mesh NPC sinh bằng code | [Proposed] |
 | Duyệt | Ảnh xem trước EEVEE (contact sheet mọi biến thể, mọi clip, turntable/MP4) trong `specs/138-textured-characters/screenshots/`; owner duyệt trước khi F138 Done | [Confirmed — owner 2026-11-29] |
+
+
+**Bộ clip `anim_kid_a` (v2, F138)** — độ dài ở 30 fps; lặp = clip lặp; mặt = biểu cảm theo thời gian (`extras.face`). Trạng thái theo §4.
+
+| Clip | Nhóm / trạng thái §4 | Độ dài | Lặp | Mô tả | Mặt |
+|---|---|---|---|---|---|
+| `idle` | Locomotion — Idle | 2,4 s | có | Thở (ngực phồng, vai nâng nhẹ), lắc lư trọng tâm, tay buông đung đưa | `neutral`, chớp mắt ở 1,55 s |
+| `walk` | Locomotion — Walk | 0,4 s | có | Bước nhún không trượt chân ở `walk_speed`, hông lắc nâng chân bước, tay đánh ngược chân, thân xoay nhẹ | `neutral` |
+| `run` | Locomotion — Run | 0,4 s | có | Chạy có pha bay, người đổ trước 10°, tay đánh mạnh, squash khi chạm đất, không trượt chân ở `run_speed` | `trying` |
+| `jump` | Jump (cất cánh → trên không) | 0,5 s | không | Nhún lấy đà (squash) → bật (stretch) → co chân, dang tay; khung cuối = tư thế của `fall` | `surprised` |
+| `fall` | Fall | 0,8 s | có | Trên không: tay dang chao nhẹ, chân đạp nhẹ | `surprised` |
+| `land` | Land | 0,4 s | không | Chạm đất squash mạnh → bật lại → ổn định, tay hạ theo quán tính | `trying` → `neutral` |
+| `sit` | Sit | 2,4 s | có | Ngồi ghế: chân duỗi trước, tay đặt lên gối, thở | `neutral`, chớp mắt |
+| `wave` | Emote `emote_wave` | 1,8 s | không | Lấy đà, giơ tay phải chéo lên vẫy 2,5 lần/s, nghiêng đầu | `happy` |
+| `celebrate` | Emote `emote_celebrate`, Celebrate | 1,8 s | không | Hai lần nhảy dang tay hình chữ V (tay chibi ngắn: giơ thẳng chỉ tới má) | `happy` |
+| `cheer` | Celebrate ngắn (trả lời đúng) — mới | 1,2 s | không | "Yay!": một cú vung nắm tay phải + nhảy nhỏ | `happy` |
+| `clap` | Emote `emote_clap` | 1,5 s | không | Vỗ tay 6 lần trước ngực, nhún theo nhịp | `happy` |
+| `dance` | Emote `emote_dance` | 2,0 s | không | Nhún lắc hai bên theo nhịp 0,5 s, tay giơ luân phiên | `happy` |
+| `thank` | Emote `emote_thank` | 1,4 s | không | Cúi chào 26°, hai tay trước bụng | `happy` |
+| `apologize` | Emote `emote_apologize` | 1,8 s | không | Cúi sâu 34° nhẹ nhàng | `trying` |
+| `nod` | Gật đầu (chưa là emote catalog) | 0,9 s | không | Gật hai lần | `happy` |
+| `shake_head` | Lắc đầu (chưa là emote catalog) | 1,0 s | không | Lắc đầu hai lần, nhỏ dần | `neutral` |
+| `think` | Suy nghĩ — mới | 2,0 s | không | Tay phải chống cằm, nghiêng đầu, gõ nhẹ | `neutral`, chớp mắt |
+| `sad_gentle` | Trả lời sai (khích lệ) — mới | 1,8 s | không | "Ôi…": vai xuôi, cúi đầu, rồi gật nhẹ ngẩng lên mỉm cười (không bi kịch) | `blink` → `neutral` → `happy` |
+| `interact` | Interact | 0,8 s | không | Với tay phải về trước bấm/chạm | `neutral` |
+| `pick_up` | Interact — nhặt đồ | 1,0 s | không | Cúi người, hai tay với xuống, đứng lên ôm đồ | `neutral` → `happy` |
+| `open` | Interact — mở (rương, cửa) — mới | 1,0 s | không | Hai tay với trước rồi kéo về, ngả nhẹ ra sau | `neutral` → `surprised` |
+| `touch_board` | Interact — chạm bảng — mới | 1,0 s | không | Với tay phải lên-ra trước chạm bảng, kiễng chân (stretch) | `neutral` → `happy` |
 
 ## 5. Customization
 

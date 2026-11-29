@@ -156,6 +156,24 @@ class Shape:
         return obj
 
 
+def _fit_dome(s: Shape, before: set, center: Vector, hair_points: list, spec: dict) -> None:
+    """Pushes every dome vertex out to clear the hair of every style of the kit in its direction (largest hair
+    radius inside a cone of `fit_cone_deg` around it, + `crown_margin_m`), so the cap never cuts into hair."""
+    cos_cone = math.cos(math.radians(spec["fit_cone_deg"]))
+    dirs = [((p - center).normalized(), (p - center).length) for p in hair_points if (p - center).length > 1e-6]
+    for v in s.bm.verts:
+        if v in before or not v.is_valid:
+            continue
+        d = v.co - center
+        r0 = d.length
+        if r0 < 1e-6:
+            continue
+        u = d / r0
+        need = max((r for w, r in dirs if w.dot(u) > cos_cone), default=0.0) + spec["crown_margin_m"]
+        if need > r0:
+            v.co = center + u * need
+
+
 def build(acc: str, build, spec: dict):
     lo, hi = build.head_box
     head_c = (lo + hi) * 0.5
@@ -163,13 +181,34 @@ def build(acc: str, build, spec: dict):
     hy = (hi.y - lo.y) * 0.5
     pos = build.rig_positions()
     if acc == "acc_cap_star":
+        # a baseball cap whose dome encloses the crown of every hair style of the kit (build.hair_tops, measured
+        # on the built hair LOD0) so no hair pokes through; the brim is a rounded slab at the forehead
         s = Shape(["cap", "brim", "star"])
-        top = hi.z + spec.get("hair_allowance_m", 0.05)  # sits over short hair; tall buns still poke through
-        dome_c = Vector((head_c.x, head_c.y - hy * 0.05, top - hx * 0.5))
-        s.sphere("cap", dome_c, Vector((hx * 1.02, hy * 1.2, hx * 0.62)), keep_above=-0.05, segs=(16, 8))
-        s.cylinder("brim", Vector((head_c.x, head_c.y + hy * 1.05, top - hx * 0.48)), 1.0, 1.0, "Z", 16,
-                   Vector((hx * 0.75, hy * 0.6, 0.03)), crease=0.8)
-        s.star("star", Vector((head_c.x, dome_c.y + hy * 1.12, top - hx * 0.2)), hx * 0.22, hx * 0.09, 0.02)
+        c, h = build.head_frame()
+        crown = max(build.hair_tops.values()) if build.hair_tops else (hi.z - c.z)
+        rz = crown + spec["crown_margin_m"]
+        rx = h.x + spec["side_room_m"]
+        ry = h.y + spec["side_room_m"]
+        cut = spec["cut_hu"]  # dome kept above this fraction of its height
+        dome_c = Vector((c.x, c.y - spec["back_shift_m"], c.z))
+        before = set(s.bm.verts)
+        s.sphere("cap", dome_c, Vector((rx, ry, rz)), keep_above=cut, segs=(20, 12))
+        _fit_dome(s, before, dome_c, build.hair_points, spec)
+        rim = [v for v in s.bm.verts if v not in before and v.is_valid]
+        rim_z = min(v.co.z for v in rim)
+        front_y = max(v.co.y for v in rim if v.co.z < rim_z + 0.01)
+        front = Vector((c.x, front_y - 0.02, rim_z + 0.012))
+        before = set(s.bm.verts)
+        s.cylinder("brim", front + Vector((0, spec["brim_len_m"] * 0.45, 0)), 1.0, 1.0, "Z", 20,
+                   Vector((h.x * spec["brim_width"], spec["brim_len_m"], 0.016)), crease=0.6)
+        tilt = Matrix.Rotation(math.radians(-spec["brim_tilt_deg"]), 3, "X")
+        for v in s.bm.verts:
+            if v not in before:
+                v.co = front + tilt @ (v.co - front)
+        top = max(v.co.z for v in rim)
+        sp_z = dome_c.z + (top - dome_c.z) * 0.62
+        sp_y = max(v.co.y for v in rim if abs(v.co.z - sp_z) < 0.03 and abs(v.co.x - c.x) < 0.05)
+        s.star("star", Vector((c.x, sp_y - 0.004, sp_z)), hx * 0.2, hx * 0.085, 0.02)
         return s.to_object("cap")
     if acc == "acc_backpack_owl":
         s = Shape(["bag", "flap", "eye", "pupil", "beak"])

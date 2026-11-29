@@ -4,9 +4,111 @@
   "source_dir": "Models/GLB format",
   "scale": 1.8,
   "merge_distance": 0.0005,
-  "subdivision": 1,
-  "lod2_ratio": 0.45,
   "decal_offset_m": 0.0025,
+  "lod_tris": {
+    "$comment": "LOD0/1/2 triangle targets per part: the heaviest avatar (body + face + hair + outfit + one accessory per slot) must stay within character_asset_budget (CONFIG_DEFAULTS)",
+    "body": [
+      900,
+      280,
+      100
+    ],
+    "hair": [
+      2000,
+      450,
+      100
+    ],
+    "outfit": [
+      3300,
+      1050,
+      380
+    ],
+    "acc_cap_star": [
+      500,
+      180,
+      70
+    ],
+    "acc_glasses_round": [
+      160,
+      60,
+      24
+    ],
+    "acc_backpack_owl": [
+      620,
+      240,
+      90
+    ],
+    "acc_flag_small": [
+      280,
+      110,
+      40
+    ]
+  },
+  "refine": {
+    "$comment": "chr_refine.py: weld, Catmull-Clark subdivision, superellipsoid round warp per body part (pack T-pose, source units), hidden-face cull",
+    "weld_m": 0.0003,
+    "subdivision": 2,
+    "hand_split_x": 0.27,
+    "foot_split_z": 0.11,
+    "ear_max_size": 0.2,
+    "ear_min_abs_x": 0.15,
+    "ear_max_abs_qz": 0.6,
+    "cull_margin_m": 0.002,
+    "head_frame": {
+      "center": [
+        0,
+        0.002,
+        0.502
+      ],
+      "half": [
+        0.16,
+        0.16,
+        0.159
+      ]
+    },
+    "parts": {
+      "head": {
+        "exp": 2.2,
+        "k": 0.8
+      },
+      "ear": {
+        "exp": 2,
+        "k": 0.8,
+        "k_own": 0.7,
+        "scale": 0.8
+      },
+      "torso": {
+        "exp": 2.2,
+        "k": 0.85
+      },
+      "arm": {
+        "exp": 2,
+        "k": 1,
+        "axes": "yz"
+      },
+      "hand": {
+        "exp": 2,
+        "k": 1
+      },
+      "leg": {
+        "exp": 2,
+        "k": 1,
+        "axes": "xy"
+      },
+      "foot": {
+        "exp": 2.3,
+        "k": 0.75,
+        "flat_bottom": true
+      }
+    },
+    "band_max_h": 0.06,
+    "band_margin": 0.006,
+    "unsub_iterations": [
+      2,
+      4,
+      4
+    ],
+    "glasses_gap_m": 0.012
+  },
   "rig_source": {
     "root": [
       0,
@@ -58,18 +160,28 @@
     "leg-left": "leg_l",
     "leg-right": "leg_r"
   },
+  "rest_arm": {
+    "$comment": "kit rest pose: arms lowered from the pack T-pose in the frontal plane, then a little forward (degrees)",
+    "down_deg": 66,
+    "forward_deg": 6
+  },
   "waist_source_z": [
     0.19,
     0.215
   ],
-  "rest_pose_action": "idle",
-  "rest_arm_extra_deg": 40,
   "arm_slim": 0.82,
   "arm_length": 0.6,
   "hand_abs_x": 9,
   "shoe_z": 0.075,
   "sole_z": 0.022,
   "neck_skin_min_z": 0.27,
+  "print_region": {
+    "z": [
+      0.19,
+      0.34
+    ],
+    "half_x": 0.115
+  },
   "feature_swatches": [
     "7,3"
   ],
@@ -124,7 +236,7 @@
       "mouth_v": 0.2
     },
     "region": {
-      "min_front_dot": 0.72,
+      "min_front_dot": 0.45,
       "max_abs_x": 0.17,
       "z": [
         0.355,
@@ -142,19 +254,202 @@
       "skin_swatch": "5,2",
       "classes": {
         "7,3": "hair"
-      }
+      },
+      "shape": [
+        {
+          "op": "flare",
+          "z_top": 0.05,
+          "z_bottom": -0.55,
+          "amount": 0.14,
+          "skip_front_y": 0.75
+        }
+      ]
     },
     "hair_braids_01": {
-      "source": "character-female-f",
+      "source": "character-female-d",
       "skin_swatch": "5,2",
       "classes": {
-        "3,2": "hair",
-        "1,2": "hair2",
-        "5,1": "hair_clip"
+        "1,2": "hair",
+        "15,3": "drop"
       },
       "colors": {
         "hair_clip": "flower_pink"
-      }
+      },
+      "shape": [
+        {
+          "op": "drop",
+          "behind_y": -0.6
+        },
+        {
+          "op": "chain",
+          "cls": "hair",
+          "points": [
+            [
+              0,
+              -0.86,
+              0.6
+            ]
+          ],
+          "radii": [
+            0.16
+          ],
+          "stretch": 0.85,
+          "depth": 0.55,
+          "max_lod": 1
+        },
+        {
+          "op": "chain",
+          "cls": "hair",
+          "points": [
+            [
+              0.92,
+              -0.4,
+              -0.1
+            ],
+            [
+              1,
+              -0.42,
+              -0.38
+            ],
+            [
+              1.05,
+              -0.4,
+              -0.62
+            ],
+            [
+              1.07,
+              -0.36,
+              -0.84
+            ]
+          ],
+          "radii": [
+            0.07,
+            0.066,
+            0.06,
+            0.052
+          ],
+          "stretch": 1.15,
+          "wobble": 0.012,
+          "wobble_axis": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "op": "chain",
+          "cls": "hair",
+          "points": [
+            [
+              -0.92,
+              -0.4,
+              -0.1
+            ],
+            [
+              -1,
+              -0.42,
+              -0.38
+            ],
+            [
+              -1.05,
+              -0.4,
+              -0.62
+            ],
+            [
+              -1.07,
+              -0.36,
+              -0.84
+            ]
+          ],
+          "radii": [
+            0.07,
+            0.066,
+            0.06,
+            0.052
+          ],
+          "stretch": 1.15,
+          "wobble": 0.012,
+          "wobble_axis": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "op": "tie",
+          "at": [
+            1.075,
+            -0.35,
+            -0.98
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 0.042,
+          "max_lod": 1
+        },
+        {
+          "op": "tie",
+          "at": [
+            -1.075,
+            -0.35,
+            -0.98
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 0.042,
+          "max_lod": 1
+        },
+        {
+          "op": "chain",
+          "cls": "hair",
+          "points": [
+            [
+              1.075,
+              -0.34,
+              -1.08
+            ],
+            [
+              1.07,
+              -0.33,
+              -1.16
+            ]
+          ],
+          "radii": [
+            0.04,
+            0.028
+          ],
+          "stretch": 1,
+          "max_lod": 1
+        },
+        {
+          "op": "chain",
+          "cls": "hair",
+          "points": [
+            [
+              -1.075,
+              -0.34,
+              -1.08
+            ],
+            [
+              -1.07,
+              -0.33,
+              -1.16
+            ]
+          ],
+          "radii": [
+            0.04,
+            0.028
+          ],
+          "stretch": 1,
+          "max_lod": 1
+        }
+      ]
     },
     "hair_curly_01": {
       "source": "character-male-a",
@@ -163,7 +458,51 @@
         "7,3": "hair",
         "15,3": "drop",
         "5,3": "drop"
-      }
+      },
+      "shape": [
+        {
+          "op": "curls",
+          "count": 64,
+          "radius": [
+            0.05,
+            0.062
+          ],
+          "hairline_front": 0.35,
+          "hairline_back": -0.45,
+          "hairline_side": -0.1,
+          "crown_z": 0.85,
+          "crown_scale": 0.85,
+          "lift": 0.25,
+          "flat": 0.8,
+          "max_lod": 1,
+          "extra": [
+            [
+              -0.55,
+              0.86,
+              0.5,
+              0.05
+            ],
+            [
+              -0.2,
+              0.93,
+              0.56,
+              0.055
+            ],
+            [
+              0.15,
+              0.93,
+              0.56,
+              0.055
+            ],
+            [
+              0.5,
+              0.86,
+              0.5,
+              0.05
+            ]
+          ]
+        }
+      ]
     },
     "hair_ponytail_01": {
       "source": "character-female-d",
@@ -171,6 +510,86 @@
       "classes": {
         "1,2": "hair",
         "15,3": "drop"
+      },
+      "shape": [
+        {
+          "op": "drop",
+          "behind_y": -0.6
+        },
+        {
+          "op": "chain",
+          "cls": "hair",
+          "points": [
+            [
+              0,
+              -0.86,
+              0.6
+            ]
+          ],
+          "radii": [
+            0.16
+          ],
+          "stretch": 0.85,
+          "depth": 0.55,
+          "max_lod": 1
+        },
+        {
+          "op": "tie",
+          "at": [
+            0.05,
+            -1.08,
+            0.62
+          ],
+          "axis": [
+            0.1,
+            -1,
+            0.15
+          ],
+          "radius": 0.07,
+          "max_lod": 1
+        },
+        {
+          "op": "chain",
+          "cls": "hair",
+          "points": [
+            [
+              0.12,
+              -1.25,
+              0.6
+            ],
+            [
+              0.42,
+              -1.45,
+              0.45
+            ],
+            [
+              0.78,
+              -1.48,
+              0.2
+            ],
+            [
+              1.08,
+              -1.3,
+              -0.08
+            ],
+            [
+              1.25,
+              -1.08,
+              -0.34
+            ]
+          ],
+          "radii": [
+            0.085,
+            0.092,
+            0.085,
+            0.07,
+            0.048
+          ],
+          "stretch": 1.35
+        }
+      ],
+      "colors": {
+        "hair_clip": "cloth_red"
       }
     },
     "hair_short_01": {
@@ -185,7 +604,26 @@
       "skin_swatch": "5,2",
       "classes": {
         "1,2": "hair"
-      }
+      },
+      "shape": [
+        {
+          "op": "spikes",
+          "count": 70,
+          "length": [
+            0.06,
+            0.095
+          ],
+          "radius": 0.058,
+          "hairline_front": 0.45,
+          "hairline_back": -0.1,
+          "hairline_side": 0.2,
+          "up_bias": 0.8,
+          "back_bias": -0.3,
+          "crown_z": 0.8,
+          "crown_scale": 0.55,
+          "max_lod": 1
+        }
+      ]
     }
   },
   "outfits": {
@@ -336,7 +774,15 @@
         "cap": "wall_yellow",
         "brim": "wood",
         "star": "lantern_glow"
-      }
+      },
+      "crown_margin_m": 0.012,
+      "side_room_m": 0.02,
+      "cut_hu": 0.2,
+      "back_shift_m": 0.01,
+      "brim_len_m": 0.13,
+      "fit_cone_deg": 14,
+      "brim_width": 0.62,
+      "brim_tilt_deg": 12
     },
     "acc_backpack_owl": {
       "bone": "chest",
@@ -354,6 +800,164 @@
         "stick": "wood",
         "cloth": "cloth_red",
         "knob": "lantern_glow"
+      }
+    }
+  },
+  "anim": {
+    "$comment": "chr_anim.py: every clip authored on kid_base (owner decision 2026-11-29). Lengths in s; face = expression timeline ‘t name|…’ (glTF extras); walk/run lengths come from the no-slip gait solved at walk_speed/run_speed of CONFIG_DEFAULTS.",
+    "feet_fallback": {
+      "toe": 0.19,
+      "heel": 0.17,
+      "hip": 0.317,
+      "half_w": 0.11
+    },
+    "walk": {
+      "period_s": 0.4,
+      "duty": 0.36,
+      "pelvis_roll": 5,
+      "hips_pitch": 0,
+      "hips_yaw": 5,
+      "lean": 3,
+      "chest_bob": 1.5,
+      "chest_yaw": 5,
+      "arm_swing": 28,
+      "arm_lag_deg": 75,
+      "arm_out": 3,
+      "squash": -0.025,
+      "squash_phase": 0,
+      "flight_lift": 0.03,
+      "front_ratio": 1,
+      "flick": 2.4
+    },
+    "run": {
+      "period_s": 0.4,
+      "duty": 0.25,
+      "pelvis_roll": 4,
+      "hips_pitch": 0,
+      "hips_yaw": 7,
+      "lean": 10,
+      "chest_bob": 2,
+      "chest_yaw": 7,
+      "arm_swing": 55,
+      "arm_lag_deg": 80,
+      "arm_out": 9,
+      "squash": -0.06,
+      "squash_phase": 0.03,
+      "flight_lift": 0.045,
+      "front_ratio": 1,
+      "flick": 1.6
+    },
+    "sit": {
+      "drop_m": 0.04
+    },
+    "clips": {
+      "idle": {
+        "length": 2.4,
+        "loop": true,
+        "face": "0 neutral|1.55 blink|1.67 neutral"
+      },
+      "walk": {
+        "loop": true,
+        "face": "0 neutral"
+      },
+      "run": {
+        "loop": true,
+        "face": "0 trying"
+      },
+      "jump": {
+        "length": 0.5,
+        "loop": false,
+        "face": "0 surprised"
+      },
+      "fall": {
+        "length": 0.8,
+        "loop": true,
+        "face": "0 surprised"
+      },
+      "land": {
+        "length": 0.4,
+        "loop": false,
+        "face": "0 trying|0.25 neutral"
+      },
+      "sit": {
+        "length": 2.4,
+        "loop": true,
+        "face": "0 neutral|1.2 blink|1.32 neutral"
+      },
+      "wave": {
+        "length": 1.8,
+        "loop": false,
+        "face": "0 happy"
+      },
+      "celebrate": {
+        "length": 1.8,
+        "loop": false,
+        "face": "0 happy"
+      },
+      "cheer": {
+        "length": 1.2,
+        "loop": false,
+        "face": "0 happy"
+      },
+      "clap": {
+        "length": 1.5,
+        "loop": false,
+        "face": "0 happy"
+      },
+      "dance": {
+        "length": 2,
+        "loop": false,
+        "face": "0 happy"
+      },
+      "thank": {
+        "length": 1.4,
+        "loop": false,
+        "face": "0 happy"
+      },
+      "apologize": {
+        "length": 1.8,
+        "loop": false,
+        "face": "0 trying"
+      },
+      "nod": {
+        "length": 0.9,
+        "loop": false,
+        "face": "0 happy"
+      },
+      "shake_head": {
+        "length": 1,
+        "loop": false,
+        "face": "0 neutral"
+      },
+      "think": {
+        "length": 2,
+        "loop": false,
+        "face": "0 neutral|0.9 blink|1.02 neutral"
+      },
+      "sad_gentle": {
+        "length": 1.8,
+        "loop": false,
+        "face": "0 blink|0.45 neutral|1.3 happy"
+      },
+      "interact": {
+        "length": 0.8,
+        "loop": false,
+        "face": "0 neutral"
+      },
+      "pick_up": {
+        "length": 1,
+        "loop": false,
+        "face": "0 neutral|0.8 happy"
+      },
+      "open": {
+        "length": 1,
+        "loop": false,
+        "face": "0 neutral|0.65 surprised"
+      },
+      "touch_board": {
+        "length": 1,
+        "loop": false,
+        "face": "0 neutral|0.5 happy"
       }
     }
   }

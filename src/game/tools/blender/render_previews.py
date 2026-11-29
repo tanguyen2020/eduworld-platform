@@ -3,11 +3,14 @@
 
     blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
         --python src/game/tools/blender/render_previews.py -- [--kit=<dir of the .glb>] [--out=<screenshots dir>] \
-        [--only=lineup,skin,hair,acc,faces,lod,clips,video]
+        [--only=lineup,skin,hair,acc,faces,lod,clips,video,before_after] [--suffix=-v2]
 
-EEVEE with a fixed camera, light and background; the preview material imitates the in-game cel shader: atlas colour
-× tint mask (skin tone / hair colour tokens), three light bands, ink outline (inverted hull). Writes PNG contact
-sheets and MP4 videos (turntable, clip reel) into specs/138-textured-characters/screenshots/.
+EEVEE with a fixed camera, light and background (the same framing as the first preview set, so sets compare); the
+preview material imitates the in-game cel shader: atlas colour × tint mask (skin tone / hair colour tokens), three
+light bands, ink outline (inverted hull). Writes JPEG contact sheets (q88, PNG tiles stay in .build/) and MP4 videos
+(turntable; clip reel with the clip name on screen and the face expression timeline of each clip) into
+specs/138-textured-characters/screenshots/, file names ending with `--suffix`; `before_after` stacks the first
+lineup (no suffix) over the new one.
 """
 from __future__ import annotations
 
@@ -33,18 +36,34 @@ EXPRS = ["neutral", "blink", "happy", "surprised", "trying"]
 TONES = [f"tone_0{i}" for i in range(1, 7)]
 HAIR_COLS = [f"hair_col_0{i}" for i in range(1, 9)]
 BODY_SCALE = {"kid_a": (1, 1, 1), "kid_b": (1.08, 1.08, 0.95), "kid_c": (0.94, 0.94, 1.06), "kid_d": (1.04, 1.04, 1.04)}
-CLIPS = ["idle", "walk", "run", "jump", "fall", "land", "sit", "interact", "pick_up", "wave", "celebrate", "clap",
-         "dance", "thank", "apologize", "nod", "shake_head"]
+with open(os.path.join(HERE, "chr_recipe.json"), encoding="utf-8") as _f:
+    ANIM = json.load(_f)["anim"]["clips"]
+CLIPS = list(ANIM.keys())
+
+
+def faces_of(clip: str) -> list[tuple[float, str]]:
+    """Expression timeline of a clip (recipe `face`: 't name|t name')."""
+    out = []
+    for part in (ANIM.get(clip, {}).get("face") or "0 neutral").split("|"):
+        t, name = part.split()
+        out.append((float(t), name))
+    return out
 
 
 class Previews:
-    def __init__(self, kit: str, out: str) -> None:
-        self.kit, self.out = kit, out
+    def __init__(self, kit: str, out: str, suffix: str = "") -> None:
+        self.kit, self.out, self.suffix = kit, out, suffix
         self.tok = eb.Tokens()
         self.tmp = os.path.join(HERE, ".build", "tiles")
         os.makedirs(self.tmp, exist_ok=True)
         os.makedirs(out, exist_ok=True)
+        self.face_objs: dict[str, list] = {}
 
+    def still(self, name: str) -> None:
+        """Renders the scene to a PNG tile and writes `<out>/<name><suffix>.jpg`."""
+        png = os.path.join(self.tmp, f"{name}{self.suffix}.png")
+        self.render(png)
+        _jpeg(png, os.path.join(self.out, f"{name}{self.suffix}.jpg"))
     # ------------------------------------------------------------------ scene
 
     def scene(self, w: int, h: int) -> None:
@@ -149,14 +168,17 @@ class Previews:
     # ------------------------------------------------------------------ avatar
 
     def avatar(self, at: Vector, outfit="school", hair="bob", tone="tone_03", hair_col="hair_col_02",
-               expr="neutral", accs=(), body="kid_a", lod=0, yaw=0.0):
-        parts = ["chr_body_kid_a", f"chr_face_{expr}_a", f"chr_hair_{hair}_a", f"chr_outfit_{outfit}_a"]
+               expr="neutral", accs=(), body="kid_a", lod=0, yaw=0.0, all_faces=False):
+        faces = [f"chr_face_{e}_a" for e in EXPRS] if all_faces else [f"chr_face_{expr}_a"]
+        parts = ["chr_body_kid_a", *faces, f"chr_hair_{hair}_a", f"chr_outfit_{outfit}_a"]
         parts += [f"chr_acc_{a}_a" for a in accs]
         skin = self.material("skin", self.tok.rgb8(f"avatar.skin_tone.{tone}"))
         hairm = self.material("hair", self.tok.rgb8(f"avatar.hair_color.{hair_col}"))
         cloth = self.material("cloth", None)
         ink = self.material("ink", None, outline=True)
         rig = None
+        if all_faces:
+            self.face_objs = {}
         for p in parts:
             objs = eb.safe_import(os.path.join(self.kit, p + ".glb"))
             arm = next(o for o in objs if o.type == "ARMATURE")
@@ -181,6 +203,8 @@ class Previews:
                 sol.use_flip_normals = True
                 sol.material_offset = len(o.data.materials) - 1
                 sol.use_rim = False
+                if all_faces and p.startswith("chr_face_"):
+                    self.face_objs.setdefault(p[len("chr_face_"):-2], []).append(o)
             if arm is not rig:
                 bpy.data.objects.remove(arm)
         rig.location = at
@@ -218,6 +242,7 @@ class Previews:
         m.node_tree.links.new(em.outputs[0], m.node_tree.nodes["Material Output"].inputs[0])
         cu.materials.append(m)
         bpy.context.scene.collection.objects.link(ob)
+        return ob
 
     def render(self, path: str) -> None:
         bpy.context.scene.render.filepath = path
@@ -237,7 +262,7 @@ class Previews:
             self.label(f"{outfit} · {HAIRS[i]}", Vector((x, 0.6, 0.05)), 0.11)
         bpy.context.scene.frame_set(10)
         self.camera(Vector((0, 0, 0.7)), 8.6, 0.45, yaw_deg=-10, lens=45)
-        self.render(os.path.join(self.out, "chr_lineup_outfits.png"))
+        self.still("chr_lineup_outfits")
 
     def skin_bodies(self) -> None:
         self.scene(1920, 900)
@@ -250,7 +275,7 @@ class Previews:
             self.label(f"{tone} · {bodies[i]}", Vector((x, 0.6, 0.05)), 0.11)
         bpy.context.scene.frame_set(1)
         self.camera(Vector((0, 0, 0.7)), 8.6, 0.45, yaw_deg=-10, lens=45)
-        self.render(os.path.join(self.out, "chr_skin_tones_body_types.png"))
+        self.still("chr_skin_tones_body_types")
 
     def hair_grid(self) -> None:
         self.scene(1920, 1700)
@@ -265,7 +290,7 @@ class Previews:
         for c, col in enumerate(HAIR_COLS):
             self.label(col, Vector(((3.5 - c) * 0.85, 0.8, 2.75)), 0.09)
         self.camera(Vector((0, 0, 0.6)), 12, 0.0, yaw_deg=0, ortho=8.4)
-        self.render(os.path.join(self.out, "chr_hair_styles_colors.png"))
+        self.still("chr_hair_styles_colors")
 
     def accessories(self) -> None:
         self.scene(1920, 900)
@@ -279,7 +304,7 @@ class Previews:
             self.label(" + ".join(accs), Vector((x, 0.6, 0.05)), 0.09)
         bpy.context.scene.frame_set(1)
         self.camera(Vector((0, 0, 0.7)), 7.5, 0.45, yaw_deg=-15, lens=45)
-        self.render(os.path.join(self.out, "chr_accessories.png"))
+        self.still("chr_accessories")
 
     def faces(self) -> None:
         self.scene(1920, 640)
@@ -290,7 +315,7 @@ class Previews:
             self.label(e, Vector((x, 0.6, 0.45)), 0.1)
         bpy.context.scene.frame_set(1)
         self.camera(Vector((0, 0, 0.95)), 6, 0.2, yaw_deg=0, ortho=5.0)
-        self.render(os.path.join(self.out, "chr_expressions.png"))
+        self.still("chr_expressions")
 
     def lods(self) -> None:
         self.scene(1600, 800)
@@ -302,17 +327,28 @@ class Previews:
             self.label(f"LOD{i}", Vector((x, 0.6, 0.05)), 0.12)
         bpy.context.scene.frame_set(1)
         self.camera(Vector((0, 0, 0.75)), 6, 0.6, yaw_deg=-25, lens=45)
-        self.render(os.path.join(self.out, "chr_lods.png"))
+        self.still("chr_lods")
+
+    def show_face(self, expr: str) -> None:
+        for e, objs in self.face_objs.items():
+            for o in objs:
+                o.hide_render = e != expr
+
+    def face_at(self, clip: str, t: float) -> str:
+        cur = "neutral"
+        for t0, name in faces_of(clip):
+            if t + 1e-6 >= t0:
+                cur = name
+        return cur
 
     def clips(self) -> None:
-        """Rows = clips, columns = 6 evenly spaced frames; each tile rendered alone then composed."""
+        """Rows = clips, columns = 6 evenly spaced frames (with the face timeline of the clip); tiles composed."""
         tw, th, ncol = 220, 260, 6
         sheet = np.zeros((th * len(CLIPS), tw * ncol, 4), dtype=np.float32)
         self.scene(tw, th)
-        rig = self.avatar(Vector((0, 0, 0)), "star", "braids", "tone_02", "hair_col_03")
+        rig = self.avatar(Vector((0, 0, 0)), "star", "braids", "tone_02", "hair_col_03", all_faces=True)
         self.camera(Vector((0, 0, 0.66)), 2.7, 0.35, yaw_deg=-35, lens=50)
-        self.label("x", Vector((0, 0, 1.38)), 0.1)
-        lbl = bpy.data.objects["lbl"]
+        lbl = self.label("x", Vector((0, 0, 1.38)), 0.1)
         cam = bpy.context.scene.camera
         lbl.rotation_euler = cam.rotation_euler
         for r, name in enumerate(CLIPS):
@@ -321,22 +357,21 @@ class Previews:
             for c in range(ncol):
                 f = f0 + round((f1 - f0) * c / (ncol - 1))
                 bpy.context.scene.frame_set(f)
+                self.show_face(self.face_at(name, (f - f0) / 30.0))
                 tile = os.path.join(self.tmp, f"clip_{name}_{c}.png")
                 self.render(tile)
-                img = bpy.data.images.load(tile)
-                px = np.array(img.pixels[:], dtype=np.float32).reshape(th, tw, 4)[::-1]
-                bpy.data.images.remove(img)
-                sheet[r * th:(r + 1) * th, c * tw:(c + 1) * tw] = px
+                sheet[r * th:(r + 1) * th, c * tw:(c + 1) * tw] = _load(tile)
         rgba = (np.clip(sheet, 0, 1) * 255 + 0.5).astype(np.uint8)
         rgba[..., 3] = 255
-        eb.write_png_rgba(os.path.join(self.out, "chr_clips_contact_sheet.png"), sheet.shape[1], sheet.shape[0],
-                          rgba.tobytes())
+        png = os.path.join(self.tmp, f"chr_clips_contact_sheet{self.suffix}.png")
+        eb.write_png_rgba(png, sheet.shape[1], sheet.shape[0], rgba.tobytes())
+        _jpeg(png, os.path.join(self.out, f"chr_clips_contact_sheet{self.suffix}.jpg"))
 
     def videos(self) -> None:
         # turntable: idle, 360° in 4 s
         self.scene(720, 720)
         rig = self.avatar(Vector((0, 0, 0)), "explorer", "ponytail", "tone_04", "hair_col_02", accs=("backpack_owl",))
-        f0, f1 = self.clip(rig, "idle")
+        self.clip(rig, "idle")
         sc = bpy.context.scene
         sc.frame_start, sc.frame_end = 1, 120
         rig.rotation_euler = Euler((0, 0, 0))
@@ -344,26 +379,80 @@ class Previews:
         rig.rotation_euler = Euler((0, 0, math.radians(360)))
         rig.keyframe_insert("rotation_euler", frame=121)
         self.camera(Vector((0, 0, 0.65)), 4.2, 0.55, yaw_deg=0, lens=50)
-        self._mp4(os.path.join(self.out, "chr_turntable.mp4"))
-        # clip reel: every clip back to back, two loops for looping clips
+        self._mp4(os.path.join(self.out, f"chr_turntable{self.suffix}.mp4"))
+        # clip reel: every clip back to back (looping clips repeated to >= 1.2 s), its name on screen, face timeline
         self.scene(480, 480)
-        rig = self.avatar(Vector((0, 0, 0)), "sport", "spiky", "tone_05", "hair_col_06")
+        rig = self.avatar(Vector((0, 0, 0)), "sport", "spiky", "tone_05", "hair_col_06", all_faces=True)
+        self.camera(Vector((0, 0, 0.62)), 4.2, 0.5, yaw_deg=-30, lens=50)
+        cam = bpy.context.scene.camera
         ad = rig.animation_data_create()
         track = ad.nla_tracks.new()
         frame = 1
+        face_keys: list[tuple[int, str]] = []
+        labels = []
         for name in CLIPS:
             f0, f1 = self.clip(rig, name)
             act = ad.action
             ad.action = None
-            loops = 1
+            span = max(1, f1 - f0)
+            loops = max(1, math.ceil(36 / span)) if ANIM[name]["loop"] else 1
             strip = track.strips.new(name, frame, act)
             strip.repeat = loops
             strip.blend_in = strip.blend_out = 0.0
-            frame = int(strip.frame_end) + 8
+            for k in range(loops):
+                for t0, e in faces_of(name):
+                    face_keys.append((frame + k * span + round(t0 * 30), e))
+            end = int(strip.frame_end)
+            lbl = self.label(name, Vector((0, 0, 1.42)), 0.11)
+            lbl.rotation_euler = cam.rotation_euler
+            labels.append((lbl, frame, end + 7))
+            face_keys.append((end + 1, "neutral"))
+            frame = end + 8
+        for lbl, a, b in labels:
+            for f, hide in ((1, True), (a, False), (b, True)):
+                lbl.hide_render = hide
+                lbl.keyframe_insert("hide_render", frame=f)
+        for f, e in sorted(face_keys):
+            for ex, objs in self.face_objs.items():
+                for o in objs:
+                    o.hide_render = ex != e
+                    o.keyframe_insert("hide_render", frame=f)
         sc = bpy.context.scene
         sc.frame_start, sc.frame_end = 1, frame
-        self.camera(Vector((0, 0, 0.62)), 4.2, 0.5, yaw_deg=-30, lens=50)
-        self._mp4(os.path.join(self.out, "chr_clips_reel.mp4"))
+        self._mp4(os.path.join(self.out, f"chr_clips_reel{self.suffix}.mp4"))
+
+    def before_after(self) -> None:
+        """First lineup (v1, no suffix) above the new one, each under a label strip."""
+        a = _load(os.path.join(self.out, "chr_lineup_outfits.jpg"))
+        b = _load(os.path.join(self.out, f"chr_lineup_outfits{self.suffix}.jpg"))
+        w = a.shape[1]
+        rows = [self._label_tile("v1 - before (first textured kit)", w, 90), a,
+                self._label_tile("v2 - after: rounded shapes, relaxed arms, distinct hair, new clips", w, 90), b]
+        sheet = np.concatenate(rows, axis=0)
+        rgba = (np.clip(sheet, 0, 1) * 255 + 0.5).astype(np.uint8)
+        rgba[..., 3] = 255
+        png = os.path.join(self.tmp, f"chr_before_after{self.suffix}.png")
+        eb.write_png_rgba(png, rgba.shape[1], rgba.shape[0], rgba.tobytes())
+        _jpeg(png, os.path.join(self.out, f"chr_before_after{self.suffix}.jpg"))
+
+    def _label_tile(self, text: str, w: int, h: int) -> np.ndarray:
+        self.scene(w, h)
+        for o in list(bpy.data.objects):
+            if o.name.startswith("floor"):
+                bpy.data.objects.remove(o)
+        lbl = self.label(text, Vector((0, 0, 0)), 0.32)
+        lbl.rotation_euler = Euler((math.radians(90), 0, 0))
+        cam = bpy.data.cameras.new("cam")
+        cam.type = "ORTHO"
+        cam.ortho_scale = w / h * 1.0
+        co = bpy.data.objects.new("cam", cam)
+        bpy.context.scene.collection.objects.link(co)
+        co.location = Vector((0, -5, 0.1))
+        co.rotation_euler = Euler((math.radians(90), 0, 0))
+        bpy.context.scene.camera = co
+        tile = os.path.join(self.tmp, "label.png")
+        self.render(tile)
+        return _load(tile)
 
     def _mp4(self, path: str) -> None:
         sc = bpy.context.scene
@@ -377,12 +466,33 @@ class Previews:
         print("RENDERED", path)
 
 
+def _load(path: str) -> np.ndarray:
+    img = bpy.data.images.load(path)
+    w, h = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]
+    bpy.data.images.remove(img)
+    return px
+
+
+def _jpeg(png: str, jpg: str) -> None:
+    """PNG tile → JPEG q88 in the screenshots folder (smaller repo); the PNG stays in .build/."""
+    img = bpy.data.images.load(png)
+    sc = bpy.context.scene
+    st = sc.render.image_settings
+    st.file_format, st.quality, st.color_mode = "JPEG", 88, "RGB"
+    img.save_render(jpg, scene=sc)
+    bpy.data.images.remove(img)
+    st.file_format, st.color_mode = "PNG", "RGBA"
+    print("WROTE", eb.rel(jpg) if jpg.startswith(eb.repo_root()) else jpg)
+
+
 def main() -> int:
     flags = eb.parse_flags(eb.script_args())
-    p = Previews(flags.get("kit", KIT), flags.get("out", OUT))
-    only = set(flags.get("only", "lineup,skin,hair,acc,faces,lod,clips,video").split(","))
+    p = Previews(flags.get("kit", KIT), flags.get("out", OUT), flags.get("suffix", ""))
+    only = set(flags.get("only", "lineup,skin,hair,acc,faces,lod,clips,video,before_after").split(","))
     steps = [("lineup", p.lineup), ("skin", p.skin_bodies), ("hair", p.hair_grid), ("acc", p.accessories),
-             ("faces", p.faces), ("lod", p.lods), ("clips", p.clips), ("video", p.videos)]
+             ("faces", p.faces), ("lod", p.lods), ("clips", p.clips), ("video", p.videos),
+             ("before_after", p.before_after)]
     for key, fn in steps:
         if key in only:
             fn()

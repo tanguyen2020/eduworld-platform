@@ -15,6 +15,7 @@
 - Q: Màu da/tóc tùy biến với texture thế nào? → A: Ba material dùng chung (`chr_skin`, `chr_hair`, `chr_cloth`) trên một atlas 512²; kênh alpha của atlas là mặt nạ tô: vùng da/tóc nhân màu token theo avatar, vùng mắt/má/miệng giữ màu atlas. Đủ 6 màu da × 8 màu tóc của token như hiện nay, không phải dựng file theo từng màu. [Proposed — orchestrator 2026-11-29]
 - Q: Mặt gốc của pack (mắt hí, miệng vẽ trên texture)? → A: Thay bằng mặt anime theo [CHARACTER_SYSTEM §4.1](../../docs/01-game-design/CHARACTER_SYSTEM.md#41-rig-kid_base-clip-và-biểu-cảm) (mắt to lòng trắng, tròng hai tông, hai điểm sáng, má hồng, miệng nhỏ) vẽ bằng script vào atlas, năm mesh mặt `neutral`, `blink`, `happy`, `surprised`, `trying` như cơ chế đổi mặt hiện có. [Confirmed — ADR-0103; cách vẽ Proposed]
 - Q: Có chạy Godot ở F138 không? → A: Phase asset (pipeline Blender, asset, manifest, lint, ảnh xem trước) làm trước; **tích hợp Godot** (import, shader cel có texture, `AvatarBuilder`, `AnimationTree`, benchmark) là job sau vì slot Godot đang bận. F138 chỉ Done khi cả hai phần xong và owner duyệt ảnh. [Confirmed — owner 2026-11-29]
+- Q: Bộ ảnh lượt đầu (thân khối vuông, hai tay ngang trước bụng như bưng khay, tóc "curly" không xoăn, nhiều kiểu tóc giống nhau) — sửa thế nào khi owner không tự chỉnh được? → A: Giữ nền Kenney Mini Characters (CC0) và **tinh chỉnh bằng script** + **bộ animation mới** để gần nhất "Chibi anime cartoon 3D": bo tròn hình khối (đầu, thân, tay/chân, bàn tay, giày) trong ngân sách; tư thế nghỉ tay buông dọc thân, không clip nào giữ tư thế bưng khay; tóc curly dựng lại thành cụm lọn tròn, bob/ponytail/short/spiky/braids khác dáng rõ, mũ không xuyên tóc (sửa lỗi búi cao xuyên mũ); viền tay áo/gấu mềm, màu từ token; bộ clip mới tự dựng trên `kid_base` (locomotion có giải tiếp đất/không trượt chân ở tốc độ trong game, emote, tương tác), sửa `sit` 0,17 s / `fall` 0,33 s của pack; ảnh xem trước bản `-v2` giữ ảnh cũ để so sánh. Tích hợp Godot là job khác. [Confirmed — owner giao quyết định 2026-11-29]
 - Q: NPC? → A: NPC chính (Bưu tá, Nông dân, Học giả — mesh sinh bằng code hiện có) dùng tổ hợp cố định của cùng bộ (`chr_npc_<tên>_a`) ở P3; chưa có thì giữ mesh sinh bằng code. [Proposed]
 
 ## User Scenarios & Testing *(bắt buộc)*
@@ -68,14 +69,14 @@ Bình (lớp 2) chạy nhún nhảy qua quảng trường, nhảy qua bậc thì
 
 **Why this priority**: Owner yêu cầu "chất lượng animation tốt nhất có thể"; clip là một nửa cảm nhận của nhân vật.
 
-**Independent Test**: Đọc `anim_kid_a.glb` (node test + Blender): đủ 17 clip theo tên, độ dài và lặp đúng; clip lặp có khóa đầu = khóa cuối; mọi clip key đủ 8 xương + vị trí/scale `root` + scale `chest`; squash & stretch giữ thể tích; contact sheet và MP4 từng clip.
+**Independent Test**: Đọc `anim_kid_a.glb` (node test + Blender): đủ 22 clip của bảng CHARACTER_SYSTEM §4.2 theo tên, độ dài và lặp đúng, `ground_speed` của `walk`/`run` = tốc độ trong CONFIG_DEFAULTS, dòng thời gian biểu cảm hợp lệ; clip lặp có khóa đầu = khóa cuối; mọi clip key đủ 8 xương + vị trí/scale `root` + scale `chest`; squash & stretch giữ thể tích; contact sheet và MP4 từng clip.
 
 **Acceptance Criteria (EARS)**:
 
 | Mã | Tiêu chí | Nguồn | TC |
 |---|---|---|---|
-| F138-AC-14 | `anim_kid_a.glb` PHẢI chứa mười clip của CHARACTER_SYSTEM §4.1 cùng tên, độ dài và chế độ lặp như `tools/art/character_anim.gd` (`idle` 2,4 s, `walk` 0,8 s, `run` 0,5 s lặp; `jump` 0,7 s, `wave`, `celebrate`, `clap`, `dance`, `thank`, `apologize` một lần) dựng theo cùng công thức góc/squash & stretch, nội suy mượt | FR-GAME-022 · FR-GAME-015 · [CHARACTER_SYSTEM §4.1](../../docs/01-game-design/CHARACTER_SYSTEM.md#41-rig-kid_base-clip-và-biểu-cảm) | TC-UI-018 |
-| F138-AC-15 | `anim_kid_a.glb` PHẢI thêm các clip retarget từ pack về `kid_base`: `fall` (lặp), `land`, `sit` (lặp), `interact`, `pick_up`, `nod`, `shake_head`; PHẢI không có clip đánh, ngã chết, cầm vũ khí, lái xe | FR-GAME-022 · FR-GAME-003 · [CHARACTER_SYSTEM §4](../../docs/01-game-design/CHARACTER_SYSTEM.md#4-animation-state-machine) | TC-UI-018 |
+| F138-AC-14 | `anim_kid_a.glb` PHẢI chứa bộ clip v2 của CHARACTER_SYSTEM §4.2 cùng tên, độ dài và chế độ lặp: locomotion `idle` (thở + chớp mắt), `walk`, `run`, `jump` (lấy đà → bật → trên không), `fall`, `land`, `sit`; emote `wave`, `celebrate`, `cheer`, `clap`, `dance`, `thank`, `apologize`, `nod`, `shake_head`, `think`, `sad_gentle` (khích lệ khi trả lời sai); tương tác `interact`, `pick_up`, `open`, `touch_board` — giữ mọi tên clip của F068 và F138 lượt đầu; tư thế nghỉ tay buông dọc thân; có lấy đà và quán tính, phù hợp trẻ em | FR-GAME-022 · FR-GAME-015 · [CHARACTER_SYSTEM §4.2](../../docs/01-game-design/CHARACTER_SYSTEM.md#42-nhân-vật-có-texture-f138) | TC-UI-018 |
+| F138-AC-15 | Mọi khung có chân trên đất của mọi clip PHẢI có điểm thấp nhất của đế giày ở y = 0 (sai số ≤ 1 mm); `walk`/`run` PHẢI được giải không trượt chân ở `walk_speed`/`run_speed` đọc từ CONFIG_DEFAULTS (R33) và ghi `extras.ground_speed`; clip PHẢI ghi `extras.face` chỉ dùng năm biểu cảm của bộ; PHẢI không có clip đánh, ngã chết, cầm vũ khí, lái xe, chế giễu, và không retarget clip của pack | FR-GAME-022 · FR-GAME-003 · [CHARACTER_SYSTEM §4](../../docs/01-game-design/CHARACTER_SYSTEM.md#4-animation-state-machine) | TC-UI-018 |
 | F138-AC-16 | Mọi clip PHẢI key cùng tập track (quay của 8 xương, vị trí + scale của `root`, scale của `chest`) để blend không rơi về tư thế nghỉ; clip lặp PHẢI có khóa cuối bằng khóa đầu; squash & stretch PHẢI giữ thể tích (x·y·z trong 1 ± 0,02) | FR-GAME-022 · ADR-0103 | TC-UI-018 |
 | F138-AC-17 | `render_previews.py` PHẢI xuất vào `specs/138-textured-characters/screenshots/` ảnh EEVEE với camera, ánh sáng, nền cố định: contact sheet các biến thể (dáng người × màu da, kiểu tóc × màu tóc, trang phục, phụ kiện, biểu cảm, LOD), contact sheet khung hình từng clip và turntable/clip dạng MP4; ảnh trước/sau so với nhân vật sinh bằng code | FR-GAME-022 · ADR-0107 | TC-UI-018 |
 
@@ -141,7 +142,8 @@ Bưu tá Nhím và các NPC chính có cùng chất liệu với nhân vật h�
 - NẾU `body_scale` của dáng người làm phụ kiện lệch, THÌ phụ kiện vẫn theo xương neo (skinned 100%), không trôi.
 - NẾU pack nguồn đổi phiên bản (sha256 gói khác), THÌ pipeline dừng và báo, không dựng âm thầm từ nguồn khác.
 - NẾU renderer Compatibility không hỗ trợ nén ASTC, THÌ dùng ETC2/S3TC theo §14 PERFORMANCE_BUDGET.
-- NẾU clip retarget có khung xuyên thân (tay xuyên đầu), THÌ không đưa clip đó vào bộ (ghi trong research).
+- NẾU một tư thế clip làm tay xuyên đầu/thân (đầu chibi rất to: tay giơ thẳng chỉ tới má), THÌ biên độ được chỉnh trong `chr_anim.py` (tay giơ hình chữ V) trước khi đưa vào bộ.
+- NẾU tốc độ thật khác `ground_speed` của clip đi/chạy, THÌ client đặt time scale = tốc độ / `ground_speed` để chân không trượt (tích hợp).
 - NẾU owner không duyệt một biến thể, THÌ biến thể đó giữ mesh sinh bằng code (cờ `review.owner_approved = false` → client không dùng file).
 
 ## Requirements *(bắt buộc)*

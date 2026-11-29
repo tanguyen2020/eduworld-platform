@@ -19,17 +19,10 @@
       "path": "assets/models/chr/textured/anim_kid_a.glb",
       "kind": "character_clips",
       "budget_class": "character_clips",
-      "license": "CC0-1.0",
-      "derivative_license": "MIT",
-      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
-      "sources": [
-        {
-          "pack": "kenney-mini-characters",
-          "file": "Models/GLB format/character-female-b.glb",
-          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
-        }
-      ],
-      "sha256": "20a86513c993cf6aa18f699d9a25dd81e883c0b3399c22a6dba45078c98bb311",
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "e29865c95f3900d9c6a4233cf3316920d39deb943757ccc378093fbea6510153",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -48,7 +41,7 @@
       "license": "MIT",
       "author": "EduWorld (src/game/tools/blender)",
       "sources": [],
-      "sha256": "f0278a55839ea5d7643137b59bd113fb8df321792cf30d7e4f75328fe86d6256",
+      "sha256": "b48d98d8570852bc861d1cf455f7e8286e681a3a51fab5b749db02ea309eefcb",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -67,7 +60,7 @@
       "license": "MIT",
       "author": "EduWorld (src/game/tools/blender)",
       "sources": [],
-      "sha256": "e26c2f887ca5a7c8dc42b90ed9f5e60b209993482d9ff5c6313753cf465bf6c0",
+      "sha256": "6c10486039ebed150ba1293eadd8419b8291de30929ca3a0d44a7d67d6588e06",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -86,7 +79,7 @@
       "license": "MIT",
       "author": "EduWorld (src/game/tools/blender)",
       "sources": [],
-      "sha256": "c738fbde3ce84717861153a43b2ceb8bce015706258f6deb52f2c00e26e23b1e",
+      "sha256": "ec3f1affaddafc0109ac0c33fc09091013c2d4038140b8a2dfd9687f4b9d2d6b",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -112,7 +105,7 @@
           "source_sha256": "c1cba637e1d946822df07385fabf9d1bc55255ce19e0e8f7124d767e03987126"
         }
       ],
-      "sha256": "80f3697c834b63d5865355df21edebdb06df893b33aefcad4a78759c56ab2019",
+      "sha256": "70e3fe9163fb0ed775029e63644ee278d1ca7331843c33be3b33497a0fb60272",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -138,7 +131,7 @@
           "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
         }
       ],
-      "sha256": "0512081715064eba831e06b4822c2ada3dda03801519f159525d70df77603f46",
+      "sha256": "5e1549253fca441a342d3e6674f1851ce3025f4c881258cd90cd155a191c6cfa",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -164,7 +157,7 @@
           "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
         }
       ],
-      "sha256": "aa2d555445f5304f0b2472ef45eba2d6b1d31821906bbc8ffd803027b80076d0",
+      "sha256": "60f50a78c69cfff1337ba88f9962848baaa640cfbca7edb332c055abb21b0f55",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -190,7 +183,7 @@
           "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
         }
       ],
-      "sha256": "d0688273916dd42f098115801678e9e4d3185dc65c5a54d7fd8fc096a8138315",
+      "sha256": "59d47e4d1731800378cb3960e900bd8b8afec82c07da540fd8a9066aa0973b4f",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -216,7 +209,7 @@
           "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
         }
       ],
-      "sha256": "33f6e6c1e49cd26791dd307204182da46303e87cfeb1e90f09422536e70f3a90",
+      "sha256": "a121bc5690f6cdfef897595ca7c3587d41c76dbd11ad7d6661da34478d155a90",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -242,7 +235,7 @@
           "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
         }
       ],
-      "sha256": "307d7b8f0dc288f5278ffaeb26ef8713878e4e4aef5cead3adc07d4cd4b006d2",
+      "sha256": "82e4bea28e3c9418ea4c60fa22c0104f124fbdb23a617119c4f865ad8f66a299",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -268,7 +261,7 @@
           "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
         }
       ],
-      "sha256": "96b802b5172f480463a2bbd8b5a13c494139456854bbc75cf7846fbdade5bb39",
+      "sha256": "08c68938978479432c9095e38476d7505a4caac1a450d5249e7b6251a99ab352",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -294,7 +287,7 @@
           "source_sha256": "265a52129eb18106c16aa25863ef691c97eb959a19b43f63857df933f6439b58"
         }
       ],
-      "sha256": "90d47c4aeab8a9d6e72bbd9b5309a4a9c32f5f9a87809eeaa8a8ed0e2a6fb5c1",
+      "sha256": "2e5bd76bffc5dff10894fd5404a7e21b3ddc1245faa89a039a16fe4eafb0f5e7",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -316,11 +309,11 @@
       "sources": [
         {
           "pack": "kenney-mini-characters",
-          "file": "Models/GLB format/character-female-f.glb",
-          "source_sha256": "67ec9b7d30a59f292dbd9a864cc4ef118f98b156203f2285addb1ab6997f9106"
+          "file": "Models/GLB format/character-female-d.glb",
+          "source_sha256": "788767a12ed89cea1c6b2617be1a9b7ddd999e9ed283baaac7cddfbe69720ccf"
         }
       ],
-      "sha256": "5f02c6de0a7799e1fa8e1958ac14035ba1d9c685b69e95fcd0e629e57b063861",
+      "sha256": "53ebe698c7dfbcf96cd6b0a0e09c1d05090d81bdd715a0f0ad4060f820589fa9",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -346,7 +339,7 @@
           "source_sha256": "c1cba637e1d946822df07385fabf9d1bc55255ce19e0e8f7124d767e03987126"
         }
       ],
-      "sha256": "ae3793784ef3dfb447f1bc0b89bfff973a6086ad98af53c359be89fce5637d7b",
+      "sha256": "02de2143616eb70ba9ef78e7ac1a4f1ee9e72f4787e5b5dc3599d02ee792a63b",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -372,7 +365,7 @@
           "source_sha256": "788767a12ed89cea1c6b2617be1a9b7ddd999e9ed283baaac7cddfbe69720ccf"
         }
       ],
-      "sha256": "4aea9b833e8b46f72fe770d623cfef340f7e02211b7f56d399da99e230a4c427",
+      "sha256": "e8f56af3c55708a94c300568402da7c38e4a9ed51b85dc3a29ccc6d270583374",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -398,7 +391,7 @@
           "source_sha256": "83fa60802557199778ab606e5ee3b2da2140ef35839ac4fb557ef95dbac9c5d4"
         }
       ],
-      "sha256": "f05e1b2ed8f7869c1b59f41acfa81892f1bcd725936c8159a9b50d64f0dc0697",
+      "sha256": "2971ce349973b8fa1bbf3ac43561937d0990b7251274bd485a1a301c556baa5e",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -424,7 +417,7 @@
           "source_sha256": "bded80fb516310186bf151b040696295395043b520a77d09533e20445dd4c02a"
         }
       ],
-      "sha256": "a312a357071468c9057ad8b2cc2ca207b23df36d744e5ead8f3634ba50eb06e6",
+      "sha256": "82342c4d8b2b1dff7ca46574b47cbcbe083aa95de338bec072f2fdd69716f240",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -442,7 +435,7 @@
       "license": "MIT",
       "author": "EduWorld (src/game/tools/blender)",
       "sources": [],
-      "sha256": "87db897abe8bb28b02c0af94ff37fe6697691a9f86bd4603b508571ed0d40c20",
+      "sha256": "df7819a42da77eeb586b3ecf876a76a225e2a53c8181fb6667adeed4eaac4d56",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -468,7 +461,7 @@
           "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
         }
       ],
-      "sha256": "c870963bf47c9fdafa6c2d31a4553ba73f2756df8ab78a4a80ca08b804eee599",
+      "sha256": "d71c25ca7d15582f4bd865f97d7abd9902dd469281b8368a85f5ac22e30f6040",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -494,7 +487,7 @@
           "source_sha256": "67ec9b7d30a59f292dbd9a864cc4ef118f98b156203f2285addb1ab6997f9106"
         }
       ],
-      "sha256": "dfc9aee9ca2b507cb2584f40f144b93d9487dead0d24049a06aae125baec2838",
+      "sha256": "a635e92ae38780839c068606121b94a034389d64bbfd09f851dcc3b707493823",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -520,7 +513,7 @@
           "source_sha256": "265a52129eb18106c16aa25863ef691c97eb959a19b43f63857df933f6439b58"
         }
       ],
-      "sha256": "ab4da1ccb6cb39dfe77484f1b33e539aa56783a67136df41bbdebb2b14b50917",
+      "sha256": "3ed8c45e1429d622657c5f5eb2c742433ed3e01481aa64acb91e214ae5b06726",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -546,7 +539,7 @@
           "source_sha256": "7b67dbd3b1873a8182e78b1764db008496e4c3b871db59f45ed224852c238fd4"
         }
       ],
-      "sha256": "7eb952203dc9649c28828031155d798dc113b3bf6db8eeadf5a1eed9dc741abd",
+      "sha256": "901f6d0d2e613794ec297f520e4bffa531f2ec071fdcf187341a2a991a769d53",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -572,7 +565,7 @@
           "source_sha256": "c1cba637e1d946822df07385fabf9d1bc55255ce19e0e8f7124d767e03987126"
         }
       ],
-      "sha256": "981222945eb0a4cb75dc42f630671c5cc7575ab15914747a0473bd80d54585c9",
+      "sha256": "958c211bc1a9d4772ed9ddcf725d479d88bcbae63df5171e2610c7a89466ecaf",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",
@@ -598,7 +591,7 @@
           "source_sha256": "163ed5cb5b130177a64724efd9cf4f681fd73d7072f4f9b83ed584307dad870a"
         }
       ],
-      "sha256": "4c8ae4bec57d45af87dfda3312d8f2a7e6a3bba0251fab4fbf76509d71eb4ff4",
+      "sha256": "24bc76e9f85c5f0575c85c47caf10ebfde975fdcbfb27ec47f25cf3154f10f96",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",

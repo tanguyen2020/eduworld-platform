@@ -4,7 +4,7 @@
 
 ## Summary
 
-Dựng bộ nhân vật có texture từ pack CC0 Kenney "Mini Characters" bằng script Blender 4.5 LTS headless commit trong `src/game/tools/blender/`: nhập `.glb` của pack (dữ liệu không tin cậy, chỉ file model), quay/scale về quy chuẩn §8.1, hàn đỉnh + bo tròn (LOD0), phân loại mặt theo màu/xương rồi tô lại màu vào atlas 512² sinh từ design token (mặt nạ tô ở alpha cho da/tóc), thay mặt gốc bằng mặt anime vẽ bằng script, rig lại về `kid_base` 8 xương (rest đơn vị), tách theo slot của catalog (thân, 6 tóc, 6 trang phục có mesh con `top/bottom/shoes`, 4 phụ kiện, 5 mặt, NPC), sinh LOD1/LOD2, xuất `.glb` không nhúng ảnh; clip: mười clip F068 dựng lại theo cùng công thức + clip retarget từ pack (`fall`, `land`, `sit`, `interact`, `pick_up`, `nod`, `shake_head`) vào một `anim_kid_a.glb`. Manifest `model_manifest.json` + `lint_models.mjs` (Node, đọc GLB/PNG, ngưỡng từ CONFIG_DEFAULTS/PERFORMANCE_BUDGET) trong CI; `render_previews.py` xuất contact sheet + MP4 cho owner duyệt. Sau đó (job tích hợp Godot): import với material ngoài dùng chung, shader cel có texture + mặt nạ tô, `AvatarBuilder` chọn model có texture khi có, dự phòng mesh sinh bằng code, `AnimationTree` với `chr_anim_blend_time`, benchmark.
+Dựng bộ nhân vật có texture từ pack CC0 Kenney "Mini Characters" bằng script Blender 4.5 LTS headless commit trong `src/game/tools/blender/`: nhập `.glb` của pack (dữ liệu không tin cậy, chỉ file model), quay/scale về quy chuẩn §8.1, hàn đỉnh + bo tròn (LOD0), phân loại mặt theo màu/xương rồi tô lại màu vào atlas 512² sinh từ design token (mặt nạ tô ở alpha cho da/tóc), thay mặt gốc bằng mặt anime vẽ bằng script, rig lại về `kid_base` 8 xương (rest đơn vị), tách theo slot của catalog (thân, 6 tóc, 6 trang phục có mesh con `top/bottom/shoes`, 4 phụ kiện, 5 mặt, NPC), sinh LOD1/LOD2, xuất `.glb` không nhúng ảnh; clip: mười clip F068 dựng lại theo cùng công thức + clip retarget từ pack (`fall`, `land`, `sit`, `interact`, `pick_up`, `nod`, `shake_head`) vào một `anim_kid_a.glb`. **v2 (owner giao quyết định 2026-11-29):** hình khối bo tròn bằng `chr_refine.py` (Catmull-Clark + siêu-elipxoit, LOD bằng Un-Subdivide), tư thế nghỉ tay buông, tóc khác dáng bằng `chr_hair.py`, mũ nắn theo mọi kiểu tóc, và bộ 22 clip tự dựng (không retarget) có giải tiếp đất và dáng đi không trượt chân ở `walk_speed`/`run_speed` — bảng clip ở CHARACTER_SYSTEM §4.2. Manifest `model_manifest.json` + `lint_models.mjs` (Node, đọc GLB/PNG, ngưỡng từ CONFIG_DEFAULTS/PERFORMANCE_BUDGET) trong CI; `render_previews.py` xuất contact sheet + MP4 cho owner duyệt. Sau đó (job tích hợp Godot): import với material ngoài dùng chung, shader cel có texture + mặt nạ tô, `AvatarBuilder` chọn model có texture khi có, dự phòng mesh sinh bằng code, `AnimationTree` với `chr_anim_blend_time`, benchmark.
 
 ## Technical Context
 
@@ -18,7 +18,7 @@ Dựng bộ nhân vật có texture từ pack CC0 Kenney "Mini Characters" bằn
 | Project Type | công cụ asset (`src/game/tools/blender/`) + asset client + tích hợp Godot (`src/game/`) |
 | Performance Goals | Avatar ≤ `character_asset_budget`; Hub 40 avatar ≥ 30 FPS tầm trung; tải đầu Web ≤ 40 MB, nhân vật trong lõi ≤ `chr_textured_core_budget` |
 | Constraints | AGENTS R1, R5, R17, R28, R32, R33; ADR-0047, ADR-0057, ADR-0102, ADR-0103, ADR-0107 |
-| Scale/Scope | 1 thân, 6 tóc, 6 trang phục, 4 phụ kiện, 5 mặt, 3 NPC, 17 clip, 1 atlas |
+| Scale/Scope | 1 thân, 6 tóc, 6 trang phục, 4 phụ kiện, 5 mặt, 3 NPC, 22 clip (bộ v2), 1 atlas |
 
 ## Constitution Check
 
@@ -45,7 +45,7 @@ Dựng bộ nhân vật có texture từ pack CC0 Kenney "Mini Characters" bằn
 | F138-AC-06, AC-07, AC-17 | Ảnh xem trước trong `screenshots/` + review agent (`review.agent_checked`) + owner (`review.owner_approved`) |
 | F138-AC-08…AC-11 | `tools/blender/tests/lint_models.test.mjs` (fixture hợp lệ/không hợp lệ) + `lint_models.mjs` trên repo thật |
 | F138-AC-12 | Bản ghi `packs` của manifest (trang, câu chữ license, file license, sha256) — kiểm bởi lint + review |
-| F138-AC-14, AC-15 | `assets.test.mjs` (tên, độ dài, lặp của 17 animation glTF) + contact sheet clip |
+| F138-AC-14, AC-15 | `assets.test.mjs` (tên, độ dài, lặp của 22 animation glTF; `ground_speed` = CONFIG_DEFAULTS; `extras.face`; tư thế nghỉ tay buông) + cổng trong `chr_anim.py` khi dựng (đế giày lệch đất > 1 mm hoặc trượt chân > 10 % tốc độ → dựng thất bại) + contact sheet/MP4 clip |
 | F138-AC-18…AC-21, AC-23 | GdUnit4 (tích hợp): `tests/unit/player/test_avatar_builder_textured.gd`, `tests/scene/player/test_textured_avatar_matrix.gd`, `tests/scene/player/test_anim_tree_blend.gd` |
 | F138-AC-22 | TC-UI-007 parity Mobile/Compatibility với nhân vật có texture |
 | F138-AC-24 | `tests/scene/test_license_page.gd` (mở rộng F096/F137) |
@@ -73,7 +73,9 @@ src/game/
 │   ├── build_characters.py          # pipeline nhân vật (entry), --check
 │   ├── chr_recipe.json              # nguồn → slot, ánh xạ màu nguồn → token, tham số bo tròn/LOD
 │   ├── chr_atlas.py                 # vẽ atlas 512² (ô màu token, mặt anime, mặt nạ tô)
-│   ├── chr_anim.py                  # công thức clip (port character_anim.gd) + retarget clip pack
+│   ├── chr_anim.py                  # bộ clip v2 tự dựng: đường cong, giải tiếp đất (FK), dáng đi không trượt chân
+│   ├── chr_refine.py                # bo tròn hình khối pack (Catmull-Clark + siêu-elipxoit, xóa mặt bị che)
+│   ├── chr_hair.py                  # dáng riêng từng kiểu tóc (lọn xoăn, bím, đuôi ngựa, chỏm nhọn, loe bob)
 │   ├── render_previews.py           # contact sheet + MP4
 │   ├── lint_models.mjs · glb.mjs · png.mjs · budgets.mjs
 │   ├── schemas/model-manifest.schema.json

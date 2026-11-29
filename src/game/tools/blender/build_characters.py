@@ -13,9 +13,15 @@ pack is opened), and writes into `src/game/assets/models/chr/textured/`:
 - `anim_kid_a.glb` — every clip on the `kid_base` rig (chr_anim.py);
 - `build_report.json` next to this script's output (stats + sha256) for the manifest.
 
+Shapes (owner decision 2026-11-29, "refine the Kenney base towards Chibi anime cartoon 3D"): every pack mesh is welded,
+subdivided and pulled towards soft superellipsoids in its T-pose (chr_refine.py: round head, bean torso, capsule limbs,
+ball hands, flat-soled round shoes, hidden faces culled), the arms are then lowered to a relaxed rest pose along the
+body (`rest_arm`), hair styles get their own silhouettes (chr_hair.py), and each LOD is an un-subdivision (or a
+decimation) of that dense shape within the triangle targets of `lod_tris` (heaviest avatar ≤ `character_asset_budget`).
+
 Every mesh is skinned to `kid_base` (8 bones, names and parents of KidSkeleton, rest rotation identity in glTF: bones
-point up with roll 0), faces +Y in Blender = −Z in glTF, feet at 0, 1 unit = 1 m, LOD `_LOD0` (subdivided, round),
-`_LOD1` (source shape), `_LOD2` (decimated); materials `chr_skin`/`chr_hair`/`chr_cloth`; no embedded image.
+point up with roll 0), faces +Y in Blender = −Z in glTF, feet at 0, 1 unit = 1 m, LOD `_LOD0/_LOD1/_LOD2` (smooth
+shaded), materials `chr_skin`/`chr_hair`/`chr_cloth`; no embedded image.
 """
 from __future__ import annotations
 
@@ -27,6 +33,8 @@ import sys
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -34,6 +42,8 @@ sys.path.insert(0, os.path.join(HERE, "lib"))
 
 import chr_anim  # noqa: E402
 import chr_atlas as ca  # noqa: E402
+import chr_hair  # noqa: E402
+import chr_refine as cr  # noqa: E402
 import eduworld_blender as eb  # noqa: E402
 
 BONES = ["root", "hips", "chest", "head", "arm_l", "arm_r", "leg_l", "leg_r"]
@@ -45,6 +55,7 @@ CLASSES = ["skin", "features", "hair", "hair2", "hair_clip", "top", "top2", "bot
 OUTFIT_MESHES = {"top": {"top", "top2"}, "bottom": {"bottom", "bottom2"}, "shoes": {"shoe", "sole"}}
 BONE_ORDER: list[str] = []
 EXPRESSIONS = ["neutral", "blink", "happy", "surprised", "trying"]
+FACE_ATTRS = ("cls", "src_bone", "part")
 ASSET_DIR = "assets/models/chr/textured"  # res:// path of the kit (manifest keys)
 DEFAULT_OUT = os.path.join(eb.repo_root(), "src", "game", "assets", "models", "chr", "textured")
 
@@ -63,6 +74,10 @@ class Build:
         self.report: dict = {"files": {}, "sources": {}}
         self.hand_r: Vector | None = None
         self.head_box: tuple[Vector, Vector] | None = None
+        self.head_geo: tuple[list, list] | None = None  # rounded head (final space): verts, faces
+        self.feet: dict | None = None  # sole extents for the clip solver (chr_anim)
+        self.hair_tops: dict[str, float] = {}
+        self.hair_points: list[Vector] = []  # hair LOD0 points above the head centre (all styles): cap fitting
 
     # ------------------------------------------------------------------ geometry helpers
 
@@ -110,15 +125,16 @@ class Build:
     # ------------------------------------------------------------------ source loading
 
     def load(self, name: str) -> dict:
-        """Imports one pack character, bakes the rest pose (arms of the pack's idle frame 0) into world-space meshes
-        with per-face source data; returns {'body': obj, 'head': obj, 'kenney_arm': obj, 'arm_delta': {...}}."""
+        """Imports one pack character (T-pose), refines it into soft rounded shapes (chr_refine), bakes the kit rest
+        pose (arms relaxed down along the body, recipe `rest_arm`) into world-space meshes with per-face source data;
+        returns {'body': obj, 'head': obj, 'kenney_arm': obj}."""
         eb.reset_scene()
         path = os.path.join(self.src, self.r["source_dir"], name + ".glb")
         self.report["sources"][name] = {"file": f"{self.r['source_dir']}/{name}.glb", "source_sha256": eb.sha256_file(path)}
         objs = eb.safe_import(path)
         arm = next(o for o in objs if o.type == "ARMATURE")
-        deltas = self.arm_deltas(arm)
-        out = {"kenney_arm": arm, "arm_delta": deltas}
+        deltas = self.rest_deltas()
+        out = {"kenney_arm": arm}
         for o in objs:
             if o.type != "MESH":
                 continue
@@ -129,35 +145,23 @@ class Build:
             else:
                 bpy.data.objects.remove(o)
         for key in ("body", "head"):
-            self.bake_rest(out[key], arm, deltas)
+            self.bake_rest(out[key], arm, deltas, key)
         return out
 
-    def arm_deltas(self, arm, action: str | None = None) -> dict[str, Matrix]:
-        act = bpy.data.actions.get(action or self.r["rest_pose_action"])
-        ad = arm.animation_data or arm.animation_data_create()
-        ad.action = act
-        if act is not None and hasattr(ad, "action_slot") and ad.action_slot is None and len(act.slots):
-            ad.action_slot = act.slots[0]
-        bpy.context.scene.frame_set(0)
-        bpy.context.view_layer.update()
-        deltas = {}
-        for bname in ("arm-left", "arm-right"):
-            pb = arm.pose.bones[bname]
-            rest = arm.matrix_world @ arm.data.bones[bname].matrix_local
-            delta = (arm.matrix_world @ pb.matrix) @ rest.inverted()
-            # a little lower than the pack's idle arms: chibi arms hang near the body (recipe rest_arm_extra_deg)
-            pivot = rest.translation
-            sign = 1.0 if bname == "arm-left" else -1.0
-            extra = (Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(sign * self.r["rest_arm_extra_deg"]), 4, "Y")
-                     @ Matrix.Translation(-pivot))
-            deltas[bname] = extra @ delta
-        ad.action = None
-        for pb in arm.pose.bones:
-            pb.matrix_basis = Matrix.Identity(4)
-        bpy.context.view_layer.update()
-        return deltas
+    def rest_deltas(self) -> dict[str, Matrix]:
+        """Kit rest pose of the arms (pack T-pose → relaxed): lowered by `down_deg` in the frontal plane, then
+        `forward_deg` forward, around the shoulder joint of kid_base (rig_source), so every clip starts from arms
+        hanging at the sides (no 'tray' pose)."""
+        ra = self.r["rest_arm"]
+        out = {}
+        for bname, key, sign in (("arm-left", "arm_l", 1.0), ("arm-right", "arm_r", -1.0)):
+            pivot = Vector(self.r["rig_source"][key])
+            rot = (Matrix.Rotation(math.radians(-ra["forward_deg"]), 4, "X")
+                   @ Matrix.Rotation(math.radians(sign * ra["down_deg"]), 4, "Y"))
+            out[bname] = Matrix.Translation(pivot) @ rot @ Matrix.Translation(-pivot)
+        return out
 
-    def bake_rest(self, obj, arm, deltas) -> None:
+    def bake_rest(self, obj, arm, deltas, kind: str) -> None:
         obj.data = obj.data.copy()
         me = obj.data
         mw = obj.matrix_world.copy()
@@ -166,29 +170,13 @@ class Build:
         for m in list(obj.modifiers):
             obj.modifiers.remove(m)
         me.transform(mw)
+        self.record_source_faces(obj)
+        # soft rounded shapes in the pack's T-pose (boxes still axis-aligned), then the kit rest pose
+        st = cr.round_mesh(obj, kind, self.r["refine"])
+        if os.environ.get("EW_DEBUG_REFINE"):
+            print(f"REFINE {kind} {st}")
+        me = obj.data
         names = {g.index: g.name for g in obj.vertex_groups}
-        # source face data: swatch, centre, dominant bone (before any edit)
-        uv = me.uv_layers.active.data
-        for name, kind in (("src_swatch", "INT"), ("src_cx", "FLOAT"), ("src_cy", "FLOAT"), ("src_cz", "FLOAT"),
-                           ("src_bone", "INT")):
-            me.attributes.new(name, kind, "FACE")
-        # references fetched after every attribute exists (adding one reallocates the others)
-        sw, cx, cy, cz, bone = (me.attributes[n] for n in ("src_swatch", "src_cx", "src_cy", "src_cz", "src_bone"))
-        uv = me.uv_layers.active.data
-        order = list(self.r["bone_map"].keys())
-        for p in me.polygons:
-            u = sum(uv[i].uv[0] for i in p.loop_indices) / p.loop_total
-            v = sum(uv[i].uv[1] for i in p.loop_indices) / p.loop_total
-            sw.data[p.index].value = int(u * 16) * 10 + int((1 - v) * 4)
-            c = p.center
-            cx.data[p.index].value, cy.data[p.index].value, cz.data[p.index].value = c.x, c.y, c.z
-            tally = {}
-            for vi in p.vertices:
-                for g in me.vertices[vi].groups:
-                    tally[names[g.group]] = tally.get(names[g.group], 0.0) + g.weight
-            best = max(tally, key=tally.get) if tally else "root"
-            bone.data[p.index].value = order.index(best) if best in order else 0
-        # rest pose: arms of the idle frame 0 (linear blend of the arm deltas), sleeves slimmed around the arm axis
         k = float(self.r["arm_slim"])
         axis = {b: (arm.matrix_world @ arm.data.bones[b].matrix_local).translation for b in ("arm-left", "arm-right")}
         for v in me.vertices:
@@ -206,6 +194,30 @@ class Build:
                 v.co.x = a.x + (v.co.x - a.x) * g
             co = v.co.copy()
             v.co = co * (1.0 - wl - wr) + (deltas["arm-left"] @ co) * wl + (deltas["arm-right"] @ co) * wr
+
+    def record_source_faces(self, obj) -> None:
+        """Per-face source data (swatch of the pack palette, centre, dominant pack bone) before any edit."""
+        me = obj.data
+        names = {g.index: g.name for g in obj.vertex_groups}
+        for name, kind in (("src_swatch", "INT"), ("src_cx", "FLOAT"), ("src_cy", "FLOAT"), ("src_cz", "FLOAT"),
+                           ("src_bone", "INT")):
+            me.attributes.new(name, kind, "FACE")
+        # references fetched after every attribute exists (adding one reallocates the others)
+        sw, cx, cy, cz, bone = (me.attributes[n] for n in ("src_swatch", "src_cx", "src_cy", "src_cz", "src_bone"))
+        uv = me.uv_layers.active.data
+        order = list(self.r["bone_map"].keys())
+        for p in me.polygons:
+            u = sum(uv[i].uv[0] for i in p.loop_indices) / p.loop_total
+            v = sum(uv[i].uv[1] for i in p.loop_indices) / p.loop_total
+            sw.data[p.index].value = int(u * 16) * 10 + int((1 - v) * 4)
+            c = p.center
+            cx.data[p.index].value, cy.data[p.index].value, cz.data[p.index].value = c.x, c.y, c.z
+            tally = {}
+            for vi in p.vertices:
+                for g in me.vertices[vi].groups:
+                    tally[names[g.group]] = tally.get(names[g.group], 0.0) + g.weight
+            best = max(sorted(tally), key=tally.get) if tally else "root"
+            bone.data[p.index].value = order.index(best) if best in order else 0
 
     # ------------------------------------------------------------------ classification
 
@@ -271,6 +283,7 @@ class Build:
         bm = bmesh.new()
         bm.from_mesh(obj.data)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=self.r["merge_distance"] * self.s)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(obj.data)
         bm.free()
 
@@ -308,7 +321,9 @@ class Build:
         order = ["chr_skin", "chr_hair", "chr_cloth"]
         for n in order:
             me.materials.append(mats[n])
-        uv = me.uv_layers.active or me.uv_layers.new(name="UVMap")
+        for layer in list(me.uv_layers):
+            me.uv_layers.remove(layer)
+        uv = me.uv_layers.new(name="UVMap")
         cls = me.attributes["cls"].data
         parts = list(obj["parts"]) if "parts" in obj else None
         part_attr = me.attributes["part"].data if parts is not None else None
@@ -326,29 +341,32 @@ class Build:
                 p.material_index, key = 0, "skin"
             elif c in HAIR_CLASSES:
                 p.material_index, key = 1, c
+            elif c == "hair_clip" and palette_prefix == "head":
+                p.material_index, key = 1, "hair"
             else:
                 p.material_index = 2
                 key = c if c in ("lens", "frame") else f"{palette_prefix}.{c}"
-            if print_block is not None and c == "top" and p.normal.y > 0.6 and self._torso_front(p):
+            if print_block is not None and c == "top" and p.normal.y > 0.55 and self._torso_front(p):
                 front.append(p)
                 continue
             u, v = self.atlas.cell_uv(key)
             for li in p.loop_indices:
                 uv.data[li].uv = (u, v)
         if front:
-            verts = [me.vertices[vi].co for p in front for vi in p.vertices]
-            x0, x1 = min(v.x for v in verts), max(v.x for v in verts)
-            z0, z1 = min(v.z for v in verts), max(v.z for v in verts)
+            pr = self.r["print_region"]
+            x0, x1 = -pr["half_x"] * self.s, pr["half_x"] * self.s
+            z0, z1 = pr["z"][0] * self.s, pr["z"][1] * self.s
             for p in front:
                 for li in p.loop_indices:
                     co = me.vertices[me.loops[li].vertex_index].co
-                    uu = (x1 - co.x) / max(x1 - x0, 1e-6)
-                    vv = (co.z - z0) / max(z1 - z0, 1e-6)
+                    uu = min(max((x1 - co.x) / (x1 - x0), 0.0), 1.0)
+                    vv = min(max((co.z - z0) / (z1 - z0), 0.0), 1.0)
                     uv.data[li].uv = self.atlas.block_uv(print_block, uu, vv)
 
     def _torso_front(self, p) -> bool:
+        pr = self.r["print_region"]
         z = p.center.z / self.s
-        return 0.19 <= z <= 0.34 and abs(p.center.x / self.s) < 0.115
+        return pr["z"][0] <= z <= pr["z"][1] and abs(p.center.x / self.s) < pr["half_x"]
 
     def reweight(self, obj, rigid: str | None = None) -> None:
         """Pack vertex groups → kid_base groups (torso split into hips/chest across the waist band, ≤ 2 bones)."""
@@ -380,34 +398,35 @@ class Build:
             for k, x in ws:
                 groups[k].add([vi], x, "REPLACE")
 
-    def lods(self, obj, base_name: str) -> list:
-        """`<base>_LOD0` (subdivided, smooth), `_LOD1` (pack shape), `_LOD2` (decimated)."""
-        lod1 = obj
-        lod1.name = lod1.data.name = f"{base_name}_LOD1"
-        lod1.data.set_sharp_from_angle(angle=math.radians(40))
-        lod0 = lod1.copy()
-        lod0.data = lod1.data.copy()
-        lod0.name = lod0.data.name = f"{base_name}_LOD0"
-        bpy.context.scene.collection.objects.link(lod0)
-        mod = lod0.modifiers.new("subd", "SUBSURF")
-        mod.levels = mod.render_levels = int(self.r["subdivision"])
-        mod.uv_smooth = "NONE"
-        mod.boundary_smooth = "PRESERVE_CORNERS"
-        _apply(lod0, mod)
-        for p in lod0.data.polygons:
-            p.use_smooth = True
-        _clear_sharp(lod0.data)
-        lod2 = lod1.copy()
-        lod2.data = lod1.data.copy()
-        lod2.name = lod2.data.name = f"{base_name}_LOD2"
-        bpy.context.scene.collection.objects.link(lod2)
-        dec = lod2.modifiers.new("dec", "DECIMATE")
-        dec.ratio = float(self.r["lod2_ratio"])
-        dec.use_collapse_triangulate = True
-        _apply(lod2, dec)
-        for lod in (lod0, lod1, lod2):
+    def lods(self, dense, base_name: str, targets: list[int], prefix: str, rigid: str | None = None,
+             print_block: tuple[int, int] | None = None, mode: str = "unsubdiv", extra=None) -> list:
+        """`<base>_LOD0/1/2` of the dense rounded shape. `unsubdiv` (pack parts: the dense mesh is a Catmull-Clark
+        quad grid): un-subdivision steps of `refine.unsub_iterations` keep the rounded positions with the colour
+        borders on grid lines (clean borders); anything above its `lod_tris` target (LOD2) is collapse-decimated.
+        `collapse` (script shapes): collapse decimation to the targets. Face classes and pack weights come back from
+        the dense mesh (`transfer`), `extra(lod, i)` adds per-LOD geometry (hair curls, tails), then each LOD is
+        painted (classes → atlas cells: UV/material) and weighted to kid_base."""
+        out = []
+        for i, target in enumerate(targets):
+            lod = dense.copy()
+            lod.data = dense.data.copy()
+            lod.name = lod.data.name = f"{base_name}_LOD{i}"
+            bpy.context.scene.collection.objects.link(lod)
+            if mode == "unsubdiv":
+                cr.unsubdivide(lod, int(self.r["refine"]["unsub_iterations"][i]))
+                if os.environ.get("EW_DEBUG_REFINE"):
+                    print(f"UNSUB {base_name} LOD{i} dense={cr.tri_count(dense.data)} unsub={cr.tri_count(lod.data)} target={target}")
+            cr.decimate_to(lod, int(target))
             _canonical(lod.data)
-        return [lod0, lod1, lod2]
+            transfer(dense, lod)
+            if extra is not None:
+                extra(lod, i)
+            self.paint(lod, prefix, print_block)
+            self.reweight(lod, rigid=rigid)
+            cr.smooth_all(lod.data)
+            out.append(lod)
+        bpy.data.objects.remove(dense)
+        return out
 
     def make_rig(self):
         data = bpy.data.armatures.new("kid_base")
@@ -459,6 +478,24 @@ class Build:
                                               "stats": stats or {}}
         print(f"BUILT {os.path.basename(path)} {kind} {stats or ''}")
 
+    def head_obj(self):
+        """The dense rounded head (final space) as an object of the current scene (hair styles, caps, glasses)."""
+        coords, polys = self.head_geo
+        me = bpy.data.meshes.new("head_dense")
+        me.from_pydata([tuple(c) for c in coords], [], polys)
+        me.update()
+        obj = bpy.data.objects.new("head_dense", me)
+        bpy.context.scene.collection.objects.link(obj)
+        return obj
+
+    def head_frame(self) -> tuple[Vector, Vector]:
+        """Centre and half extents of the head in final space (metres)."""
+        hf = self.r["refine"]["head_frame"]
+        return self.final(Vector(hf["center"])), Vector(hf["half"]) * self.s
+
+    def targets(self, key: str) -> list[int]:
+        return [int(x) for x in self.r["lod_tris"][key]]
+
     # ------------------------------------------------------------------ parts
 
     def build_head_and_faces(self) -> None:
@@ -467,53 +504,60 @@ class Build:
         head = src["head"]
         self.classify(head, "head", spec)
         self.finalize_transform(head)
-        part = self.extract(head, SKIN_CLASSES, "head")
-        self.paint(part, "head")
-        self.reweight(part, rigid="head")
-        lods = self.lods(part, "head")
-        lo = [v.co for v in lods[1].data.vertices]
+        part = self.extract(head, {"skin"}, "head")
+        self.head_geo = ([v.co.copy() for v in part.data.vertices], [tuple(p.vertices) for p in part.data.polygons])
+        lods = self.lods(part, "head", self.targets("body"), "head", rigid="head")
+        lo = [v.co for v in lods[0].data.vertices]
         self.head_box = (Vector((min(v.x for v in lo), min(v.y for v in lo), min(v.z for v in lo))),
                          Vector((max(v.x for v in lo), max(v.y for v in lo), max(v.z for v in lo))))
-        faces = {expr: [self.decal(l, expr) for l in lods] for expr in EXPRESSIONS}
+        faces = {expr: [self.decal(lod, expr, i) for i, lod in enumerate(lods)] for expr in EXPRESSIONS}
         self.export("chr_body_kid_a", lods, "character_part", [spec["source"]])
         for expr in EXPRESSIONS:
             self.export(f"chr_face_{expr}_a", faces[expr], "character_face", [spec["source"]])
+            for o in faces[expr]:
+                bpy.data.objects.remove(o)
 
-    def decal(self, head_lod, expr: str):
-        """Front patch of the head: copy of the front-facing head faces, pushed out along the normals, UV projected
-        into the expression block; drawn with chr_skin (tinted background = the head skin)."""
+    def decal(self, head_lod, expr: str, lod: int):
+        """Front patch of a head LOD (faces turned to the front inside the face region), pushed out along the vertex
+        normals by `decal_offset_m`, UV projected from a fixed frame into the expression block; drawn with chr_skin
+        (tinted background = the head skin, so the patch blends in)."""
         reg = self.r["face"]["region"]
         z0, z1 = reg["z"][0] * self.s, reg["z"][1] * self.s
         xmax = reg["max_abs_x"] * self.s
+        off = float(self.r["decal_offset_m"])
         bm = bmesh.new()
         bm.from_mesh(head_lod.data)
-        keep = {f for f in bm.faces if f.normal.y > reg["min_front_dot"] and z0 <= f.calc_center_median().z <= z1
-                and abs(f.calc_center_median().x) <= xmax}
+        bm.normal_update()
+        keep = set()
+        for f in bm.faces:
+            c = f.calc_center_median()
+            if f.normal.y > reg["min_front_dot"] and z0 <= c.z <= z1 and abs(c.x) <= xmax:
+                keep.add(f)
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context="FACES")
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
-        off = float(self.r["decal_offset_m"])
         for v in bm.verts:
             v.co += v.normal * off
-        xs = [v.co.x for v in bm.verts]
-        zs = [v.co.z for v in bm.verts]
-        x0, x1, zz0, zz1 = min(xs), max(xs), min(zs), max(zs)
-        uvl = bm.loops.layers.uv.active or bm.loops.layers.uv.new("UVMap")
+        for layer in list(bm.loops.layers.uv.values()):
+            bm.loops.layers.uv.remove(layer)
+        uvl = bm.loops.layers.uv.new("UVMap")
         block = ca.FACE_BLOCKS[expr]
         for f in bm.faces:
             f.material_index = 0
             f.smooth = True
             for loop in f.loops:
-                uu = (x1 - loop.vert.co.x) / max(x1 - x0, 1e-6)
-                vv = (loop.vert.co.z - zz0) / max(zz1 - zz0, 1e-6)
+                uu = (xmax - loop.vert.co.x) / (2 * xmax)
+                vv = (loop.vert.co.z - z0) / (z1 - z0)
                 loop[uvl].uv = self.atlas.block_uv(block, uu, vv, margin=0.0)
-        name = f"face_{expr}_{head_lod.name.split('_')[-1]}"
+        name = f"face_{expr}_LOD{lod}"
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         bm.free()
+        me.materials.clear()
         me.materials.append(self.materials()["chr_skin"])
+        for p in me.polygons:
+            p.material_index = 0
         obj = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(obj)
-        # groups in kid_base order: the copied head mesh data already carries deform weights by group index
         groups = {b: obj.vertex_groups.new(name=b) for b in BONES}
         groups["head"].add(list(range(len(me.vertices))), 1.0, "REPLACE")
         return obj
@@ -524,17 +568,21 @@ class Build:
         self.classify(head, "head", spec)
         self.finalize_transform(head)
         part = self.extract(head, HAIR_CLASSES | {"hair_clip"}, "hair")
-        self.paint(part, hair_id)
-        self.reweight(part, rigid="head")
+        chr_hair.edit_base(self, spec, part)
         style = hair_id.removeprefix("hair_").removesuffix("_01")
-        self.export(f"chr_hair_{style}_a", self.lods(part, "hair"), "character_part", [spec["source"]])
+        lods = self.lods(part, "hair", self.targets(spec.get("lod", "hair")), hair_id, rigid="head",
+                         extra=lambda lod, i: chr_hair.add_parts(self, spec, lod, i))
+        self.hair_tops[hair_id] = chr_hair.crown_height(self, lods[0])
+        cz = self.head_frame()[0].z
+        self.hair_points += [v.co.copy() for v in lods[0].data.vertices if v.co.z > cz]
+        self.export(f"chr_hair_{style}_a", lods, "character_part", [spec["source"]])
 
     def build_outfit(self, oid: str, spec: dict) -> None:
         src = self.load(spec["source"])
         body = src["body"]
         self.classify(body, "body", spec)
         self.finalize_transform(body)
-        objs = []
+        parts = []
         for mesh_name, classes in OUTFIT_MESHES.items():
             keep = set(classes) | ({"skin"} if mesh_name != "shoes" else set())
             part = self.extract(body, keep, mesh_name)
@@ -546,16 +594,40 @@ class Build:
             if not part.data.polygons:
                 bpy.data.objects.remove(part)
                 continue
-            self.paint(part, oid, self.atlas.prints.get(oid) if mesh_name == "top" else None)
-            self.reweight(part)
-            objs += self.lods(part, mesh_name)
+            parts.append((mesh_name, part))
+        self.measure_feet(parts)
+        total = sum(cr.tri_count(p.data) for _, p in parts)
+        objs = []
+        for mesh_name, part in parts:
+            share = cr.tri_count(part.data) / float(total)
+            targets = [max(8, int(t * share)) for t in self.targets("outfit")]
+            block = self.atlas.prints.get(oid) if mesh_name == "top" else None
+            lods = self.lods(part, mesh_name, targets,
+                             oid, print_block=block)
+            objs += lods
             if mesh_name == "top" and self.hand_r is None:
-                hand = [p.center for p in part.data.polygons
-                        if CLASSES[part.data.attributes["cls"].data[p.index].value] == "skin" and p.center.x > 0.1]
-                if hand:
-                    self.hand_r = sum(hand, Vector()) / len(hand)
+                self.hand_r = _hand_centre(lods[0])
         name = oid.removeprefix("outfit_").removesuffix("_01")
         self.export(f"chr_outfit_{name}_a", objs, "character_part", [spec["source"]])
+
+    def measure_feet(self, parts) -> None:
+        """Sole extents of the first outfit (toe/heel in front/behind the leg joint, sole height) for chr_anim."""
+        if self.feet is not None:
+            return
+        shoes = next((p for n, p in parts if n == "shoes"), None)
+        if shoes is None:
+            return
+        pos = self.rig_positions()
+        vs = [v.co for v in shoes.data.vertices if v.co.z < 0.03]
+        self.feet = {"toe": max(v.y for v in vs) - pos["leg_l"].y, "heel": pos["leg_l"].y - min(v.y for v in vs),
+                     "hip": pos["leg_l"].z - min(v.co.z for v in shoes.data.vertices),
+                     "half_w": (max(v.x for v in vs if (v.x < 0) == (pos["leg_l"].x < 0)) - min(v.x for v in vs if (v.x < 0) == (pos["leg_l"].x < 0))) / 2}
+        # the rounded sole of the left shoe (relative to the leg joint in x/y, height above the ground): the clip
+        # solver uses the real shape, so an up-turned toe does not dig in when the leg swings back
+        low = sorted((round(v.x - pos["leg_l"].x, 4), round(v.y - pos["leg_l"].y, 4), round(v.z, 4))
+                     for v in (w.co for w in shoes.data.vertices) if v.z < 0.08 and (v.x < 0) == (pos["leg_l"].x < 0))
+        step = max(1, len(low) // 120)
+        self.feet["points"] = low[::step]
 
     def build_glasses(self) -> None:
         spec = dict(self.r["glasses"])
@@ -565,19 +637,46 @@ class Build:
         self.classify(head, "head", {"skin_swatch": hair_spec["skin_swatch"], "glasses": True})
         self.finalize_transform(head)
         part = self.extract(head, {"frame"}, "glasses")  # open frames: the big anime eyes stay visible
-        self.paint(part, "acc_glasses_round")
-        self.reweight(part, rigid="head")
-        self.export("chr_acc_glasses_round_a", self.lods(part, "glasses"), "character_part", [spec["source"]])
+        self.fit_glasses(part)
+        lods = self.lods(part, "glasses", self.targets("acc_glasses_round"),
+                         "acc_glasses_round", rigid="head")
+        self.export("chr_acc_glasses_round_a", lods, "character_part", [spec["source"]])
+
+    def fit_glasses(self, part) -> None:
+        """Centres the frames on the eye line of the anime face (the pack eyes sat higher) and moves them out in
+        front of the rounded face by `glasses_gap_m` (they would sink into it and read as thick brows)."""
+        reg, geo = self.r["face"]["region"], self.r["face"]["geometry"]
+        eye_z = (reg["z"][0] + geo["eye_v"] * (reg["z"][1] - reg["z"][0])) * self.s
+        vs = part.data.vertices
+        cz = (min(v.co.z for v in vs) + max(v.co.z for v in vs)) / 2
+        head = self.head_obj()
+        bm = bmesh.new()
+        bm.from_mesh(head.data)
+        tree = BVHTree.FromBMesh(bm)
+        bm.free()
+        for v in vs:
+            v.co.z += eye_z - cz
+        need = 0.0
+        for v in vs:
+            loc, nor, _i, _d = tree.find_nearest(v.co)
+            if loc is not None:
+                need = max(need, float(self.r["refine"]["glasses_gap_m"]) - (v.co - loc).dot(nor))
+        for v in vs:
+            v.co.y += need
+        me = head.data
+        bpy.data.objects.remove(head)
+        bpy.data.meshes.remove(me)
 
     def build_accessories(self) -> None:
         import chr_props  # first-party shapes (MIT)
         for acc, spec in self.r["accessories"].items():
             eb.reset_scene()
             obj = chr_props.build(acc, self, spec)
-            self.paint(obj, acc)
-            self.reweight(obj, rigid=spec["bone"])
+            cr.subdivide(obj, 1)
             name = acc.removeprefix("acc_")
-            self.export(f"chr_acc_{name}_a", self.lods(obj, name.split("_")[0]), "character_part", [])
+            lods = self.lods(obj, name.split("_")[0], self.targets(acc),
+                             acc, rigid=spec["bone"], mode="collapse")
+            self.export(f"chr_acc_{name}_a", lods, "character_part", [])
 
     def build_clips(self) -> None:
         eb.reset_scene()
@@ -588,22 +687,28 @@ class Build:
         self.bind(rig, [anchor])
         eb.export_glb(path, [rig, anchor], animations=True)
         self.record(path, "character_clips", sorted({s for c in clips.values() for s in c.get("sources", [])}),
-                    {"clips": {k: {"length": v["length"], "loop": v["loop"]} for k, v in clips.items()}})
+                    {"clips": {k: {kk: v[kk] for kk in ("length", "loop", "ground_speed") if kk in v} for k, v in clips.items()}})
 
-    def run(self, check: bool) -> int:
+    def run(self, check: bool, skip_clips: bool = False) -> int:
         os.makedirs(self.out, exist_ok=True)
         self.build_atlas()
         self.build_head_and_faces()
+
+
         for hair_id, spec in self.r["hair"].items():
             self.build_hair(hair_id, spec)
+
         for oid, spec in self.r["outfits"].items():
             self.build_outfit(oid, spec)
         self.build_glasses()
+
         self.build_accessories()
-        self.build_clips()
+        if not skip_clips:
+            self.build_clips()
         self.report["generator"] = {"script": "src/game/tools/blender/build_characters.py",
                                     "recipe": "src/game/tools/blender/chr_recipe.json",
                                     "blender": bpy.app.version_string}
+        self.report["hair_crowns"] = {k: round(v, 4) for k, v in sorted(self.hair_tops.items())}
         os.makedirs(os.path.dirname(self.report_path), exist_ok=True)
         with open(self.report_path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(self.report, f, indent=2, sort_keys=True)
@@ -620,6 +725,75 @@ def _sw(key: str) -> int:
 
 def _mix(a, b, t):
     return tuple(int(round(a[i] * (1 - t) + b[i] * t)) for i in range(3))
+
+
+def _hand_centre(top_lod) -> Vector | None:
+    """Right hand (character's right = +X here): the lowest skin of the right arm side."""
+    me = top_lod.data
+    cls = me.attributes["cls"].data
+    pts = [p.center for p in me.polygons if CLASSES[cls[p.index].value] == "skin" and p.center.x > 0.12]
+    if not pts:
+        return None
+    zmin = min(p.z for p in pts)
+    low = [p for p in pts if p.z < zmin + 0.07]
+    return sum(low, Vector()) / len(low)
+
+
+def transfer(dense, lod) -> None:
+    """Face attributes and pack vertex weights of the dense mesh onto a reduced LOD, independent of how the reducer
+    interpolates custom data. A LOD face takes the nearest dense face of the dense island its own corners come from
+    (never a face of a layer underneath: shirt under a jacket, arm inside a sleeve); a vertex takes the weights of
+    the nearest dense vertex (the same vertex for un-subdivided LODs)."""
+    dme, lme = dense.data, lod.data
+    kd = KDTree(len(dme.vertices))
+    for v in dme.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    bm = bmesh.new()
+    bm.from_mesh(dme)
+    isl_of = {}
+    for i, verts in enumerate(cr.islands(bm)):
+        for v in verts:
+            isl_of[v.index] = i
+    bm.faces.ensure_lookup_table()
+    per_island: dict[int, list[int]] = {}
+    for f in bm.faces:
+        per_island.setdefault(isl_of[f.verts[0].index], []).append(f.index)
+    coords = [v.co.copy() for v in bm.verts]
+    trees = {}
+    for i, fidx in per_island.items():
+        trees[i] = (BVHTree.FromPolygons(coords, [[v.index for v in bm.faces[j].verts] for j in fidx]), fidx)
+    bm.free()
+    nearest_face = []
+    for p in lme.polygons:
+        votes: dict[int, int] = {}
+        for vi in p.vertices:
+            _co, di, _d = kd.find(lme.vertices[vi].co)
+            votes[isl_of[di]] = votes.get(isl_of[di], 0) + 1
+        isl = max(sorted(votes), key=lambda k: votes[k])
+        tree, fidx = trees[isl]
+        _loc, _n, j, _dist = tree.find_nearest(p.center)
+        nearest_face.append(fidx[j] if j is not None else 0)
+    for name in FACE_ATTRS:
+        src = dme.attributes.get(name)
+        if src is None or src.domain != "FACE":
+            continue
+        if lme.attributes.get(name) is None:
+            lme.attributes.new(name, src.data_type, "FACE")
+        vals = [d.value for d in dme.attributes[name].data]
+        dst = lme.attributes[name]
+        for p in lme.polygons:
+            dst.data[p.index].value = vals[nearest_face[p.index]]
+    if not dense.vertex_groups:
+        return
+    names = [g.name for g in dense.vertex_groups]
+    for g in list(lod.vertex_groups):
+        lod.vertex_groups.remove(g)
+    groups = [lod.vertex_groups.new(name=n) for n in names]
+    for v in lme.vertices:
+        _co, idx, _d = kd.find(v.co)
+        for ge in dme.vertices[idx].groups:
+            groups[ge.group].add([v.index], ge.weight, "REPLACE")
 
 
 def _canonical(me) -> None:
@@ -640,18 +814,6 @@ def _canonical(me) -> None:
     bm.faces.sort(key=lambda f: fr[f.index])
     bm.to_mesh(me)
     bm.free()
-
-
-def _apply(obj, mod) -> None:
-    eb.select_only([obj])
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-
-
-def _clear_sharp(me) -> None:
-    for name in ("sharp_edge", "sharp_face"):
-        a = me.attributes.get(name)
-        if a is not None:
-            me.attributes.remove(a)
 
 
 def _drop_faces(obj, pred) -> None:
@@ -675,7 +837,7 @@ def main() -> int:
         print("usage: … build_characters.py -- --src=<extracted Kenney Mini Characters dir> [--out=dir] [--check]")
         return 2
     report = flags.get("report", os.path.join(HERE, ".build", "build_report.json"))
-    return Build(flags["src"], flags.get("out", DEFAULT_OUT), report).run("check" in flags)
+    return Build(flags["src"], flags.get("out", DEFAULT_OUT), report).run("check" in flags, "skip-clips" in flags)
 
 
 if __name__ == "__main__":

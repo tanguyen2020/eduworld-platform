@@ -509,8 +509,9 @@ godot-models-build: ## F138: rebuild the character kit with Blender (SRC=<extrac
 	node $(GAME_DIR)/tools/blender/manifest.mjs merge --report=$(GAME_DIR)/tools/blender/.build/build_report.json
 	node $(GAME_DIR)/tools/blender/lint_models.mjs
 
-godot-models-previews: ## F138: preview contact sheets + MP4 of the character kit into specs/138-textured-characters/screenshots
-	$(BLENDER_HL) --python $(GAME_DIR)/tools/blender/render_previews.py
+PREVIEW_SUFFIX ?= -v2
+godot-models-previews: ## F138: preview contact sheets + MP4 of the character kit into specs/138-textured-characters/screenshots (file names end with PREVIEW_SUFFIX; the first set has none)
+	$(BLENDER_HL) --python $(GAME_DIR)/tools/blender/render_previews.py -- --suffix=$(PREVIEW_SUFFIX)
 
 godot-audio-lint: ## F137: audio manifest/licence/sha256/format/loudness/budget lint + tests (ffmpeg in a pinned container)
 	node --test $(GAME_DIR)/tools/audio/tests/
