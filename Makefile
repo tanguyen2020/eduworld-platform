@@ -34,7 +34,7 @@ PW ?= change-me-local
 define dsn
 postgres://$(1)_$(2):$(PW)@localhost:5432/eduworld_$(1)?sslmode=disable
 endef
-NATIVE_ENV = EW_VALKEY_ADDR=localhost:6379 EW_NATS_URLS=nats://localhost:4222 EW_LOG_FORMAT=text   EW_EFFICACY_PSEUDONYM_KEY_FILE=$(CURDIR)/deploy/compose/secrets/efficacy_pseudonym_key \
+NATIVE_ENV = EW_VALKEY_ADDR=localhost:6379 EW_NATS_URLS=nats://localhost:4222 EW_LOG_FORMAT=text EW_REALTIME_PUBLIC_URL=ws://localhost:9080/realtime/v1   EW_EFFICACY_PSEUDONYM_KEY_FILE=$(CURDIR)/deploy/compose/secrets/efficacy_pseudonym_key \
   $(foreach m,$(MODULES),EW_DB_$(shell echo $(m) | tr a-z A-Z)_DSN=$(call dsn,$(m),app))
 MIGRATOR_ENV = $(foreach m,$(MODULES),EW_DB_$(shell echo $(m) | tr a-z A-Z)_MIGRATOR_DSN=$(call dsn,$(m),migrator))
 # Atlas runs in the compose network and reaches PostgreSQL as "postgres" (no host networking on Docker Desktop).

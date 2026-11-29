@@ -31,6 +31,7 @@ type Metrics struct {
 	httpDur  *prometheus.HistogramVec
 	ws       *prometheus.CounterVec
 	wsRTT    *prometheus.HistogramVec
+	observed *prometheus.HistogramVec
 	conns    prometheus.Gauge
 	errs     *prometheus.CounterVec
 
@@ -38,6 +39,7 @@ type Metrics struct {
 	samples map[string][]float64 // op → seconds
 	seen    map[string]int
 	counts  map[string]int
+	extra   map[string]any
 }
 
 // New creates the metrics of a run of scenario.
@@ -52,9 +54,10 @@ func New(scenario string) *Metrics {
 	m.httpDur = prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "eduworld_loadbot_http_duration_seconds", Help: "REST latency seen by the bots.", ConstLabels: l, Buckets: buckets}, []string{"op"})
 	m.ws = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "eduworld_loadbot_ws_commands_total", Help: "Realtime commands of the bots.", ConstLabels: l}, []string{"op", "result"})
 	m.wsRTT = prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "eduworld_loadbot_ws_command_seconds", Help: "Command to ack round trip.", ConstLabels: l, Buckets: buckets}, []string{"op"})
+	m.observed = prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "eduworld_loadbot_observed_seconds", Help: "Latencies measured across bots (chat_delivery: send at one bot → chat.message.created at another).", ConstLabels: l, Buckets: buckets}, []string{"op"})
 	m.conns = prometheus.NewGauge(prometheus.GaugeOpts{Name: "eduworld_loadbot_ws_connected", Help: "Open bot WebSockets.", ConstLabels: l})
 	m.errs = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "eduworld_loadbot_errors_total", Help: "Bot errors by kind.", ConstLabels: l}, []string{"kind"})
-	m.reg.MustRegister(m.logins, ui, m.http, m.httpDur, m.ws, m.wsRTT, m.conns, m.errs)
+	m.reg.MustRegister(m.logins, ui, m.http, m.httpDur, m.ws, m.wsRTT, m.observed, m.conns, m.errs)
 	return m
 }
 
@@ -104,6 +107,25 @@ func (m *Metrics) WS(op string, d time.Duration, err error) {
 func (m *Metrics) Sent(op string) {
 	m.ws.WithLabelValues(op, "sent").Inc()
 	m.count("ws_" + op + "_sent")
+}
+
+// Sample records a latency measured across bots (op from a fixed list in code, e.g. chat_delivery).
+func (m *Metrics) Sample(op string, d time.Duration) {
+	m.observed.WithLabelValues(op).Observe(d.Seconds())
+	m.sample(op, d)
+}
+
+// Count adds n to the summary counter k (k from a fixed list in code).
+func (m *Metrics) Count(k string, n int) { m.countN(k, n) }
+
+// SetExtra attaches a result section to the summary (integrity, history check, server histograms, consumer pending).
+func (m *Metrics) SetExtra(k string, v any) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.extra == nil {
+		m.extra = map[string]any{}
+	}
+	m.extra[k] = v
 }
 
 // Connected moves the open WebSocket gauge.
@@ -158,6 +180,7 @@ type Summary struct {
 	Ended     time.Time            `json:"ended"`
 	Counts    map[string]int       `json:"counts"`
 	Latencies map[string]Quantiles `json:"latencies"`
+	Extra     map[string]any       `json:"extra,omitempty"`
 }
 
 // Summary computes the summary now.
@@ -167,6 +190,12 @@ func (m *Metrics) Summary(started, ended time.Time) Summary {
 	s := Summary{Scenario: m.scenario, Started: started, Ended: ended, Counts: map[string]int{}, Latencies: map[string]Quantiles{}}
 	for k, v := range m.counts {
 		s.Counts[k] = v
+	}
+	if len(m.extra) > 0 {
+		s.Extra = map[string]any{}
+		for k, v := range m.extra {
+			s.Extra[k] = v
+		}
 	}
 	for op, v := range m.samples {
 		c := append([]float64(nil), v...)

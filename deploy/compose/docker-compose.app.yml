@@ -59,6 +59,9 @@ x-module-env: &module-env
   EW_IDENTITY_PII_KEY: ${EW_IDENTITY_PII_KEY:-1:text:change-me-local-identity-pii-k32}
   EW_GAME_MIN_CLIENT_VERSION: ${EW_GAME_MIN_CLIENT_VERSION:-0.1.0}
   EW_GAME_LOGIN_URL: http://localhost:9080/api/v1/auth/game/login
+  # F090: URL of the realtime gateway returned by createRealtimeTicket (empty → 503 UNAVAILABLE: no WebSocket for the game,
+  # the loadbot or the F115 quickstart); the public APISIX route /realtime/v1 (LOCAL_DEVELOPMENT §4).
+  EW_REALTIME_PUBLIC_URL: ${EW_REALTIME_PUBLIC_URL:-ws://localhost:9080/realtime/v1}
   EW_PORTAL_BASE_URL: http://localhost:5173
   EW_SMTP_HOST: mailpit
   EW_SMTP_PORT: "1025"

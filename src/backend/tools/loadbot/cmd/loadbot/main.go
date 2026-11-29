@@ -6,6 +6,17 @@
 // staging, never a flag, never logged). Metrics eduworld_loadbot_* are served on -admin; a JSON summary is written at
 // the end. It refuses to run unless EW_ENV is local, dev or staging (F132-AC-07).
 //
+// Chat scenarios (chat = TC-PERF-010, chat_burst = TC-PERF-011, T036 of F115): each bot joins its first text channel
+// (chat.channel.join), sends typing + receipts + one message per -chat-interval, and the run tracks the delivery to
+// the other members (op chat_delivery), the seq integrity (summary extra.integrity) and, after -settle, the history
+// of every channel (extra.history: every acked seq exactly once). -server-metrics scrapes the chat histograms of
+// core-api/worker before and after (extra.server: eduworld_chat_send_latency_seconds, _persist_lag_seconds) and
+// -nats-monitor samples the JetStream consumer CHAT_MESSAGES/persister (extra.persister_consumer).
+//
+// On a LOCAL stack only, -password-source=reset-local takes the bots of tools/loadbot/cmd/localbots (common tenant,
+// username prefix -bot-prefix): before logging a bot in, the System Admin (-reset-admin, password in the variable named
+// by -password-env) resets its password through resetStudentPassword and the new one stays in memory.
+//
 //	EW_ENV=staging EW_LOADBOT_PASSWORD=… loadbot -base-url https://staging.example/api/v1 -bots bots.json \
 //	  -scenario ccu -bots-max 4000 -ramp 10m -duration 60m -activity-id <uuid> -subject-id <uuid> -summary out.json
 package main
@@ -35,6 +46,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/battle"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/chat"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/hub"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/localadmin"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/report"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/restcall"
 )
@@ -43,6 +55,8 @@ import (
 type Bot struct {
 	Username string `json:"username"`
 	DeviceID string `json:"device_id"`
+	UserID   string `json:"user_id,omitempty"`   // localbots only (reset-local)
+	TenantID string `json:"tenant_id,omitempty"` // localbots only (reset-local)
 }
 
 // Mix is the share of each role (TEST_STRATEGY §8.1 / TC-PERF-014: 70% hub, 20% match/co-op, 10% learning).
@@ -72,12 +86,24 @@ type config struct {
 	Admin         string
 	Summary       string
 	Seed          uint64
+	// Chat scenarios.
+	Typing        bool
+	VerifyHistory bool
+	Settle        time.Duration
+	ServerMetrics []string
+	NATSMonitor   string
+	// Credentials: env (one secret of the environment) or reset-local (EW_ENV=local only).
+	PasswordSource   string
+	BotPrefix        string
+	ResetAdmin       string
+	AdminInternalURL string
+	Env              string // EW_ENV of the process (set by main)
 }
 
 func main() {
 	cfg, err := parse(os.Args[1:])
 	if err == nil {
-		_, err = envguard.FromEnv()
+		cfg.Env, err = envguard.FromEnv()
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "loadbot:", err)
@@ -131,6 +157,16 @@ func parse(args []string) (config, error) {
 	fs.StringVar(&c.Admin, "admin", "127.0.0.1:9300", "admin address serving /metrics and /healthz")
 	fs.StringVar(&c.Summary, "summary", "", "write the JSON summary to this file (default stdout)")
 	fs.Uint64Var(&c.Seed, "seed", 1, "seed of the behaviour randomness")
+	var server string
+	fs.BoolVar(&c.Typing, "typing", true, "chat scenarios: chat.typing.start before each message, chat.receipt.read of the received seq")
+	fs.BoolVar(&c.VerifyHistory, "verify-history", true, "chat scenarios: page the history of every channel after the run (every acked seq once)")
+	fs.DurationVar(&c.Settle, "settle", 5*time.Second, "chat scenarios: wait before the history check (persist lag)")
+	fs.StringVar(&server, "server-metrics", "", "comma-separated /metrics URLs of core-api/worker for the chat server histograms (before/after)")
+	fs.StringVar(&c.NATSMonitor, "nats-monitor", "", "NATS monitoring URL (http://host:8222) to sample consumer CHAT_MESSAGES/persister")
+	fs.StringVar(&c.PasswordSource, "password-source", "env", "env (the variable of -password-env) | reset-local (EW_ENV=local, bots of localbots)")
+	fs.StringVar(&c.BotPrefix, "bot-prefix", "lb.", "reset-local: only usernames with this prefix are ever reset")
+	fs.StringVar(&c.ResetAdmin, "reset-admin", "sa.admin", "reset-local: System Admin username (its password in -password-env)")
+	fs.StringVar(&c.AdminInternalURL, "admin-internal-url", os.Getenv("EW_SEED_INTERNAL_API_URL"), "reset-local: internal gateway …/api/v1")
 	if err := fs.Parse(args); err != nil {
 		return c, err
 	}
@@ -151,6 +187,20 @@ func parse(args []string) (config, error) {
 	}
 	if c.BaseURL == "" {
 		return c, errors.New("-base-url (or EW_LOADBOT_BASE_URL) is required")
+	}
+	for _, u := range strings.Split(server, ",") {
+		if u = strings.TrimSpace(u); u != "" {
+			c.ServerMetrics = append(c.ServerMetrics, u)
+		}
+	}
+	switch c.PasswordSource {
+	case "env":
+	case "reset-local":
+		if c.AdminInternalURL == "" {
+			return c, errors.New("-password-source=reset-local needs -admin-internal-url (or EW_SEED_INTERNAL_API_URL)")
+		}
+	default:
+		return c, fmt.Errorf("unknown -password-source %q", c.PasswordSource)
 	}
 	return c, nil
 }
@@ -212,6 +262,60 @@ func loadBots(path string, max int) ([]Bot, error) {
 	return bots, nil
 }
 
+// chatScenario: the chat delivery/integrity tracking and the end-of-run checks apply.
+func (c config) chatScenario() bool { return c.Scenario == "chat" || c.Scenario == "chat_burst" }
+
+// serverHistograms are the chat histograms read from -server-metrics (CHAT_SYSTEM §9).
+var serverHistograms = []string{"eduworld_chat_send_latency_seconds", "eduworld_chat_persist_lag_seconds", "eduworld_chat_delivery_latency_seconds"}
+
+// shared is the state of a run shared by its bots.
+type shared struct {
+	m       *report.Metrics
+	tracker *chat.Tracker
+	creds   func(ctx context.Context, b Bot) (string, error)
+	mu      sync.Mutex
+	readers map[string]*restcall.Client // channel → REST client of the last bot that joined it (history check)
+}
+
+func (s *shared) reader(ch string, rc *restcall.Client) {
+	s.mu.Lock()
+	s.readers[ch] = rc
+	s.mu.Unlock()
+}
+
+// credentials returns how a bot gets its password: the one secret of the environment, or (reset-local) a fresh
+// password of resetStudentPassword per bot, kept in memory.
+func credentials(ctx context.Context, c config, hc *http.Client, password string) (func(ctx context.Context, b Bot) (string, error), error) {
+	if c.PasswordSource != "reset-local" {
+		return func(context.Context, Bot) (string, error) { return password, nil }, nil
+	}
+	if err := localadmin.Guard(c.Env); err != nil {
+		return nil, err
+	}
+	admin := &localadmin.Client{HTTP: hc, PublicURL: c.BaseURL, InternalURL: c.AdminInternalURL}
+	if err := admin.PortalLogin(ctx, c.ResetAdmin, password); err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context, b Bot) (string, error) {
+		if b.UserID == "" || b.TenantID == "" {
+			return "", fmt.Errorf("%w: bots.json entry without user_id/tenant_id (make it with localbots)", localadmin.ErrNotBot)
+		}
+		return admin.ResetPassword(ctx, b.TenantID, b.UserID, b.Username, c.BotPrefix)
+	}, nil
+}
+
+func scrape(ctx context.Context, hc *http.Client, urls []string) (map[string]report.Hist, error) {
+	out := map[string]report.Hist{}
+	for _, u := range urls {
+		h, err := report.ScrapeHistograms(ctx, hc, u, serverHistograms)
+		if err != nil {
+			return nil, err
+		}
+		out = report.Merge(out, h)
+	}
+	return out, nil
+}
+
 func run(ctx context.Context, c config, password string) error {
 	if password == "" {
 		return fmt.Errorf("%s is empty: the bot password comes from the environment", c.PasswordEnv)
@@ -234,6 +338,27 @@ func run(ctx context.Context, c config, password string) error {
 	slog.Info("loadbot: start", "scenario", c.Scenario, "bots", len(bots), "ramp", c.Ramp, "duration", c.Duration, "admin", ln.Addr().String())
 
 	hc := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{MaxIdleConnsPerHost: 1024, IdleConnTimeout: 90 * time.Second}}
+	creds, err := credentials(ctx, c, hc, password)
+	if err != nil {
+		return err
+	}
+	sh := &shared{m: m, creds: creds, readers: map[string]*restcall.Client{}}
+	if c.chatScenario() {
+		sh.tracker = chat.NewTracker(m)
+	}
+	var before map[string]report.Hist
+	if len(c.ServerMetrics) > 0 {
+		if before, err = scrape(ctx, hc, c.ServerMetrics); err != nil {
+			return err
+		}
+	}
+	var pending *report.PendingWatch
+	monCtx, stopMon := context.WithCancel(ctx)
+	defer stopMon()
+	if c.NATSMonitor != "" {
+		pending = &report.PendingWatch{}
+		go pending.Run(monCtx, hc, c.NATSMonitor, "CHAT_MESSAGES", "persister", 5*time.Second)
+	}
 	started := time.Now()
 	var wg sync.WaitGroup
 	for i, b := range bots {
@@ -251,11 +376,28 @@ func run(ctx context.Context, c config, password string) error {
 			}
 			bctx, cancel := context.WithTimeout(ctx, c.Duration)
 			defer cancel()
-			runBot(bctx, c, hc, m, b, password, roleOf(i, len(bots), c.Mix), rand.New(rand.NewPCG(c.Seed, uint64(i)))) // #nosec G404 -- behaviour randomness
+			runBot(bctx, c, hc, sh, b, roleOf(i, len(bots), c.Mix), rand.New(rand.NewPCG(c.Seed, uint64(i)))) // #nosec G404 -- behaviour randomness
 		}(i, b)
 	}
 	wg.Wait()
-	s := m.Summary(started, time.Now())
+	ended := time.Now()
+	if sh.tracker != nil {
+		finishChat(ctx, c, sh)
+	}
+	stopMon()
+	if pending != nil {
+		pending.Sample(ctx, hc, c.NATSMonitor, "CHAT_MESSAGES", "persister")
+		m.SetExtra("persister_consumer", pending.Snapshot())
+	}
+	if before != nil {
+		after, err := scrape(ctx, hc, c.ServerMetrics)
+		if err != nil {
+			m.Error("server_metrics")
+		} else {
+			m.SetExtra("server", report.ServerQuantiles(before, after))
+		}
+	}
+	s := m.Summary(started, ended)
 	out := os.Stdout
 	if c.Summary != "" {
 		f, err := os.Create(c.Summary)
@@ -268,7 +410,43 @@ func run(ctx context.Context, c config, password string) error {
 	return s.WriteJSON(out)
 }
 
-func runBot(ctx context.Context, c config, hc *http.Client, m *report.Metrics, b Bot, password, role string, r *rand.Rand) {
+// finishChat records the seq integrity and, after -settle (persist lag), the history check of every channel.
+func finishChat(ctx context.Context, c config, sh *shared) {
+	if c.VerifyHistory {
+		select {
+		case <-ctx.Done():
+		case <-time.After(c.Settle):
+		}
+		var total chat.HistoryCheck
+		for _, ch := range sh.tracker.Channels() {
+			sh.mu.Lock()
+			rc := sh.readers[ch]
+			sh.mu.Unlock()
+			if rc == nil {
+				continue
+			}
+			hc, err := chat.VerifyHistory(ctx, rc, ch, sh.tracker.AckedSeqs(ch))
+			if err != nil {
+				sh.m.Error("chat_history_check")
+				continue
+			}
+			total = total.Add(hc)
+		}
+		sh.m.SetExtra("history", total)
+	}
+	sh.m.SetExtra("integrity", sh.tracker.Integrity())
+	sh.m.SetExtra("channels", len(sh.tracker.Channels()))
+}
+
+func runBot(ctx context.Context, c config, hc *http.Client, sh *shared, b Bot, role string, r *rand.Rand) {
+	m := sh.m
+	password, err := sh.creds(ctx, b)
+	if err != nil {
+		if ctx.Err() == nil {
+			m.Error("credentials")
+		}
+		return
+	}
 	lc := login.Config{BaseURL: c.BaseURL, ClientVersion: c.ClientVersion, Platform: c.Platform}
 	s, err := login.Login(ctx, hc, lc, login.Credentials{Username: b.Username, Password: password, DeviceID: b.DeviceID})
 	m.LoginRetries(s.QueueBusy, s.RateLimited, s.ServerErrors)
@@ -288,7 +466,7 @@ func runBot(ctx context.Context, c config, hc *http.Client, m *report.Metrics, b
 			return
 		}
 		m.Connected(1)
-		playRole(ctx, c, rc, conn, m, role, r)
+		playRole(ctx, c, rc, conn, sh, s.StudentID, role, r)
 		m.Connected(-1)
 		_ = conn.Close()
 		if ctx.Err() != nil {
@@ -318,7 +496,8 @@ func reads(ctx context.Context, c config, rc *restcall.Client, r *rand.Rand) {
 	}
 }
 
-func playRole(ctx context.Context, c config, rc *restcall.Client, conn *wsclient.Conn, m *report.Metrics, role string, r *rand.Rand) {
+func playRole(ctx context.Context, c config, rc *restcall.Client, conn *wsclient.Conn, sh *shared, student, role string, r *rand.Rand) {
+	m := sh.m
 	if c.Scenario == "login" { // stay connected (heartbeats only) until the end of the run
 		select {
 		case <-ctx.Done():
@@ -327,9 +506,13 @@ func playRole(ctx context.Context, c config, rc *restcall.Client, conn *wsclient
 		return
 	}
 	in, err := hub.Join(ctx, conn, m, c.Area, 10*time.Second)
+	inHub := err == nil
 	if err != nil {
 		m.Error("hub_join")
-		return
+		if !c.chatScenario() {
+			return
+		}
+		// Chat scenarios: the party/match channel does not need the hub; the bot keeps chatting without walking.
 	}
 	if c.ReadEvery > 0 {
 		go reads(ctx, c, rc, rand.New(rand.NewPCG(r.Uint64(), 1))) // #nosec G404 -- behaviour randomness
@@ -342,7 +525,19 @@ func playRole(ctx context.Context, c config, rc *restcall.Client, conn *wsclient
 				m.Error("chat_no_channel")
 				return
 			}
-			_ = chat.Send(ctx, conn, m, ch, c.ChatInterval, cr)
+			o := chat.Options{Tracker: sh.tracker}
+			if c.chatScenario() {
+				if err := chat.Join(ctx, conn, m, ch); err != nil {
+					m.Error("chat_join")
+					return
+				}
+				sh.reader(ch, rc)
+				w := chat.Watch(conn, sh.tracker, student)
+				if c.Typing {
+					o.Typing, o.Watcher = true, w
+				}
+			}
+			_ = chat.Send(ctx, conn, m, ch, c.ChatInterval, cr, o)
 		}()
 	}
 	switch role {
@@ -373,6 +568,13 @@ func playRole(ctx context.Context, c config, rc *restcall.Client, conn *wsclient
 		}
 		<-ctx.Done()
 	default:
+		if !inHub {
+			select {
+			case <-ctx.Done():
+			case <-conn.Done():
+			}
+			return
+		}
 		_ = hub.Walk(ctx, conn, m, in, hub.Options{}, r)
 	}
 }

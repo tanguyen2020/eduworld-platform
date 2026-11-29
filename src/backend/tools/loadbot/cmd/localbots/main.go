@@ -1,0 +1,143 @@
+// Command localbots creates the synthetic bot students of a LOCAL loadbot run (T036): -count students
+// <prefix><NNN> of grade -grade in the common tenant through createCommonTenantStudents (System Admin; existing ones are
+// looked up, so a second run creates nothing), and writes bots.json (username, device_id, user_id, tenant_id — never a
+// password) for loadbot -password-source=reset-local and for the chat devtool (open-channel --members-file). It refuses
+// to run unless EW_ENV=local. The System Admin password is read from EW_SEED_PASSWORD; the gateways from EW_SEED_API_URL
+// and EW_SEED_INTERNAL_API_URL (AGENTS R3).
+//
+//	EW_ENV=local EW_SEED_PASSWORD=… go -C src/backend run ./tools/loadbot/cmd/localbots -count 40 -out tmp/bots.json
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/gameclient/ids"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/localadmin"
+)
+
+// Bot is one entry of bots.json.
+type Bot struct {
+	Username string `json:"username"`
+	DeviceID string `json:"device_id"`
+	UserID   string `json:"user_id"`
+	TenantID string `json:"tenant_id"`
+}
+
+type config struct {
+	Count  int
+	Prefix string
+	Grade  int
+	Out    string
+	Admin  string
+}
+
+func parse(argv []string) (config, error) {
+	fs := flag.NewFlagSet("localbots", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	var c config
+	fs.IntVar(&c.Count, "count", 20, "number of bots (1–500)")
+	fs.StringVar(&c.Prefix, "prefix", "lb.chat.", "username prefix of the bots (ends with a dot; loadbot resets only these)")
+	fs.IntVar(&c.Grade, "grade", 3, "grade of the bots (1–5: password not temporary, ACCOUNT_PROVISIONING §3.4)")
+	fs.StringVar(&c.Out, "out", "bots.json", "bots.json to write")
+	fs.StringVar(&c.Admin, "admin", "sa.admin", "System Admin username (password in EW_SEED_PASSWORD)")
+	if err := fs.Parse(argv); err != nil {
+		return c, err
+	}
+	switch {
+	case c.Count < 1 || c.Count > 500:
+		return c, errors.New("-count must be 1–500 (common_student_batch_max)")
+	case c.Grade < 1 || c.Grade > 5:
+		return c, errors.New("-grade must be 1–5: grades 6–9 get a temporary password the bots cannot change")
+	case !localadmin.IsBot(c.Prefix+"x", c.Prefix):
+		return c, errors.New("-prefix must be at least 3 characters and end with a dot")
+	}
+	return c, nil
+}
+
+// Students are the rows of the bots: <prefix>001…, display name "Bot tải NNN".
+func Students(c config) []localadmin.Student {
+	out := make([]localadmin.Student, 0, c.Count)
+	for i := 1; i <= c.Count; i++ {
+		out = append(out, localadmin.Student{Username: fmt.Sprintf("%s%03d", c.Prefix, i), DisplayName: fmt.Sprintf("Bot tải %03d", i), GradeLevel: c.Grade})
+	}
+	return out
+}
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, os.Args[1:], os.Getenv); err != nil {
+		fmt.Fprintln(os.Stderr, "localbots:", err)
+		if errors.Is(err, localadmin.ErrNotLocal) {
+			os.Exit(3)
+		}
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, argv []string, getenv func(string) string) error {
+	if err := localadmin.Guard(getenv("EW_ENV")); err != nil {
+		return err
+	}
+	c, err := parse(argv)
+	if err != nil {
+		return err
+	}
+	pw := getenv("EW_SEED_PASSWORD")
+	cl := &localadmin.Client{HTTP: &http.Client{Timeout: 60 * time.Second}, PublicURL: getenv("EW_SEED_API_URL"), InternalURL: getenv("EW_SEED_INTERNAL_API_URL")}
+	if pw == "" || cl.PublicURL == "" || cl.InternalURL == "" {
+		return errors.New("set EW_SEED_API_URL, EW_SEED_INTERNAL_API_URL and EW_SEED_PASSWORD")
+	}
+	if err := cl.PortalLogin(ctx, c.Admin, pw); err != nil {
+		return err
+	}
+	tenant, err := cl.CommonTenant(ctx)
+	if err != nil {
+		return err
+	}
+	students := Students(c)
+	res, err := cl.CreateCommon(ctx, tenant, students)
+	if err != nil {
+		return err
+	}
+	byName := map[string]localadmin.Created{}
+	for _, r := range res {
+		byName[strings.ToLower(r.Username)] = r
+	}
+	bots := make([]Bot, 0, len(students))
+	created := 0
+	for _, s := range students {
+		r := byName[strings.ToLower(s.Username)]
+		id := r.UserID
+		if id != "" {
+			created++
+		} else if id, err = cl.FindStudent(ctx, tenant, s.Username); err != nil {
+			return err
+		}
+		if id == "" {
+			return fmt.Errorf("%s: not created (%s) and not found", s.Username, r.ErrorCode)
+		}
+		bots = append(bots, Bot{Username: s.Username, DeviceID: ids.V4(), UserID: id, TenantID: tenant})
+	}
+	b, err := json.MarshalIndent(bots, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(c.Out, append(b, '\n'), 0o600); err != nil {
+		return err
+	}
+	slog.InfoContext(ctx, "localbots: bots ready", "bots", len(bots), "created", created, "out", c.Out)
+	return nil
+}
