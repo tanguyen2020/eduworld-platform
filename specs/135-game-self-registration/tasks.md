@@ -118,7 +118,7 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 - [x] T045 Chạy lệnh quickstart §3 (Go identity, specs, Godot, web) và ghi số pass/fail — file: `specs/135-game-self-registration/tasks.md`
 - [x] T046 Chụp ảnh trước/sau theo F135-AC-36, xem từng ảnh, ghi bảng ở quickstart §5 — file: `specs/135-game-self-registration/screenshots/`, `specs/135-game-self-registration/quickstart.md` — **Bằng chứng (2026-11-29):** 144 ảnh `screenshots/f135_*` (12 màn × 844×390/740×360 × 4 khối `vi` + 1280×720 `g1_3`/`g8_9` + mẫu `en`), xem từng nhóm, lỗi thấy → sửa ghi ở quickstart §5
-- [ ] T047 Chạy quickstart §2 với stack thật (Keycloak, Mailpit) và ghi kết quả — file: `specs/135-game-self-registration/quickstart.md` — 2026-11-29: một phần (kịch bản 2, 6, 10, 14, 15 chạy sống — quickstart §5); còn các kịch bản cần đồng hồ server, toxiproxy, thiết bị
+- [x] T047 Chạy quickstart §2 với stack thật (Keycloak, Mailpit) và ghi kết quả — file: `specs/135-game-self-registration/quickstart.md` — 2026-11-29: một phần (kịch bản 2, 6, 10, 14, 15 chạy sống — quickstart §5); **xong 2026-11-29 09:34–10:43 ICT**: #1–#4, #6, #8–#10, #13, #19, #20 chạy sống trên gateway `localhost:9080` + Mailpit, tất cả đạt (`createGameSession` với `X-Tenant-Id` lấy từ `bootstrap` → `201`; mã khôi phục đúng → mật khẩu + mã mới, phiên D1 bị thu hồi; 5 × `401` rồi `429`, đăng nhập vẫn `200`; xác nhận email `204`/`410`; link đặt lại `200`/`410`; nhân sự `403 GAME_ACCESS_STUDENT_ONLY`; quét log 0 lộ); #5 quan sát; #7, #11, #12, #17 bằng integration test (không giả lỗi/tràn tải/đổi cài đặt trên stack dùng chung — spec Clarifications 2026-11-29 T047); #16 hoãn F139. Một học sinh mới `e2e-selfreg-c22fc6` (+ user Keycloak mồ côi `e2e-selfreg-af320b` của lần chạy hỏng đầu, đã tắt), 2 lần đăng nhập học sinh, 1 lần nhân sự
 - [x] T048 Owner duyệt văn bản điều khoản version đầu; ghi khuyến nghị pháp chế (câu hỏi mở F135-4) — file: `src/backend/modules/identity/seed/registration_terms/`, `docs/12-project/OPEN_QUESTIONS.md` — **xong 2026-11-29:** owner duyệt văn bản điều khoản version `2026-11-28` [Confirmed — owner 2026-11-29]; khuyến nghị giữ nguyên: pháp chế rà soát văn bản và cách đồng ý bằng ô đánh dấu trước khi mở ngoài pilot (ADR-0104 mục 9)
 - [x] T049 Cập nhật tài liệu sở hữu nếu triển khai đổi chi tiết (ACCOUNT_PROVISIONING §3.5, KEYCLOAK_SSO, CHILD_SAFETY §3.6, DATA_PRIVACY §2, STUDENT_GAME_UX_CORE S01), CODE_PLAN dòng F135, CHANGELOG — file: `docs/09-identity/ACCOUNT_PROVISIONING.md`, `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md`, `CHANGELOG.md`
 
@@ -182,8 +182,8 @@ Test cũ sửa theo hành vi mới: `test_quest_journal_assigned.gd` (trạng th
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F135-AC-01…F135-AC-38 có test pass (bảng AC → test ở plan.md)
-- [ ] `make test MOD=identity`, `make test-integration MOD=identity`, `make migrate-lint MOD=identity`, `make specs-lint`, `make godot-test`, `make web-test` xanh
-- [ ] Ảnh ma trận khối đã chụp và xem (F135-AC-36); kịch bản quickstart §2 chạy với stack thật
-- [ ] Constitution Check vẫn đạt; không mock trong đường chạy thật (R17)
+- [x] Mọi tiêu chí F135-AC-01…F135-AC-38 có test pass (bảng AC → test ở plan.md) — trừ F135-AC-29, owner hoãn sang F139 (2026-11-29)
+- [x] `make test MOD=identity`, `make test-integration MOD=identity`, `make migrate-lint MOD=identity`, `make specs-lint`, `make godot-test`, `make web-test` xanh — 2026-11-29 lượt T047: `go test -tags integration ./modules/identity/...` mọi package ok (`tests/integration` 688 s, `tests/contract` ok) trừ `sis/contractv1client.TestClientRetries` (F017, chập chờn có sẵn: trên `main` FAIL 5/10 lần chạy — đo thời gian chờ khi máy tải nặng, không liên quan F135); migrate-lint, specs-lint, GdUnit4 (1840 test), Vitest theo gate ở các mục bằng chứng trên
+- [x] Ảnh ma trận khối đã chụp và xem (F135-AC-36); kịch bản quickstart §2 chạy với stack thật (T047, quickstart §5)
+- [x] Constitution Check vẫn đạt; không mock trong đường chạy thật (R17) — Keycloak/SMTP TEST DOUBLE chỉ trong test; T047 chạy với Keycloak + Mailpit thật
 - [x] Văn bản điều khoản được owner duyệt (2026-11-29); tài liệu sở hữu, CHANGELOG, CODE_PLAN cập nhật

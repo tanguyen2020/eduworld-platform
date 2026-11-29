@@ -96,3 +96,30 @@ Chưa tạo được tài khoản thật và chưa gọi `gameLogin` trên stack
 | Công tắc `self_registration_enabled` | tắt → `registration-terms` `enabled = false` → bật lại → `true` (PASS) |
 
 Chưa chạy trên stack: #1, #3–#5, #7–#9, #11–#13, #16–#20 (đã có test tự động hoặc cần Godot/đồng hồ server/toxiproxy); #16 không đạt theo thiết kế F045 (F135-2).
+
+**T047 — các kịch bản còn lại trên stack compose thật (2026-11-29 09:34–10:43 ICT, gateway `localhost:9080/api/v1`, Mailpit `localhost:8025`)** — script Node gửi đúng request của client Godot (kèm `X-Device-Id`, giãn 7 s giữa các lời gọi theo `login_rate` 10/phút/thiết bị), không in mật khẩu, mã, token, ngày sinh, email; không đổi cài đặt platform, không đụng học sinh demo. Học sinh mới: **một** tài khoản đầy đủ `e2e-selfreg-c22fc6` (khối 4, email phụ huynh Mailpit) + một user Keycloak mồ côi `e2e-selfreg-af320b` của lần chạy hỏng đầu (xem "Sự cố" dưới); đăng nhập học sinh: 2 lần; nhân sự: 1 lần.
+
+| # | Bước (stack thật) | Kết quả | Đạt |
+|---|---|---|---|
+| 1 | `getRegistrationTerms` | `200`, `enabled = true`, `terms_version = 2026-11-28` (nút "Tạo tài khoản" hiện; tắt/bật công tắc đã kiểm ở lượt T038, bố cục S01 bằng GdUnit4) | ✓ |
+| 2 | `registerStudent` khối 4, ngày sinh hợp lệ, có email phụ huynh, đồng ý | `201`, có mã khôi phục, `Cache-Control: no-store`; DB: `account_source = self_registration`, `display_name` NULL, bằng chứng điều khoản `2026-11-28` | ✓ |
+| 3 | Khối 1 + ngày sinh của học sinh 12 tuổi + tên `hs.abc` + bỏ ô đồng ý; rồi gửi thêm `full_name` | `422 VALIDATION_FAILED` theo field `date_of_birth`, `username`, `parent_consent.accepted`; `full_name` → `422` (`body`, `additionalProperties`); 0 user `hs.abc` ở identity | ✓ |
+| 4 | Đăng ký lại tên của học sinh viết HOA (key mới) | `409 USERNAME_TAKEN` | ✓ |
+| 5 | Giờ giới nghiêm (chỉ quan sát) | Không có dòng ghi đè `curfew` trong `platform.platform_settings` → mặc định 21:30–06:30; lúc 09:38 ICT đăng ký `201` (ngoài giờ); trong giờ đã quan sát `403 CURFEW_ACTIVE` + `reopen_at` lúc 01:05 ICT (mục trên). Không đặt đồng hồ server | ✓ (quan sát) |
+| 6 | Thư xác nhận trong Mailpit → `confirmParentEmail` → bấm lại | Thư "Xác nhận email phụ huynh cho tài khoản EduWorld của con" tới ngay; `204`, lần 2 `410 LINK_EXPIRED`; DB `parent_email_confirmed_at` có | ✓ |
+| — | `gameLogin` → `createGameSession` với `X-Tenant-Id = bootstrap.tenant_id` → heartbeat | `200` (`is_common_tenant = true`) → `201` → `204` | ✓ |
+| 7 | Lỗi DB sau khi tạo user Keycloak | Không giả lỗi trên stack dùng chung (cần toxiproxy); tự động: `TestRegisterStudentCompensatesKeycloak` | test tự động |
+| 8 | "Quên mật khẩu" trên thiết bị khác (D2) với mã đúng | `200`, mật khẩu mới + mã mới khác mã cũ, `no-store`; phiên cũ trên D1: refresh token `401 REFRESH_TOKEN_INVALID`, heartbeat game session `409`; DB: 2 mã, 1 còn hiệu lực | ✓ |
+| 9 | Mã đã dùng + 5 mã sai (D2) | `401 RECOVERY_INVALID` ×5 rồi `429 RATE_LIMITED` + `Retry-After`; sau đó `gameLogin` bằng mật khẩu mới `200` (không khóa đăng nhập) | ✓ |
+| 10 | `requestParentPasswordReset`: tài khoản có email đã xác nhận / không email (`e2e-selfreg-mx11nj11`) / tên không tồn tại | Không email và không tồn tại: `202`, không thư. Tài khoản có email: ngay sau #9 → `429` (giới hạn `recovery_attempt_limit` theo tên đăng nhập trong 1 giờ tính cả lần thử sai của #9 — đúng thiết kế, không phải lỗi); chạy lại sau cửa sổ 1 giờ (10:42 ICT): `202` → thư "Đặt lại mật khẩu EduWorld của con" sau 31 s (link `/phu-huynh/dat-lai-mat-khau?token=…`) → `resetPasswordByParentLink` `200`, mã khôi phục mới, `no-store` → dùng lại link `410 LINK_EXPIRED` | ✓ |
+| 11 | Một thiết bị đăng ký 4 lần; 40 thiết bị | Không chạy sống: cần ≥ 3 tài khoản mới (vượt giới hạn 2 học sinh của lượt này) và 40 lần là tràn stack dùng chung; tự động: `TestSelfRegistrationLimits` | test tự động |
+| 12 | `self_registration_global_hourly_limit` = 2 | Không đổi cài đặt platform; tự động: `TestSelfRegistrationLimits` (`REGISTRATION_BUSY`) | test tự động |
+| 13 | Cùng `Idempotency-Key` + cùng body; khác body | `201`, `Idempotent-Replayed: true`, `recovery_code_redacted = true`, không có mã; khác body `409 IDEMPOTENCY_KEY_REUSED` | ✓ |
+| 14, 15 | So quyền với học sinh đối chứng; System Admin xem bằng chứng | Đã chạy sống ở lượt T033/T038 (mục trên) | ✓ |
+| 16 | Gộp tài khoản chéo tenant | F135-AC-29 hoãn sang F139 (owner 2026-11-29) | hoãn |
+| 17 | Dọn với ngày giả; ẩn danh hóa | Không đổi đồng hồ/cài đặt dọn trên stack; tự động: `TestSelfRegisteredCleanupLikeCommon`, ẩn danh hóa trong `self_registration_test.go` | test tự động |
+| 18 | Điện thoại 844×390, 740×360; `en`, pseudo | 144 ảnh ma trận + GdUnit4 (mục "Ảnh" trên) | ✓ (Godot) |
+| 19 | Quét log của request vừa gửi | `docker logs` core-api, worker, apisix, realtime, keycloak trong cửa sổ chạy: 0 lần xuất hiện của bất kỳ mật khẩu, mã khôi phục, token, link token nào (27 chuỗi bí mật qua ba lượt), 0 ngày sinh, 0 email phụ huynh | ✓ |
+| 20 | `gameLogin` bằng tài khoản nhân sự `ad.truong.a` | `403 GAME_ACCESS_STUDENT_ONLY`, không token | ✓ |
+
+**Sự cố của lần chạy đầu (09:34 ICT, đã xử lý):** script đầu không gửi `X-Device-Id` và chạy trong lúc máy đang biên dịch Go 6 core: `registerStudent` trả `503` (Keycloak Admin API chậm quá timeout — lần thứ ba tạo được user Keycloak nhưng request đã hết hạn nên không có `kcID` để bù), các lời gọi sau `429` (bucket `login_rate` không có thiết bị). Client Godot gửi lại **cùng** `Idempotency-Key` khi `503` nên tự nối lại user đó (F135-AC-05, `resume` theo dấu request); script đã mất key nên user Keycloak `e2e-selfreg-af320b` (không có dòng identity, không đăng nhập game được — `ACCOUNT_NOT_PROVISIONED`) được **tắt** (`enabled = false`) bằng Admin API như bước bù. Không có dòng nào ở database module.
