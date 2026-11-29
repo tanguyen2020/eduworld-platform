@@ -101,6 +101,21 @@ jobs:
       - name: lint_audio (manifest, licence, sha256, format, loudness, budget) + normalize.sh reproducibility
         run: make godot-audio-lint
 
+  # F138 T009 (F138-AC-08…AC-13; ADR-0107, WORLD_RENDERING §8.5): every imported .glb/.png under
+  # src/game/assets/models/**/textured has a manifest record (licence CC0-1.0/MIT, sha256, pack licence text) and fits the
+  # character/asset budgets read from the .glb itself (numbers from CONFIG_DEFAULTS / PERFORMANCE_BUDGET §8). Node only.
+  models-lint:
+    needs: tokens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: npm ci --prefix scripts --silent
+      - name: lint_models (manifest, licence, sha256, glb budgets) + node tests
+        run: make godot-models-lint
+
   test:
     needs: lint
     runs-on: ubuntu-latest
@@ -141,7 +156,7 @@ jobs:
           if-no-files-found: error
 
   export:
-    needs: [test, platform-android, audio-lint]
+    needs: [test, platform-android, audio-lint, models-lint]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

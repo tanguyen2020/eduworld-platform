@@ -468,7 +468,7 @@ GDLINT   ?= gdlint
 GAME_DIR := src/game
 GODOT_HL  = "$(GODOT)" --headless --path $(GAME_DIR)
 GAME_ENV ?= mock
-.PHONY: godot-import godot-lint godot-test godot-smoke godot-screenshots godot-fixtures godot-export-check godot-export-android godot-export-web godot-web-preview godot-web-test godot-release-test godot-export-ios godot-art-bake godot-art-capture godot-audio-lint
+.PHONY: godot-import godot-lint godot-test godot-smoke godot-screenshots godot-fixtures godot-export-check godot-export-android godot-export-web godot-web-preview godot-web-test godot-release-test godot-export-ios godot-art-bake godot-art-capture godot-audio-lint godot-models-lint godot-models-build godot-models-previews
 godot-import: ## Import the Godot project headless (global class cache, fonts); needed once after checkout
 	$(GODOT_HL) --import
 
@@ -490,6 +490,23 @@ godot-lint: godot-import ## gdlint + typed check + theme override/layer/signal/a
 # + lint_audio.mjs with the loudness re-measure (--measure) and budgets (--budget); ffmpeg and Node come from the pinned
 # audio-tools image (no ffmpeg on the host, --network none). Needs `npm ci --prefix scripts` (ajv) and Docker.
 AUDIO_TOOLS_IMAGE ?= eduworld/audio-tools:local
+# F138 (ADR-0107, WORLD_RENDERING §8.5): imported textured graphics. Lint needs Node only (CI); build/previews need
+# Blender 4.5 LTS on the asset machine and a downloaded pack in a fresh temp dir outside the repo (untrusted data).
+BLENDER ?= blender
+BLENDER_HL = "$(BLENDER)" --background --factory-startup --disable-autoexec --python-exit-code 1
+godot-models-lint: ## F138: model manifest/licence/sha256/budget lint of src/game/assets/models/**/textured + tests
+	node --test $(GAME_DIR)/tools/blender/tests/
+	node $(GAME_DIR)/tools/blender/lint_models.mjs
+
+godot-models-build: ## F138: rebuild the character kit with Blender (SRC=<extracted Kenney Mini Characters dir>) and merge the manifest
+	@test -n "$(SRC)" || (echo "usage: make godot-models-build SRC=<extracted pack dir>" && exit 2)
+	$(BLENDER_HL) --python $(GAME_DIR)/tools/blender/build_characters.py -- --src="$(SRC)" --report=$(GAME_DIR)/tools/blender/.build/build_report.json
+	node $(GAME_DIR)/tools/blender/manifest.mjs merge --report=$(GAME_DIR)/tools/blender/.build/build_report.json
+	node $(GAME_DIR)/tools/blender/lint_models.mjs
+
+godot-models-previews: ## F138: preview contact sheets + MP4 of the character kit into specs/138-textured-characters/screenshots
+	$(BLENDER_HL) --python $(GAME_DIR)/tools/blender/render_previews.py
+
 godot-audio-lint: ## F137: audio manifest/licence/sha256/format/loudness/budget lint + tests (ffmpeg in a pinned container)
 	node --test $(GAME_DIR)/tools/audio/tests/
 	docker build -q -t $(AUDIO_TOOLS_IMAGE) -f $(GAME_DIR)/tools/audio/Dockerfile $(GAME_DIR)/tools/audio

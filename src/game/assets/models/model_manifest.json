@@ -1,0 +1,613 @@
+{
+  "$comment": "Imported textured graphics (ADR-0107, WORLD_RENDERING §8.5). Packs: licence read on the source page at download time + licence file of the pack (copied to assets/models/licenses/). Files: merged by tools/blender/manifest.mjs from the Blender build report; checked by tools/blender/lint_models.mjs.",
+  "schema_version": 1,
+  "packs": {
+    "kenney-mini-characters": {
+      "page_url": "https://kenney.nl/assets/mini-characters",
+      "download_note": "Signed link from https://kenney.nl/download-link/<id> of the page's 'Continue without donating' button; zip downloaded to a fresh temp dir outside the repo, only 'Models/GLB format/*.glb' opened (headless Blender, --factory-startup --disable-autoexec); no script, .blend, HTML or shortcut of the pack opened.",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_evidence": "Page (2026-11-29): 'License: Creative Commons CC0' and 'Download this package (40 assets) for free, CC0 licensed!'; License.txt in the zip: 'Mini Characters (2.0) … License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ You can use this content for personal, educational, and commercial purposes.'",
+      "license_file": "assets/models/licenses/kenney-mini-characters.txt",
+      "pack_sha256": "add348e98ab9e23d9973c4740ef2c5cceb229c742106aca2d56b30a8f1241bb7",
+      "version": "2.0",
+      "retrieved": "2026-11-29"
+    }
+  },
+  "files": [
+    {
+      "path": "assets/models/chr/textured/anim_kid_a.glb",
+      "kind": "character_clips",
+      "budget_class": "character_clips",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-b.glb",
+          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
+        }
+      ],
+      "sha256": "20a86513c993cf6aa18f699d9a25dd81e883c0b3399c22a6dba45078c98bb311",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_acc_backpack_owl_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "acc_back",
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "f0278a55839ea5d7643137b59bd113fb8df321792cf30d7e4f75328fe86d6256",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_acc_cap_star_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "acc_head",
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "e26c2f887ca5a7c8dc42b90ed9f5e60b209993482d9ff5c6313753cf465bf6c0",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_acc_flag_small_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "acc_hand",
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "c738fbde3ce84717861153a43b2ceb8bce015706258f6deb52f2c00e26e23b1e",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_acc_glasses_round_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "acc_face",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-male-a.glb",
+          "source_sha256": "c1cba637e1d946822df07385fabf9d1bc55255ce19e0e8f7124d767e03987126"
+        }
+      ],
+      "sha256": "80f3697c834b63d5865355df21edebdb06df893b33aefcad4a78759c56ab2019",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_body_kid_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "body",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-b.glb",
+          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
+        }
+      ],
+      "sha256": "0512081715064eba831e06b4822c2ada3dda03801519f159525d70df77603f46",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_face_blink_a.glb",
+      "kind": "character_face",
+      "budget_class": "character",
+      "slot": "expression",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-b.glb",
+          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
+        }
+      ],
+      "sha256": "aa2d555445f5304f0b2472ef45eba2d6b1d31821906bbc8ffd803027b80076d0",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_face_happy_a.glb",
+      "kind": "character_face",
+      "budget_class": "character",
+      "slot": "expression",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-b.glb",
+          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
+        }
+      ],
+      "sha256": "d0688273916dd42f098115801678e9e4d3185dc65c5a54d7fd8fc096a8138315",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_face_neutral_a.glb",
+      "kind": "character_face",
+      "budget_class": "character",
+      "slot": "expression",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-b.glb",
+          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
+        }
+      ],
+      "sha256": "33f6e6c1e49cd26791dd307204182da46303e87cfeb1e90f09422536e70f3a90",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_face_surprised_a.glb",
+      "kind": "character_face",
+      "budget_class": "character",
+      "slot": "expression",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-b.glb",
+          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
+        }
+      ],
+      "sha256": "307d7b8f0dc288f5278ffaeb26ef8713878e4e4aef5cead3adc07d4cd4b006d2",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_face_trying_a.glb",
+      "kind": "character_face",
+      "budget_class": "character",
+      "slot": "expression",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-b.glb",
+          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
+        }
+      ],
+      "sha256": "96b802b5172f480463a2bbd8b5a13c494139456854bbc75cf7846fbdade5bb39",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_hair_bob_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "hair",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-e.glb",
+          "source_sha256": "265a52129eb18106c16aa25863ef691c97eb959a19b43f63857df933f6439b58"
+        }
+      ],
+      "sha256": "90d47c4aeab8a9d6e72bbd9b5309a4a9c32f5f9a87809eeaa8a8ed0e2a6fb5c1",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_hair_braids_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "hair",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-f.glb",
+          "source_sha256": "67ec9b7d30a59f292dbd9a864cc4ef118f98b156203f2285addb1ab6997f9106"
+        }
+      ],
+      "sha256": "5f02c6de0a7799e1fa8e1958ac14035ba1d9c685b69e95fcd0e629e57b063861",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_hair_curly_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "hair",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-male-a.glb",
+          "source_sha256": "c1cba637e1d946822df07385fabf9d1bc55255ce19e0e8f7124d767e03987126"
+        }
+      ],
+      "sha256": "ae3793784ef3dfb447f1bc0b89bfff973a6086ad98af53c359be89fce5637d7b",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_hair_ponytail_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "hair",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-d.glb",
+          "source_sha256": "788767a12ed89cea1c6b2617be1a9b7ddd999e9ed283baaac7cddfbe69720ccf"
+        }
+      ],
+      "sha256": "4aea9b833e8b46f72fe770d623cfef340f7e02211b7f56d399da99e230a4c427",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_hair_short_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "hair",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-male-f.glb",
+          "source_sha256": "83fa60802557199778ab606e5ee3b2da2140ef35839ac4fb557ef95dbac9c5d4"
+        }
+      ],
+      "sha256": "f05e1b2ed8f7869c1b59f41acfa81892f1bcd725936c8159a9b50d64f0dc0697",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_hair_spiky_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "hair",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-male-d.glb",
+          "source_sha256": "bded80fb516310186bf151b040696295395043b520a77d09533e20445dd4c02a"
+        }
+      ],
+      "sha256": "a312a357071468c9057ad8b2cc2ca207b23df36d744e5ead8f3634ba50eb06e6",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_kit_a_albedo.png",
+      "kind": "texture",
+      "budget_class": "character_texture",
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "87db897abe8bb28b02c0af94ff37fe6697691a9f86bd4603b508571ed0d40c20",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_outfit_casual_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "outfit",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-b.glb",
+          "source_sha256": "3a0e6c3e431ae9d2016c2c9a91ec3abe8bb45243016a5cae80cbde0b61f8f2a9"
+        }
+      ],
+      "sha256": "c870963bf47c9fdafa6c2d31a4553ba73f2756df8ab78a4a80ca08b804eee599",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_outfit_explorer_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "outfit",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-f.glb",
+          "source_sha256": "67ec9b7d30a59f292dbd9a864cc4ef118f98b156203f2285addb1ab6997f9106"
+        }
+      ],
+      "sha256": "dfc9aee9ca2b507cb2584f40f144b93d9487dead0d24049a06aae125baec2838",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_outfit_rain_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "outfit",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-e.glb",
+          "source_sha256": "265a52129eb18106c16aa25863ef691c97eb959a19b43f63857df933f6439b58"
+        }
+      ],
+      "sha256": "ab4da1ccb6cb39dfe77484f1b33e539aa56783a67136df41bbdebb2b14b50917",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_outfit_school_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "outfit",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-male-e.glb",
+          "source_sha256": "7b67dbd3b1873a8182e78b1764db008496e4c3b871db59f45ed224852c238fd4"
+        }
+      ],
+      "sha256": "7eb952203dc9649c28828031155d798dc113b3bf6db8eeadf5a1eed9dc741abd",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_outfit_sport_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "outfit",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-male-a.glb",
+          "source_sha256": "c1cba637e1d946822df07385fabf9d1bc55255ce19e0e8f7124d767e03987126"
+        }
+      ],
+      "sha256": "981222945eb0a4cb75dc42f630671c5cc7575ab15914747a0473bd80d54585c9",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/chr/textured/chr_outfit_star_a.glb",
+      "kind": "character_part",
+      "budget_class": "character",
+      "slot": "outfit",
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-mini-characters",
+          "file": "Models/GLB format/character-female-c.glb",
+          "source_sha256": "163ed5cb5b130177a64724efd9cf4f681fd73d7072f4f9b83ed584307dad870a"
+        }
+      ],
+      "sha256": "4c8ae4bec57d45af87dfda3312d8f2a7e6a3bba0251fab4fbf76509d71eb4ff4",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/chr_recipe.json",
+        "script": "src/game/tools/blender/build_characters.py"
+      },
+      "review": {
+        "agent_checked": false,
+        "owner_approved": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,360 @@
+{
+  "$comment": "F138 character recipe (CHARACTER_SYSTEM §4.2, WORLD_RENDERING §8.5). Source = Kenney Mini Characters 2.0 (CC0), read only from 'Models/GLB format'. Swatches are 'col,row' cells (32x128 px) of the pack colormap. Colours are design-token names only (R32): 'art.palette.<x>' slots or full token paths.",
+  "pack": "kenney-mini-characters",
+  "source_dir": "Models/GLB format",
+  "scale": 1.8,
+  "merge_distance": 0.0005,
+  "subdivision": 1,
+  "lod2_ratio": 0.45,
+  "decal_offset_m": 0.0025,
+  "rig_source": {
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "hips": [
+      0,
+      0.029,
+      0.176
+    ],
+    "chest": [
+      0,
+      0.029,
+      0.236
+    ],
+    "head": [
+      0,
+      0.002,
+      0.343
+    ],
+    "arm_l": [
+      0.1,
+      0.017,
+      0.288
+    ],
+    "arm_r": [
+      -0.1,
+      0.017,
+      0.288
+    ],
+    "leg_l": [
+      0.084,
+      0.029,
+      0.176
+    ],
+    "leg_r": [
+      -0.084,
+      0.029,
+      0.176
+    ]
+  },
+  "bone_map": {
+    "root": "root",
+    "torso": "chest",
+    "head": "head",
+    "arm-left": "arm_l",
+    "arm-right": "arm_r",
+    "leg-left": "leg_l",
+    "leg-right": "leg_r"
+  },
+  "waist_source_z": [
+    0.19,
+    0.215
+  ],
+  "rest_pose_action": "idle",
+  "rest_arm_extra_deg": 40,
+  "arm_slim": 0.82,
+  "arm_length": 0.6,
+  "hand_abs_x": 9,
+  "shoe_z": 0.075,
+  "sole_z": 0.022,
+  "neck_skin_min_z": 0.27,
+  "feature_swatches": [
+    "7,3"
+  ],
+  "feature_box": {
+    "max_y": -0.14,
+    "max_z": 0.535,
+    "max_abs_x": 0.16
+  },
+  "palette": {
+    "skin": {
+      "color": "flower_white",
+      "tint": true,
+      "$comment": "multiplied by avatar.skin_tone in the client"
+    },
+    "hair": {
+      "color": "flower_white",
+      "tint": true
+    },
+    "hair2": {
+      "color": "stone",
+      "tint": true
+    },
+    "lens": {
+      "color": "metal",
+      "tint": false
+    },
+    "frame": {
+      "color": "eye",
+      "tint": false
+    }
+  },
+  "face": {
+    "colors": {
+      "eye": "eye",
+      "eye_iris": "eye_iris",
+      "eye_white": "eye_white",
+      "eye_light": "eye_light",
+      "mouth": "mouth",
+      "cheek": "cheek",
+      "sweat": "water"
+    },
+    "geometry": {
+      "eye_dx": 0.2,
+      "eye_v": 0.47,
+      "eye_rw": 0.105,
+      "eye_rh": 0.135,
+      "lash": 0.016,
+      "cheek_dx": 0.33,
+      "cheek_v": 0.3,
+      "cheek_rw": 0.085,
+      "cheek_rh": 0.045,
+      "mouth_v": 0.2
+    },
+    "region": {
+      "min_front_dot": 0.72,
+      "max_abs_x": 0.17,
+      "z": [
+        0.355,
+        0.58
+      ]
+    }
+  },
+  "head": {
+    "source": "character-female-b",
+    "skin_swatch": "5,2"
+  },
+  "hair": {
+    "hair_bob_01": {
+      "source": "character-female-e",
+      "skin_swatch": "5,2",
+      "classes": {
+        "7,3": "hair"
+      }
+    },
+    "hair_braids_01": {
+      "source": "character-female-f",
+      "skin_swatch": "5,2",
+      "classes": {
+        "3,2": "hair",
+        "1,2": "hair2",
+        "5,1": "hair_clip"
+      },
+      "colors": {
+        "hair_clip": "flower_pink"
+      }
+    },
+    "hair_curly_01": {
+      "source": "character-male-a",
+      "skin_swatch": "3,2",
+      "classes": {
+        "7,3": "hair",
+        "15,3": "drop",
+        "5,3": "drop"
+      }
+    },
+    "hair_ponytail_01": {
+      "source": "character-female-d",
+      "skin_swatch": "5,2",
+      "classes": {
+        "1,2": "hair",
+        "15,3": "drop"
+      }
+    },
+    "hair_short_01": {
+      "source": "character-male-f",
+      "skin_swatch": "1,2",
+      "classes": {
+        "7,3": "hair"
+      }
+    },
+    "hair_spiky_01": {
+      "source": "character-male-d",
+      "skin_swatch": "5,2",
+      "classes": {
+        "1,2": "hair"
+      }
+    }
+  },
+  "outfits": {
+    "outfit_school_01": {
+      "source": "character-male-e",
+      "skin_swatch": "5,2",
+      "classes": {
+        "15,3": "top",
+        "7,3": "skin",
+        "1,3": "bottom"
+      },
+      "print": "badge",
+      "colors": {
+        "top": "shirt_white",
+        "top2": "cloth_blue",
+        "bottom": "pants",
+        "bottom2": "pants",
+        "shoe": "shoe",
+        "sole": "flower_white",
+        "emblem": "cloth_red",
+        "emblem2": "cloth_blue"
+      }
+    },
+    "outfit_casual_01": {
+      "source": "character-female-b",
+      "skin_swatch": "5,2",
+      "classes": {
+        "1,3": "top",
+        "4,2": "skin",
+        "5,1": "bottom",
+        "7,3": "shoe"
+      },
+      "print": "heart",
+      "colors": {
+        "top": "cloth_red",
+        "top2": "cloth_red",
+        "bottom": "pants",
+        "bottom2": "pants",
+        "shoe": "shirt_white",
+        "sole": "cloth_blue",
+        "emblem": "flower_white",
+        "emblem2": "flower_white"
+      }
+    },
+    "outfit_sport_01": {
+      "source": "character-male-a",
+      "skin_swatch": "3,2",
+      "classes": {
+        "9,2": "top",
+        "2,2": "skin",
+        "1,2": "bottom2",
+        "1,1": "bottom",
+        "1,3": "shoe"
+      },
+      "print": "stripe",
+      "colors": {
+        "top": "cloth_blue",
+        "top2": "shirt_white",
+        "bottom": "shirt_white",
+        "bottom2": "cloth_blue",
+        "shoe": "cloth_red",
+        "sole": "flower_white",
+        "emblem": "shirt_white",
+        "emblem2": "cloth_red"
+      }
+    },
+    "outfit_star_01": {
+      "source": "character-female-c",
+      "skin_swatch": "1,2",
+      "classes": {
+        "1,1": "top",
+        "0,2": "skin",
+        "15,3": "top2",
+        "15,2": "bottom",
+        "3,3": "bottom2"
+      },
+      "print": "star",
+      "colors": {
+        "top": "cloth_violet",
+        "top2": "spark",
+        "bottom": "blossom_violet",
+        "bottom2": "pants",
+        "shoe": "flower_pink",
+        "sole": "flower_white",
+        "emblem": "wall_yellow",
+        "emblem2": "wall_yellow"
+      }
+    },
+    "outfit_rain_01": {
+      "source": "character-female-e",
+      "skin_swatch": "5,2",
+      "classes": {
+        "15,3": "top",
+        "1,1": "skin",
+        "1,2": "skin",
+        "5,3": "top",
+        "7,3": "bottom"
+      },
+      "print": "buttons",
+      "colors": {
+        "top": "wall_yellow",
+        "top2": "cloth_blue",
+        "bottom": "cloth_blue",
+        "bottom2": "cloth_blue",
+        "shoe": "cloth_blue",
+        "sole": "pants",
+        "emblem": "wood_dark",
+        "emblem2": "wood"
+      }
+    },
+    "outfit_explorer_01": {
+      "source": "character-female-f",
+      "skin_swatch": "5,2",
+      "classes": {
+        "7,3": "top",
+        "1,3": {
+          "torso": "top2",
+          "*": "top"
+        },
+        "5,3": "top2",
+        "4,2": "skin",
+        "3,3": "bottom2",
+        "1,1": "bottom",
+        "5,1": "shoe"
+      },
+      "print": "pockets",
+      "colors": {
+        "top": "basket",
+        "top2": "flower_white",
+        "bottom": "cloth_green",
+        "bottom2": "wood_dark",
+        "shoe": "wood_dark",
+        "sole": "shoe",
+        "emblem": "wood",
+        "emblem2": "wood_dark"
+      }
+    }
+  },
+  "glasses": {
+    "source": "character-male-a",
+    "lens_swatch": "15,3",
+    "frame_swatch": "5,3"
+  },
+  "accessories": {
+    "acc_cap_star": {
+      "bone": "head",
+      "colors": {
+        "cap": "wall_yellow",
+        "brim": "wood",
+        "star": "lantern_glow"
+      }
+    },
+    "acc_backpack_owl": {
+      "bone": "chest",
+      "colors": {
+        "bag": "wood",
+        "flap": "wood_dark",
+        "eye": "eye_white",
+        "pupil": "eye",
+        "beak": "lantern_glow"
+      }
+    },
+    "acc_flag_small": {
+      "bone": "arm_r",
+      "colors": {
+        "stick": "wood",
+        "cloth": "cloth_red",
+        "knob": "lantern_glow"
+      }
+    }
+  }
+}

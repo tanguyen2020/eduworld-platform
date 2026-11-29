@@ -176,3 +176,15 @@ test('F137 T024: audio-lint runs make godot-audio-lint (lint_audio + normalize t
   assert.match(recipe, /--network none[^\n]*lint_audio\.mjs --measure --budget/);
   assert.ok(workflowsTriggered(['src/game/assets/audio/audio_manifest.json']).includes('godot'));
 });
+
+test('F138 T009: models-lint runs make godot-models-lint (node tests + lint_models) and gates the export', () => {
+  assert.deepEqual(needs('models-lint'), ['tokens']);
+  assert.match(runs('models-lint'), /npm ci --prefix scripts/);
+  assert.match(runs('models-lint'), /make godot-models-lint/);
+  assert.ok(needs('export').includes('models-lint'));
+  const make = fs.readFileSync('Makefile', 'utf8');
+  const recipe = make.slice(make.indexOf('godot-models-lint:'), make.indexOf('godot-models-build:'));
+  assert.match(recipe, /node --test \$\(GAME_DIR\)\/tools\/blender\/tests\//);
+  assert.match(recipe, /lint_models\.mjs/);
+  assert.ok(workflowsTriggered(['src/game/assets/models/model_manifest.json']).includes('godot'));
+});

@@ -42,3 +42,11 @@ make godot-export-check                             # export + ngân sách (tíc
 ## 4. Bằng chứng cần nộp
 
 - Log dựng (số liệu từng file), kết quả `node --test`, `lint_models.mjs`; sha256 hai lần dựng; ảnh/MP4 trong `screenshots/` (agent đã xem, owner duyệt); khi tích hợp: GdUnit4, ảnh parity, bảng benchmark, size-check.
+
+## 5. Bằng chứng
+
+- **2026-11-29 — kịch bản 1, 2 (F138-AC-01, AC-02):** Blender 4.5.10 LTS, `build_characters.py -- --src=<thư mục tạm của pack>` → 24 file `src/game/assets/models/chr/textured/` (1,8 MB: 23 `.glb` + atlas 13 KB); chạy hai lần → `sha256sum` trùng cả 24 file.
+- **Kịch bản 3, 4 (F138-AC-03…AC-05, AC-08…AC-16):** `node --test src/game/tools/blender/tests/` → 22/22 pass (`lint_models.test.mjs` 15, `assets.test.mjs` 7); `node src/game/tools/blender/lint_models.mjs` → 24 file, avatar nặng nhất LOD0/1/2 = 7918/1580/713 tam giác (ngân sách 8000/3000/1000), material `chr_cloth,chr_hair,chr_skin`, 0 vi phạm.
+- **Kịch bản 5:** test `sha256 mismatch` của `lint_models.test.mjs` (file sửa 4 byte → exit 1 đúng file).
+- **Kịch bản 6 (F138-AC-06, AC-07, AC-14, AC-15, AC-17):** `render_previews.py` → `screenshots/chr_lineup_outfits.jpg`, `chr_skin_tones_body_types.jpg`, `chr_hair_styles_colors.jpg`, `chr_accessories.jpg`, `chr_expressions.jpg`, `chr_lods.jpg`, `chr_clips_contact_sheet.jpg` (PNG của script chuyển JPEG q88 để giảm dung lượng repo), `chr_turntable.mp4`, `chr_clips_reel.mp4`. Agent đã xem từng ảnh và lặp: hàn đỉnh trước khi bo tròn, hạ và thu gọn tay, phủ áo hở bụng, sửa trọng số mặt dán (mặt bị ẩn khi đầu quay), bỏ tròng kính, đổi cờ đỏ sao vàng thành cờ đuôi nheo trơn, đặt lại tư thế giữa các clip retarget. Ảnh trước (sinh bằng code): [F068 screenshots](../068-art-pass-2-chibi-anime/screenshots/avatars_after_lineup.png).
+- **Còn lại:** owner duyệt ảnh (T043); kịch bản 7–14 cần job tích hợp Godot.

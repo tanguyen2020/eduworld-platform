@@ -38,4 +38,10 @@
 
 ## R4. Kết quả lượt tải 2026-11-29
 
-Ghi ở `src/game/assets/models/model_manifest.json` (mục `packs`) sau khi tải; văn bản license gốc ở `src/game/assets/models/licenses/`. Bảng tóm tắt cập nhật ở tasks.md T012.
+Bản ghi đầy đủ ở [`src/game/assets/models/model_manifest.json`](../../src/game/assets/models/model_manifest.json) (`packs` + 24 `files`); văn bản license gốc ở `src/game/assets/models/licenses/kenney-mini-characters.txt`.
+
+| Pack | Trang nguồn | License kiểm lúc tải | sha256 gói | File dùng |
+|---|---|---|---|---|
+| Kenney Mini Characters 2.0 | https://kenney.nl/assets/mini-characters | Trang: "License: Creative Commons CC0", "Download this package (40 assets) for free, CC0 licensed!"; `License.txt`: "Mini Characters (2.0) … License: (Creative Commons Zero, CC0)" | `add348e9…f1241bb7` | `Models/GLB format/character-{female-b,female-c,female-d,female-e,female-f,male-a,male-d,male-e,male-f}.glb` (sha256 từng file trong manifest) |
+
+Chọn theo hình: tóc bob ← female-e, braids ← female-f, curly ← male-a, ponytail ← female-d, short ← male-f, spiky ← male-d; trang phục school ← male-e, casual ← female-b, sport ← male-a, star ← female-c, rain ← female-e, explorer ← female-f; đầu chuẩn ← female-b; gọng kính ← male-a; clip retarget ← female-b. Đã loại khi dựng: nhân vật người lớn (râu, cảnh sát, cướp biển, zombie, hiệp sĩ), vũ khí/khiên, clip đánh/ngã chết/cầm súng/lái xe/xe lăn; tròng kính (che mắt anime); áo hở bụng (phủ áo); cờ đỏ sao vàng (giống quốc kỳ — dùng cờ đuôi nheo trơn như F068).

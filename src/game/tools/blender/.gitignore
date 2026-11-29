@@ -1,0 +1,3 @@
+# Blender asset pipeline (F138): build reports, preview tiles, Python bytecode — never committed
+.build/
+__pycache__/
