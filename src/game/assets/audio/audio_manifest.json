@@ -30,7 +30,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience Vườn Bạn Bè: chim — Cleaned bird recording"
       }
     },
@@ -59,7 +59,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience Đại dương Khám Phá: bong bóng dưới nước — 4.9 s bubbling loop (mono source, played stereo)"
       }
     },
@@ -91,7 +91,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience Đấu trường: khán đài rất nhỏ — Crowd murmur + soft applause before a concert; steady (max momentary 3 LU over median)"
       }
     },
@@ -125,7 +125,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience Rừng Ngôn Ngữ: chim bên lùm cây — Quiet recording (+18 dB gain to −26 LUFS); calmest window"
       }
     },
@@ -154,7 +154,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience Main Hub: chim buổi sáng, gió — Field recording, perfect loop"
       }
     },
@@ -188,7 +188,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience Núi Thử Thách: gió núi — Another section of the same wind recording"
       }
     },
@@ -222,7 +222,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience Vương quốc Số: nước chảy (thay nước cọn) — Small river; calmest 48 s window (short-term loudness spread 0.7 LU)"
       }
     },
@@ -256,7 +256,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience Đảo Khoa Học: sóng — Waves on the Vistula; calmest 48 s window"
       }
     },
@@ -290,7 +290,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Ambience gió nhẹ: Thư viện Gió, Vương quốc Lịch Sử, Tháp Thử Thách — Quiet recording (+21 dB gain); calmest window"
       }
     },
@@ -319,7 +319,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Nhạc Đấu trường (S13): vui, nhịp vừa — Cheerful march, loops seamlessly; page: \"Credit/Attribution is optional\""
       }
     },
@@ -348,7 +348,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Nhạc Challenge/Boss (S06): nhịp vừa, không dọa — 118 BPM bossa nova, sax/flute/mallets — above the 70–100 BPM guide, chosen for \"nhịp vừa\""
       }
     },
@@ -380,7 +380,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Nhạc Main Hub — Quảng trường Tia Sáng (S03); dự phòng cho vùng chưa có bài — Harps + recorders; author asks for credit (not required by CC0)"
       }
     },
@@ -409,7 +409,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Nhạc rất nhẹ khi học (S16, S18) và Tháp Thử Thách — Soft slow piano loop"
       }
     },
@@ -438,7 +438,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Nhạc menu/đăng nhập/tạo avatar (S01, S02) — 95 BPM, brass + flute, loopable per author"
       }
     },
@@ -471,7 +471,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Rừng Ngôn Ngữ — Tiếng Anh — Calm acoustic guitar; first 118 s made into a loop"
       }
     },
@@ -504,7 +504,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Vương quốc Lịch Sử — Gentle guitar new age; first 118 s made into a loop"
       }
     },
@@ -537,7 +537,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Vương quốc Số (Toán) — Positive folk; first 118 s made into a loop"
       }
     },
@@ -566,7 +566,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Núi Thử Thách — Bells + strings loop"
       }
     },
@@ -595,7 +595,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Đại dương Khám Phá — Slow bells/pads, loops seamlessly (fixed loop click per page)"
       }
     },
@@ -627,7 +627,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Thư viện Gió (luyện tập) — Short calm piece, second half with harp"
       }
     },
@@ -656,7 +656,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Đảo Khoa Học — Synth/piano, aquatic feel, loops seamlessly; \"Credit/Attribution is optional\""
       }
     },
@@ -685,7 +685,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Vườn Bạn Bè — Bells and arpeggios, \"easy for perfect loop\""
       }
     },
@@ -714,7 +714,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Rừng Ngôn Ngữ — Tiếng Việt — Kalimba chill loop, \"clean\" version without ambience"
       }
     },
@@ -744,7 +744,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Boss trúng đòn: \"bụp\" mềm"
       }
     },
@@ -774,7 +774,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Mặc đồ: sột soạt (S08)"
       }
     },
@@ -804,7 +804,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Mua/nhận Xu: một nốt nhẹ (không tiếng máy đánh bạc)"
       }
     },
@@ -837,7 +837,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Trả lời đúng (\"ting\") — Author: general \"good job\" sound; cut to 1 s with fade"
       }
     },
@@ -867,7 +867,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Bước chân trên cỏ (1/3)"
       }
     },
@@ -897,7 +897,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Bước chân trên cỏ (2/3)"
       }
     },
@@ -927,7 +927,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Bước chân trên cỏ (3/3)"
       }
     },
@@ -957,7 +957,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Bước chân trên đường đá (1/3)"
       }
     },
@@ -987,7 +987,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Bước chân trên đường đá (2/3)"
       }
     },
@@ -1017,7 +1017,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Bước chân trên đường đá (3/3)"
       }
     },
@@ -1046,7 +1046,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Chuông thông báo nhẹ, phát một lần (S11, F123) — Vibraphone ding"
       }
     },
@@ -1076,7 +1076,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Bạn vào/rời party: pop nhỏ (S10)"
       }
     },
@@ -1106,7 +1106,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Mở cổng/đổi vùng: chime ngắn (S03)"
       }
     },
@@ -1136,7 +1136,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Đã lưu đáp án (cả trong bài kiểm tra)"
       }
     },
@@ -1166,7 +1166,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Sai: \"thử lại nhé\" nhẹ, không trầm nặng"
       }
     },
@@ -1196,7 +1196,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Đếm XP ngắn ≤ 1 s (S18)"
       }
     },
@@ -1226,7 +1226,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Boss bị hạ (S06)"
       }
     },
@@ -1260,7 +1260,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Boss bị hạ (S06) — bản ngắn khi \"Giảm chuyển động\""
       }
     },
@@ -1290,7 +1290,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Lên cấp ≤ 2 s (S07)"
       }
     },
@@ -1324,7 +1324,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Lên cấp ≤ 2 s (S07) — bản ngắn khi \"Giảm chuyển động\""
       }
     },
@@ -1354,7 +1354,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Thua trận: giai điệu nhẹ + lời động viên"
       }
     },
@@ -1384,7 +1384,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Bắt đầu trận (không đếm ngược tích tắc)"
       }
     },
@@ -1414,7 +1414,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Thắng trận"
       }
     },
@@ -1448,7 +1448,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Thắng trận — bản ngắn khi \"Giảm chuyển động\""
       }
     },
@@ -1478,7 +1478,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Hoàn thành quest (S05)"
       }
     },
@@ -1512,7 +1512,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Hoàn thành quest (S05) — bản ngắn khi \"Giảm chuyển động\""
       }
     },
@@ -1542,7 +1542,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Nhận thưởng/huy hiệu (S09, S14, S18)"
       }
     },
@@ -1576,7 +1576,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Nhận thưởng/huy hiệu (S09, S14, S18) — bản ngắn khi \"Giảm chuyển động\""
       }
     },
@@ -1606,7 +1606,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Chuỗi ≥ 3 câu đúng (một lần mỗi chuỗi)"
       }
     },
@@ -1636,7 +1636,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Đóng cửa sổ (xuống nhẹ)"
       }
     },
@@ -1666,7 +1666,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Lỗi: hai nốt trầm nhẹ, không buzzer"
       }
     },
@@ -1696,7 +1696,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Mở cửa sổ (lên nhẹ)"
       }
     },
@@ -1726,7 +1726,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Thành công/đã lưu: một nốt sáng; hoàn thành bước quest"
       }
     },
@@ -1756,7 +1756,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Đổi tab (click nhỏ)"
       }
     },
@@ -1786,7 +1786,7 @@
         "calm": true,
         "reviewer": "agent pre-screen (metadata + signal analysis, not listened)",
         "date": "2026-11-29",
-        "owner_approved": false,
+        "owner_approved": true,
         "notes": "Chạm nút (tick mềm)"
       }
     }

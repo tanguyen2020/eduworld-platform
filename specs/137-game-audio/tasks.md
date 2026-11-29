@@ -132,7 +132,7 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
   - Tiến độ (2026-11-29): đã cập nhật WORLD_RENDERING §8.4, PERFORMANCE_BUDGET §11, ADR-0106 mục 5, ADR-0102 mục 6, research.md R5, CHANGELOG; phần GODOT_ARCHITECTURE §10.3/STUDENT_GAME_UX khi slot Godot triển khai
 - [ ] T045 Chạy `make godot-test`, `node --test src/game/tools/audio/tests/`, `make godot-export-check` — file: `src/game/`
 - [ ] T046 Chạy [quickstart.md](quickstart.md) §2 với backend thật, đo FPS lab (SC-005), ghi bảng ngân sách — file: `specs/137-game-audio/quickstart.md`
-- [ ] T047 Owner nghe duyệt danh sách âm thanh (SC-006, F137-1); ghi kết quả vào manifest (`review`) và quickstart §5 — file: `specs/137-game-audio/quickstart.md`, `src/game/assets/audio/audio_manifest.json`
+- [x] T047 Owner nghe duyệt danh sách âm thanh (SC-006, F137-1); ghi kết quả vào manifest (`review`) và quickstart §5 — file: `specs/137-game-audio/quickstart.md`, `src/game/assets/audio/audio_manifest.json` — **xong 2026-11-29:** owner duyệt cả 58 file (`review.owner_approved = true` trong manifest) [Confirmed — owner 2026-11-29]
   - Tiến độ (2026-11-29): trang nghe duyệt cục bộ cho owner đã dựng (không publish); chờ owner nghe và ghi `review.owner_approved`
 - [ ] T048 Cập nhật dòng F137 trong CODE_PLAN và ghi bằng chứng (lệnh, số pass/fail) vào tasks.md — file: `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md`, `specs/137-game-audio/tasks.md`
 
