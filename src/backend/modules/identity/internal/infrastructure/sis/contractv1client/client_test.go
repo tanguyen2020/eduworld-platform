@@ -29,17 +29,27 @@ func (s secrets) Get(_ context.Context, ref string) ([]byte, error) {
 	return []byte(v), nil
 }
 
-// sleeps records the waits of the client instead of sleeping (test double).
+// sleeps records the waits of the client instead of sleeping (test double). With now as the Factory clock, time
+// stands still except by the waits the client asks for, so the pacer (sis_client_rate) never sees the real
+// duration of a fake SIS round trip and the recorded waits are deterministic.
 type sleeps struct {
-	mu sync.Mutex
-	d  []time.Duration
+	mu  sync.Mutex
+	d   []time.Duration
+	clk time.Time
 }
 
 func (s *sleeps) sleep(_ context.Context, d time.Duration) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.d = append(s.d, d)
+	s.clk = s.clk.Add(d)
 	return nil
+}
+
+func (s *sleeps) now() time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.clk
 }
 
 func (s *sleeps) waits() []time.Duration {
@@ -54,9 +64,9 @@ func newClient(t *testing.T, sis *fakesis.Server, auth string) (port.SisProvider
 	if err != nil {
 		t.Fatal(err)
 	}
-	sl := &sleeps{}
+	sl := &sleeps{clk: time.Date(2026, 11, 19, 8, 0, 0, 0, time.UTC)}
 	f := &contractv1client.Factory{Secrets: secrets{"sis/key": "k-1", "sis/oauth": `{"client_id":"ew","client_secret":"s3"}`}, Validator: v,
-		Sleep: sl.sleep, Rate: 1000}
+		Sleep: sl.sleep, Now: sl.now, Rate: 1000}
 	id := uuid.New()
 	c := port.ContractConnection{ID: id, BaseURL: sis.URL + "/eduworld/v1", AuthType: auth, SecretRef: "sis/key"}
 	if auth == "oauth2_client_credentials" {
@@ -131,8 +141,9 @@ func TestClientRetries(t *testing.T) {
 	if _, err := p.ListSchools(ctx, ""); err != nil {
 		t.Fatal(err)
 	}
+	// Each backoff outlasts the 1 ms pacer slot, so the only waits are the two backoffs (1 s and 2 s + jitter).
 	w := sl.waits()
-	if s.CallsOf(fakesis.OpSchools) != 3 || len(w) < 2 || w[0] < time.Second || w[0] >= 2*time.Second || w[1] < 2*time.Second || w[1] >= 3*time.Second {
+	if s.CallsOf(fakesis.OpSchools) != 3 || len(w) != 2 || w[0] < time.Second || w[0] >= 2*time.Second || w[1] < 2*time.Second || w[1] >= 3*time.Second {
 		t.Fatalf("calls %d waits %v: want 1 s and 2 s + jitter", s.CallsOf(fakesis.OpSchools), w)
 	}
 	s.Lock()

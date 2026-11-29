@@ -101,6 +101,7 @@ const PermLmsReportRead Permission
 const PermLmsResultRelease Permission
 const PermLmsSchoolEventWrite Permission
 const PermLmsStudentActivityRead Permission
+const PermLmsStudentNicknameReset Permission
 const PermLmsStudentPasswordReset Permission
 const PermLmsStudentRead Permission
 const PermMediaUpload Permission
