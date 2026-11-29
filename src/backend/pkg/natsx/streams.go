@@ -10,7 +10,8 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-// Defaults from CONFIG_DEFAULTS (event_stream_retention, jetstream_duplicate_window) and EVENT_DESIGN §8.
+// Defaults from CONFIG_DEFAULTS (event_stream_retention, dlq_stream_retention, jetstream_duplicate_window); owner of the
+// retentions: EVENT_DESIGN §8 (DEPLOYMENT §8b links to it).
 const (
 	DefaultEventRetention    = 7 * 24 * time.Hour
 	DefaultDLQRetention      = 30 * 24 * time.Hour

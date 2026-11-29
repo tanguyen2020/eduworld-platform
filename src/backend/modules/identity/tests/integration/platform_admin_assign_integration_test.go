@@ -182,3 +182,39 @@ func TestPlatformAdminAssignments(t *testing.T) {
 		t.Fatal("a tenant created after remove_default was assigned")
 	}
 }
+
+// Fix 2026-11-29 (found on the compose stack: 3 dead letters of identity.tenant_default_assignments, "permission denied
+// for table tenant_default_assignments", SQLSTATE 42501): the consumer runs ApplyDefaultAssignments inside the
+// transaction of its durable consumer, and tenant.created carries a tenant_id, so that transaction used EventScope → the
+// identity_app pool, which has no privilege on platform.tenant_default_assignments (only identity_platform, F045). The
+// handler's own SystemPlatformScope joined that transaction instead of opening one. Through the consumer options of the
+// wiring (outbox.Replay runs the handler in the same transaction and scope as the durable consumer), the default is
+// assigned to the new tenant, and the owner facade (learning TEST DOUBLE) never runs inside the identity transaction.
+func TestDefaultAssignmentsInConsumerTx(t *testing.T) {
+	ctx := context.Background()
+	e := setup(ctx, t)
+	p := platformHTTP(ctx, t, e, nil)
+	a := seedTenant(ctx, t, e.platform, "pgd-dtx-a")
+	platformUsers(ctx, t, p, a, "dtx")
+	qs := p.learn.add(nil, "qs-default-tx", false)
+	if r := p.do(t, "POST", "/admin/tenant-assignments", p.token("sa.dtx"), map[string]string{"Idempotency-Key": newKey()},
+		map[string]any{"resource_type": "question_set", "resource_id": qs, "apply_to_new_tenants": true}); r.status != 200 {
+		t.Fatalf("default assignment: %d %s", r.status, r.raw)
+	}
+	d := seedTenant(ctx, t, e.platform, "pgd-dtx-d")
+	td := uuid.MustParse(d.tenant)
+	payload, _ := json.Marshal(map[string]any{"tenant_id": d.tenant})
+	opts := consumer.DefaultAssignmentsOptions(consumer.DefaultAssignments{Apply: command.ApplyDefaultAssignments{PlatformAdminDeps: p.deps}},
+		e.uow, e.app, nil)
+	env := outbox.Envelope{EventID: uuid.Must(uuid.NewV7()), EventType: "tenant.created", OccurredAt: time.Now().UTC(), TenantID: &td,
+		Payload: payload}
+	if err := outbox.Replay(ctx, opts, &td, []outbox.Envelope{env}); err != nil {
+		t.Fatalf("tenant.created through the consumer transaction: %v", err)
+	}
+	if !p.learn.visible(td, qs) || outboxCount(ctx, t, p, "tenant_data.assigned", "default_for_new_tenant") != 1 {
+		t.Fatal("default assignment of the new tenant")
+	}
+	if outboxCount(ctx, t, p, "audit.recorded", "tenant_data.assigned") != 1 {
+		t.Fatal("audit tenant_data.assigned of the default")
+	}
+}

@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
@@ -24,6 +25,7 @@ import (
 	identityhttp "github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/presentation/http"
 	learningapi "github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/api"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx/httpxtest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/idempotency"
@@ -303,6 +305,11 @@ func (f *fakeLearningFacade) platformResource(id uuid.UUID) error {
 func (f *fakeLearningFacade) ApplyTenantAssignments(ctx context.Context, req learningapi.ApplyTenantAssignmentsRequestObject) (learningapi.ApplyTenantAssignmentsResponseObject, error) {
 	if err := f.infra(); err != nil {
 		return nil, err
+	}
+	if entx.InWriteTx(ctx) {
+		// The real callee runs its own UnitOfWork on its own database (R13): joining the transaction of identity would
+		// run learning SQL on eduworld_identity. Fix 2026-11-29: pkg/modcall hands the callee no caller transaction.
+		return nil, problem.New(problem.Internal, "").Wrap(errors.New("facade callee inside the caller's transaction"))
 	}
 	p, err := platformPrincipal(ctx)
 	if err != nil {

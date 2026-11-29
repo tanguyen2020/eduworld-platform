@@ -58,8 +58,9 @@ type ConsumerOptions struct {
 	Logger      *slog.Logger
 	Registerer  prometheus.Registerer
 	// PlatformTx runs every event, tenant events too, in the platform scope of the consumer (the <module>_platform role):
-	// only for a cross-tenant sink that never reads tenant rows under RLS and writes a table only that role may insert
-	// into — identity.audit_sink (audit.audit_logs, F015-AC-02). Implies Platform.
+	// only for a handler that never reads tenant rows under RLS and writes tables only that role may write — the
+	// cross-tenant sink identity.audit_sink (audit.audit_logs, F015-AC-02) and the platform command of
+	// identity.tenant_default_assignments (platform.tenant_default_assignments, F045-AC-11). Implies Platform.
 	PlatformTx bool
 }
 

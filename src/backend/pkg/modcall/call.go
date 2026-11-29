@@ -1,7 +1,8 @@
 // Package modcall calls another module's facade in process (ADR-0074 §3, BACKEND_DESIGN §7.2, F003 US5):
 // span <caller>→<callee>.<operationId>, deadline per kind (module_call_deadline), x-allowed-callers and
 // x-context-required checks, the original Principal / scope / Idempotency-Key kept in the context, panic
-// recovery and Problem mapping. No network, no token, no retry, no circuit breaker, no bulkhead.
+// recovery and Problem mapping; the callee never sees the caller's transaction (entx.Detach). No network, no token, no
+// retry, no circuit breaker, no bulkhead.
 package modcall
 
 import (
@@ -16,6 +17,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
@@ -130,7 +132,9 @@ func Call[T any](ctx context.Context, op Op, fn func(ctx context.Context) (T, er
 		ctx, cancel = context.WithTimeout(ctx, d)
 		defer cancel()
 	}
-	ctx = context.WithValue(ctx, callerKey{}, op.Caller)
+	// The callee never joins the caller's transaction: another module on another database (R13). A consumer handler runs
+	// inside its consumer transaction (identity.tenant_default_assignments, fix 2026-11-29).
+	ctx = context.WithValue(entx.Detach(ctx), callerKey{}, op.Caller)
 
 	ch := make(chan result[T], 1)
 	go func() {

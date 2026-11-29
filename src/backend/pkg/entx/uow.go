@@ -84,6 +84,15 @@ func InWriteTx(ctx context.Context) bool {
 	return ok && !s.readOnly
 }
 
+// Detach returns ctx without the UnitOfWork transaction or ReadSession of ctx, every other value kept: the callee of a
+// facade call (another module on another database, R13) opens its own instead of joining the caller's (pkg/modcall).
+func Detach(ctx context.Context) context.Context {
+	if _, ok := stateFrom(ctx); !ok {
+		return ctx
+	}
+	return context.WithValue(ctx, txKey{}, (*txState)(nil))
+}
+
 // BeforeCommit runs fn inside the transaction just before commit (idempotency record); only in Do.
 func BeforeCommit(ctx context.Context, fn func(ctx context.Context, tx *sql.Tx) error) error {
 	s, ok := stateFrom(ctx)

@@ -478,7 +478,6 @@ func build(r *module.Registry, m *Module, in Imports) error {
 			PlayTime: write.PlayTimeRepo{}, Location: policy.Location()}}.Handle}, // OQ-17
 		consumer.ChatDirectPolicyName: {consumer.ChatDirectPolicySubjects, consumer.ChatDirectPolicy{Record: command.RecordChatDirectPolicy{
 			Policies: write.ChatDirectPolicyRepo{}}}.Handle}, // delta F112-7
-		consumer.DefaultAssignmentsName: {consumer.DefaultAssignmentsSubjects, consumer.DefaultAssignments{Apply: command.ApplyDefaultAssignments{PlatformAdminDeps: pad}}.Handle},
 		consumer.FeatureToggleCacheName: {[]string{consumer.FeatureToggleCacheSubject}, consumer.FeatureToggleCache{Cache: toggles}.Handle},
 		consumer.SanctionEnforcerName:   {consumer.SanctionEnforcerSubjects, consumer.SanctionEnforcer{Locks: sanctionLocks, Audit: auditor}.Handle},
 		consumer.StaffMailerName:        {consumer.StaffMailerSubjects, consumer.StaffMailer{Mail: staffMail}.Handle},
@@ -492,6 +491,12 @@ func build(r *module.Registry, m *Module, in Imports) error {
 				UoW: core.UoW, DLQDB: core.App, JS: js, Handler: c.handler}
 		})
 	}
+	// tenant.created → default assignments: a platform command, the consumer transaction runs in the platform scope
+	// (PlatformTx, fix 2026-11-29: identity_app has no privilege on platform.tenant_default_assignments).
+	defaultAssign := consumer.DefaultAssignments{Apply: command.ApplyDefaultAssignments{PlatformAdminDeps: pad}}
+	r.Consumer(consumer.DefaultAssignmentsName, func(js jetstream.JetStream) outbox.ConsumerOptions {
+		return consumer.DefaultAssignmentsOptions(defaultAssign, core.UoW, core.App, js)
+	})
 	am, err := auditmaint.NewMetrics(reg)
 	if err != nil {
 		return err

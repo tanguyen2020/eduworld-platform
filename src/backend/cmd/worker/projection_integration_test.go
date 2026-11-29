@@ -126,9 +126,11 @@ func TestProjectionRebuildFromIdentity(t *testing.T) {
 		err := runProjection(ctx, append([]string{"rebuild", "--module=" + m, "--source=identity"}, extra...), reg, &out)
 		return out.String(), err
 	}
-	// expected is the identity state as each module projects it (status vocabulary of its consumer).
+	// expected is the identity state as each module projects it. Every projection_identity consumer subscribes
+	// student.placement_changed since 2026-11-28 (F010 Clarifications: game and chat apply it like competition, inactive →
+	// status inactive), so the rebuild sends placement to all four and an inactive student is "inactive" everywhere — the
+	// same row as the event path; student.synced (deactivated) is only the fallback of a consumer without placement.
 	expected := func(m string) []string {
-		placement := m == "learning" || m == "competition"
 		out := []string{
 			fmt.Sprintf("tenant|%s|unit|active|4", ta), fmt.Sprintf("school|%s|%s|active|2", sa, ta),
 		}
@@ -136,7 +138,7 @@ func TestProjectionRebuildFromIdentity(t *testing.T) {
 		for _, s := range students {
 			status := "active"
 			if !s.active {
-				status = map[bool]string{true: "inactive", false: "deactivated"}[placement]
+				status = "inactive"
 			}
 			del := "live"
 			if s.deleted {
