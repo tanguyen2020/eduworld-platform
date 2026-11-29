@@ -29,6 +29,8 @@ static func _reset_profile() -> Dictionary:
 	var reset: Dictionary = ProfileFixtures.profile_ready()
 	reset["nickname"] = null
 	reset["setup_required"] = true
+	# The server tells the reset (F136 client delta: never guessed from avatar + no nickname).
+	reset["nickname_reset_pending"] = true
 	return reset
 
 

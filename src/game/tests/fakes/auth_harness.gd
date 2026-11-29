@@ -35,6 +35,9 @@ var quits: int = 0
 
 static func create(shared_device: bool = false, persistent: bool = true) -> AuthHarness:
 	var h: AuthHarness = AuthHarness.new()
+	# F136: the contract ClientConfig fixture carries schema-minimum nickname thresholds; every test starts (and ends)
+	# on the fallback ones so a VersionCheck of one suite never changes the hints of the next.
+	NicknameEditorState.apply_client_config(null)
 	h._build(shared_device, persistent)
 	return h
 
@@ -63,6 +66,7 @@ func _build(shared_device: bool, persistent: bool) -> void:
 
 
 func dispose() -> void:
+	NicknameEditorState.apply_client_config(null)
 	if auth != null:
 		auth.sessions.stop_heartbeat()
 		clock.release()

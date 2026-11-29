@@ -16,6 +16,9 @@ var avatar_config_hash: String = ""
 ## is left, the time it can change again (shown as a date in the locale, never a countdown — R19).
 var nickname_changes_left: int = -1
 var nickname_change_available_at: String = ""
+## F136-AC-23: true when the nickname was reset (moderation sanction / school reset) and no new one is chosen yet;
+## -1 = the server did not send the field (older server: the former guess is the fallback).
+var nickname_reset_pending: int = -1
 
 
 ## Parses a `GameProfile`; null when the body is not one (no `student_id` or no `setup_required`).
@@ -36,6 +39,8 @@ static func from_dict(data: Variant) -> GameProfileModel:
 	p.nickname_changes_left = _int(d.get("nickname_changes_left"), -1)
 	p.nickname_change_available_at = String(d["nickname_change_available_at"]) \
 			if d.get("nickname_change_available_at") is String else ""
+	var pending: Variant = d.get("nickname_reset_pending")
+	p.nickname_reset_pending = (1 if pending else 0) if pending is bool else -1
 	return p
 
 
@@ -44,8 +49,11 @@ func nickname_locked() -> bool:
 	return nickname_changes_left == 0
 
 
-## F136-AC-23: the nickname was reset (or never saved) while the avatar exists → S02 asks for the name only.
+## F136-AC-23: the nickname was reset (moderation / school) → S02 asks for the name only. The server says so with
+## `nickname_reset_pending`; an older server without the field falls back to "avatar kept, no nickname".
 func needs_name_only() -> bool:
+	if nickname_reset_pending >= 0:
+		return nickname_reset_pending == 1
 	return setup_required and nickname.is_empty() and avatar_config != null
 
 

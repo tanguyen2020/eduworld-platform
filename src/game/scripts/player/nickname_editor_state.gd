@@ -11,8 +11,8 @@ signal changed()
 
 ## `GameProfileUpdate.nickname` maxLength (specs/openapi, CHARACTER_SYSTEM §5.3).
 const MAX_LENGTH: int = 32
-## Hint thresholds mirroring CONFIG_DEFAULTS `nickname_min_length` (3) and `nickname_max_digits` (4) (code-layer
-## parameters, not sent by client-config); hint only — the server applies its own values.
+## Fallback hint thresholds mirroring CONFIG_DEFAULTS `nickname_min_length` (3) and `nickname_max_digits` (4), used only
+## when client-config does not send them (older server); hint only — the server applies its own values (F136-AC-34).
 const MIN_LENGTH: int = 3
 const MAX_DIGITS: int = 4
 const HINT_SHORT: String = "ui.avatar.nickname.hint_short"
@@ -45,6 +45,15 @@ var highlight_more: bool = false
 var locked_until_msec: int = 0
 
 static var _letters: String = ""
+## Thresholds in effect: `ClientConfig.nickname_min_length` / `nickname_max_digits`, else the constants above.
+static var min_length: int = MIN_LENGTH
+static var max_digits: int = MAX_DIGITS
+
+
+## Takes the hint thresholds of client-config (VersionCheck); a missing field (or no config) keeps the fallback.
+static func apply_client_config(cfg: ClientConfig) -> void:
+	min_length = cfg.nickname_min_length if cfg != null and cfg.nickname_min_length >= 1 else MIN_LENGTH
+	max_digits = cfg.nickname_max_digits if cfg != null and cfg.nickname_max_digits >= 0 else MAX_DIGITS
 
 
 func set_text(value: String) -> void:
@@ -116,13 +125,13 @@ func hint_key() -> String:
 			letters += 1
 		else:
 			return HINT_CHARS
-	if length() < MIN_LENGTH:
+	if length() < min_length:
 		return HINT_SHORT
 	if length() > MAX_LENGTH:
 		return HINT_LONG
 	if letters == 0:
 		return HINT_LETTER
-	if digits > MAX_DIGITS:
+	if digits > max_digits:
 		return HINT_DIGITS
 	return ""
 

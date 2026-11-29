@@ -179,3 +179,44 @@ func test_profile_parses_the_monthly_allowance() -> void:
 	p = GameProfileModel.from_dict(body)
 	assert_int(p.nickname_changes_left).is_equal(-1)
 	assert_bool(p.nickname_locked()).is_false()
+
+
+## F136 client delta (2026-11-29, ClientConfig.nickname_min_length / nickname_max_digits): the hint thresholds come
+## from client-config; the mirrored constants are only the fallback when the fields are absent (older server).
+func test_hint_thresholds_follow_client_config_with_constant_fallback() -> void:
+	var cfg: ClientConfig = ClientConfig.from_dict({"min_client_version": "0.1.0", "maintenance": {"active": false},
+		"nickname_min_length": 5, "nickname_max_digits": 1})
+	assert_int(cfg.nickname_min_length).is_equal(5)
+	assert_int(cfg.nickname_max_digits).is_equal(1)
+	NicknameEditorState.apply_client_config(cfg)
+	var e: NicknameEditorState = NicknameEditorState.new()
+	e.set_text("Mèo")
+	assert_str(e.hint_key()).is_equal(NicknameEditorState.HINT_SHORT)
+	e.set_text("Mèo Xanh 12")
+	assert_str(e.hint_key()).is_equal(NicknameEditorState.HINT_DIGITS)
+	e.set_text("Mèo Xanh 1")
+	assert_str(e.hint_key()).is_empty()
+	# Absent fields (older server): the CONFIG_DEFAULTS mirrors (3, 4).
+	var old: ClientConfig = ClientConfig.from_dict({"min_client_version": "0.1.0", "maintenance": {"active": false}})
+	assert_int(old.nickname_min_length).is_equal(-1)
+	NicknameEditorState.apply_client_config(old)
+	e.set_text("Mèo")
+	assert_str(e.hint_key()).is_empty()
+	e.set_text("Mèo 12345")
+	assert_str(e.hint_key()).is_equal(NicknameEditorState.HINT_DIGITS)
+	NicknameEditorState.apply_client_config(null)
+
+
+## F136 client delta: a reset is told by `GameProfile.nickname_reset_pending`, not guessed from avatar + no nickname.
+func test_reset_comes_from_nickname_reset_pending() -> void:
+	var body: Dictionary = ProfileFixtures.profile_ready()
+	body["nickname"] = null
+	body["setup_required"] = true
+	body["nickname_reset_pending"] = true
+	assert_bool(GameProfileModel.from_dict(body).needs_name_only()).is_true()
+	# Avatar kept but never named (not a reset): the server says false → no "chưa phù hợp" name-only step.
+	body["nickname_reset_pending"] = false
+	assert_bool(GameProfileModel.from_dict(body).needs_name_only()).is_false()
+	# Older server without the field: the former guess (avatar kept, no nickname) stays the fallback.
+	body.erase("nickname_reset_pending")
+	assert_bool(GameProfileModel.from_dict(body).needs_name_only()).is_true()

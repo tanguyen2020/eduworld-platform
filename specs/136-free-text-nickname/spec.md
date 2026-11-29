@@ -63,6 +63,8 @@
 - Q: client-config trả `nickname_min_length`, `nickname_max_digits`? → A: Có, **bổ sung**: hai số nguyên ở cấp gốc của `ClientConfig`, lấy từ **cùng** cấu hình mà `updateGameProfile` kiểm (`EW_GAME_NICKNAME_MIN_LENGTH`, `EW_GAME_NICKNAME_MAX_DIGITS`, mặc định CONFIG_DEFAULTS 3 và 4 — một nguồn, R33); chỉ để client gợi ý và làm mờ "Tiếp", server luôn kiểm lại (R5). Client dùng giá trị này thay hằng số phản chiếu khi có; thiếu (server cũ) → hằng số cũ. [Confirmed — owner "chốt hết"]
 - Q: Ví dụ trong spec có đổi không? → A: Không đổi `examples` nào (hai schema không có ví dụ chứa các trường mới); fixture hợp đồng của client Godot nên sinh lại để có trường mới (việc của client, chưa chạy Godot trong lần này). [Confirmed — owner "chốt hết"]
 
+- Q: Client Godot dùng hai delta trên thế nào? → A: (1) bước Tên chỉ mở riêng với câu "Tên của em chưa phù hợp…" khi `GameProfile.nickname_reset_pending = true`; server trả `false` (avatar có, chưa đặt tên lần đầu) → luồng tạo nhân vật thường, không câu "chưa phù hợp"; server cũ không có trường → giữ cách đoán cũ (avatar có + không nickname) làm dự phòng. (2) Ngưỡng gợi ý độ dài/chữ số đọc từ `ClientConfig.nickname_min_length`/`nickname_max_digits` lúc VersionCheck (`NicknameEditorState.apply_client_config`); hằng 3/4 chỉ còn là dự phòng khi trường vắng. Server vẫn quyết định (R5). [Confirmed — orchestrator 2026-11-29]
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Tự gõ nickname ở màn tạo nhân vật, vẫn có "Gợi ý" (Priority: P1) 🎯 MVP

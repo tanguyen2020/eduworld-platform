@@ -184,6 +184,8 @@ func start() -> void:
 			min_client_version = version_check.config.min_client_version
 			_set_state(STATE.FORCE_UPDATE)
 			return
+		# F136: the nickname hint thresholds in effect on the server (fallback constants when absent).
+		NicknameEditorState.apply_client_config(version_check.config)
 		if outcome != VersionCheck.Outcome.MAINTENANCE:
 			break
 		_set_state(STATE.MAINTENANCE)

@@ -65,6 +65,7 @@ static func _script(view: String, http: FakeHttp) -> void:
 		var reset: Dictionary = ProfileFixtures.profile_ready()
 		reset["nickname"] = null
 		reset["setup_required"] = true
+		reset["nickname_reset_pending"] = true
 		http.clear(ProfileFixtures.ROUTE_PROFILE)
 		http.reply(ProfileFixtures.ROUTE_PROFILE, 200, reset)
 	elif view.begins_with("profile_"):

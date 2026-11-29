@@ -16,6 +16,9 @@ var feature_flags: Dictionary = {}
 var supported_locales: PackedStringArray = []
 ## `DeviceProfile` dictionaries as received (matched by QualityPolicy.match_device_profile).
 var device_profiles: Array[Dictionary] = []
+## F136: the nickname hint thresholds in effect on the server (-1 = not sent by an older server).
+var nickname_min_length: int = -1
+var nickname_max_digits: int = -1
 
 
 ## Parses a decoded JSON body; returns null when a required field is missing or has the wrong shape.
@@ -35,6 +38,12 @@ static func from_dict(data: Dictionary) -> ClientConfig:
 	config.login_url = String(login.get("login_url", ""))
 	config.world_manifest_url = String(data.get("world_manifest_url", ""))
 	config.realtime_url = String(data.get("realtime_url", ""))
+	var min_len: Variant = data.get("nickname_min_length")
+	if (min_len is int or min_len is float) and int(min_len) >= 1 and int(min_len) <= 32:
+		config.nickname_min_length = int(min_len)
+	var max_digits: Variant = data.get("nickname_max_digits")
+	if (max_digits is int or max_digits is float) and int(max_digits) >= 0 and int(max_digits) <= 32:
+		config.nickname_max_digits = int(max_digits)
 	var flags: Variant = data.get("feature_flags", {})
 	if flags is Dictionary:
 		for key: Variant in (flags as Dictionary).keys():
