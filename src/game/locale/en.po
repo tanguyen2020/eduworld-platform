@@ -5392,7 +5392,7 @@ msgid "ui.register.parent_email_optional"
 msgstr "Email is optional: with it a parent gets a confirmation letter and can reset the password more easily."
 
 msgid "ui.register.parent_email_placeholder"
-msgstr "email@example.com"
+msgstr "me@example.com"
 
 msgid "ui.register.create"
 msgstr "Create account"
@@ -5494,10 +5494,10 @@ msgid "ui.recovery.code_hint"
 msgstr "A parent should write down or take a screenshot of this code"
 
 msgid "ui.recovery.code_how_to"
-msgstr "Copy the code into a notebook or take a screenshot and keep it safe. It is shown only once and helps if you forget your password."
+msgstr "Copy the code into a notebook or take a screenshot. It is shown only once and helps if you forget your password."
 
 msgid "ui.recovery.code_saved"
-msgstr "I wrote the code down"
+msgstr "I saved the code"
 
 msgid "ui.recovery.code_redacted"
 msgstr "Your account was created. If the recovery code was not written down, a parent can ask EduWorld support to reset it."
@@ -5532,5 +5532,5 @@ msgstr "The link has expired or was already used."
 msgid "ui.quest.empty_explore"
 msgstr "No school work for you yet. Let us explore the world together!"
 
-msgid "ui.register.read_terms"
-msgstr "Read the terms aloud"
+msgid "ui.recovery.read_code"
+msgstr "Read the code"

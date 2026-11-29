@@ -10,6 +10,8 @@ const ICONS: String = "res://resources/ui/icons/%s.svg"
 ## but a thin edge, so a window with a header, tabs and a sub-page header still shows its content).
 const WINDOW_EDGES: Array = [0.05, 0.06, 0.95, 0.95]
 const WINDOW_EDGES_COMPACT: Array = [0.03, 0.02, 0.97, 0.98]
+## `label_row` on a phone: stretch ratio of the label beside its field (the field has 1).
+const LABEL_ROW_SHARE: float = 0.8
 
 
 static func band() -> String:
@@ -311,6 +313,58 @@ static func progress_bar(value: float = 0.0) -> ProgressBar:
 	bar.custom_minimum_size = Vector2(float(UiTokens.SIZE_LAYOUT_120), float(UiTokens.COMPONENT_PROGRESS_HEIGHT) * 0.6)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return bar
+
+
+## F135 phone polish (STUDENT_GAME_UX §2 compact): a form row under `parent` — the label `key` above its field on a
+## larger screen, beside it on a compact phone (one row less), `vertical` flipped by the screen on `AppState.compact`.
+## The caller adds the field (or a field + button row) to the returned box.
+static func label_row(parent: Container, key: String, row_name: String) -> BoxContainer:
+	var row: BoxContainer = BoxContainer.new()
+	row.name = row_name
+	row.theme_type_variation = &"FieldBox"
+	row.vertical = not AppState.compact
+	parent.add_child(row)
+	var l: Label = label(key, &"InstructionLabel")
+	l.name = row_name + "Label"
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# Beside the field the label takes about a third of the row (a long translation wraps on two lines, never one word
+	# per line); the field the rest.
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_stretch_ratio = LABEL_ROW_SHARE
+	keep_words(l)
+	row.add_child(l)
+	return row
+
+
+## F135/F136 phone polish (STUDENT_GAME_UX §2 compact): the vertical scroll box `scroll`, given `room` px of height by its
+## parent, ends at rest just above the first pressable control (button, field, slider) or line of text its bottom edge
+## would cut in two — no button is seen half-hidden right above the next control (a footer row, "Đăng xuất"), which reads as drawn under
+## it; the rest scrolls in (the scroll bar shows there is more). With nothing cut it takes the whole `room` again.
+## Returns the height kept. The caller fills the freed band (a spacer, or the box flags of the parent).
+static func end_on_whole_controls(scroll: ScrollContainer, room: float) -> float:
+	var content: Control = null
+	for child: Node in scroll.get_children():
+		if child is Control and not child is ScrollBar:
+			content = child as Control
+			break
+	var keep: float = room
+	# "At rest" is the current scroll position (a focused field may have been scrolled into view).
+	var offset: float = float(scroll.scroll_vertical)
+	if content != null and room > 0.0:
+		for node: Node in content.find_children("*", "Control", true, false):
+			var c: Control = node as Control
+			var text: bool = c is Label and not (c as Label).text.is_empty()
+			if not c.is_visible_in_tree() or c.size.y <= 0.0 or not (text or c is BaseButton or c is LineEdit \
+					or c is TextEdit or c is Slider):
+				continue
+			var top: float = c.global_position.y - content.global_position.y - offset
+			if top < room - 0.5 and top + c.size.y > room + 0.5 and top > 0.0:
+				keep = minf(keep, top)
+	keep = floorf(keep)
+	var cut: bool = keep < room - 0.5
+	scroll.custom_minimum_size.y = keep if cut else 0.0
+	scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if cut else Control.SIZE_EXPAND_FILL
+	return keep if cut else room
 
 
 ## A one-line horizontal scroller for a long chip row (STUDENT_GAME_UX_SOCIAL §3 "cuộn ngang"): the row never wraps

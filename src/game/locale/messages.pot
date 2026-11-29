@@ -4485,6 +4485,9 @@ msgstr ""
 msgid "ui.recovery.parent_link_sent"
 msgstr ""
 
+msgid "ui.recovery.read_code"
+msgstr ""
+
 msgid "ui.recovery.recover_intro"
 msgstr ""
 
@@ -4606,9 +4609,6 @@ msgid "ui.register.password_again_label"
 msgstr ""
 
 msgid "ui.register.read_aloud"
-msgstr ""
-
-msgid "ui.register.read_terms"
 msgstr ""
 
 msgid "ui.register.step.account"

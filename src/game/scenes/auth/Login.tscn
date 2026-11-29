@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://scenes/ui/components/busy_spinner.gd" id="10_spinner"]
 [ext_resource type="Texture2D" path="res://resources/ui/icons/invite.svg" id="11_invite"]
 [ext_resource type="Texture2D" path="res://resources/ui/icons/lock.svg" id="12_lock"]
-[ext_resource type="Texture2D" path="res://resources/ui/icons/send.svg" id="13_send"]
+[ext_resource type="Texture2D" path="res://resources/ui/icons/send_blue.svg" id="13_send"]
 
 [node name="Login" type="Control"]
 layout_mode = 3

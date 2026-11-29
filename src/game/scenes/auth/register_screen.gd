@@ -4,9 +4,9 @@ extends Control
 ## S01 form with the one red "✕ Đóng" (back to S01, every field cleared — F135-AC-34), a progress bar "Bước n/5", Mây
 ## with the instruction of the step and "Đọc to", then one step at a time: the grade (9 large tiles), the date of birth
 ## (day / month / year pickers), the account (username with "Đừng dùng tên thật của em", password twice with show /
-## hide), the parent step (terms as plain text with "Đọc to", "Tôi là phụ huynh và đồng ý" never ticked in advance,
-## optional parent e-mail) and, after `201`, the recovery code; "Vào game" then signs in through AuthService.login (the
-## password held in RAM only, wiped right after). Refusals show beside the step, icon + words; `CURFEW_ACTIVE` ends on
+## hide), the parent step (terms as plain text read by the footer "Đọc to" after the instruction, "Tôi là phụ huynh và
+## đồng ý" never ticked in advance, optional parent e-mail; two columns so the step fits a phone) and, after `201`, the
+## recovery code; "Vào game" then signs in through AuthService.login (the password held in RAM only, wiped right after). Refusals show beside the step, icon + words; `CURFEW_ACTIVE` ends on
 ## CurfewNotice. Renders RegistrationFormModel and calls RegistrationService (AGENTS R1): no rule, no network here.
 
 signal closed()
@@ -55,6 +55,11 @@ var _card: RecoveryCodeCard = null
 var _error_row: HBoxContainer = null
 var _error: Label = null
 var _back: Button = null
+var _read_step: Button = null
+## Field rows of the account and parent steps: the label above its field, beside it on a compact phone (F125).
+var _field_rows: Array[BoxContainer] = []
+var _scroll: ScrollContainer = null
+var _parent_label: Label = null
 var _next: Button = null
 var _create: Button = null
 var _enter: Button = null
@@ -139,6 +144,22 @@ func submit() -> void:
 	_render()
 
 
+## "Đọc to" of the footer: the instruction of the step; on the parent step the terms follow it.
+func read_step() -> void:
+	ReadAloud.speak(read_step_text())
+
+
+## Text of the footer "Đọc to" for the current step (empty on the code step: "Đọc mã" of the card reads it).
+func read_step_text() -> String:
+	var step: StringName = model.current_step()
+	if step == RegistrationFormModel.STEP_CODE:
+		return ""
+	var text: String = tr(String(VOICE_KEYS.get(step, "")))
+	if step == RegistrationFormModel.STEP_PARENT and not model.terms.text.is_empty():
+		text += "\n" + model.terms.text
+	return text
+
+
 ## "Vào game" (F135-AC-06): `gameLogin` with the username and the password kept in RAM, then everything is wiped.
 func enter_game() -> void:
 	if not model.done or not _card.acknowledged() or auth == null:
@@ -194,9 +215,11 @@ func _build() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	UiBuild.expand(scroll, true, true)
 	content.add_child(scroll)
+	_scroll = scroll
+	scroll.resized.connect(_fit_terms, CONNECT_DEFERRED)
 	var pages: VBoxContainer = UiBuild.vbox(&"FormBox")
 	pages.name = "Pages"
-	UiBuild.expand(pages)
+	UiBuild.expand(pages, true, true)
 	scroll.add_child(pages)
 	_pages[RegistrationFormModel.STEP_GRADE] = _build_grade(pages)
 	_pages[RegistrationFormModel.STEP_BIRTH_DATE] = _build_birth(pages)
@@ -215,7 +238,9 @@ func _build() -> void:
 	_error.name = "FieldError"
 	UiBuild.expand(_error)
 	_error_row.add_child(_error)
+	# The refusal first, above the step it is about (seen at rest on a phone too).
 	pages.add_child(_error_row)
+	pages.move_child(_error_row, 0)
 	var footer: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
 	footer.name = "Footer"
 	body.add_child(footer)
@@ -223,11 +248,13 @@ func _build() -> void:
 	_back.name = "Back"
 	_back.pressed.connect(func() -> void: model.back())
 	footer.add_child(_back)
-	# "Đọc to" of the step instruction, in the footer so it stays on a phone where Mây and the bubble are hidden.
-	var read: Button = UiBuild.button("ui.register.read_aloud", "sound_on", &"SecondaryButton")
-	read.name = "ReadStep"
-	read.pressed.connect(func() -> void: ReadAloud.speak(tr(String(VOICE_KEYS.get(model.current_step(), "")))))
-	footer.add_child(read)
+	# The one "Đọc to" of a form step, in the footer so it stays on a phone where Mây and the bubble are hidden: the
+	# instruction, and on the parent step the terms after it (no second button beside the terms). The code step has its
+	# own "Đọc mã" beside the code instead.
+	_read_step = UiBuild.button("ui.register.read_aloud", "sound_on", &"SecondaryButton")
+	_read_step.name = "ReadStep"
+	_read_step.pressed.connect(read_step)
+	footer.add_child(_read_step)
 	var spacer: Control = Control.new()
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiBuild.expand(spacer)
@@ -250,6 +277,7 @@ func _build() -> void:
 func _page(parent: Container, page_name: String) -> VBoxContainer:
 	var p: VBoxContainer = UiBuild.vbox(&"FormBox")
 	p.name = page_name
+	UiBuild.expand(p, true, true)
 	parent.add_child(p)
 	return p
 
@@ -339,10 +367,35 @@ func _on_birth_picked() -> void:
 		_fill_birth_pickers()
 
 
+## Phone polish (F125, STUDENT_GAME_UX_CORE S01c): two columns side by side under `page` on every screen, so a step
+## (account, parent) fits the room at rest instead of a tall form whose last field hides under the footer.
+func _two_columns(page: Container, box_name: String) -> Array[VBoxContainer]:
+	var box: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
+	box.name = box_name
+	UiBuild.expand(box, true, true)
+	page.add_child(box)
+	var out: Array[VBoxContainer] = []
+	for column_name: String in ["Left", "Right"]:
+		var column: VBoxContainer = UiBuild.vbox(&"FormBox")
+		column.name = column_name
+		UiBuild.expand(column)
+		box.add_child(column)
+		out.append(column)
+	return out
+
+
+func _label_row(parent: Container, key: String, row_name: String) -> BoxContainer:
+	var row: BoxContainer = UiBuild.label_row(parent, key, row_name)
+	_field_rows.append(row)
+	return row
+
+
 func _build_account(parent: Container) -> Control:
-	var p: VBoxContainer = _page(parent, "PageAccount")
-	p.add_child(UiBuild.label("ui.register.username_label", &"InstructionLabel"))
-	_username = _field(p, "Username", "ui.register.username_placeholder")
+	var page: VBoxContainer = _page(parent, "PageAccount")
+	var columns: Array[VBoxContainer] = _two_columns(page, "AccountColumns")
+	var p: VBoxContainer = columns[0]
+	_username = _field(_label_row(p, "ui.register.username_label", "UsernameRow"), "Username",
+			"ui.register.username_placeholder")
 	_username.text_changed.connect(func(t: String) -> void: model.set_username(t))
 	_username_hint = UiBuild.data_label("", &"MutedLabel")
 	_username_hint.name = "UsernameHint"
@@ -350,10 +403,11 @@ func _build_account(parent: Container) -> Control:
 	var reminder: Label = UiBuild.label("ui.avatar.nickname.no_real_name", &"InstructionLabel")
 	reminder.name = "NoRealName"
 	p.add_child(reminder)
-	p.add_child(UiBuild.label("ui.login.password_label", &"InstructionLabel"))
+	p = columns[1]
 	var row: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
 	row.name = "PasswordRow"
-	p.add_child(row)
+	UiBuild.expand(row)
+	_label_row(p, "ui.login.password_label", "PasswordField").add_child(row)
 	_password = _field(row, "Password", "")
 	_password.secret = true
 	_password.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
@@ -364,8 +418,7 @@ func _build_account(parent: Container) -> Control:
 	_show_password.toggle_mode = true
 	_show_password.toggled.connect(_on_show_password)
 	row.add_child(_show_password)
-	p.add_child(UiBuild.label("ui.register.password_again_label", &"InstructionLabel"))
-	_password_again = _field(p, "PasswordAgain", "")
+	_password_again = _field(_label_row(p, "ui.register.password_again_label", "PasswordAgainRow"), "PasswordAgain", "")
 	_password_again.secret = true
 	_password_again.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
 	_password_again.context_menu_enabled = false
@@ -374,7 +427,7 @@ func _build_account(parent: Container) -> Control:
 	_password_hint = UiBuild.data_label("", &"MutedLabel")
 	_password_hint.name = "PasswordHint"
 	p.add_child(_password_hint)
-	return p
+	return page
 
 
 func _field(parent: Container, field_name: String, placeholder: String) -> LineEdit:
@@ -389,8 +442,15 @@ func _field(parent: Container, field_name: String, placeholder: String) -> LineE
 
 
 func _build_parent(parent: Container) -> Control:
-	var p: VBoxContainer = _page(parent, "PageParent")
-	p.add_child(UiBuild.label("ui.register.parent_label", &"InstructionLabel"))
+	var page: VBoxContainer = _page(parent, "PageParent")
+	# Phone polish: the terms (several lines, scrolling inside their box) on the left, the consent box and the optional
+	# e-mail on the right — the whole step seen at rest. The footer "Đọc to" reads the instruction then the terms (one
+	# read-aloud button per step).
+	var columns: Array[VBoxContainer] = _two_columns(page, "ParentColumns")
+	var p: VBoxContainer = columns[0]
+	_parent_label = UiBuild.label("ui.register.parent_label", &"InstructionLabel")
+	_parent_label.resized.connect(_fit_terms, CONNECT_DEFERRED)
+	p.add_child(_parent_label)
 	var terms_box: PanelContainer = UiBuild.panel(&"InfoBannerPanel")
 	terms_box.name = "TermsBox"
 	p.add_child(terms_box)
@@ -403,30 +463,48 @@ func _build_parent(parent: Container) -> Control:
 	_terms_text.name = "TermsText"
 	UiBuild.expand(_terms_text)
 	terms_scroll.add_child(_terms_text)
-	# The consent box right under the terms (seen without scrolling on a phone), then "Đọc to điều khoản".
+	_terms_scroll = terms_scroll
+	# The consent box first in the right column, beside the terms.
+	p = columns[1]
 	_consent = CheckBox.new()
 	_consent.name = "Consent"
 	_consent.text = "ui.register.consent"
 	_consent.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_consent.toggled.connect(func(on: bool) -> void: model.set_consent(on))
 	p.add_child(_consent)
-	var read: Button = UiBuild.button("ui.register.read_terms", "sound_on", &"SecondaryButton")
-	read.name = "ReadAloud"
-	read.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	read.pressed.connect(func() -> void: ReadAloud.speak(model.terms.text))
-	p.add_child(read)
-	_terms_scroll = terms_scroll
-	p.add_child(UiBuild.label("ui.register.parent_email_label", &"InstructionLabel"))
-	var optional: Label = UiBuild.label("ui.register.parent_email_optional", &"MutedLabel")
-	optional.name = "ParentEmailOptional"
-	p.add_child(optional)
-	_email = _field(p, "ParentEmail", "ui.register.parent_email_placeholder")
+	_email = _field(_label_row(p, "ui.register.parent_email_label", "EmailRow"), "ParentEmail",
+			"ui.register.parent_email_placeholder")
 	_email.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
 	_email.text_changed.connect(func(t: String) -> void: model.set_parent_email(t))
 	_email_hint = UiBuild.data_label("", &"MutedLabel")
 	_email_hint.name = "ParentEmailHint"
 	p.add_child(_email_hint)
-	return p
+	var optional: Label = UiBuild.label("ui.register.parent_email_optional", &"MutedLabel")
+	optional.name = "ParentEmailOptional"
+	p.add_child(optional)
+	return page
+
+
+## Phone polish: the terms box takes the whole height of the step under its heading (several lines; the rest scrolls
+## inside the box) and never more, so the box is wholly seen at rest (an answer row above it takes its share).
+func _fit_terms() -> void:
+	if _terms_scroll == null or not is_inside_tree():
+		return
+	var column: VBoxContainer = _parent_label.get_parent() as VBoxContainer
+	var frame: StyleBox = (_terms_scroll.get_parent() as Control).get_theme_stylebox(&"panel")
+	var margins: float = frame.get_margin(SIDE_TOP) + frame.get_margin(SIDE_BOTTOM) if frame != null else 0.0
+	var gap: float = float(column.get_theme_constant(&"separation"))
+	# The heading's laid-out height (its minimum is too tall while the page is still hidden and 0 px wide).
+	var heading: float = _parent_label.size.y if _parent_label.size.x > 1.0 else _parent_label.get_combined_minimum_size().y
+	# One gap under the box too, so it never touches the footer row.
+	var room: float = _scroll.size.y - heading - 2.0 * gap - margins
+	if _error_row.visible:
+		var pages: Container = _error_row.get_parent() as Container
+		room -= _error_row.get_combined_minimum_size().y + float(pages.get_theme_constant(&"separation"))
+	var floor_px: float = UiBuild.target() * 2.0 if AppState.compact else float(UiTokens.SIZE_LAYOUT_120)
+	var height: float = maxf(floor_px, floorf(room))
+	if not is_equal_approx(_terms_scroll.custom_minimum_size.y, height):
+		_terms_scroll.custom_minimum_size.y = height
 
 
 func _apply_lengths() -> void:
@@ -458,9 +536,13 @@ func _render() -> void:
 	_instruction.text = tr(String(VOICE_KEYS.get(step, "")))
 	UiBuild.fit_words(_instruction)
 	# F125 compact: Mây and the bubble give their room to the step (the words stay readable with "Đọc to").
-	_coach.visible = not AppState.compact and step != RegistrationFormModel.STEP_CODE
-	# A shorter terms box on a phone: the consent row stays in view (the terms scroll inside their box).
-	_terms_scroll.custom_minimum_size.y = UiBuild.target() * 1.2 if AppState.compact else float(UiTokens.SIZE_LAYOUT_120)
+	# The parent and code steps are for the parent (terms + consent, the code to note): the full width, no bubble.
+	_coach.visible = not AppState.compact and not step in [RegistrationFormModel.STEP_CODE,
+			RegistrationFormModel.STEP_PARENT]
+	# Phone polish: a label beside its field on a phone; the terms box fills the height of its column.
+	for row: BoxContainer in _field_rows:
+		row.vertical = not AppState.compact
+	_fit_terms.call_deferred()
 	for key: StringName in _pages.keys():
 		(_pages[key] as Control).visible = key == step
 	for i: int in _grades.size():
@@ -484,6 +566,7 @@ func _render() -> void:
 	(_ui["close"] as Button).disabled = model.busy
 	_back.visible = form_step and model.step_index > 0
 	_back.disabled = model.busy
+	_read_step.visible = step != RegistrationFormModel.STEP_CODE
 	_next.visible = form_step and not model.is_last_form_step()
 	_next.disabled = not model.can_advance()
 	_create.visible = model.is_last_form_step()

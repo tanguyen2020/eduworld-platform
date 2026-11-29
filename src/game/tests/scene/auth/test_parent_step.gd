@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## F135-AC-10, AC-12, AC-14, AC-15 (client part) — T019, T022 (CHILD_SAFETY §3.6, ADR-0104): the parent step shows the
-## terms text of `getRegistrationTerms` as plain text with "Đọc to", the box "Tôi là phụ huynh và đồng ý" NOT ticked,
-## "Tạo tài khoản" dimmed until it is ticked, an OPTIONAL parent e-mail; the body carries the `terms_version` that was
+## terms text of `getRegistrationTerms` as plain text read by the step's one "Đọc to", the box "Tôi là phụ huynh và
+## đồng ý" NOT ticked, "Tạo tài khoản" dimmed until it is ticked, an OPTIONAL parent e-mail; the body carries the `terms_version` that was
 ## shown. A stale version (`422`, `parent_consent.terms_version`) reloads the terms and asks for the tick again.
 
 const REGISTER: String = "res://scenes/auth/Register.tscn"
@@ -64,8 +64,12 @@ func test_terms_plain_text_read_aloud_and_unticked_consent() -> void:
 	assert_str(tr(consent.text)).is_equal("Tôi là phụ huynh và đồng ý")
 	var create: Button = screen.find_child("Create", true, false) as Button
 	assert_bool(create.disabled).is_true()
-	(screen.find_child("ReadAloud", true, false) as Button).pressed.emit()
-	assert_array(Array(_spoken)).contains([h.auth.registration.terms.text])
+	# Phone polish: one "Đọc to" per step — the footer button reads the instruction then the terms (no second button).
+	assert_object(screen.find_child("ReadAloud", true, false)).is_null()
+	(screen.find_child("ReadStep", true, false) as Button).pressed.emit()
+	assert_int(_spoken.size()).is_equal(1)
+	assert_str(_spoken[0]).starts_with(tr("ui.register.voice.parent"))
+	assert_str(_spoken[0]).ends_with(h.auth.registration.terms.text)
 	consent.button_pressed = true
 	await get_tree().process_frame
 	assert_bool(create.disabled).is_false()

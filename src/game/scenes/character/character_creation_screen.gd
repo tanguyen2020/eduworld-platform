@@ -114,6 +114,9 @@ func _ready() -> void:
 	window.offset_right = -inset
 	window.offset_bottom = -inset
 	_preview.gui_input.connect(_on_preview_input)
+	# Phone polish: the options scroll never cuts a chip or button in half right above the footer at rest.
+	_options.get_parent_control().resized.connect(_fit_options, CONNECT_DEFERRED)
+	(_options.get_child(0) as Control).minimum_size_changed.connect(_fit_options, CONNECT_DEFERRED)
 	_size_buttons()
 	_render()
 	model.start()
@@ -491,6 +494,16 @@ func _keep_input_in_view() -> void:
 	await get_tree().process_frame
 	if is_inside_tree() and _input.is_visible_in_tree():
 		_options.ensure_control_visible(_input)
+
+
+## F135/F136 phone polish: the options column ends at rest above the first chip/button its bottom edge would cut
+## (UiBuild.end_on_whole_controls); the Body row gives it its whole height otherwise.
+func _fit_options() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if is_inside_tree():
+		UiBuild.end_on_whole_controls(_options, _options.get_parent_control().size.y)
 
 
 func _size_buttons() -> void:

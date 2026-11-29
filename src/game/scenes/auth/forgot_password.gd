@@ -26,6 +26,9 @@ var _code: LineEdit = null
 var _pw: LineEdit = null
 var _pw2: LineEdit = null
 var _pw_hint: Label = null
+var _intro: Label = null
+## Label rows of the recovery form: label above the field, beside it on a compact phone (F125).
+var _field_rows: Array[BoxContainer] = []
 var _parent_user: LineEdit = null
 var _submit_recovery: Button = null
 var _submit_parent: Button = null
@@ -137,19 +140,30 @@ func _build() -> void:
 	_recover_page = UiBuild.vbox(&"FormBox")
 	_recover_page.name = "RecoverPage"
 	pages.add_child(_recover_page)
-	_recover_page.add_child(UiBuild.label("ui.recovery.recover_intro", &"InstructionLabel"))
-	_recover_page.add_child(UiBuild.label("ui.login.username_label", &"InstructionLabel"))
-	_user = _field(_recover_page, "RecoveryUsername")
+	_intro = UiBuild.label("ui.recovery.recover_intro", &"InstructionLabel")
+	_intro.name = "RecoverIntro"
+	_recover_page.add_child(_intro)
+	# Phone polish: username + code on the left, the new password twice on the right — the whole form and "Đổi mật
+	# khẩu" seen at rest on every screen (no field half-hidden under the footer).
+	var columns: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
+	columns.name = "RecoverColumns"
+	_recover_page.add_child(columns)
+	var left: VBoxContainer = UiBuild.vbox(&"FormBox")
+	left.name = "Left"
+	UiBuild.expand(left)
+	columns.add_child(left)
+	var right: VBoxContainer = UiBuild.vbox(&"FormBox")
+	right.name = "Right"
+	UiBuild.expand(right)
+	columns.add_child(right)
+	_user = _field(_label_row(left, "ui.login.username_label", "UserRow"), "RecoveryUsername")
 	_user.text_changed.connect(func(t: String) -> void: model.set_username(t))
-	_recover_page.add_child(UiBuild.label("ui.recovery.code_label", &"InstructionLabel"))
-	_code = _field(_recover_page, "RecoveryCodeInput")
+	_code = _field(_label_row(left, "ui.recovery.code_label", "RecoveryCodeRow"), "RecoveryCodeInput")
 	_code.placeholder_text = "ui.recovery.code_placeholder"
 	_code.max_length = 20
 	_code.text_changed.connect(func(t: String) -> void: model.set_code(t))
-	_recover_page.add_child(UiBuild.label("ui.recovery.new_password_label", &"InstructionLabel"))
-	_pw = _field(_recover_page, "NewPassword")
-	_recover_page.add_child(UiBuild.label("ui.register.password_again_label", &"InstructionLabel"))
-	_pw2 = _field(_recover_page, "NewPasswordAgain")
+	_pw = _field(_label_row(right, "ui.recovery.new_password_label", "NewPasswordRow"), "NewPassword")
+	_pw2 = _field(_label_row(right, "ui.register.password_again_label", "NewPasswordAgainRow"), "NewPasswordAgain")
 	for e: LineEdit in [_pw, _pw2]:
 		e.secret = true
 		e.max_length = 128
@@ -159,7 +173,7 @@ func _build() -> void:
 	_pw2.text_changed.connect(func(t: String) -> void: model.set_password_again(t))
 	_pw_hint = UiBuild.data_label("", &"MutedLabel")
 	_pw_hint.name = "PasswordHint"
-	_recover_page.add_child(_pw_hint)
+	right.add_child(_pw_hint)
 	_parent_page = UiBuild.vbox(&"FormBox")
 	_parent_page.name = "ParentPage"
 	pages.add_child(_parent_page)
@@ -183,7 +197,9 @@ func _build() -> void:
 	_message.name = "Message"
 	UiBuild.expand(_message)
 	_message_row.add_child(_message)
+	# The answer first (a refusal is read before the form it is about; "sent" is the whole page of the parent link).
 	pages.add_child(_message_row)
+	pages.move_child(_message_row, 0)
 	var footer: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
 	footer.name = "Footer"
 	body.add_child(footer)
@@ -204,6 +220,12 @@ func _build() -> void:
 	_done.pressed.connect(finish)
 	footer.add_child(_done)
 	UiBuild.size_buttons(self)
+
+
+func _label_row(parent: Container, key: String, row_name: String) -> BoxContainer:
+	var row: BoxContainer = UiBuild.label_row(parent, key, row_name)
+	_field_rows.append(row)
+	return row
 
 
 func _field(parent: Container, field_name: String) -> LineEdit:
@@ -240,13 +262,20 @@ func _render() -> void:
 	var shown: bool = not model.message_key.is_empty() and mode != MODE_CODE
 	_message.text = tr(model.message_key) if shown else ""
 	_message_row.visible = shown
-	_message_icon.texture = UiBuild.icon("check" if model.message_ok else "alert")
+	# Phone polish: on a phone a refusal takes the place of the intro (it says what to check), so the form and "Đổi mật
+	# khẩu" still fit at rest.
+	_intro.visible = not (shown and AppState.compact)
+	for row: BoxContainer in _field_rows:
+		row.vertical = not AppState.compact
+	# A coloured tick (the white "check" of a primary button is not seen on the light window).
+	_message_icon.texture = UiBuild.icon("verdict_correct" if model.message_ok else "alert")
 	(_ui["close"] as Button).disabled = model.busy
 
 
 func _on_compact_changed(_on: bool) -> void:
 	UiBuild.fit_window(_ui["window"] as Control)
 	UiBuild.size_buttons(self)
+	_render()
 
 
 func _on_locale_changed(_locale: String) -> void:

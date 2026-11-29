@@ -11,6 +11,8 @@ extends RefCounted
 ## touch target and smallest font floored by `density.compact.*` (CompactPolicy) — and the physical probe converts the
 ## logical sizes to CSS px by the window scale (stretch × content scale): every text ≥ 12 CSS px and every pressable
 ## control ≥ 40 CSS px on screen.
+## F135/F136 phone polish: `overlapping_controls` (pressable controls of any parents whose boxes intersect — a button
+## cut by its scroll box right above a footer row) and `hidden_icons` (a button icon < 3:1 on its state background).
 
 ## Reference windows → logical size with `stretch canvas_items` + `aspect expand` on the 1280×720 base. Landscape only
 ## (F113, STUDENT_GAME_UX §2): 1280×720, 1024×600 and two phones held sideways in compact mode (F125: 844×390 →
@@ -211,6 +213,140 @@ static func overlapping_siblings(root: Node, vp: Viewport) -> PackedStringArray:
 				if a.intersects(c):
 					out.append("%s and %s overlap" % [_short(root, list[i]), _short(root, list[j])])
 	return out
+
+
+## F135/F136 phone polish: visible interactive controls (buttons, check boxes, fields, sliders) of `root` in `vp` whose
+## boxes intersect, whatever their parents (`overlapping_siblings` only compares buttons of one parent). A control cut by
+## the edge of its scroll box keeps its whole box, so one half-hidden under a footer row is reported; a control wholly
+## scrolled out of view is not shown at rest and is skipped. One line per pair (pairs of one parent are left to
+## `overlapping_siblings`).
+static func overlapping_controls(root: Node, vp: Viewport) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var view: Rect2 = Rect2(Vector2.ZERO, Vector2(vp.size if vp is SubViewport else vp.get_visible_rect().size))
+	var shown: Array[Control] = []
+	for node: Node in root.find_children("*", "Control", true, false):
+		var c: Control = node as Control
+		if c.get_viewport() != vp or not c.is_visible_in_tree() or c.size.x <= 0.0 or c.size.y <= 0.0 \
+				or not _interactive(c) or _under_interactive(c, root):
+			continue
+		var seen: Rect2 = c.get_global_rect().intersection(view)
+		var p: Node = c.get_parent()
+		while p != null and p != root.get_parent():
+			if p is ScrollContainer:
+				seen = seen.intersection((p as Control).get_global_rect())
+			p = p.get_parent()
+		if seen.size.x > TOLERANCE_PX and seen.size.y > TOLERANCE_PX:
+			shown.append(c)
+	for i: int in shown.size():
+		for j: int in range(i + 1, shown.size()):
+			var a: Control = shown[i]
+			var b: Control = shown[j]
+			if a.get_parent() == b.get_parent() or a.is_ancestor_of(b) or b.is_ancestor_of(a):
+				continue
+			var ra: Rect2 = a.get_global_rect().grow(-TOLERANCE_PX)
+			var rb: Rect2 = b.get_global_rect().grow(-TOLERANCE_PX)
+			if ra.intersects(rb):
+				var both: Rect2 = ra.intersection(rb)
+				out.append("%s and %s overlap (%.0f×%.0f px)" % [_short(root, a), _short(root, b), both.size.x,
+						both.size.y])
+	return out
+
+
+## A control the student presses or types in (scroll bars belong to their scroll box and are left out).
+static func _interactive(c: Control) -> bool:
+	return c is BaseButton or c is LineEdit or c is TextEdit or c is Slider or c is SpinBox
+
+
+static func _under_interactive(c: Control, root: Node) -> bool:
+	var p: Node = c.get_parent()
+	while p != null and p != root.get_parent():
+		if p is Control and _interactive(p as Control):
+			return true
+		p = p.get_parent()
+	return false
+
+
+## Minimum contrast of a button icon on its own background (WCAG 1.4.11 non-text contrast).
+const MIN_ICON_CONTRAST: float = 3.0
+static var _icon_means: Dictionary = {}
+
+
+## F135/F136 phone polish: every visible button of `root` in `vp` with words and an icon shows that icon in its current
+## state (normal, pressed, disabled) — its mean colour times the theme `icon_<state>_color`, blended on the state's
+## background, has ≥ 3:1 contrast. A white icon multiplied away on a light disabled background leaves an empty slot
+## and pushes the words off centre ("   Tiếp"). One line per button.
+static func hidden_icons(root: Node, vp: Viewport) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for node: Node in root.find_children("*", "Button", true, false):
+		var b: Button = node as Button
+		if b.get_viewport() != vp or not b.is_visible_in_tree() or b.size.x <= 0.0 or b.icon == null \
+				or b.text.strip_edges().is_empty():
+			continue
+		var state: String = "disabled" if b.disabled else ("pressed" if b.toggle_mode and b.button_pressed else "normal")
+		var box: StyleBoxFlat = b.get_theme_stylebox(StringName(state)) as StyleBoxFlat
+		var mean: Color = _icon_mean(b.icon)
+		if box == null or mean.a <= 0.0:
+			continue
+		var ink: Color = mean * b.get_theme_color(StringName("icon_%s_color" % state))
+		var bg: Color = _backdrop(b)
+		if box.draw_center:
+			bg = bg.lerp(Color(box.bg_color.r, box.bg_color.g, box.bg_color.b, 1.0), box.bg_color.a)
+		var drawn: Color = bg.lerp(Color(ink.r, ink.g, ink.b, 1.0), clampf(ink.a, 0.0, 1.0))
+		var ratio: float = _contrast(drawn, bg)
+		if ratio + 0.005 < MIN_ICON_CONTRAST:
+			out.append("%s: icon of \"%s\" (%s) hardly seen, contrast %.2f < %.1f" % [_short(root, b), b.tr(b.text),
+					state, ratio, MIN_ICON_CONTRAST])
+	return out
+
+
+## The colour drawn behind `c`: the first filled panel among its ancestors (white when there is none).
+static func _backdrop(c: Control) -> Color:
+	var p: Node = c.get_parent()
+	while p != null:
+		if p is PanelContainer or p is Panel:
+			var box: StyleBoxFlat = (p as Control).get_theme_stylebox(&"panel") as StyleBoxFlat
+			if box != null and box.draw_center and box.bg_color.a > 0.0:
+				var under: Color = _backdrop(p as Control) if box.bg_color.a < 1.0 else Color.WHITE
+				return under.lerp(Color(box.bg_color.r, box.bg_color.g, box.bg_color.b, 1.0), box.bg_color.a)
+		p = p.get_parent()
+	return Color.WHITE
+
+
+## Mean colour of the opaque pixels of `tex` (alpha 1; alpha 0 when it cannot be read), cached by path.
+static func _icon_mean(tex: Texture2D) -> Color:
+	var key: String = tex.resource_path if not tex.resource_path.is_empty() else str(tex.get_instance_id())
+	if _icon_means.has(key):
+		return _icon_means[key] as Color
+	var img: Image = tex.get_image()
+	var mean: Color = Color(0, 0, 0, 0)
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		var sum: Vector3 = Vector3.ZERO
+		var count: int = 0
+		for y: int in img.get_height():
+			for x: int in img.get_width():
+				var px: Color = img.get_pixel(x, y)
+				if px.a > 0.5:
+					sum += Vector3(px.r, px.g, px.b)
+					count += 1
+		if count > 0:
+			mean = Color(sum.x / count, sum.y / count, sum.z / count, 1.0)
+	_icon_means[key] = mean
+	return mean
+
+
+static func _contrast(a: Color, b: Color) -> float:
+	var la: float = _luminance(a)
+	var lb: float = _luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+static func _luminance(c: Color) -> float:
+	var ch: Array[float] = []
+	for v: float in [c.r, c.g, c.b]:
+		ch.append(v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4))
+	return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
 
 
 ## F125 polish (STUDENT_GAME_UX_SOCIAL §7 MessageList): the message cards of every visible chat list of `root` in `vp`

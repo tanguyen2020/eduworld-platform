@@ -312,6 +312,18 @@ func _on_remember_toggled(enabled: bool) -> void:
 
 func _on_forgot_pressed() -> void:
 	_forgot_box.visible = not _forgot_box.visible
+	# Phone polish: the opened choices scroll into view (on a phone they open below the bottom edge of the card).
+	if _forgot_box.visible:
+		_show_forgot_choices()
+
+
+## Coroutine: once the card is laid out again (the choices just appeared), scrolls them into view.
+func _show_forgot_choices() -> void:
+	for i: int in 2:
+		await get_tree().process_frame
+	var scroll: ScrollContainer = get_node_or_null("Safe/Columns/Scroll") as ScrollContainer
+	if scroll != null and _forgot_box.is_visible_in_tree():
+		scroll.ensure_control_visible(_forgot_box)
 
 
 func _on_language_pressed(locale: String) -> void:

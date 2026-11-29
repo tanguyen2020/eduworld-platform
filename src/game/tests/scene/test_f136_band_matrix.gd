@@ -58,6 +58,11 @@ func _run(view: String, sizes: Dictionary = BandLayoutProbe.SIZES,
 					BandLayoutProbe.css_scale_of(window) if compact else 0.0))
 			if BandLayoutProbe.last_texts == 0:
 				failures.append("%s: no visible text checked" % label)
+			# Phone polish: no two controls overlap (any parents) and every button with words shows its icon.
+			for line: String in BandLayoutProbe.overlapping_controls(root, vp):
+				failures.append("%s: %s" % [label, line])
+			for line: String in BandLayoutProbe.hidden_icons(root, vp):
+				failures.append("%s: %s" % [label, line])
 			failures.append_array(_seen_at_rest(view, root, vp, label))
 			var note: String = ""
 			if compact:

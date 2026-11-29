@@ -5532,5 +5532,5 @@ msgstr "Link đã hết hạn hoặc đã được dùng."
 msgid "ui.quest.empty_explore"
 msgstr "Em chưa có bài nhà trường giao. Mình cùng khám phá thế giới nhé!"
 
-msgid "ui.register.read_terms"
-msgstr "Đọc to điều khoản"
+msgid "ui.recovery.read_code"
+msgstr "Đọc mã"

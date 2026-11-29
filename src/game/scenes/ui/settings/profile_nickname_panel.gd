@@ -108,7 +108,7 @@ func _build() -> void:
 	actions.name = "Actions"
 	actions.theme_type_variation = &"AnswerFlow"
 	add_child(actions)
-	_more = UiBuild.button("ui.avatar.more_names", "hint", &"SecondaryButton")
+	_more = UiBuild.button("ui.avatar.more_names", "emoji_light_bulb", &"SecondaryButton")
 	_more.name = "MoreNames"
 	_more.pressed.connect(_on_more)
 	actions.add_child(_more)

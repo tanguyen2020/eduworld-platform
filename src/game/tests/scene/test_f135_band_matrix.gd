@@ -9,12 +9,18 @@ extends GdUnitTestSuite
 
 const SETTLE_FRAMES: int = 6
 
-## Main action(s) of each view (seen without scrolling on a phone): the parent consent box and "Đã ghi lại mã" too.
+## Main action(s) of each view, wholly seen without scrolling on a phone: S01 with "Quên mật khẩu?" opened scrolls its
+## two choices into view; the parent step shows its terms box and the
+## consent box; the recovery code card (code, "Đọc mã", "Đã ghi lại mã" and the how-to hint) fits as a whole.
 const MAIN_ACTION: Dictionary = {
-	"login": "SignIn", "register_parent": "Create,Consent", "register_code": "EnterGame,CodeSaved", "register_code_redacted": "EnterGame",
-	"forgot_recover": "SubmitRecovery", "forgot_recover_error": "SubmitRecovery", "forgot_code": "Done",
-	"forgot_parent_sent": "Done",
+	"login": "Forgot,UseRecovery,ParentLink", "register_parent": "Create,Consent,TermsBox",
+	"register_code": "EnterGame,CodeSaved,RecoveryCode,ReadCode,CodeHowTo", "register_code_redacted": "EnterGame",
+	"register_account_error": "Next,FieldError", "forgot_recover": "SubmitRecovery",
+	"forgot_recover_error": "SubmitRecovery,Message",
+	"forgot_code": "Done,CodeSaved,RecoveryCode,ReadCode,CodeHowTo", "forgot_parent_sent": "Done",
 }
+## Phone polish: the terms box of the parent step shows at least this many lines at rest (it scrolls inside).
+const TERMS_MIN_LINES: int = 3
 
 var h: AuthHarness = null
 var _registration: RegistrationService = null
@@ -72,7 +78,15 @@ func _run(view: String, sizes: Dictionary = BandLayoutProbe.SIZES,
 					BandLayoutProbe.css_scale_of(window) if compact else 0.0))
 			if BandLayoutProbe.last_texts == 0:
 				failures.append("%s: no visible text checked" % label)
+			# Phone polish: no two controls overlap (any parents) and every button with words shows its icon.
+			for line: String in BandLayoutProbe.overlapping_controls(root, vp):
+				failures.append("%s: %s" % [label, line])
+			for line: String in BandLayoutProbe.hidden_icons(root, vp):
+				failures.append("%s: %s" % [label, line])
 			failures.append_array(_seen_at_rest(view, root, vp, label))
+			failures.append_array(_one_read_aloud(root, label))
+			if view == "register_parent":
+				failures.append_array(_terms_lines(root, label))
 			var note: String = ""
 			if compact:
 				note = ", smallest text %.1f CSS px, smallest touch target %.1f CSS px" % [BandLayoutProbe.last_min_text_px,
@@ -89,6 +103,10 @@ func _seen_at_rest(view: String, root: Control, vp: SubViewport, label: String) 
 	var out: PackedStringArray = []
 	var view_rect: Rect2 = Rect2(Vector2.ZERO, Vector2(vp.size))
 	var names: PackedStringArray = String(MAIN_ACTION.get(view, "Next")).split(",")
+	# The pseudo-locale (+35–40 % text) may push the long how-to hint of the code card below the fold on a phone; the
+	# code, its two actions and the footer stay in view.
+	if String(Settings.locale) == L10n.pseudo_locale() and names.has("CodeHowTo"):
+		names.remove_at(names.find("CodeHowTo"))
 	for n: String in names:
 		var c: Control = root.find_child(n, true, false) as Control
 		if c == null or not c.is_visible_in_tree():
@@ -104,6 +122,31 @@ func _seen_at_rest(view: String, root: Control, vp: SubViewport, label: String) 
 		if not clip.grow(1.0).encloses(r):
 			out.append("%s: %s %s outside the visible area %s" % [label, n, r, clip])
 	return out
+
+
+## Phone polish (F135 a, c): one "Đọc to" per step — never a second one beside the footer button.
+func _one_read_aloud(root: Control, label: String) -> PackedStringArray:
+	var names: PackedStringArray = []
+	for node: Node in root.find_children("*", "Button", true, false):
+		var b: Button = node as Button
+		if b.is_visible_in_tree() and b.icon != null and b.icon.resource_path.ends_with("/sound_on.svg"):
+			names.append(String(b.name))
+	if names.size() > 1:
+		return PackedStringArray(["%s: %d read-aloud buttons %s" % [label, names.size(), ", ".join(names)]])
+	return PackedStringArray()
+
+
+## Phone polish (F135 a): the terms box shows several lines of the terms at rest, not one.
+func _terms_lines(root: Control, label: String) -> PackedStringArray:
+	var scroll: Control = root.find_child("TermsScroll", true, false) as Control
+	var text: Label = root.find_child("TermsText", true, false) as Label
+	if scroll == null or text == null:
+		return PackedStringArray(["%s: no terms box" % label])
+	var line: float = float(text.get_line_height())
+	if scroll.size.y + 0.5 < line * TERMS_MIN_LINES:
+		return PackedStringArray(["%s: terms box shows %.1f lines < %d (%.0f px)" % [label, scroll.size.y / line,
+				TERMS_MIN_LINES, scroll.size.y]])
+	return PackedStringArray()
 
 
 func _assert_views(views: PackedStringArray) -> void:

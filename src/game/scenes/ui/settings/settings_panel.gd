@@ -36,6 +36,8 @@ var _font_group: ButtonGroup = ButtonGroup.new()
 var _tabs: Dictionary = {}
 var _pages: Dictionary = {}
 var _volume_rows: Array[VolumeRow] = []
+## Phone polish: fills the tab column under the tab list when the list is cut to whole tabs (`_fit_tab_list`).
+var _tab_spacer: Control = null
 
 @onready var _window: PanelContainer = %Window
 @onready var _close: Button = %Close
@@ -96,6 +98,14 @@ func _ready() -> void:
 	Settings.font_scale_changed.connect(_on_display_setting_changed)
 	Settings.high_contrast_changed.connect(_on_display_setting_changed)
 	Settings.reduce_motion_changed.connect(_on_display_setting_changed)
+	var tab_box: Control = _logout.get_parent_control()
+	_tab_spacer = Control.new()
+	_tab_spacer.name = "TabSpacer"
+	_tab_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tab_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tab_box.add_child(_tab_spacer)
+	tab_box.move_child(_tab_spacer, _logout.get_index())
+	_tab_column.get_parent_control().resized.connect(_fit_tab_list, CONNECT_DEFERRED)
 	_render()
 	show_main()
 	_show_page(current_tab)
@@ -265,6 +275,42 @@ func _render() -> void:
 	for row: VolumeRow in _volume_rows:
 		row.render()
 	_info_version.text = _version_text()
+	if _tab_spacer != null:
+		_fit_tab_list.call_deferred()
+
+
+## F135/F136 phone polish: the tab list shows whole tabs only — the scroll box of the tabs ends under the last tab
+## that fits, so no tab is cut in half right above "Đăng xuất" (it would look drawn under it); the rest scroll in.
+func _fit_tab_list() -> void:
+	var scroll: ScrollContainer = _tab_spacer.get_parent().get_child(0) as ScrollContainer
+	var tab_box: VBoxContainer = _tab_spacer.get_parent() as VBoxContainer
+	if scroll == null or tab_box == null:
+		return
+	var sep: float = float(tab_box.get_theme_constant(&"separation"))
+	var frame: StyleBox = _tab_column.get_theme_stylebox(&"panel")
+	var inner: float = _tab_column.get_parent_control().size.y - (frame.get_margin(SIDE_TOP) + frame.get_margin(SIDE_BOTTOM)
+			if frame != null else 0.0)
+	var room: float = inner - _logout.get_combined_minimum_size().y - 2.0 * sep
+	var list: VBoxContainer = scroll.get_child(0) as VBoxContainer
+	var gap: float = float(list.get_theme_constant(&"separation"))
+	var used: float = 0.0
+	var all_fit: bool = true
+	for child: Node in list.get_children():
+		var c: Control = child as Control
+		if c == null or not c.visible:
+			continue
+		var h: float = c.get_combined_minimum_size().y
+		var next: float = h if used == 0.0 else used + gap + h
+		if next > room + 0.5:
+			all_fit = false
+			break
+		used = next
+	var height: float = 0.0 if all_fit else used
+	if not is_equal_approx(scroll.custom_minimum_size.y, height):
+		scroll.custom_minimum_size.y = height
+	var whole: bool = all_fit or used <= 0.0
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if whole else Control.SIZE_SHRINK_BEGIN
+	_tab_spacer.size_flags_vertical = Control.SIZE_FILL if whole else Control.SIZE_EXPAND_FILL
 
 
 func _version_text() -> String:
