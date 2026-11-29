@@ -207,6 +207,9 @@ func Register(r *module.Registry) (*Module, error) {
 		Instance: btCfg.InstanceID}
 	battleHost := battlehost.New(battlehost.Config{InstanceID: btCfg.InstanceID, TickHz: btCfg.TickHz, CheckpointEvery: btCfg.Checkpoint,
 		ClientOnly: !r.ServesHTTP()}, r.NATS(), cache.BattleStore{C: vk}, realtime.BattleOutput{P: pub}, battles, nil)
+	// The room of a new match opens before matchmaking.match.assigned (F105/F109 2026-11-29): here on core-api, through
+	// NATS on the worker (matchmaker job); competition.battle_open stays the fallback on match.created.
+	matchmaking.Rooms = battleHost
 
 	// F107 — grade challenges, school tournaments and brackets (PostgreSQL), the template assignments of the identity saga.
 	trnCfg, err := hubconfig.TournamentFrom(r.Config())

@@ -15,6 +15,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/application/view"
 	mm "github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/domain/matchmaking"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/domain/party"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/idempotency"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
@@ -64,8 +65,9 @@ type Matchmaking struct {
 	Metrics     port.MatchmakingMetrics // nil: no metrics
 	Settings    MatchmakingSettings
 	Now         func() time.Time
-	Configs     *ConfigCache   // nil: no cache
-	Tracker     *TicketTracker // nil: no lost-ticket detection
+	Configs     *ConfigCache    // nil: no cache
+	Tracker     *TicketTracker  // nil: no lost-ticket detection
+	Rooms       port.MatchRooms // nil: the room opens on match.created only (consumer competition.battle_open)
 }
 
 func (h Matchmaking) now() time.Time {
@@ -113,6 +115,20 @@ func (h Matchmaking) send(ctx context.Context, to []uuid.UUID, typ string, paylo
 	}
 	if err := h.Realtime.Send(ctx, to, typ, payload); err != nil {
 		slog.WarnContext(ctx, "competition: matchmaking push failed", "type", typ, "error", err)
+	}
+}
+
+// openRoom opens the room of a new match before matchmaking.match.assigned is pushed (F105/F109 2026-11-29, owner
+// "chốt hết"): a player enters it with battle.state.request as soon as it hears of the match. It runs after the commit
+// (the room host reads the match) outside the committed transaction of an after-commit hook and is never cancelled
+// with the request (a lease is never left half taken). A platform match (several tenants) is left to the consumer
+// competition.battle_open, which also retries an open that failed here (logged; the client retries its entry).
+func (h Matchmaking) openRoom(ctx context.Context, matchID uuid.UUID, tenants []uuid.UUID, scopeKind string) {
+	if h.Rooms == nil || len(tenants) != 1 || scopeKind == mm.ScopePlatform {
+		return
+	}
+	if err := h.Rooms.Open(entx.Detach(context.WithoutCancel(ctx)), matchID, tenants[0]); err != nil {
+		slog.WarnContext(ctx, "competition: match room not opened before match.assigned", "error", err)
 	}
 }
 

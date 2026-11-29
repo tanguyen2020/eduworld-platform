@@ -70,6 +70,7 @@ func (h Matchmaking) StartBotMatch(ctx context.Context, ticketID uuid.UUID) (res
 		}
 		return h.later(ctx, func(ctx context.Context) {
 			h.ended(ctx, *t, mm.StatusCancelled, mm.CancelUser, now)
+			h.openRoom(ctx, matchID, m.TenantIDs, m.ScopeKind)
 			h.send(ctx, []uuid.UUID{me}, rtMatchAssigned, view.MatchAssigned(matchID, t.Mode))
 			if h.Metrics != nil {
 				h.Metrics.MatchCreated(t.Mode)
@@ -234,6 +235,7 @@ func (h Matchmaking) CreateChallengeMatch(ctx context.Context, in ChallengeMatch
 	}
 	students := append([]uuid.UUID(nil), in.Students...)
 	return h.later(ctx, func(ctx context.Context) {
+		h.openRoom(ctx, in.MatchID, m.TenantIDs, m.ScopeKind)
 		h.send(ctx, students, rtMatchAssigned, view.MatchAssigned(in.MatchID, ModeTimedQuiz))
 	})
 }

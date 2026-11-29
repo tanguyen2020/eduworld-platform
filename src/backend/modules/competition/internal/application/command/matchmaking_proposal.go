@@ -222,6 +222,7 @@ func (h Matchmaking) finalize(ctx context.Context, p port.Proposal, now time.Tim
 	if err := h.Store.Complete(ctx, p.ID, p.ID); err != nil {
 		return err
 	}
+	h.openRoom(ctx, p.ID, p.TenantIDs, p.ScopeKind)
 	h.assigned(ctx, p, now)
 	return nil
 }

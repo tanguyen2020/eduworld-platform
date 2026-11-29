@@ -15,6 +15,7 @@ import (
 	"github.com/valkey-io/valkey-go"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/application/command"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/application/query"
 	mmdomain "github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/domain/matchmaking"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/infrastructure/cache"
@@ -39,16 +40,35 @@ type menv struct {
 	subject uuid.UUID
 }
 
-func setupMM(t *testing.T) *menv {
+// mmOpts are the options of setupMM (F109 T048): the realtime of matchmaking built on the environment instead of the
+// recorder, and the room host of the battle engine (Matchmaking.Rooms).
+type mmOpts struct {
+	realtime func(e *penv) port.PartyRealtime
+	rooms    func(e *penv, vk valkey.Client) port.MatchRooms
+}
+
+func setupMM(t *testing.T, opts ...mmOpts) *menv {
 	t.Helper()
+	var o mmOpts
+	if len(opts) > 0 {
+		o = opts[0]
+	}
 	m := &menv{subject: uuid.New(), ratings: &fakeRatings{r: map[uuid.UUID]mmdomain.Rating{}}}
 	_, m.vk = valkeyLobby(t)
 	m.store = cache.MatchmakingStore{C: m.vk}
 	m.penv = setupParty(t, popts{extra: func(e *penv, h *competitionhttp.Handlers) {
+		var rtp port.PartyRealtime = e.push
+		if o.realtime != nil {
+			rtp = o.realtime(e)
+		}
+		var rooms port.MatchRooms
+		if o.rooms != nil {
+			rooms = o.rooms(e, m.vk)
+		}
 		m.mm = command.Matchmaking{UoW: e.uow, AfterCommit: entx.AfterCommit, Repo: persistence.Matchmaking{}, Directory: persistence.PartyDirectory{},
-			Parties: persistence.Parties{}, Events: e.parties.Events, Audit: e.parties.Audit, Store: m.store, Realtime: e.push, Presence: e.online,
+			Parties: persistence.Parties{}, Events: e.parties.Events, Audit: e.parties.Audit, Store: m.store, Realtime: rtp, Presence: e.online,
 			Metrics: observability.Matchmaking{}, Settings: command.MatchmakingSettings{Owner: "worker-1", LockTTL: 5 * time.Second},
-			Now: e.clock.Now, Tracker: command.NewTicketTracker(), Ratings: m.ratings}
+			Now: e.clock.Now, Tracker: command.NewTicketTracker(), Ratings: m.ratings, Rooms: rooms}
 		m.q = query.Matchmaking{Read: e.read, Reader: persistence.Matchmaking{}, Store: m.store, Now: e.clock.Now}
 		h.Matchmaking, h.MatchmakingQueries = m.mm, m.q
 	}})

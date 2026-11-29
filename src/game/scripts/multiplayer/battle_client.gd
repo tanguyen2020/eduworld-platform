@@ -25,6 +25,11 @@ const CMD_SUBMIT: String = "battle.answer.submit"
 const CMD_STATE: String = "battle.state.request"
 ## Refusals that keep the answer locked (F109-AC-07): the server already has an answer / the time is over.
 const KEEP_LOCKED: PackedStringArray = ["ANSWER_LATE", "ANSWER_ALREADY_SUBMITTED", "MATCH_NOT_ACTIVE"]
+const CODE_MATCH_NOT_ACTIVE: String = "MATCH_NOT_ACTIVE"
+## Waits before asking again when the entry right after `matchmaking.match.assigned` gets `MATCH_NOT_ACTIVE` (CONFIG_DEFAULTS
+## `battle_join_retry`, owner MULTIPLAYER_GAMEPLAY §4: 3 retries, ≤ 2 s in all). The server opens the room before it
+## announces the match (F105/F109 2026-11-29); this only covers a room opened late (owner "chốt hết").
+const JOIN_RETRY_DELAYS_SEC: PackedFloat64Array = [0.25, 0.5, 1.0]
 
 var realtime: GameRealtimeClient = null
 var app_state: Node = null
@@ -39,6 +44,8 @@ var input_locked: bool = false
 var submits: int = 0
 var _paused_state: String = ""
 var _was_reconnecting: bool = false
+## Changes on every start / leave: a pending join retry of an older entry stops.
+var _entry: int = 0
 
 
 func _init(realtime_client: GameRealtimeClient = null, app_state_node: Node = null) -> void:
@@ -58,17 +65,53 @@ func start(next_match_id: String, next_mode: String = "") -> void:
 	summary = null
 	input_locked = false
 	self_id = CompetitionPlayer.self_id(app_state)
-	request_state()
+	_entry += 1
+	enter()
+
+
+## Coroutine: the first `battle.state.request` of the match. `MATCH_NOT_ACTIVE` (room not open yet) is asked again
+## after each wait of JOIN_RETRY_DELAYS_SEC, then the friendly error is shown; any other answer ends it at once.
+func enter() -> bool:
+	var entry: int = _entry
+	for attempt: int in JOIN_RETRY_DELAYS_SEC.size() + 1:
+		var outcome: CommandResult = await _send_state()
+		if entry != _entry:
+			return false
+		if outcome.ok or outcome.code != CODE_MATCH_NOT_ACTIVE or view != null:
+			_notice_state(outcome)
+			return outcome.ok
+		if attempt == JOIN_RETRY_DELAYS_SEC.size():
+			notice_requested.emit(CompetitionText.error_key(CODE_MATCH_NOT_ACTIVE), {})
+			return false
+		await _wait(JOIN_RETRY_DELAYS_SEC[attempt])
+		if entry != _entry:
+			return false
+	return false
 
 
 ## Coroutine: `battle.state.request` (snapshot comes back as `battle.state.snapshot`).
 func request_state() -> bool:
+	var outcome: CommandResult = await _send_state()
+	_notice_state(outcome)
+	return outcome.ok
+
+
+func _send_state() -> CommandResult:
 	if realtime == null or not Uuid.is_valid(match_id):
-		return false
-	var outcome: CommandResult = await realtime.send_command(CMD_STATE, {"match_id": match_id})
+		return CommandResult.failure(CommandResult.CODE_OFFLINE)
+	return await realtime.send_command(CMD_STATE, {"match_id": match_id})
+
+
+func _notice_state(outcome: CommandResult) -> void:
 	if not outcome.ok and outcome.code == "NOT_FOUND":
 		notice_requested.emit(CompetitionText.error_key("NOT_FOUND"), {})
-	return outcome.ok
+
+
+func _wait(seconds: float) -> void:
+	if realtime != null and realtime.clock != null:
+		await realtime.clock.wait(seconds)
+	else:
+		await ClientClock.new().wait(seconds)
 
 
 ## Coroutine: the student's answer (tap or key 1–4). Exactly one submit per question; the screen shows "Đã ghi nhận"
@@ -243,6 +286,7 @@ func is_primary() -> bool:
 
 
 func leave() -> void:
+	_entry += 1
 	match_id = ""
 	mode = ""
 	view = null

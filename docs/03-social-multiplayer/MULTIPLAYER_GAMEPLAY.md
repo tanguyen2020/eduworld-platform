@@ -1,6 +1,6 @@
 # Multiplayer Gameplay — Chơi cùng nhau trong thế giới
 
-> Trạng thái: Draft · Phiên bản: 0.2 · Owner: Game Director + Multiplayer Engineer · Cập nhật: 2026-11-27 (delta F109: §8 trường realtime của room `battle`) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.2 · Owner: Game Director + Multiplayer Engineer · Cập nhật: 2026-11-29 (§4 vào room trận sau `match.assigned`, `battle_join_retry`) · 2026-11-27 (delta F109: §8 trường realtime của room `battle`) · 2026-11-15
 > Liên quan: [ADR-0011](../adr/ADR-0011-realtime-transport-websocket-qua-go-realtime-server.md) · [ADR-0012](../adr/ADR-0012-the-gioi-game-hybrid-hub-instance-private-instance-match-roo.md) · [ADR-0016](../adr/ADR-0016-server-authoritative-scoring-answer-key-khong-bao-gio-roi-se.md) · [ADR-0031](../adr/ADR-0031-game-chi-danh-cho-hoc-sinh-luu-lich-su-dang-nhap-mot-thiet-b.md) · [ADR-0054](../adr/ADR-0054-tuong-tac-xa-hoi-lien-truong-cross-school-social-interaction.md) · [PARTY_SYSTEM](PARTY_SYSTEM.md) · [MATCHMAKING](MATCHMAKING.md) · [SOCIAL_SYSTEM](SOCIAL_SYSTEM.md) · [CHAT_SYSTEM](CHAT_SYSTEM.md) · [WORLD_DESIGN](../01-game-design/WORLD_DESIGN.md) · [CHALLENGE_BOSS_SYSTEM](../01-game-design/CHALLENGE_BOSS_SYSTEM.md) · [REALTIME_ARCHITECTURE](../06-architecture/REALTIME_ARCHITECTURE.md) · [GAME_NETWORKING](../08-game-client/GAME_NETWORKING.md)
 
 ## 1. Mục đích & phạm vi
@@ -70,6 +70,7 @@ flowchart TB
 - **Chat đi kèm (luôn có):** `lobby`/`battle`/`coop` dùng channel `match` (+ `team` mỗi đội); party dùng channel `party` suốt vòng đời, kể cả trong `private_instance` và `boss` ([CHAT_SYSTEM §4.1](CHAT_SYSTEM.md#41-vòng-đời-channel-gameplay-always-on)).
 - **Party Lobby** không phải room riêng: là trạng thái của party ([PARTY_SYSTEM §5](PARTY_SYSTEM.md#5-party-lobby)); khi bắt đầu activity mới sinh `private_instance` / `coop` / `boss` / ticket ghép trận.
 - Vòng đời kỹ thuật của room (owner node, checkpoint, failover): [REALTIME_ARCHITECTURE](../06-architecture/REALTIME_ARCHITECTURE.md). Luật gameplay khi owner node chết giữa trận: trận khôi phục từ checkpoint; không có checkpoint hợp lệ → trận `aborted`, không có kết quả, không đổi rating, người chơi được thông báo và không bị tính abandon **[Confirmed]**.
+- **Vào room trận (F105/F109, 2026-11-29) [Confirmed — owner "chốt hết"]:** room `battle`/`coop` mở (lease + plan câu hỏi) **trước** khi `matchmaking.match.assigned` được gửi, nên người chơi gửi `battle.state.request` ngay khi biết trận là vào được ([F105 Clarifications 2026-11-29](../../specs/105-battle-engine/spec.md#session-2026-11-29-thứ-tự-mở-room--matchassigned--confirmed--owner-chốt-hết-f109-t048)); client vẫn phòng room mở muộn: lần vào đầu gặp `MATCH_NOT_ACTIVE` thì hỏi lại theo `battle_join_retry` = 3 lần sau 0,25 / 0,5 / 1 s (tổng ≤ 2 s, tài liệu này sở hữu giá trị) rồi mới hiện lỗi thân thiện; reconnect không thử lại kiểu này.
 
 ## 5. Presence
 

@@ -211,6 +211,7 @@ func (h Matchmaking) AcceptDuel(ctx context.Context, id uuid.UUID) (res map[stri
 		}
 		to := []uuid.UUID{d.ChallengerID, d.OpponentID}
 		return h.later(ctx, func(ctx context.Context) {
+			h.openRoom(ctx, matchID, m.TenantIDs, m.ScopeKind)
 			h.send(ctx, to, rtMatchAssigned, view.MatchAssigned(matchID, mm.ModeBattle1v1))
 		})
 	})

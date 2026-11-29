@@ -54,6 +54,14 @@ type QuestionPlans interface {
 	Reveal(ctx context.Context, plan uuid.UUID, index int, closedAt time.Time) (battle.Reveal, error)
 }
 
+// MatchRooms opens the room of a new match on the room host (battlehost.Host.Open: here on core-api, through NATS on the
+// worker). Matchmaking calls it after the match is committed and before matchmaking.match.assigned is pushed, so a
+// player who hears of the match finds its room (F105/F109 2026-11-29); the consumer competition.battle_open still opens
+// it on match.created when this call failed (idempotent: a room already hosted or leased is left as it is).
+type MatchRooms interface {
+	Open(ctx context.Context, matchID, tenant uuid.UUID) error
+}
+
 // RoomOutput publishes the messages of a match room (ew:rt:room:<id>:out for the room, ew:rt:user:<id> for one player).
 type RoomOutput interface {
 	Room(ctx context.Context, room uuid.UUID, typ string, payload any, to []uuid.UUID) error

@@ -219,6 +219,7 @@ Quy ước sở hữu đã chốt cho các vùng chồng lấn: trần và giả
 | `game_session_heartbeat_timeout` | 45 s không heartbeat → kết thúc game session (`end_reason = timeout`); job `game-session-timeout` quét mỗi 15 s | giây | code | [Confirmed — Technical Architect 2026-11-16] | [REALTIME_ARCHITECTURE](../06-architecture/REALTIME_ARCHITECTURE.md) §3.2 |
 | `audit_hub_membership` | bật (pilot); bản ghi `session_memberships` của hub giữ 90 ngày | — | platform + tenant | [Confirmed — Technical Architect 2026-11-16] | [MULTIPLAYER_GAMEPLAY](../03-social-multiplayer/MULTIPLAYER_GAMEPLAY.md) §10 |
 | `client_reconnect_backoff` | 0,5–15 s, jitter ±20% | — | code | [Confirmed] | [GAME_NETWORKING](../08-game-client/GAME_NETWORKING.md) |
+| `battle_join_retry` | 3 lần hỏi lại `battle.state.request` khi lần vào trận đầu gặp `MATCH_NOT_ACTIVE`, chờ 0,25 / 0,5 / 1 s (tổng ≤ 2 s), rồi lỗi thân thiện | — | code | [Confirmed — owner "chốt hết" 2026-11-29] | [MULTIPLAYER_GAMEPLAY](../03-social-multiplayer/MULTIPLAYER_GAMEPLAY.md) §4 |
 | `client_interpolation` | 100 ms (tối đa 200) | — | code | [Confirmed] | [GAME_NETWORKING](../08-game-client/GAME_NETWORKING.md) |
 | `client_input_rate` / `client_command_timeout` | ≤ 10 Hz / 10 s | — | code | [Confirmed] | [GAME_NETWORKING](../08-game-client/GAME_NETWORKING.md) |
 | `presence_ttl` / `active_session_ttl` | 90 | giây | code | [Confirmed] | [VALKEY_DESIGN](../07-backend/VALKEY_DESIGN.md) |

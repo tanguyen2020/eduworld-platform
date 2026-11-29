@@ -148,6 +148,79 @@ func test_an_older_snapshot_is_dropped_and_a_reconnect_rebuilds_from_the_snapsho
 	assert_bool(bc.input_locked).is_true()
 
 
+## Waits of the fake clock shorter than the heartbeat hold (the join retries).
+func _short_waits() -> Array[float]:
+	var out: Array[float] = []
+	for w: float in h.clock.waits:
+		if w < FakeClock.HOLD_THRESHOLD_SEC:
+			out.append(w)
+	return out
+
+
+func _fail_last_state(code: String) -> void:
+	h.ack_last(BattleClient.CMD_STATE, false, code)
+	for i: int in 3:
+		await get_tree().process_frame
+
+
+## T048 (F105/F109, owner "chốt hết" 2026-11-29): `MATCH_NOT_ACTIVE` on the entry right after `match.assigned` (room not
+## open yet) asks again after a short wait; the first accepted reply ends the retries, no error shown.
+func test_entry_retries_when_the_room_is_not_open_yet() -> void:
+	assert_int(h.peer().sent_of(BattleClient.CMD_STATE).size()).is_equal(1)
+	await _fail_last_state("MATCH_NOT_ACTIVE")
+	assert_int(h.peer().sent_of(BattleClient.CMD_STATE).size()).is_equal(2)
+	assert_int(_short_waits().size()).is_equal(1)
+	assert_float(_short_waits()[0]).is_equal_approx(BattleClient.JOIN_RETRY_DELAYS_SEC[0], 0.001)
+	h.ack_last(BattleClient.CMD_STATE)
+	for i: int in 3:
+		await get_tree().process_frame
+	assert_int(h.peer().sent_of(BattleClient.CMD_STATE).size()).is_equal(2)
+	assert_array(notices).is_empty()
+
+
+## Bounded: 3 retries (0.25 / 0.5 / 1 s, ≤ 2 s in all — CONFIG_DEFAULTS `battle_join_retry`), then the friendly error.
+func test_entry_gives_up_after_three_retries_with_the_friendly_error() -> void:
+	for i: int in BattleClient.JOIN_RETRY_DELAYS_SEC.size():
+		await _fail_last_state("MATCH_NOT_ACTIVE")
+		assert_array(notices).is_empty()
+	await _fail_last_state("MATCH_NOT_ACTIVE")
+	assert_int(h.peer().sent_of(BattleClient.CMD_STATE).size()).is_equal(4)
+	var total: float = 0.0
+	for w: float in _short_waits():
+		total += w
+	assert_int(_short_waits().size()).is_equal(3)
+	assert_float(total).is_less_equal(2.0)
+	assert_int(notices.size()).is_equal(1)
+	assert_str(notices[0]).is_equal("ui.arena.error.MATCH_NOT_ACTIVE")
+	for i: int in 3:
+		await get_tree().process_frame
+	assert_int(h.peer().sent_of(BattleClient.CMD_STATE).size()).is_equal(4)
+
+
+## Only the entry retries: another refusal ends at once; a state request later in the match (reconnect) is not retried;
+## leaving the match stops a pending retry.
+func test_only_the_entry_retries_match_not_active() -> void:
+	await _fail_last_state("ROOM_NOT_MEMBER")
+	assert_int(h.peer().sent_of(BattleClient.CMD_STATE).size()).is_equal(1)
+	bc.start(CompetitionFixtures.MATCH_ID, "battle_1v1")
+	await get_tree().process_frame
+	h.ack_last(BattleClient.CMD_STATE, false, "MATCH_NOT_ACTIVE")
+	bc.leave()
+	for i: int in 3:
+		await get_tree().process_frame
+	assert_int(h.peer().sent_of(BattleClient.CMD_STATE).size()).is_equal(2)
+	bc.start(CompetitionFixtures.MATCH_ID, "battle_1v1")
+	await get_tree().process_frame
+	h.ack_last(BattleClient.CMD_STATE)
+	await get_tree().process_frame
+	_snapshot()
+	var job: Callable = func() -> void: await bc.request_state()
+	job.call()
+	await get_tree().process_frame
+	await _fail_last_state("MATCH_NOT_ACTIVE")
+	assert_int(h.peer().sent_of(BattleClient.CMD_STATE).size()).is_equal(4)
+
+
 func test_status_pause_resume_replay_and_end() -> void:
 	_snapshot()
 	var statuses: Array[String] = []
