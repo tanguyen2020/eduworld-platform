@@ -11,6 +11,7 @@ import { P, problem, renderPublishing, stopPortals, TENANT_CONTENT_PERMS, TENANT
 afterEach(() => {
   stopPortals();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const TENANT = TENANTS.thDemoA.tenant_id;
@@ -127,6 +128,46 @@ describe('Activity Builder (F058)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Video có lời (bắt buộc phụ đề tiếng Việt)' }));
     expect(await screen.findByTestId('subtitle-issue')).toHaveTextContent('Video có lời cần phụ đề tiếng Việt.');
     expect(screen.getAllByLabelText('Cho phép tua').length).toBeGreaterThan(0);
+  });
+
+  it('AC-21 (T039, TC-VID-004): the preview plays the HLS variant, pauses at the 01:30 cue and shows the question of the saved version (server preview, no answers)', async () => {
+    const ID = P(308);
+    const VIDEO = P(402);
+    // MOCK (test only, AGENTS R17): jsdom has no media pipeline — a browser with native HLS, play/pause/currentTime stand-ins
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockImplementation((t: string) => (t === 'application/vnd.apple.mpegurl' ? 'maybe' : ''));
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    let at = 0;
+    vi.spyOn(HTMLMediaElement.prototype, 'currentTime', 'get').mockImplementation(() => at);
+    vi.spyOn(HTMLMediaElement.prototype, 'currentTime', 'set').mockImplementation((v: number) => {
+      at = v;
+    });
+    const h = withActivities((a, m) => {
+      m.media.push({ asset_id: VIDEO, kind: 'video', status: 'ready', original_filename: 'bang-nhan.mp4', duration_ms: 200_000, tenant_id: TENANT, variants: [{ variant: 'mp4_720', url: 'https://cdn.example.invalid/v.mp4' }, { variant: 'hls_360', url: 'https://cdn.example.invalid/t/x/1/hls_360/index.m3u8' }, { variant: 'hls_720', url: 'https://cdn.example.invalid/t/x/1/hls_720/index.m3u8' }] });
+      m.previewItems = [{ type: 'single_choice', render_payload: { options: [{ option_id: 'o1', text: { vi: '12' } }, { option_id: 'o2', text: { vi: '7' } }] }, correct: { option_id: 'o1' } }];
+      const chapters = [
+        { chapter_id: 'mo-dau', title: { vi: 'Mở đầu' }, start_ms: 0, end_ms: 90_000 },
+        { chapter_id: 'luyen-tap', title: { vi: 'Luyện tập' }, start_ms: 90_000, end_ms: 200_000 },
+      ];
+      const content = { video_asset_id: VIDEO, duration_ms: 200_000, chapters, subtitles: [], embedded_questions: [{ cue_id: 'cue-0130', at_ms: 90_000, question_version_id: P(800), required: true, allow_skip_after_wrong: true }] };
+      a.add(ID, [{ status: 'published', content: { activity_type: 'video_lesson', ...meta, config: { content, interaction: { allow_seek: 'watched_only' }, evaluation: { strategies: ['completion', 'auto'], max_score: 10 }, feedback: { timing: 'immediate' }, completion_rule: { mode: 'min_watched_ratio', min_watched_ratio: 0.9, require_required_cues: true } } } }], { tenant_id: TENANT, current: 1 });
+    });
+    const { backend } = await renderPublishing(`/content-studio/activities/${ID}`, { account: tenantUser(), setup: h.setup });
+    const preview = await screen.findByTestId('video-preview', {}, { timeout: 30_000 });
+    const video = preview.querySelector('video')!;
+    expect(video.getAttribute('src')).toBe('https://cdn.example.invalid/t/x/1/hls_720/index.m3u8');
+    expect(within(preview).getByTestId('preview-source')).toHaveAttribute('data-kind', 'native-hls');
+    fireEvent.click(within(preview).getByRole('button', { name: 'Luyện tập · 01:30' }));
+    fireEvent.timeUpdate(video);
+    const cue = await within(preview).findByTestId('preview-cue');
+    expect(cue).toHaveTextContent('Video dừng tại câu hỏi chèn cue-0130 (01:30).');
+    // no preview session before the author asks for the question
+    expect(backend.calls('POST', '/cms/learning/preview/sessions')).toHaveLength(0);
+    fireEvent.click(within(cue).getByRole('button', { name: 'Hiện câu hỏi (không có đáp án)' }));
+    expect(await within(cue).findByTestId('preview-cue-question', {}, { timeout: 30_000 })).toHaveTextContent('Câu 1 (vi)');
+    const sessions = backend.calls('POST', '/cms/learning/preview/sessions');
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]!.body).toMatchObject({ content_type: 'activity', content_id: ID, version: 1 });
   });
 
   it('AC-22…AC-25: system re-evaluation — impact before confirming, one request, status followed', async () => {

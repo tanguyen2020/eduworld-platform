@@ -3,17 +3,20 @@
 // WebVTT subtitles (MediaKind subtitle, exactly one default, `vi` required for a video with speech), embedded questions
 // at a time (published questions, required / skip after wrong), segments and branch points of an interactive video,
 // the seek policy and the completion rule prefilled from `video_completion`, a length warning by grade, and a preview
-// (MP4 variant, chapters, subtitles, pause at each cue). Early checks only (videoRules); module learning decides.
+// (HlsPreviewPlayer, T039: HLS variant — MP4 fallback —, chapters, subtitles on/off, pause at each cue with the question
+// of the saved version's server preview, no answers). Early checks only (videoRules); module learning decides.
 import { DeleteOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Checkbox, Flex, Form, Input, InputNumber, Radio, Space, Switch, Table, Typography } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MediaPicker } from '../../media/MediaPicker';
-import { useMediaAsset } from '../../media/useMediaUpload';
+import { useMediaAsset, useMediaAssets } from '../../media/useMediaUpload';
 import { QuestionPicker } from '../../question-sets/SelectionRuleEditor';
 import type { Config } from '../activityModel';
 import type { ActivityEditorProps, BlockerContext } from '../editorRegistry';
-import { recommendedMinutes, videoIssues, type Branch, type Chapter, type Cue, type Segment, type Subtitle, type VideoContent } from '../validators/videoRules';
+import { recommendedMinutes, videoIssues, type Branch, type Chapter, type Cue, type Segment, type VideoContent } from '../validators/videoRules';
+import { CueQuestion, type SavedVersion } from './video/CueQuestion';
+import { HlsPreviewPlayer, type PlayerTrack } from './video/HlsPreviewPlayer';
 import { SearchSelect } from '@eduworld/ops-ui';
 
 /** video_completion (CONFIG_DEFAULTS): watched ≥ 90 % + required cues answered. */
@@ -47,55 +50,32 @@ export function videoBlockers(config: Config, ctx: BlockerContext) {
   return out;
 }
 
-function VideoPreview({ assetId, content }: { assetId: string; content: VideoContent }) {
-  const { t } = useTranslation();
+function VideoPreview({ assetId, content, saved }: { assetId: string; content: VideoContent; saved?: SavedVersion }) {
   const asset = useMediaAsset(assetId);
-  const ref = useRef<HTMLVideoElement>(null);
-  const [cue, setCue] = useState<Cue | null>(null);
-  const done = useRef(new Set<string>());
-  const mp4 = asset.data?.variants?.find((v) => v.variant.startsWith('mp4'));
-  if (!mp4) return <Typography.Text type="secondary">{t('content_studio.activity.video.previewUnavailable')}</Typography.Text>;
+  const subtitles = content.subtitles ?? [];
+  const subAssets = useMediaAssets(subtitles.map((s) => s.subtitle_asset_id));
+  const [shown, setShown] = useState(false);
+  const vtt = subAssets.map((q) => q.data?.variants?.find((v) => v.variant === 'vtt')?.url);
+  const vttKey = vtt.join('|');
+  const tracks = useMemo<PlayerTrack[]>(
+    () => subtitles.map((s, i) => ({ language: s.language, url: vtt[i], isDefault: !!s.is_default })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt when a language, the default or a signed URL changes
+    [subtitles.map((s) => `${s.language}:${s.is_default ? 1 : 0}`).join(','), vttKey],
+  );
+  // keyed by the asset: another video starts a fresh player (source, playhead, cues)
   return (
-    <Flex vertical gap="small" data-testid="video-preview">
-      <video
-        ref={ref}
-        controls
-        src={mp4.url}
-        aria-label={t('content_studio.activity.video.preview')}
-        style={{ width: '100%' }}
-        onTimeUpdate={(e) => {
-          const at = e.currentTarget.currentTime * 1000;
-          const next = (content.embedded_questions ?? []).find((q) => !done.current.has(q.cue_id) && q.at_ms <= at);
-          if (next) {
-            done.current.add(next.cue_id);
-            e.currentTarget.pause();
-            setCue(next);
-          }
-        }}
-      >
-        {(content.subtitles ?? []).map((s) => (
-          <SubtitleTrack key={s.language} subtitle={s} />
-        ))}
-      </video>
-      <Space wrap>
-        {(content.chapters ?? []).map((c) => (
-          <Button key={c.chapter_id} size="small" onClick={() => ref.current && (ref.current.currentTime = c.start_ms / 1000)}>
-            {c.title?.vi ?? c.chapter_id}
-          </Button>
-        ))}
-      </Space>
-      {cue && <Alert type="info" showIcon data-testid="preview-cue" message={t('content_studio.activity.video.cueReached', { id: cue.cue_id })} action={<Button size="small" onClick={() => { setCue(null); void ref.current?.play?.(); }}>{t('content_studio.activity.video.continue')}</Button>} />}
-    </Flex>
+    <HlsPreviewPlayer
+      key={assetId}
+      variants={asset.data?.variants}
+      chapters={content.chapters}
+      cues={content.embedded_questions}
+      tracks={tracks}
+      renderCue={(cue) => <CueQuestion cue={cue} saved={saved} shown={shown} onShow={() => setShown(true)} />}
+    />
   );
 }
 
-function SubtitleTrack({ subtitle }: { subtitle: Subtitle }) {
-  const asset = useMediaAsset(subtitle.subtitle_asset_id);
-  const vtt = asset.data?.variants?.find((v) => v.variant === 'vtt');
-  return vtt ? <track kind="subtitles" srcLang={subtitle.language} label={subtitle.language} src={vtt.url} default={subtitle.is_default} /> : null;
-}
-
-export function VideoLessonEditor({ config, onChange, readOnly, errors, gradeLevels, onMediaStatus, flags, onFlag }: ActivityEditorProps) {
+export function VideoLessonEditor({ config, onChange, readOnly, errors, gradeLevels, onMediaStatus, flags, onFlag, saved }: ActivityEditorProps) {
   const { t } = useTranslation();
   const content = obj(config.content) as VideoContent;
   const interaction = obj(config.interaction);
@@ -272,7 +252,7 @@ export function VideoLessonEditor({ config, onChange, readOnly, errors, gradeLev
 
       {content.video_asset_id && (
         <Card size="small" title={t('content_studio.activity.video.preview')}>
-          <VideoPreview assetId={content.video_asset_id} content={content} />
+          <VideoPreview assetId={content.video_asset_id} content={content} saved={saved} />
         </Card>
       )}
     </Flex>

@@ -375,6 +375,7 @@ function ActivityForm({ id, type, server, etag, reload }: { id?: string; type: A
           onMediaStatus={onMediaStatus}
           flags={flags}
           onFlag={(name, value) => setFlags((f) => ({ ...f, [name]: value }))}
+          saved={id && server ? { contentId: id, version: server.version, contentLanguage: server.content_language === 'en' ? 'en' : 'vi' } : undefined}
         />
       </ContentEditorShell>
       {id && server && (

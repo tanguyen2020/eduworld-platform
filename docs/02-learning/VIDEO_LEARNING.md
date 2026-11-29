@@ -24,7 +24,7 @@
 |---|---|---|
 | Godot (Android, iOS) | **Ogg Theora (.ogv)** + Vorbis, 480p và 720p | `VideoStreamPlayer` (Godot 4 chỉ phát Theora). Chọn độ phân giải theo thiết bị/mạng |
 | Godot Web export | Ogg Theora 480p | Cùng `VideoStreamPlayer`; preload một phần trước khi phát |
-| CMS / web | HLS (360p, 720p) + MP4 dự phòng | Trình phát web của Admin Portal |
+| CMS / web | HLS (360p, 720p) + MP4 dự phòng | Trình phát web của Admin Portal (`HlsPreviewPlayer`, F058 T039): HLS gốc của trình duyệt khi có (Safari, Chromium mới), không thì hls.js (cần CORS của CDN cho origin portal), lỗi/không có HLS → MP4 — [F058 Clarifications 2026-11-29](../../specs/058-portal-activity-builder/spec.md) |
 | Phụ đề | **WebVTT** (`vi`, `en`; thêm ngôn ngữ khác theo cấu hình) | Godot: tự parse VTT và vẽ trong thẻ phụ đề theo Theme game; tên người nói của `<v …>` viết bằng chữ (F099, cách hiển thị ở [STUDENT_GAME_UX_LEARNING §5](../05-ux/STUDENT_GAME_UX_LEARNING.md#5-video-player)). Web: `<track>` |
 
 - Media worker chuyển đổi khi upload (ADR-0044). Video giới hạn ≤ 300 MB nguồn, khuyến nghị bài ≤ 8 phút cho lớp 1–5, ≤ 15 phút cho lớp 6–9 [Confirmed].

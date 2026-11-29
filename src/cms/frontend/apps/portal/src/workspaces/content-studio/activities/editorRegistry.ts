@@ -22,6 +22,8 @@ export interface ActivityEditorProps {
   /** Form-only flags of the page (not saved), e.g. "video có lời" (F058 Assumptions). */
   flags: Readonly<Record<string, boolean>>;
   onFlag: (name: string, value: boolean) => void;
+  /** The saved version shown in the editor (absent for a new activity): server preview of its fixed questions (F058-AC-21). */
+  saved?: { contentId: string; version: number; contentLanguage: 'vi' | 'en' };
 }
 
 /** Context of the local blockers of an editor (asset status known to the page). */

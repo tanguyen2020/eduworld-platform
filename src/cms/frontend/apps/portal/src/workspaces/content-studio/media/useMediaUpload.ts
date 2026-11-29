@@ -3,7 +3,7 @@
 // presigned quarantine URL (returned by the server, never configured here) → completeMediaUpload → the asset is then
 // polled with getMediaAsset until `ready` or `rejected`. A file already in the scope (same sha256) is reused
 // (`duplicate_of`, no upload).
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { usePortalRuntime } from '../../../app/runtime';
 import { useSession } from '../../../session/SessionProvider';
 import { useTenantSource } from '../../../shared/auth/TenantContext';
@@ -46,6 +46,19 @@ export function useMediaAsset(id: string | undefined) {
     queryFn: () => api.call<MediaAsset>(api.client.GET('/cms/media/{asset_id}', { params: { path: { asset_id: id! } } })),
     enabled: !!id,
     refetchInterval: (q) => (pending(q.state.data?.status) ? MEDIA_POLL_MS : false),
+  });
+}
+
+/** Several assets at once (same cache entries as useMediaAsset), e.g. the WebVTT subtitles of a video preview. */
+export function useMediaAssets(ids: readonly (string | undefined)[]) {
+  const { api } = usePortalRuntime();
+  const { scopeKey } = useSession();
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: mediaAssetKey(scopeKey, id ?? ''),
+      queryFn: () => api.call<MediaAsset>(api.client.GET('/cms/media/{asset_id}', { params: { path: { asset_id: id! } } })),
+      enabled: !!id,
+    })),
   });
 }
 
