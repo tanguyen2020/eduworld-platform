@@ -81,3 +81,41 @@ test('CLI exits 1 over budget, 0 within it, and writes the report file', () => {
   assert.equal(run(`--android=${path.join(d, 'missing.apk')}`).status, 2);
   fs.rmSync(d, { recursive: true, force: true });
 });
+
+// F137 T038, F137-AC-29 (TC-PERF-026): the release size report also carries the audio budget of `lint_audio.mjs
+// --budget --json` (core ≤ audio_core_budget, each zone ≤ audio_zone_budget — limits from CONFIG_DEFAULTS via the lint,
+// R33), and the CLI blocks when one of them, or the Web first download (≤ 40 MB), is over.
+test('F137-AC-29: audio budget rows of lint_audio --budget --json block next to the Web first download', () => {
+  const budget = parseBudget(tiny);
+  const d = tmp();
+  fs.mkdirSync(path.join(d, 'web'));
+  fs.writeFileSync(path.join(d, 'web', 'index.html'), '<html></html>');
+  const audio = { violations: [], budget: [
+    { bundle: 'core', bytes: 7 * MB, limit: 6 * MB, ok: false, files: 39 },
+    { bundle: 'zone.learning_zone.math', bytes: 1.76 * MB, limit: 8 * MB, ok: true, files: 2 },
+  ] };
+  const rows = measure({ web: path.join(d, 'web'), audio }, budget);
+  const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+  assert.equal(by['web first download'].ok, true);
+  assert.equal(by['audio core'].ok, false);
+  assert.equal(by['audio core'].limit, 6 * MB);
+  assert.equal(by['audio zone.learning_zone.math'].ok, true);
+  const text = renderReport(rows, budget);
+  assert.match(text, /\| audio core \| lint_audio --budget \(39 files\) \| 7\.00 MB \| 6\.00 MB \| ❌ vượt \|/);
+
+  const file = path.join(d, 'audio-budget.json');
+  fs.writeFileSync(path.join(d, 'budget.md'), tiny);
+  const run = (...a) => spawnSync(process.execPath, [path.join(here, '..', 'check-build-size.mjs'), `--budget=${path.join(d, 'budget.md')}`, ...a], { encoding: 'utf8' });
+  fs.writeFileSync(file, JSON.stringify(audio));
+  const over = run(`--web=${path.join(d, 'web')}`, `--audio=${file}`);
+  assert.equal(over.status, 1);
+  assert.match(over.stderr, /audio core 7\.00 MB > 6\.00 MB \(audio_core_budget\)/);
+  audio.budget[0] = { ...audio.budget[0], bytes: 3.55 * MB, ok: true };
+  fs.writeFileSync(file, JSON.stringify(audio));
+  const ok = run(`--web=${path.join(d, 'web')}`, `--audio=${file}`);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /\| audio zone\.learning_zone\.math \|/);
+  fs.writeFileSync(file, JSON.stringify({ budget: [] }));
+  assert.equal(run(`--web=${path.join(d, 'web')}`, `--audio=${file}`).status, 2, 'a report without budget rows is a usage error (lint run without --budget)');
+  fs.rmSync(d, { recursive: true, force: true });
+});

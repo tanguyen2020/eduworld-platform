@@ -3,12 +3,15 @@
 // are read from their owner, PERFORMANCE_BUDGET §11 (R33) — never typed here:
 //   - Android installer (each APK/AAB), iOS installer (IPA or zipped .xcarchive): file size;
 //   - Web first download: Brotli size of every file of the Web export folder (what the CDN serves pre-compressed);
-//   - each zone bundle (.pck): Brotli size ("≤ 40 MB nén").
+//   - each zone bundle (.pck): Brotli size ("≤ 40 MB nén");
+//   - audio (F137 T038, F137-AC-29): with --audio=<report of `lint_audio.mjs --budget --json`>, one row per catalog
+//     bundle (core ≤ audio_core_budget, each zone ≤ audio_zone_budget). The limits are the ones the lint read from
+//     CONFIG_DEFAULTS (R33), copied from the report, so the release report blocks on them next to the Web download.
 // 1 MB = 1 000 000 bytes (the stricter reading). Brotli quality 9 is a little larger than the quality the CDN upload
 // uses, so the gate errs on the safe side.
 //
 //   node scripts/godot/check-build-size.mjs [--android=<apk|aab>]… [--ios=<ipa>] [--web=<dir>] [--bundles=<dir>] \
-//        [--report=<file.md>] [--json=<file.json>] [--budget=<markdown file, default docs/…/PERFORMANCE_BUDGET.md>]
+//        [--audio=<lint_audio budget json>] [--report=<file.md>] [--json=<file.json>] [--budget=<markdown file, default docs/…/PERFORMANCE_BUDGET.md>]
 // Exit 0 within budget, 1 over budget, 2 usage error (nothing to measure, missing file). The Markdown report is
 // attached to each release (F133-AC-04).
 import fs from 'node:fs';
@@ -60,9 +63,9 @@ function filesOf(dir) {
 }
 
 /** Rows {name, kind, bytes, limit, ok, how} for the given artifacts. */
-export function measure({ android = [], ios = [], web = '', bundles = '' }, budget) {
+export function measure({ android = [], ios = [], web = '', bundles = '', audio = null }, budget) {
   const rows = [];
-  const row = (name, kind, bytes, how) => rows.push({ name, kind, bytes, limit: budget[kind], ok: bytes <= budget[kind], how });
+  const row = (name, kind, bytes, how, limit = budget[kind]) => rows.push({ name, kind, bytes, limit, ok: bytes <= limit, how });
   for (const f of [].concat(android)) row(`android ${path.basename(f)}`, 'android', fs.statSync(f).size, 'file size');
   for (const f of [].concat(ios)) row(`ios ${path.basename(f)}`, 'ios', fs.statSync(f).size, 'file size');
   if (web) {
@@ -72,6 +75,21 @@ export function measure({ android = [], ios = [], web = '', bundles = '' }, budg
   if (bundles) {
     for (const f of filesOf(bundles).filter((f) => f.endsWith('.pck')).sort()) {
       row(`bundle ${path.basename(f)}`, 'bundle', brotli(fs.readFileSync(f)), 'Brotli');
+    }
+  }
+  if (audio) {
+    for (const b of audioBudget(audio)) row(`audio ${b.bundle}`, 'audio', b.bytes, `lint_audio --budget (${b.files} files)`, b.limit);
+  }
+  return rows;
+}
+
+/** Budget rows [{bundle, bytes, limit, files}] of a `lint_audio.mjs --budget --json` report; throws when it has none. */
+export function audioBudget(report) {
+  const rows = Array.isArray(report?.budget) ? report.budget : [];
+  if (rows.length === 0) throw new Error('check-build-size: the audio report has no budget rows (run lint_audio.mjs with --budget --json)');
+  for (const b of rows) {
+    if (typeof b.bundle !== 'string' || !Number.isFinite(b.bytes) || !Number.isFinite(b.limit) || b.limit <= 0) {
+      throw new Error('check-build-size: malformed audio budget row');
     }
   }
   return rows;
@@ -95,23 +113,27 @@ export function renderReport(rows, budget) {
 }
 
 function main(argv) {
-  const opts = { android: [], ios: [], web: '', bundles: '', report: '', json: '', budget: DEFAULT_BUDGET };
+  const opts = { android: [], ios: [], web: '', bundles: '', audio: '', report: '', json: '', budget: DEFAULT_BUDGET };
   for (const a of argv) {
     const m = a.match(/^--([a-z]+)=(.*)$/);
     if (!m || !(m[1] in opts)) { console.error(`check-build-size: unknown argument ${a}`); return 2; }
     if (Array.isArray(opts[m[1]])) opts[m[1]].push(m[2]); else opts[m[1]] = m[2];
   }
-  const inputs = [...opts.android, ...opts.ios, opts.web, opts.bundles].filter(Boolean);
+  const inputs = [...opts.android, ...opts.ios, opts.web, opts.bundles, opts.audio].filter(Boolean);
   if (inputs.length === 0) { console.error('usage: check-build-size.mjs --android=… --ios=… --web=<dir> --bundles=<dir>'); return 2; }
   for (const f of inputs) if (!fs.existsSync(f)) { console.error(`check-build-size: ${f} not found`); return 2; }
   const budget = parseBudget(fs.readFileSync(opts.budget, 'utf8'));
-  const rows = measure(opts, budget);
+  const audio = opts.audio ? JSON.parse(fs.readFileSync(opts.audio, 'utf8')) : null;
+  const rows = measure({ ...opts, audio }, budget);
   const text = renderReport(rows, budget);
   process.stdout.write(text);
   if (opts.report) fs.writeFileSync(opts.report, text);
   if (opts.json) fs.writeFileSync(opts.json, JSON.stringify({ budget, rows }, null, 2) + '\n');
   const over = rows.filter((r) => !r.ok);
-  for (const r of over) console.error(`check-build-size: ${r.name} ${mb(r.bytes)} > ${mb(r.limit)} (PERFORMANCE_BUDGET §11)`);
+  for (const r of over) {
+    const owner = r.kind !== 'audio' ? 'PERFORMANCE_BUDGET §11' : r.name === 'audio core' ? 'audio_core_budget' : 'audio_zone_budget';
+    console.error(`check-build-size: ${r.name} ${mb(r.bytes)} > ${mb(r.limit)} (${owner})`);
+  }
   return over.length ? 1 : 0;
 }
 

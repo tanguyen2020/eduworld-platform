@@ -49,4 +49,7 @@ make godot-export-check                           # export Web + ngân sách
 
 ## 5. Bằng chứng
 
-Chưa có — ghi khi triển khai (T041–T047).
+- **2026-11-29 — kịch bản 18 (F137-AC-29, T038):** `GITHUB_RUN_NUMBER=137 bash scripts/godot/export.sh web` (Godot 4.7.2, export template trên máy dev) → `index.wasm` 39 514 754 B, `index.pck` 27 888 540 B (âm thanh `.oggvorbisstr` 18,01 MB trong PCK), `check_web_export` OK, `scan_artifact` OK, `check-secure-storage: web OK`; `lint_audio.mjs --budget --json` + `check-build-size.mjs --web=src/game/build/web --audio=…` → tải đầu Brotli **32,11 MB ≤ 40 MB**, lõi 3,55 MB ≤ `audio_core_budget` 6 MB, vùng lớn nhất `zone.learning_zone.science` 1,86 MB ≤ `audio_zone_budget` 8 MB (12 gói vùng), exit 0. Âm thanh vùng vẫn trong PCK lõi (spec Clarifications 2026-11-29 [Confirmed — owner "chốt hết"]).
+- **2026-11-29 — `godot-export-check` (T045):** `--export-pack "Android" build/check/EduWorld.pck` → 27 936 012 B, `scan_artifact: OK (1 artifact(s), 17 patterns)`; PCK có `audio_catalog.json` + `audio_manifest.json`, không có `config/env/mock.json`.
+- **Kịch bản 16, 17:** `node --test src/game/tools/audio/tests/` 18/18; `normalize.test.sh: all passed`; `lint_audio --measure --budget` (image `eduworld/audio-tools:local`) 58 file, 0 vi phạm.
+- **Còn lại (T046):** kịch bản 1–15, 19, 20 với backend thật và thiết bị (FPS Android tầm trung SC-005, nghe trên loa/tai nghe, chuyển tab trình duyệt/nền Android) — cần người và thiết bị lab.

@@ -228,10 +228,16 @@ jobs:
         with:
           name: godot-builds
           path: src/game/build
-      - name: Size gate (Android APK/AAB, Web first download)
+      - run: npm ci --prefix scripts --silent
+      # F137 T038 (F137-AC-29): the audio budget per catalog bundle (core ≤ audio_core_budget, each zone ≤
+      # audio_zone_budget) goes into the same release report and blocks with the Web first download (≤ 40 MB).
+      - name: Audio budget (lint_audio --budget)
+        run: node src/game/tools/audio/lint_audio.mjs --budget --json=audio-budget.json
+      - name: Size gate (Android APK/AAB, Web first download, audio core/zone budget)
         run: >-
           node scripts/godot/check-build-size.mjs --android=src/game/build/android/EduWorld.apk
-          --android=src/game/build/android/EduWorld.aab --web=src/game/build/web --report=size-report.md
+          --android=src/game/build/android/EduWorld.aab --web=src/game/build/web --audio=audio-budget.json
+          --report=size-report.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

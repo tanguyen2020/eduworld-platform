@@ -116,6 +116,11 @@ test('F133: export stamps version/build through export.sh; scan-artifact, size-c
   assert.match(runsIn('bundles'), /build-bundles\.sh/);
 });
 
+test('F137-AC-29: size-check gates the Web first download together with the audio core/zone budgets', () => {
+  assert.match(runsIn('size-check'), /npm ci --prefix scripts/);
+  assert.match(runsIn('size-check'), /lint_audio\.mjs --budget --json=(\S+)[\s\S]*check-build-size\.mjs [^\n]*--web=src\/game\/build\/web[^\n]*--audio=\1/);
+});
+
 test('F133: iOS export runs only on a macOS runner, on tags/main, behind a switch (T001/T019 pending)', () => {
   assert.match(String(job('export-ios')['runs-on']), /^macos-/);
   assert.match(String(job('export-ios').if), /vars\.IOS_BUILD_ENABLED == 'true'/);
