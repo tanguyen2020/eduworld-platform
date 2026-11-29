@@ -81,3 +81,18 @@ Chưa tạo được tài khoản thật và chưa gọi `gameLogin` trên stack
 
 **Kiểm tra sống một lần trên gateway `localhost:9080` (2026-11-29 06:31 ICT, sau giờ giới nghiêm)** — gửi đúng các request của client Godot (không đổi cài đặt platform, không đụng học sinh demo): `getRegistrationTerms` `200` (`enabled = true`, `2026-11-28`); `registerStudent` (tên `e2e-selfreg-mx11nj11`, khối 4, `Idempotency-Key` UUIDv7) `201`, có mã đúng dạng, `Cache-Control: no-store`; gửi lại cùng key → `201`, `recovery_code_redacted = true`, `Idempotent-Replayed: true`, không có mã; `gameLogin` `200` (bootstrap khối 4, `feature_flags.social` vắng = hiện kết bạn). `createGameSession` chưa kiểm sống: script kiểm đọc `tenant_id` ở `tokens` thay vì `bootstrap` nên gửi thiếu `X-Tenant-Id` (`400`) — lỗi của script kiểm, không phải client (client lấy tenant từ bootstrap, có test); không đăng nhập lần hai theo giới hạn một lần. T047 (kịch bản §2 đầy đủ với Mailpit, khôi phục, link phụ huynh) vẫn mở.
 
+
+**Kiểm tra sống của T033/T038 (2026-11-29 06:33–07:29 ICT, gateway `localhost:9080`, một học sinh `e2e-selfreg-01`, đăng nhập một lần)** — kịch bản #2, #6, #10, #14, #15:
+
+| Bước | Kết quả |
+|---|---|
+| `registerStudent` (khối 4, email phụ huynh → Mailpit, `Idempotency-Key` UUIDv7; lần đầu gửi key UUIDv4 → `400`, không tạo gì) | `201`, mã khôi phục (không ghi log); Keycloak thật; `identity.users.account_source = self_registration`, `display_name` NULL, `full_name = ''`, ngày sinh mã hóa |
+| `gameLogin` (một lần) → `createGameSession` → `endGameSession` | `200` (`is_common_tenant = true`, `social.friends_enabled = true`) → `201` → `204` |
+| "Nhà trường giao" `GET /learning/my-assignments`, `/game/xp`, `/social/friends`, `/chat/channels` | `200` `data: []` · `200` level 1 · `200` `data: []` · `200` (có channel) |
+| `ref.students` của learning, game, competition, chat | cả 4: tenant `common`, khối 4, `active` |
+| Quét mọi bảng của 4 database module: ngày sinh, email phụ huynh, tên đăng nhập | 0 bảng chứa |
+| Playwright @F135 link thật Mailpit | lần 1: "Cảm ơn phụ huynh đã xác nhận", mở lại → "Link đã hết hạn"; dừng ở bước kiểm URL trang đặt lại (đọc URL trước khi trang gỡ token — sửa test chờ form); lần 2 PASS: `parent-link` `202` → thư → mật khẩu mới + mã khôi phục mới hiện một lần; DB: `parent_email_confirmed_at` có, mã cũ bị thu hồi (1/2 còn hiệu lực) |
+| Playwright @F135 System Admin (`sa.admin`, một lần đăng nhập mỗi lượt): nhãn "Tự đăng ký", bộ lọc "Nguồn tài khoản", bằng chứng (`2026-11-28`, email che) | lần 1: phần nhãn/bộ lọc/bằng chứng đạt, **audit `self_registration.evidence_viewed` không có** trong Nhật ký → tìm ra lỗi audit sink (spec Clarifications 2026-11-29, CHANGELOG Fixed); sau khi dựng lại image `worker` từ `main` 088a5d5f và tạo lại riêng container `worker`: PASS, `audit.audit_logs` có `self_registration.evidence_viewed` tenant `common` |
+| Công tắc `self_registration_enabled` | tắt → `registration-terms` `enabled = false` → bật lại → `true` (PASS) |
+
+Chưa chạy trên stack: #1, #3–#5, #7–#9, #11–#13, #16–#20 (đã có test tự động hoặc cần Godot/đồng hồ server/toxiproxy); #16 không đạt theo thiết kế F045 (F135-2).
