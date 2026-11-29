@@ -6,6 +6,7 @@
   "setup_required": false,
   "nickname_changes_left": 0,
   "nickname_change_available_at": "2026-11-15T07:30:00Z",
+  "nickname_reset_pending": false,
   "avatar_created_at": "2026-11-15T07:30:00Z",
   "avatar_config_hash": "sample",
   "avatar_config": {

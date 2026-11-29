@@ -35,5 +35,7 @@
   "supported_locales": [
     "vi-VN"
   ],
-  "product_telemetry_enabled": false
+  "product_telemetry_enabled": false,
+  "nickname_min_length": 1,
+  "nickname_max_digits": 0
 }
