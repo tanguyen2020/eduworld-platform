@@ -126,6 +126,7 @@ Nguồn: spec Clarifications phiên "delta server đã có" và "client đọc d
 - [x] T046 [P] Lint theme override, token game (TC-UI-001, TC-UI-003) — kiểm: `make design-tokens-check`, `make godot-test` — `lint_theme_overrides` OK; không thêm token (icon mới qua `make design-tokens`)
 - [x] T047 [P] Cập nhật CHANGELOG — file: `CHANGELOG.md` — `CHANGELOG.md`, `design/CHANGELOG.md`
 - [ ] T048 Chạy [quickstart.md](quickstart.md) với backend thật và ghi bằng chứng — **chờ backend thật** (quickstart §5)
+- [ ] T049 [US] F109-AC-16 (owner 2026-11-29: giữ `note`): thêm ô ghi chú tự do **tùy chọn** vào bảng báo cáo đối thủ của màn kết quả/lịch sử Arena (≤ `maxLength` của `createReport.note`, bộ đếm, chuỗi qua locale vi/en, compact F125), gửi `note` trong `createReport`; test viết trước (gửi có/không note, quá dài bị chặn ở client, không hiển thị lại cho học sinh khác) — file: `src/game/scenes/competition/**`, `src/game/scenes/chat/chat_dialogs.gd`
 
 ## Dependencies & Execution Order
 
