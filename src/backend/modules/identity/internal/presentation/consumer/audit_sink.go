@@ -2,14 +2,18 @@ package consumer
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/command"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/audit"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/natsx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/outbox"
 )
 
@@ -63,4 +67,13 @@ func (c AuditSink) Handle(ctx context.Context, e outbox.Envelope) error {
 		return outbox.Permanent(err) // dead letters (DLQ_IDENTITY); the tenant mismatch is also logged as a security warning
 	}
 	return err
+}
+
+// AuditSinkOptions are the options of the durable consumer identity.audit_sink on the stream EVT_<PRODUCER> of producer
+// (one per producing module): its audit.recorded subject, platform events accepted, the unit of work and DLQ pool of
+// module identity. PlatformTx: tenant events are stored through identity_platform too — the only role with INSERT on
+// audit.audit_logs (F015-AC-02); under EventScope (identity_app) every tenant entry was dead-lettered.
+func AuditSinkOptions(sink AuditSink, uow *entx.UnitOfWork, dlq *sql.DB, js jetstream.JetStream, producer string) outbox.ConsumerOptions {
+	return outbox.ConsumerOptions{Module: "identity", Name: AuditSinkName, Stream: natsx.EventStream(producer), Subjects: []string{AuditSinkSubject(producer)},
+		Platform: true, PlatformTx: true, UoW: uow, DLQDB: dlq, JS: js, Handler: sink.Handle}
 }

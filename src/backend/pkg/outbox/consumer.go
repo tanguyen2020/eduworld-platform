@@ -57,6 +57,10 @@ type ConsumerOptions struct {
 	Handler     Handler
 	Logger      *slog.Logger
 	Registerer  prometheus.Registerer
+	// PlatformTx runs every event, tenant events too, in the platform scope of the consumer (the <module>_platform role):
+	// only for a cross-tenant sink that never reads tenant rows under RLS and writes a table only that role may insert
+	// into — identity.audit_sink (audit.audit_logs, F015-AC-02). Implies Platform.
+	PlatformTx bool
 }
 
 // Consumer is an idempotent JetStream consumer: processed_events in the same transaction as the

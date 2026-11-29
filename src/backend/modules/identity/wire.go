@@ -503,11 +503,8 @@ func build(r *module.Registry, m *Module, in Imports) error {
 		if producer == "realtime" {
 			continue
 		}
-		subject := consumer.AuditSinkSubject(producer)
-		stream := natsx.EventStream(producer)
-		r.Consumer(consumer.AuditSinkName+"@"+stream, func(js jetstream.JetStream) outbox.ConsumerOptions {
-			return outbox.ConsumerOptions{Module: Name, Name: consumer.AuditSinkName, Stream: stream, Subjects: []string{subject}, Platform: true,
-				UoW: core.UoW, DLQDB: core.App, JS: js, Handler: sink.Handle}
+		r.Consumer(consumer.AuditSinkName+"@"+natsx.EventStream(producer), func(js jetstream.JetStream) outbox.ConsumerOptions {
+			return consumer.AuditSinkOptions(sink, core.UoW, core.App, js, producer)
 		})
 	}
 	process := command.ProcessSisImport{UoW: core.UoW, Imports: write.SisSyncRepo{}, Storage: objects,

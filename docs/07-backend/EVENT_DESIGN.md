@@ -541,6 +541,7 @@ Actor xAPI dùng `account { homePage: "https://eduworld.vn", name: <pseudonymous
 |---|---|
 | Ordering | Chỉ bảo đảm **theo `partition_key`** khi consumer xử lý tuần tự trong một stream. Consumer cần thứ tự (vd. ranking theo student) dùng `occurred_at` + version check (optimistic) thay vì giả định thứ tự toàn cục |
 | At-least-once | Consumer bắt buộc idempotent (`infra.processed_events` trong database của module nhận) |
+| Phạm vi transaction | Event có `tenant_id` chạy trong `EventScope` của tenant (role `<module>_app` + RLS); event `tenant_id` null chỉ tới consumer khai báo `Platform` (PlatformScope của consumer, role `<module>_platform`). Sink liên tenant ghi bảng mà chỉ role platform được INSERT khai báo thêm `PlatformTx` — mọi event (kể cả có tenant) chạy trong PlatformScope; hiện chỉ `identity.audit_sink` (`audit.audit_logs`, F015-AC-02; sửa 2026-11-29: trước đó mọi entry audit có tenant vào DLQ với `permission denied`) |
 | Retry | Lỗi tạm thời: `Nak` với delay theo `NumDelivered`: 1′, 5′, 30′ (`BackOff` của consumer); `ack_wait` 60 s |
 | DLQ | `NumDelivered > 5` hoặc lỗi không phục hồi (schema invalid) → publish `ew.dlq.<module>.<consumer>` (stream `DLQ_<MODULE>`) + bản ghi `infra.dead_letters` (database của module nhận) + `Term` message gốc; cảnh báo vận hành |
 | Replay | Trong 7 ngày: tạo consumer tạm với `DeliverByStartTime`; xa hơn: `src/backend/cmd/worker replay --module=<module phát> --from <time>` đọc `infra.outbox_events` của module phát (30 ngày) và publish lại (khử trùng nhờ `Nats-Msg-Id` + `processed_events`) |

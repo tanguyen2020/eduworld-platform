@@ -288,6 +288,22 @@ func TestSelfRegisteredStudentParity(t *testing.T) {
 		}
 	}
 
+	// F135-AC-04, R10: the audit user.self_registered (tenant common) reaches the central audit log through the real path
+	// (outbox relay → EVT_IDENTITY → identity.audit_sink of worker events), not the dead letters.
+	var audited int
+	if !until(60*time.Second, func() bool {
+		if err := identityDB.QueryRow(`SELECT count(*) FROM audit.audit_logs WHERE action = 'user.self_registered' AND target_id = $1
+			AND tenant_id = $2`, selfID.String(), common).Scan(&audited); err != nil {
+			t.Fatal(err)
+		}
+		return audited == 1
+	}) {
+		var dead string
+		_ = identityDB.QueryRow(`SELECT coalesce(string_agg(DISTINCT left(error, 120), ' | '), '') FROM infra.dead_letters
+			WHERE consumer = 'identity.audit_sink'`).Scan(&dead)
+		t.Errorf("audit user.self_registered not in audit.audit_logs (dead letters: %q)", dead)
+	}
+
 	// R16, F135-AC-04: the birth date, the parent email and the username of the self-registered student exist only in
 	// module identity (encrypted / hashed there); no row of learning, game, competition or chat carries them.
 	for _, m := range wiring.IdentityProjectionModules {

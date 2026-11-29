@@ -113,3 +113,34 @@ func TestAuditSink(t *testing.T) {
 		t.Fatalf("second retention run = %d", n)
 	}
 }
+
+// Fix 2026-11-29 (found by F135 T038 on the stack: 938 dead letters "permission denied for table audit_logs"): the sink
+// runs inside the transaction of its durable consumer, and a tenant event (tenant_id set) used EventScope → the
+// <module>_app pool, which has no INSERT on audit.audit_logs (F015-AC-02: only identity_platform inserts). Every
+// tenant-scoped audit entry went to the dead letters. Through the consumer options of the wiring (outbox.Replay runs the
+// handler in the same transaction and scope as the durable consumer), a tenant entry and a platform entry are stored.
+func TestAuditSinkTenantEventInConsumerTx(t *testing.T) {
+	ctx := context.Background()
+	e := setup(ctx, t)
+	a := seedTenant(ctx, t, e.platform, "pgd-audit-tx")
+	ta := uuid.MustParse(a.tenant)
+	m, _ := auditmaint.NewMetrics(nil)
+	sink := consumer.AuditSink{Sink: command.AuditSink{UoW: e.uow, Repo: write.AuditRepo{}, Metrics: m}}
+	opts := consumer.AuditSinkOptions(sink, e.uow, e.app, nil, "identity")
+	entry := func() map[string]any {
+		return map[string]any{"actor_id": uuid.New(), "actor_type": "user", "action": "self_registration.evidence_viewed",
+			"target_type": "user", "target_id": uuid.NewString(), "result": "success", "metadata": map[string]any{}}
+	}
+	tenantEv := auditEnvelope(t, "identity/core", &ta, entry())
+	if err := outbox.Replay(ctx, opts, &ta, []outbox.Envelope{tenantEv}); err != nil {
+		t.Fatalf("tenant audit entry through the consumer transaction: %v", err)
+	}
+	platformEv := auditEnvelope(t, "identity/core", nil, entry())
+	if err := outbox.Replay(ctx, opts, nil, []outbox.Envelope{platformEv}); err != nil {
+		t.Fatalf("platform audit entry through the consumer transaction: %v", err)
+	}
+	if n := count(ctx, t, e.platform, `SELECT count(*) FROM audit.audit_logs WHERE (audit_id = $1 AND tenant_id = $2)
+		OR (audit_id = $3 AND tenant_id IS NULL)`, tenantEv.EventID, ta, platformEv.EventID); n != 2 {
+		t.Fatalf("audit rows = %d, want 2", n)
+	}
+}

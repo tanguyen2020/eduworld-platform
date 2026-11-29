@@ -17,10 +17,11 @@ import (
 var errPlatformToTenant = errors.New("platform event delivered to a tenant consumer")
 
 // eventScope is the scope of the consumer transaction for an event of tenant: EventScope of the tenant, or the platform
-// scope of the consumer when tenant is nil and the consumer handles platform events (o.Platform).
+// scope of the consumer when tenant is nil and the consumer handles platform events (o.Platform), or for every event of a
+// cross-tenant sink (o.PlatformTx).
 func eventScope(o ConsumerOptions, tenant *uuid.UUID) (tenancy.Scope, error) {
-	if tenant == nil {
-		if !o.Platform {
+	if tenant == nil || o.PlatformTx {
+		if !o.Platform && !o.PlatformTx {
 			return nil, errPlatformToTenant
 		}
 		return authz.SystemPlatformScope("consumer-" + strings.ReplaceAll(strings.ReplaceAll(o.Name, ".", "-"), "_", "-"))
