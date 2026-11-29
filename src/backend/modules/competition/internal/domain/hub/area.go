@@ -111,12 +111,16 @@ func (a Area) Contains(p Vec3) bool {
 	return true
 }
 
-// Spawn returns the named spawn point, else "default", else the centre of the bounds on the floor.
+// Spawn returns the named spawn point, else "default", else "<area_id>.default" (spawn names of the F071 areas, F091
+// Clarifications 2026-11-29), else the centre of the bounds on the floor.
 func (a Area) Spawn(name string) Vec3 {
 	if p, ok := a.Spawns[name]; ok && name != "" {
 		return p
 	}
 	if p, ok := a.Spawns["default"]; ok {
+		return p
+	}
+	if p, ok := a.Spawns[a.ID+".default"]; ok && a.ID != "" {
 		return p
 	}
 	return Vec3{(a.Min[0] + a.Max[0]) / 2, a.Min[1], (a.Min[2] + a.Max[2]) / 2}

@@ -281,6 +281,10 @@ func Register(r *module.Registry) (*Module, error) {
 	r.Consumer("competition.projection_game", func(js jetstream.JetStream) outbox.ConsumerOptions {
 		return consumer.GameProjectionOptions(consumer.GameProjection{P: projection, Hub: hub}, core.UoW, core.App, js)
 	})
+	// F091 T035: the world areas and unlocks of module game (ref.world_areas, ref.area_unlocks).
+	r.Consumer(messaging.ProjectionWorldName, func(js jetstream.JetStream) outbox.ConsumerOptions {
+		return consumer.WorldProjectionOptions(consumer.WorldProjection{P: command.WorldProjection{Refs: persistence.WorldRefs{}}}, core.UoW, core.App, js)
+	})
 	r.Consumer("competition.projection_social", func(js jetstream.JetStream) outbox.ConsumerOptions {
 		return consumer.SocialProjectionOptions(consumer.SocialProjection{P: projection}, core.UoW, core.App, js)
 	})

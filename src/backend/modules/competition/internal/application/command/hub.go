@@ -18,6 +18,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/audit"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 )
 
 // Error is a refusal of a hub command with its realtime error code (AsyncAPI ErrorCode). It never says where another
@@ -30,6 +31,29 @@ type Error struct {
 }
 
 func (e *Error) Error() string { return e.Code + ": " + e.Detail }
+
+// problemCodes are the ProblemCode of the hub refusals for the use case log and metric (F091 Clarifications
+// 2026-11-29): a refusal is a client error with its own code, never server_error/INTERNAL. ROOM_FULL is a realtime code
+// only (AsyncAPI ErrorCode), classified as CONFLICT; the reply to the client keeps e.Code.
+var problemCodes = map[string]problem.Code{
+	CodeValidation: problem.ValidationFailed, CodeNotFound: problem.NotFound, CodeDenied: problem.PermissionDenied,
+	CodeConflict: problem.Conflict, CodeRoomFull: problem.Conflict, CodeRoomNotMember: problem.RoomNotMember,
+	CodeRateLimited: problem.RateLimited, CodeUnavailable: problem.Unavailable, "UNAUTHENTICATED": problem.Unauthenticated,
+}
+
+// As lets errors.As see a hub refusal as a *problem.Error (observability.UseCase, problem.From).
+func (e *Error) As(target any) bool {
+	pe, ok := target.(**problem.Error)
+	if !ok {
+		return false
+	}
+	code, known := problemCodes[e.Code]
+	if !known {
+		return false
+	}
+	*pe = &problem.Error{Code: code, Detail: e.Detail, Retryable: e.Retryable}
+	return true
+}
 
 func fail(code, detail string) *Error { return &Error{Code: code, Detail: detail} }
 

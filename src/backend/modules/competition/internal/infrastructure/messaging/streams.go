@@ -28,9 +28,16 @@ var HubAccessRevokedEvents = []string{"user.access_revoked"}
 const ProjectionGameName = "competition.projection_game"
 
 // ProjectionGameEvents are the game events it projects: game_profile.updated (owner F070) and level.reached (owner
-// F074, the level of PartyMember — delta F102). content.published (item_type = world_area) and world.area_unlocked join
-// this consumer when F071 defines their payload (F091 T005: not created here).
+// F074, the level of PartyMember — delta F102).
 var ProjectionGameEvents = []string{"game_profile.updated", "level.reached"}
+
+// ProjectionWorldName keeps ref.world_areas and ref.area_unlocks from the world events of module game (F091 T035,
+// payloads of F071). A durable of its own (not a subject added to competition.projection_game): a new durable starts at
+// the first event the stream keeps, so the releases still in the stream reach the projection.
+const ProjectionWorldName = "competition.projection_world"
+
+// ProjectionWorldEvents are the game events it projects (content.* of item_type world_area only; other items ignored).
+var ProjectionWorldEvents = []string{"content.published", "content.rolled_back", "content.unpublished", "world.area_unlocked"}
 
 // ChatStream is the stream of the producer chat.
 var ChatStream = natsx.EventStream("chat")
