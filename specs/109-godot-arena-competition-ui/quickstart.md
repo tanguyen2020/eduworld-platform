@@ -127,3 +127,16 @@ Bằng chứng của T049–T057 (spec Clarifications phiên "client đọc delt
 | Hub 740×360 (`hub`) | thẻ người chơi "Cú Mèo / Chăm Chỉ 27" + "Khối 1–3" — **tên đủ, không "…"** | như `g1_3` | "Cú Mèo Chăm Chỉ 27" một dòng (thẻ rộng theo chỗ trống) | như `g6_7` |
 
 Ghi nhận khi xem ảnh (có sẵn trước lượt này, không do thay đổi ở đây — đã chụp đối chứng với `match_header.gd` của main): ở 844×390 `g1_3`/`g4_5` màn đấu đội **có băng "đang kết nối lại"**, hàng đáp án nằm dưới mép khung câu hỏi (phải cuộn) vì header + băng + dải chat gấp chiếm chiều cao canvas compact 540 (F125). `g6_7`/`g8_9` vừa (4 ô một hàng). Đề xuất lượt UX sau: thu băng kết nối lại thành icon trên thẻ đội khi câu hỏi đang hiện ở canvas compact.
+
+### 5.6 Chạy thật hai client (T048, 2026-11-29)
+
+Stack compose local (`EW_REALTIME_PUBLIC_URL = ws://localhost:9080/realtime/v1`), Godot 4.7.2 headless, `tests/integration/competition/test_arena_flow_headless.gd` (`hs.an.3a`, `hs.binh.3a`, khối 3, cùng trường; `LiveBackend.sign_in` dùng lại phiên đã lưu, không gửi mật khẩu).
+
+| Bước | Kết quả |
+|---|---|
+| Hai socket `ONLINE`; `listCompetitionModes` `200` (`battle_1v1`, `subjects: []`); `listSubjects` `200` (Toán, Tiếng Việt, Tiếng Anh) | ✓ — một lượt `listSubjects` `500 INTERNAL` lúc stack đang chịu tải của agent khác (05:54–05:56), tự hết, không lặp lại được |
+| Hai `createMatchmakingTicket` `201` (môn Toán — test chọn môn có câu hỏi seed; lượt đầu chọn Tiếng Anh, không có câu hỏi), `matchmaking.proposal.created` tới cả hai, hai `matchmaking.proposal.accept` `ok`, `matchmaking.match.assigned` cùng `match_id` | ✓ — **lỗi client tìm thấy**: người chấp nhận sau nhận `match.assigned` trước ack → `accept_proposal()` trả `false` dù đã vào trận; sửa test-first (`test_accept_is_a_success_when_the_assignment_arrives_before_its_ack`), lượt chạy lại hết lỗi |
+| Câu hỏi đầu (`BattleView.STATE_QUESTION`) | ✗ — **lỗi server tìm thấy**: `OpenMatchRoom` `INTERNAL`, trận `aborted / plan_failure` (cả Toán và Tiếng Anh): phòng mở từ request NATS của worker không có TenantScope nên `createQuestionPlan` bị `modcall` từ chối. Sửa `Battles.Open` (TenantScope của trận) + test integration viết trước (4 test battle FAIL → PASS; toàn bộ integration competition PASS). Sau khi dựng lại `core-api`/`worker` có bản sửa: `OpenMatchRoom` `ok`, `learning.facade.CreateQuestionPlan` `ok` (plan ghim) — nhưng `realtime` bị agent khác dựng lại giữa lượt (07:30:36, cả hai socket rớt), trận `cancelled` trước câu đầu; chưa có lượt chạy trọn vẹn |
+| Dọn dẹp: hai `endGameSession` `204` (test sửa để dừng sạch khi thiếu môn/đề nghị/trận/câu hỏi, không lỗi script) | ✓ |
+
+Còn chờ: một lượt chạy trọn vẹn (câu hỏi → trả lời → reveal → rớt/nối lại → snapshot → AC-29) trên stack có bản sửa `Battles.Open` và không bị dựng lại giữa chừng; FPS BattleArena trên DEV-AND-MID1.

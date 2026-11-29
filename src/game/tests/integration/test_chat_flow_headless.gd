@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 ## (B); both open the always-on `party` channel; A sends a quick message (B reads it in B's language), a text (B gets it
 ## through `chat.message.created`, A sees it "sent" only after `chat.message.acked`), a placeholder message with a phone
 ## pattern is refused with the PII sentence (no echo); B reports A's message with the party context (201 + thanks) and
-## blocks A; A's next message never reaches B. The party is disbanded at the end so the run can be repeated. Skipped
+## blocks A; A's next message never reaches B. The party is disbanded at the end and the block lifted, A and B friends
+## again (a block ends a friendship), so the run can be repeated. Skipped
 ## unless EDUWORLD_IT_API_BASE_URL is set (LiveBackend) like the other live tests — the F119 ACs that need it stay
 ## "pending live run" until it passes in the owner's environment (F092 note: EW_REALTIME_PUBLIC_URL set).
 
@@ -35,8 +36,7 @@ func _wait(condition: Callable) -> bool:
 
 func _join(username: String) -> Player:
 	var p: Player = Player.new()
-	p.live = LiveBackend.create(self, Uuid.v4())
-	await p.live.auth.login(username, LiveBackend.student_password())
+	p.live = await LiveBackend.sign_in(self, username)
 	p.student_id = DataRead.str_of(DataRead.dict_of(AppState.player, "student"), "student_id")
 	p.realtime = GameRealtimeClient.new()
 	add_child(p.realtime)
@@ -59,8 +59,7 @@ func _dispose(p: Player) -> void:
 	p.realtime.unregister_handler(ChatService.PREFIX, p.chat.handle_message)
 	p.realtime.stop()
 	p.realtime.queue_free()
-	await p.live.auth.logout()
-	p.live.dispose()
+	await p.live.sign_out()
 
 
 func _has_text(p: Player, channel: String, text: String) -> bool:
@@ -90,6 +89,12 @@ func test_two_students_chat_in_their_party_and_report_and_block(
 	assert_bool((await b.party.accept(b.party.store.invitations[0])).ok).is_true()
 	var channel: String = a.party.store.party.chat_channel_id
 	assert_bool(Uuid.is_valid(channel)).override_failure_message("party snapshot without chat_channel_id").is_true()
+	if not Uuid.is_valid(channel):
+		# Nothing to chat in: leave nothing behind for the next run (party, game sessions).
+		await a.party.disband()
+		await _dispose(b)
+		await _dispose(a)
+		return
 
 	# F119-AC-01, AC-06: the always-on party channel opens for both (join retried while it is being created).
 	await a.chat.open_channel(channel, "party")
@@ -128,5 +133,21 @@ func test_two_students_chat_in_their_party_and_report_and_block(
 	assert_bool(_has_text(b, channel, "Tin sau khi bị chặn")).is_false()
 
 	await a.party.disband()
+	await _restore_friendship(a, b)
 	await _dispose(b)
 	await _dispose(a)
+
+
+## The block ended the friendship (SOCIAL_SYSTEM §4: block = unfriend): unblock and make the two friends again, so the
+## party/chat runs can be repeated (they need A and B to be friends).
+func _restore_friendship(a: Player, b: Player) -> void:
+	assert_bool((await b.social.unblock_user(a.student_id)).ok).override_failure_message("unblockUser").is_true()
+	assert_bool((await a.social.send_friend_request(b.student_id)).ok).override_failure_message("sendFriendRequest").is_true()
+	await b.social.load_requests()
+	var request: FriendRequestModel = null
+	for r: FriendRequestModel in b.social.store.incoming:
+		if r.other != null and r.other.user_id == a.student_id:
+			request = r
+	assert_object(request).override_failure_message("no incoming friend request of A").is_not_null()
+	if request != null:
+		assert_bool((await b.social.accept(request)).ok).override_failure_message("acceptFriendRequest").is_true()

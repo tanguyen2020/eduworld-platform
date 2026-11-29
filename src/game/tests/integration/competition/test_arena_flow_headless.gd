@@ -13,6 +13,7 @@ const SKIP_REASON: String = "needs the backend compose with the competition seed
 const A_USER: String = "hs.an.3a"
 const B_USER: String = "hs.binh.3a"
 const WAIT_FRAMES: int = 1800
+const ENV_SUBJECT: String = "EDUWORLD_IT_ARENA_SUBJECT_ID"
 
 
 class Player:
@@ -35,8 +36,7 @@ func _wait(condition: Callable) -> bool:
 
 func _join(username: String) -> Player:
 	var p: Player = Player.new()
-	p.live = LiveBackend.create(self, Uuid.v4())
-	await p.live.auth.login(username, LiveBackend.student_password())
+	p.live = await LiveBackend.sign_in(self, username)
 	p.realtime = GameRealtimeClient.new()
 	add_child(p.realtime)
 	p.realtime.configure(p.live.api, p.live.api.clock)
@@ -58,8 +58,21 @@ func _dispose(p: Player) -> void:
 	p.realtime.unregister_handler(BattleClient.PREFIX, p.battle.handle_message)
 	p.realtime.stop()
 	p.realtime.queue_free()
-	await p.live.auth.logout()
-	p.live.dispose()
+	await p.live.sign_out()
+
+
+## The subject to queue for: EDUWORLD_IT_ARENA_SUBJECT_ID when set, else the seeded one with published questions
+## (Toán / Mathematics — the dev seed has no question of the other subjects, so their match ends `plan_failure`), else
+## the first one.
+func _pick_subject(p: Player, subjects: PackedStringArray) -> String:
+	var wanted: String = OS.get_environment(ENV_SUBJECT)
+	if subjects.has(wanted):
+		return wanted
+	for id: String in subjects:
+		var names: Dictionary = p.mm.subject_names.get(id, {}) as Dictionary
+		if String(names.get("vi", "")).begins_with("Toán") or String(names.get("en", "")).begins_with("Math"):
+			return id
+	return subjects[0]
 
 
 func test_two_students_queue_accept_play_and_reconnect(
@@ -72,20 +85,42 @@ func test_two_students_queue_accept_play_and_reconnect(
 	assert_bool((await b.mm.load_modes()).ok).is_true()
 	var mode: ArenaModeModel = a.mm.mode("battle_1v1")
 	assert_object(mode).override_failure_message("battle_1v1 not opened for %s" % A_USER).is_not_null()
-	await a.mm.load_subjects()
-	var subject: String = a.mm.subjects_of("battle_1v1")[0]
-	assert_bool((await a.mm.find_match("battle_1v1", subject)).ok).is_true()
-	assert_bool((await b.mm.find_match("battle_1v1", subject)).ok).is_true()
-	assert_bool(await _wait(func() -> bool: return a.mm.proposal != null and b.mm.proposal != null)) \
-			.override_failure_message("no matchmaking.proposal.created").is_true()
+	var subjects_read: ApiResult = await a.mm.load_subjects()
+	var subjects: PackedStringArray = a.mm.subjects_of("battle_1v1")
+	assert_bool(subjects.is_empty()).override_failure_message("no subject for battle_1v1 (listSubjects %d %s)" \
+			% [subjects_read.status, subjects_read.code]).is_false()
+	if subjects.is_empty():
+		# Nothing to queue for: leave no game session behind for the next run.
+		await _dispose(b)
+		await _dispose(a)
+		return
+	var subject: String = _pick_subject(a, subjects)
+	for p: Player in [a, b]:
+		var queued: ApiResult = await p.mm.find_match("battle_1v1", subject)
+		assert_bool(queued.ok).override_failure_message("createMatchmakingTicket %d %s (subject %s, %s)" % [queued.status,
+				queued.code, subject, JSON.stringify(queued.data)]).is_true()
+	var proposed: bool = await _wait(func() -> bool: return a.mm.proposal != null and b.mm.proposal != null)
+	assert_bool(proposed).override_failure_message("no matchmaking.proposal.created").is_true()
+	if not proposed:
+		await _dispose(b)
+		await _dispose(a)
+		return
 	assert_bool(await a.mm.accept_proposal()).is_true()
 	assert_bool(await b.mm.accept_proposal()).is_true()
-	assert_bool(await _wait(func() -> bool: return Uuid.is_valid(a.match_id) and a.match_id == b.match_id)) \
-			.override_failure_message("no matchmaking.match.assigned").is_true()
+	var assigned: bool = await _wait(func() -> bool: return Uuid.is_valid(a.match_id) and a.match_id == b.match_id)
+	assert_bool(assigned).override_failure_message("no matchmaking.match.assigned").is_true()
+	if not assigned:
+		await _dispose(b)
+		await _dispose(a)
+		return
 	a.battle.start(a.match_id, "battle_1v1")
 	b.battle.start(b.match_id, "battle_1v1")
-	assert_bool(await _wait(func() -> bool: return a.battle.view != null and a.battle.view.state == BattleView.STATE_QUESTION)) \
-			.override_failure_message("no question").is_true()
+	var asked: bool = await _wait(func() -> bool: return a.battle.view != null and a.battle.view.state == BattleView.STATE_QUESTION)
+	assert_bool(asked).override_failure_message("no question (match %s)" % a.match_id).is_true()
+	if not asked:
+		await _dispose(b)
+		await _dispose(a)
+		return
 	assert_bool(await a.battle.submit_answer({"option_id": "o_a"}) or a.battle.input_locked).is_true()
 	assert_bool(await _wait(func() -> bool: return a.battle.view.evaluation != null)) \
 			.override_failure_message("no battle.answer.evaluated").is_true()

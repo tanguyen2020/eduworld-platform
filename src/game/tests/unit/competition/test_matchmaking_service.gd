@@ -149,6 +149,25 @@ func test_team_assignment_carries_the_match_and_own_team_channels() -> void:
 	assert_dict(mm.chat_channels_for(CompetitionFixtures.MATCH_ID)).is_empty()
 
 
+## Live run F109 T048: the last player's accept makes the server assign the match at once, and
+## `matchmaking.match.assigned` can arrive before the ack of `matchmaking.proposal.accept` — the accept still succeeded.
+func test_accept_is_a_success_when_the_assignment_arrives_before_its_ack() -> void:
+	_ticket_created()
+	await mm.find_match("battle_1v1", CompetitionFixtures.MATH)
+	mm.handle_message("matchmaking.proposal.created", CompetitionFixtures.ws("matchmaking.proposal.created", "battle_1v1"))
+	var done: Array[bool] = []
+	var job: Callable = func() -> void: done.append(await mm.accept_proposal())
+	job.call()
+	await get_tree().process_frame
+	assert_int(h.peer().sent_of(MatchmakingService.CMD_ACCEPT).size()).is_equal(1)
+	mm.handle_message("matchmaking.match.assigned", CompetitionFixtures.ws("matchmaking.match.assigned", "battle_1v1"))
+	h.ack_last(MatchmakingService.CMD_ACCEPT)
+	await get_tree().process_frame
+	assert_array(done).is_equal([true])
+	assert_array(assigned).is_equal(["%s|battle_1v1" % CompetitionFixtures.MATCH_ID])
+	assert_array(notices).is_empty()
+
+
 func test_accept_falls_back_to_rest_when_the_socket_is_down() -> void:
 	mm.handle_message("matchmaking.proposal.created", CompetitionFixtures.ws("matchmaking.proposal.created", "battle_1v1"))
 	h.client.stop()

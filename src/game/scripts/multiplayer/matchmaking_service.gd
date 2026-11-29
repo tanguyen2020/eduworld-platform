@@ -82,6 +82,8 @@ var incoming_duel: DuelModel = null
 var quiet_check: Callable = Callable()
 ## The last search of the student `{mode, subject_id, topic_id}` ("Chơi lại", "Tìm lại").
 var last_search: Dictionary = {}
+## The proposal that ended in the last `matchmaking.match.assigned` (its accept may be acked after the assignment).
+var _assigned_proposal_id: String = ""
 var _intent_keys: Dictionary = {}
 var _busy: int = 0
 var _was_reconnecting: bool = false
@@ -294,7 +296,9 @@ func _answer_proposal(accept: bool) -> bool:
 
 func _proposal_answered(id: String, accept: bool) -> bool:
 	if proposal == null or proposal.proposal_id != id:
-		return false
+		# The last accept lets the server assign the match at once: `matchmaking.match.assigned` may come before the ack
+		# of that accept (live run F109 T048) — the accept succeeded.
+		return accept and not id.is_empty() and id == _assigned_proposal_id
 	if accept:
 		proposal.accepted = true
 		proposal_changed.emit(proposal)
@@ -379,6 +383,7 @@ func handle_message(type: String, payload: Dictionary, _envelope: Variant = null
 		MSG_ASSIGNED:
 			var match_id: String = DataRead.str_of(payload, "match_id")
 			if Uuid.is_valid(match_id):
+				_assigned_proposal_id = proposal.proposal_id if proposal != null else ""
 				proposal = null
 				_end_queue("matched")
 				_assign(match_id, DataRead.str_of(payload, "mode"), BattleView.chat_channels_of(payload))
@@ -437,6 +442,7 @@ func clear() -> void:
 	topics.clear()
 	ticket = null
 	proposal = null
+	_assigned_proposal_id = ""
 	assigned_match_id = ""
 	assigned_mode = ""
 	assigned_chat_channels = {}

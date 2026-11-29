@@ -35,8 +35,7 @@ func _wait(condition: Callable) -> bool:
 
 func _join(username: String) -> Player:
 	var p: Player = Player.new()
-	p.live = LiveBackend.create(self, Uuid.v4())
-	await p.live.auth.login(username, LiveBackend.student_password())
+	p.live = await LiveBackend.sign_in(self, username)
 	p.student_id = DataRead.str_of(DataRead.dict_of(AppState.player, "student"), "student_id")
 	p.realtime = GameRealtimeClient.new()
 	add_child(p.realtime)
@@ -62,8 +61,7 @@ func _dispose(p: Player) -> void:
 	p.realtime.unregister_handler(PartyService.PREFIX, p.party.handle_message)
 	p.realtime.stop()
 	p.realtime.queue_free()
-	await p.live.auth.logout()
-	p.live.dispose()
+	await p.live.sign_out()
 
 
 func test_two_students_make_a_party_get_ready_and_start(
@@ -110,7 +108,14 @@ func test_two_students_make_a_party_get_ready_and_start(
 		if act.all_eligible and act.min_members <= 2:
 			pick = act
 			break
-	assert_object(pick).override_failure_message("no activity every member is eligible for").is_not_null()
+	assert_object(pick).override_failure_message("no activity every member is eligible for (%d listed)" \
+			% a.party.eligible.size()).is_not_null()
+	if pick == null:
+		# The steps below need an activity: leave nothing behind for the next run (party, game sessions).
+		await a.party.disband()
+		await _dispose(b)
+		await _dispose(a)
+		return
 	assert_bool(await a.party.select_activity(pick)).is_true()
 	assert_bool(await _wait(func() -> bool: return b.party.store.party.activity_id == pick.activity_ref)).is_true()
 	await b.party.set_ready(true)

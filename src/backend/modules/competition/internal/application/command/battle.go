@@ -180,7 +180,13 @@ func (h Battles) Open(ctx context.Context, matchID, tenant uuid.UUID) (info Batt
 	for i, p := range m.Participants {
 		students[i] = p.StudentID
 	}
-	plan, err := h.Plans.Create(ctx, port.PlanRequest{MatchID: m.ID, Mode: m.Mode, Grade: m.Grade, SubjectID: m.SubjectID, TopicID: m.TopicID,
+	// createQuestionPlan needs the TenantScope of the match (modcall context tenant_scope), like Score and Reveal: the
+	// room may be opened from a NATS request of the worker whose context carries none (live run F109 T048).
+	psc, err := authz.EventScope(tenant)
+	if err != nil {
+		return abort(err)
+	}
+	plan, err := h.Plans.Create(tenancy.WithScope(ctx, psc), port.PlanRequest{MatchID: m.ID, Mode: m.Mode, Grade: m.Grade, SubjectID: m.SubjectID, TopicID: m.TopicID,
 		Count: rules.QuestionCount, TimeS: int(rules.TimeLimit / time.Second), Participants: students})
 	if err != nil {
 		return abort(err)

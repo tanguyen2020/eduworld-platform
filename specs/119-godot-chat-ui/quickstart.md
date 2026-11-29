@@ -142,3 +142,15 @@ Chiều cao danh sách nhìn thấy / yêu cầu (px logic, trường hợp xấ
 | `en` (g4_5) / `xx` (g1_3) | — | Đạt ("Team"/"Whole match", "Emoji/Stickers/GIFs") | — | — |
 
 Pseudo `xx` g1_3: tiêu đề màn Nhóm một dòng (biểu tượng nhóm nhường chỗ), tab trận đội và tab bảng cuộn ngang bằng mũi tên (không xuống dòng), cột trái cuộn với tối thiểu một thẻ thành viên. Đã sửa trong lúc rà: `ChipScroller` giữ mũi tên sau khi hàng đã vừa (tab bảng bị che "Ảnh động"), hàng tab lệch giữa trên điện thoại (xếp lại khi mũi tên ẩn), gợi ý bộ khóa 3 dòng bên cạnh "Gõ chữ", bản đầu panel điện thoại 62% vi phạm F102-AC-18 (trả về 45%).
+
+### 5.4. Chạy thật hai client (T032, 2026-11-29)
+
+Stack compose local từ `main` (`EW_REALTIME_PUBLIC_URL = ws://localhost:9080/realtime/v1`), Godot 4.7.2 headless, `tests/integration/test_chat_flow_headless.gd` (`hs.an.3a` A, `hs.binh.3a` B — bạn bè, lập qua API; `LiveBackend.sign_in` dùng lại phiên đã lưu, không gửi mật khẩu).
+
+| Bước | Kết quả |
+|---|---|
+| Hai socket `ONLINE`; A tạo party, mời B, B chấp nhận (`createParty` `201`, `inviteToParty` `201`, `acceptPartyInvitation` `200`) | ✓ |
+| Lấy channel `party` từ snapshot (`getMyParty`) | ✗ — **server**: `Party` của module competition không có `chat_channel_id` (contract OpenAPI có trường này; chưa sinh bằng `pkg/chatid.Party(party_id)` — **F101 T040** mở) → không mở được channel `party`, các bước quick message / PII / báo cáo / chặn không chạy được |
+| Dọn dẹp: `disbandParty` `204`, hai `endGameSession` `204` (test sửa: dừng sạch khi thiếu channel; cuối lượt gỡ chặn và kết bạn lại vì chặn kết thúc tình bạn — SOCIAL_SYSTEM §4) | ✓ |
+
+Kết quả: 1 case, 1 failure ("party snapshot without chat_channel_id"), 0 lỗi. F119-AC-01/04/05/08/10/13/15 phần chạy thật còn chờ F101 T040.

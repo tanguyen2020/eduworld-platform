@@ -27,6 +27,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/presentation/natscmd"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/outbox"
 	rt "github.com/tanguyen2020/eduworld-platform/src/backend/pkg/realtime"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit"
 )
 
@@ -35,7 +36,9 @@ const rightOption = "o_right"
 
 // fakePlans is a TEST DOUBLE of the learning facade for the battle engine (port.QuestionPlans, R17): single-choice
 // questions whose render payload has no answer data; o_right is right; it records the calls (the learning side is
-// tested against the real module in modules/learning/tests/integration/question_plan_test.go).
+// tested against the real module in modules/learning/tests/integration/question_plan_test.go). Like modcall in front of
+// the real facade (createQuestionPlan, scorePlanAnswer, revealPlanItem: context tenant_scope), every call needs the
+// TenantScope of the match — a room opened from a NATS request of the worker has none of its own (live run F109 T048).
 type fakePlans struct {
 	mu       sync.Mutex
 	fail     error // Create fails
@@ -45,7 +48,10 @@ type fakePlans struct {
 	plans    map[uuid.UUID]uuid.UUID
 }
 
-func (f *fakePlans) Create(_ context.Context, req port.PlanRequest) (port.Plan, error) {
+func (f *fakePlans) Create(ctx context.Context, req port.PlanRequest) (port.Plan, error) {
+	if _, ok := tenancy.ScopeFrom(ctx); !ok {
+		return port.Plan{}, fmt.Errorf("modcall: createQuestionPlan requires a tenant scope")
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.creates = append(f.creates, req)
@@ -69,7 +75,10 @@ func (f *fakePlans) Create(_ context.Context, req port.PlanRequest) (port.Plan, 
 	return p, nil
 }
 
-func (f *fakePlans) Score(_ context.Context, _ uuid.UUID, index int, student uuid.UUID, response json.RawMessage, _ time.Time) (bool, error) {
+func (f *fakePlans) Score(ctx context.Context, _ uuid.UUID, index int, student uuid.UUID, response json.RawMessage, _ time.Time) (bool, error) {
+	if _, ok := tenancy.ScopeFrom(ctx); !ok {
+		return false, fmt.Errorf("modcall: scorePlanAnswer requires a tenant scope")
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.scores == nil {
@@ -86,7 +95,10 @@ func (f *fakePlans) Score(_ context.Context, _ uuid.UUID, index int, student uui
 	return r.OptionID == rightOption, nil
 }
 
-func (f *fakePlans) Reveal(_ context.Context, _ uuid.UUID, index int, _ time.Time) (battle.Reveal, error) {
+func (f *fakePlans) Reveal(ctx context.Context, _ uuid.UUID, index int, _ time.Time) (battle.Reveal, error) {
+	if _, ok := tenancy.ScopeFrom(ctx); !ok {
+		return battle.Reveal{}, fmt.Errorf("modcall: revealPlanItem requires a tenant scope")
+	}
 	return battle.Reveal{CorrectResponse: json.RawMessage(`{"option_id":"` + rightOption + `"}`), Explanation: "Giải thích",
 		Question: json.RawMessage(fmt.Sprintf(`{"stem":{"text":"%d + %d = ?"}}`, index, index))}, nil
 }
