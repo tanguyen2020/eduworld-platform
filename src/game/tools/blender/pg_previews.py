@@ -675,13 +675,13 @@ class Playground:
         bm.free()
         me.materials.append(floor)
         bpy.context.scene.collection.objects.link(bpy.data.objects.new("floor", me))
-        rows = [("prop_playground_slide_a", 2, -11.5, 3.8), ("veg_tree_oak_a", 3, 0.0, 2.9), ("prop_playground_dome_a", 2, 11.0, 3.0)]
+        rows = [("prop_playground_slide_a", 2, -10.5, 3.8), ("veg_tree_oak_a", 3, 0.0, 2.9), ("prop_playground_dome_a", 2, 10.0, 3.0)]
         for m, n, cx, step in rows:
             for lod in range(n):
                 x = cx + (lod - (n - 1) / 2) * step
                 self.place(m, (x, 0, 0), 160 if "slide" in m else -25, lod=lod)
                 self._label(f"LOD{lod}", g2b(x, 0.02, 2.0))
-        self.camera((0, 10.0, 24.0), (0, 1.0, 0), lens=35)
+        self.camera((0, 12.0, 31.0), (0, 1.0, 0), lens=35)
         self.render("pg_lods.jpg")
 
     def flythrough(self) -> None:
