@@ -99,7 +99,7 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 - [x] T033 [US5] `play_event` + nối activity player (F063), mini-game (F073), quest (F072), thưởng/level-up (F069), boss (F110), Arena (F109) — file: `src/game/scripts/core/audio_director.gd`, `src/game/scenes/learning/`, `src/game/scenes/quest/`, `src/game/scenes/challenge/`, `src/game/scenes/competition/` — **Bằng chứng (2026-11-29):** activity player (`play_feedback` theo kết quả server, `learning`), mini-game, `quest_complete` (WorldRoot), `reward` (kết quả học tập), `level_up` (`EventBus.level_up_shown`), `boss_hit`/`boss_defeated`, `match_start`/`match_win`/`match_lose_gentle`
 - [x] T034 [US5] Biến thể giảm chuyển động (`reduced_motion_file`, gain) và chuỗi đúng — file: `src/game/scripts/core/audio_director.gd`, `src/game/resources/audio/audio_catalog.json` — **Bằng chứng (2026-11-29):** "Giảm chuyển động" → `reduced_motion_file` + `eduworld/audio/reduced_motion_stinger_gain` (−6 dB); `streak` một lần mỗi chuỗi 3
-- [ ] T035 [US5] Công thức SFX tự tổng hợp MIT cho tiếng còn thiếu (dự phòng, tái lập) — file: `src/game/tools/audio/synth/`
+- [x] ~~T035 [US5] Công thức SFX tự tổng hợp MIT cho tiếng còn thiếu (dự phòng, tái lập)~~ — **bỏ (owner 2026-11-29):** đủ 58 file CC0 đã duyệt, `MiniGameFeedbackSfx` giữ làm dự phòng — file: `src/game/tools/audio/synth/`
 
 ## Phase 8: User Story 6 — Ambience theo vùng và tiếng bước chân (Priority: P3)
 
