@@ -116,3 +116,17 @@ Stack compose local từ `main` (`EW_REALTIME_PUBLIC_URL = ws://localhost:9080/r
 | Dọn dẹp: `disbandParty` `204`, hai `endGameSession` `204` (test sửa để không bỏ lại party/phiên khi thiếu hoạt động) | ✓ |
 
 Kết quả `test_party_flow_headless.gd`: 1 case, 1 failure (chỉ bước chọn hoạt động — "no activity every member is eligible for (0 listed)"), 0 lỗi. Còn chờ: F102-AC-10/11 với stack có hoạt động party (projection khu vực + quest party), AC-13/14/15 (mất kết nối thật), SC-002/SC-003 trên thiết bị tầm trung.
+
+### 5.4. Chạy lại hai client (T028, 2026-11-29, sau `231c406a`)
+
+Stack compose local, image `core-api`/`realtime`/`worker` dựng từ `b5981c7c` (chứa `dbf7e543` và `231c406a` — consumer `competition.projection_world`), `ref.world_areas` đủ 12 vùng sau `make seed-republish-world` ([LOCAL_DEVELOPMENT §5.4](../../docs/11-operations/LOCAL_DEVELOPMENT.md#54-phát-lại-vùng-thế-giới-chưa-được-chiếu-make-seed-republish-world)). `hs.an.3a`, `hs.binh.3a` đã là bạn bè; `EDUWORLD_IT_SESSION_DIR` — cả hai vào lại bằng `refreshGameToken` (không gửi mật khẩu; phiên do lượt F109 cùng ngày lưu), thư mục phiên đã xóa sau khi chạy.
+
+| Bước | Kết quả |
+|---|---|
+| `createParty` `201`, `inviteToParty` `201`, `party.invitation.received`, `acceptPartyInvitation` `200`, `party.member.joined` | ✓ (F102-AC-01, AC-03, AC-07) |
+| Ready của B hiện trên màn A sau **26 ms** (SC-002 ≤ 1 000 ms) | ✓ (F102-AC-08) |
+| `listPartyEligibleActivities` `200` có hoạt động → chọn → `startPartySession` `201`; cả hai nhận `party.session.started` cùng phòng | ✓ (F102-AC-10, AC-11) |
+| Dọn dẹp: `disbandParty` `204`, hai `endGameSession` `204` | ✓ |
+
+Kết quả `test_party_flow_headless.gd`: **1 case, 0 failure, 0 lỗi** → T028 `[x]`.
+

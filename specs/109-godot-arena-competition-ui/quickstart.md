@@ -148,3 +148,17 @@ Owner giữ `note` [Confirmed — owner 2026-11-29]: bảng báo cáo của màn
 Test viết trước (đỏ ở HEAD: `create_report()` thừa tham số, thiếu `NOTE_MAX_LENGTH`, `note_field()`): `tests/unit/chat/test_report_service.gd` (+3: gửi/không gửi `note`, quá 500 bị chặn ở client, ghi chú khác → khóa mới, báo cáo tên mang `note`), `tests/scene/competition/test_battle_arena.gd` (+2: kết quả gửi `note` + `reason` + `match_id` một lần, bộ đếm, không hiện lại, lần báo cáo sau ô rỗng; không ghi chú thì không có `note`), `tests/scene/competition/test_arena_tabs.gd` (+1: lịch sử gửi `note` với `match_id`), `tests/scene/chat/test_chat_action_menu.gd` (bảng của chat không có ô ghi chú), `tests/scene/competition/test_report_note_bands.gd` (mới: 4 khối × 1280×720 / 1024×600 / 844×390 / 740×360, `en` + pseudo-locale ở 1280×720 / 740×360 `g1_3`/`g8_9` — `BandLayoutProbe.check`, `overlapping_controls`, `hidden_icons`; "Hủy"/"Gửi báo cáo" thấy ngay, sau khi chọn lý do ô ghi chú + bộ đếm trong khung nhìn; mọi khóa có vi + en). Điện thoại: chữ nhỏ nhất 12,0–17,3 CSS px, vùng chạm nhỏ nhất 40,0–46,2 CSS px.
 
 Ảnh `-note-` trong [screenshots/](screenshots/) (renderer Compatibility, `tools/capture_screens.gd --tag=note --screens=arena_result_report,arena_history_report`): 2 màn × 1280×720 / 844×390 / 740×360 × `vi` `g1_3` + `g8_9`, và `en` `g4_5` 1280×720 / 740×360 — 16 ảnh, đã xem từng ảnh. Sửa sau khi xem: tiêu đề dài "Em muốn kể thêm không? (không bắt buộc)" xuống hai dòng → "Kể thêm (không bắt buộc)" và bộ đếm chuyển xuống dưới ô; chip lý do đã chọn hiện vàng + ✓ trong ảnh (bộ dựng ảnh đặt trạng thái nhấn).
+
+### 5.8 Chạy lại hai client (T048, 2026-11-29, sau `231c406a`)
+
+Image `core-api`/`realtime`/`worker` dựng từ `b5981c7c` (chứa `dbf7e543` — `Battles.Open` trong TenantScope của trận — và `231c406a`; không dựng lại thêm), `test_arena_flow_headless.gd` hai lượt (`hs.an.3a`, `hs.binh.3a`; lượt 1 đăng nhập mật khẩu mỗi bạn một lần, lượt 2 vào lại bằng phiên lưu).
+
+| Bước | Kết quả |
+|---|---|
+| Hai socket `ONLINE`, `listCompetitionModes` / `listSubjects` `200`, hai `createMatchmakingTicket` `201`, đề nghị ghép tới cả hai, hai `AcceptMatchProposal` `ok`, `match.assigned` cùng `match_id` | ✓ (cả hai lượt) |
+| `OpenMatchRoom` (plan câu hỏi `learning.facade.CreateQuestionPlan` `ok`) | ✓ — lỗi `plan_failure` cũ đã hết |
+| Câu hỏi đầu | ✗ — **chặn**: client gửi `battle.state.request` ngay khi nhận `match.assigned` (lúc chấp nhận thứ hai, 09:53:42.218 / 09:56:11.188), phòng chỉ mở sau đó (09:53:42.616 / 09:56:11.381, qua consumer `battle_open` của worker) → `battlehost.ErrNoRoom` → `MATCH_NOT_ACTIVE`; `eduworld_reconnect_total{result="refused"}` = 4 (2 mỗi lượt); `BattleClient.request_state` không hỏi lại → không ai vào phòng → trận `cancelled`, `end_reason = all_left` sau 15 s |
+| Dọn dẹp: hai `endGameSession` `204` | ✓ |
+
+T048 giữ `[ ]`. Câu hỏi mở (không tự sửa trong lượt chạy này, R34): sửa ở client (thử lại `battle.state.request` có giới hạn khi `MATCH_NOT_ACTIVE` trong vài giây đầu sau ghép) hay ở server (chỉ phát `match.assigned` sau khi phòng mở, hoặc giữ join chờ phòng) — owner/Multiplayer Engineer chọn.
+
