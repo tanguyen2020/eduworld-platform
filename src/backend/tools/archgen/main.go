@@ -14,7 +14,9 @@
 //     module ent package (F002-AC-26, BACKEND_DESIGN §3);
 //   - pkg/authz, pkg/problem, pkg/tenancy never depend on ent or pgx, even transitively (F002-AC-27);
 //   - read context: application/query imports no application/command, application/port/write, pkg/entx,
-//     pkg/outbox; infrastructure/persistence/read imports no pkg/outbox nor persistence/write (F003-AC-10).
+//     pkg/outbox; infrastructure/persistence/read imports no pkg/outbox nor persistence/write (F003-AC-10);
+//   - per operation (F001 T055, OQ F020-2): every modcall.Op call site with a constant Operation names an operation of
+//     the callee spec whose x-allowed-callers include the calling module (opcalls.go).
 //
 // Go's internal/ rule already stops imports of modules/<B>/internal/... at compile time.
 //
@@ -79,6 +81,15 @@ func run(root, specsDir string, check bool, out io.Writer) error {
 		return err
 	}
 	problems = append(problems, Violations(modPath, pkgs, allowed)...)
+	ops, err := loadOperations(specsDir)
+	if err != nil {
+		return err
+	}
+	opProblems, st, err := OperationViolations(modPath, root, ops)
+	if err != nil {
+		return err
+	}
+	problems = append(problems, opProblems...)
 	sort.Strings(problems)
 	for _, p := range problems {
 		fmt.Fprintln(out, p)
@@ -86,7 +97,11 @@ func run(root, specsDir string, check bool, out io.Writer) error {
 	if len(problems) > 0 {
 		return fmt.Errorf("%d architecture violation(s)", len(problems))
 	}
-	fmt.Fprintf(out, "archgen: %d packages, %d modules, 0 violations\n", len(pkgs), len(modules))
+	for _, at := range st.UnresolvedAt {
+		fmt.Fprintf(out, "archgen: note: %s: operation or callee not constant, enforced at run time by pkg/modcall (CALLER_NOT_ALLOWED)\n", at)
+	}
+	fmt.Fprintf(out, "archgen: %d packages, %d modules, %d facade call sites checked against x-allowed-callers (%d not constant, enforced at run time by pkg/modcall), 0 violations\n",
+		len(pkgs), len(modules), st.Checked, st.Unresolved)
 	return nil
 }
 

@@ -1,0 +1,1017 @@
+{
+  "info": {
+    "name": "EduWorld — bài học video (F065)",
+    "_postman_id": "2c6a0f65-0f65-4d1e-9a65-00000000f065",
+    "description": "Request start/progress/responses/submit của bài học video (video_lesson), sinh từ specs/openapi/eduworld-api.v1.yaml. KHÔNG SỬA TAY: chạy node specs/postman/video-lesson/generate.mjs. Hướng dẫn: README.md cùng thư mục.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "attempt_id",
+      "value": ""
+    },
+    {
+      "key": "cue_id",
+      "value": ""
+    },
+    {
+      "key": "cue_option_id",
+      "value": ""
+    },
+    {
+      "key": "client_seq",
+      "value": "0"
+    },
+    {
+      "key": "idempotency_key",
+      "value": ""
+    },
+    {
+      "key": "submit_key",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "startActivityAttempt — ghim version, render video_lesson",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "pm.collectionVariables.set('idempotency_key', ew.uuid7());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "const b = ew.ok(201, {\"type\":\"object\",\"required\":[\"attempt_id\",\"mode\",\"status\",\"started_at\"],\"properties\":{\"attempt_id\":{\"type\":\"string\"},\"activity_id\":{\"type\":\"string\"},\"activity_version_id\":{\"type\":\"string\"},\"activity_type\":{\"type\":\"string\",\"enum\":[\"quiz\",\"interactive_exercise\",\"minigame\",\"video_lesson\",\"audio_lesson\",\"simulation\"]},\"mode\":{\"type\":\"string\",\"enum\":[\"practice\",\"assignment\",\"quest\",\"minigame\",\"challenge\",\"exam\",\"competition\",\"retry_wrong\",\"diagnostic\"]},\"status\":{\"type\":\"string\",\"enum\":[\"in_progress\",\"submitted\",\"graded\",\"expired\",\"abandoned\"]},\"context_type\":{\"type\":\"string\",\"maxLength\":64},\"context_id\":{\"type\":\"string\"},\"started_at\":{\"type\":\"string\"},\"deadline_at\":{\"type\":\"string\"},\"submitted_at\":{\"type\":\"string\"},\"server_time\":{\"type\":\"string\"},\"feedback_timing\":{\"type\":\"string\",\"enum\":[\"immediate\",\"after_submit\",\"after_close\",\"never\"]},\"result_release\":{\"type\":\"string\",\"enum\":[\"immediate\",\"after_close\",\"manual\"]},\"paused_at\":{\"type\":\"string\"},\"recommendation_id\":{\"type\":\"string\"},\"display_language\":{\"type\":\"string\",\"enum\":[\"vi-VN\",\"en-US\"]},\"items\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"required\":[\"position\",\"question_version_id\",\"type\",\"render_payload\"],\"properties\":{\"position\":{\"type\":\"integer\",\"minimum\":1},\"question_version_id\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"enum\":[\"single_choice\",\"multiple_choice\",\"true_false\",\"fill_in_blank\",\"short_answer\",\"numeric\",\"matching\",\"ordering\",\"drag_drop\",\"image_based\",\"interactive\"]},\"render_payload\":{\"type\":\"object\",\"additionalProperties\":true,\"not\":{\"anyOf\":[{\"required\":[\"answer_key\"]},{\"required\":[\"scoring_rule\"]},{\"required\":[\"accepted_answers\"]},{\"required\":[\"correct_option_id\"]},{\"required\":[\"correct_option_ids\"]},{\"required\":[\"explanation\"]},{\"required\":[\"feedback\"]},{\"required\":[\"option_feedback\"]},{\"required\":[\"hints\"]},{\"required\":[\"misconception_tag\"]}]}},\"media\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"asset_id\":{\"type\":\"string\"},\"url\":{\"type\":\"string\",\"maxLength\":2048},\"kind\":{\"type\":\"string\",\"enum\":[\"image\",\"audio\",\"video\"]}}}},\"max_score\":{\"type\":\"number\"},\"hint_count\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":5}}}},\"saved_responses\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"integer\",\"minimum\":1},\"response\":{\"oneOf\":[{\"type\":\"object\",\"required\":[\"option_id\"],\"additionalProperties\":false,\"properties\":{\"option_id\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}},{\"type\":\"object\",\"required\":[\"option_ids\"],\"additionalProperties\":false,\"properties\":{\"option_ids\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"boolean\"}}},{\"type\":\"object\",\"required\":[\"statement_values\"],\"additionalProperties\":false,\"properties\":{\"statement_values\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":8,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"boolean\"}}}}]},{\"type\":\"object\",\"required\":[\"blanks\"],\"additionalProperties\":false,\"properties\":{\"blanks\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":10,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":200}}}},{\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":500}}},{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64}}},{\"type\":\"object\",\"required\":[\"pairs\"],\"additionalProperties\":false,\"properties\":{\"pairs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"array\",\"minItems\":2,\"maxItems\":2,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}},{\"type\":\"object\",\"required\":[\"order\"],\"additionalProperties\":false,\"properties\":{\"order\":{\"type\":\"array\",\"minItems\":3,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"type\":\"object\",\"required\":[\"placements\"],\"additionalProperties\":false,\"properties\":{\"placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"points\"],\"additionalProperties\":false,\"properties\":{\"points\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"additionalProperties\":false,\"properties\":{\"x\":{\"type\":\"number\",\"minimum\":0},\"y\":{\"type\":\"number\",\"minimum\":0}}}}}},{\"type\":\"object\",\"required\":[\"label_placements\"],\"additionalProperties\":false,\"properties\":{\"label_placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}]},{\"type\":\"object\",\"required\":[\"state\"],\"additionalProperties\":false,\"properties\":{\"state\":{\"type\":\"object\",\"maxProperties\":50,\"additionalProperties\":true},\"action_log\":{\"type\":\"array\",\"maxItems\":500,\"items\":{\"type\":\"object\",\"required\":[\"t_ms\",\"action\"],\"additionalProperties\":false,\"properties\":{\"t_ms\":{\"type\":\"integer\",\"minimum\":0},\"action\":{\"type\":\"string\",\"maxLength\":64},\"args\":{\"type\":\"object\",\"maxProperties\":20,\"additionalProperties\":true}}}}}}]},\"hints_revealed\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":5}}}},\"resume_position_ms\":{\"type\":\"integer\",\"minimum\":0},\"progress\":{\"type\":\"object\",\"required\":[\"watched_ratio\",\"completed\"],\"properties\":{\"position_ms\":{\"type\":\"integer\",\"minimum\":0},\"watched_ratio\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1},\"completed\":{\"type\":\"boolean\"},\"watched_ranges\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\",\"required\":[\"start_ms\",\"end_ms\"],\"properties\":{\"start_ms\":{\"type\":\"integer\",\"minimum\":0},\"end_ms\":{\"type\":\"integer\",\"minimum\":0}}}},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"pending_cue_ids\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"string\",\"maxLength\":64}},\"plays_used\":{\"type\":\"integer\",\"minimum\":0},\"max_plays\":{\"type\":[\"integer\",\"null\"],\"minimum\":1,\"maximum\":20}}},\"render\":{\"type\":\"object\",\"required\":[\"activity_id\",\"activity_version_id\",\"activity_type\",\"title\",\"render_payload\"],\"properties\":{\"activity_id\":{\"type\":\"string\"},\"activity_version_id\":{\"type\":\"string\"},\"version\":{\"type\":\"integer\",\"minimum\":1},\"activity_type\":{\"type\":\"string\",\"enum\":[\"quiz\",\"interactive_exercise\",\"minigame\",\"video_lesson\",\"audio_lesson\",\"simulation\"]},\"title\":{\"type\":\"string\",\"maxLength\":255},\"instructions\":{\"type\":\"string\",\"maxLength\":2000},\"time_limit_seconds\":{\"type\":\"integer\",\"minimum\":1},\"render_payload\":{\"type\":\"object\",\"additionalProperties\":true,\"not\":{\"anyOf\":[{\"required\":[\"answer_key\"]},{\"required\":[\"scoring_rule\"]},{\"required\":[\"accepted_answers\"]},{\"required\":[\"correct_option_id\"]},{\"required\":[\"correct_option_ids\"]},{\"required\":[\"explanation\"]},{\"required\":[\"feedback\"]},{\"required\":[\"option_feedback\"]},{\"required\":[\"hints\"]},{\"required\":[\"misconception_tag\"]}]}},\"math_assets\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"required\":[\"math_id\",\"svg_url\"],\"properties\":{\"math_id\":{\"type\":\"string\",\"maxLength\":64},\"svg_url\":{\"type\":\"string\",\"maxLength\":2048},\"sha256\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-f0-9]{64}$\"},\"speech_text\":{\"type\":\"string\",\"maxLength\":1000},\"display\":{\"type\":\"string\",\"enum\":[\"inline\",\"block\"]}}}},\"media\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"object\",\"required\":[\"asset_id\",\"url\"],\"properties\":{\"asset_id\":{\"type\":\"string\"},\"url\":{\"type\":\"string\",\"maxLength\":2048},\"kind\":{\"type\":\"string\",\"enum\":[\"image\",\"audio\",\"video\",\"subtitle\",\"transcript\"]},\"variant\":{\"type\":\"string\",\"maxLength\":32},\"language\":{\"type\":\"string\",\"maxLength\":8},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"expires_at\":{\"type\":\"string\"}}}},\"min_client_version\":{\"type\":\"string\",\"maxLength\":32},\"content_language\":{\"type\":\"string\",\"enum\":[\"vi\",\"en\"]},\"display_language\":{\"type\":\"string\",\"enum\":[\"vi-VN\",\"en-US\"]},\"translation_missing\":{\"type\":\"boolean\"}}},\"evaluation\":{\"type\":\"object\",\"required\":[\"evaluation_id\",\"attempt_id\",\"source\",\"status\",\"effective\",\"created_at\"],\"properties\":{\"evaluation_id\":{\"type\":\"string\"},\"attempt_id\":{\"type\":\"string\"},\"source\":{\"type\":\"string\",\"enum\":[\"system\",\"re_evaluation\"]},\"status\":{\"type\":\"string\",\"enum\":[\"final\",\"superseded\"]},\"regrade_request_id\":{\"type\":\"string\"},\"supersedes_evaluation_id\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\",\"maxLength\":1000},\"score\":{\"type\":\"number\",\"minimum\":0},\"max_score\":{\"type\":\"number\",\"minimum\":0},\"passed\":{\"type\":\"boolean\"},\"feedback\":{\"type\":\"string\",\"maxLength\":4000},\"effective\":{\"type\":\"boolean\"},\"created_at\":{\"type\":\"string\"},\"game_score\":{\"type\":\"integer\",\"minimum\":0},\"completion_met\":{\"type\":\"boolean\"}}}}});",
+              "pm.test('activity_type = video_lesson, có attempt_id', function () {",
+              "  pm.expect(b.render && b.render.activity_type).to.equal('video_lesson');",
+              "  pm.expect(b.attempt_id).to.be.a('string');",
+              "});",
+              "ew.noAnswerKeys();",
+              "pm.collectionVariables.set('attempt_id', b.attempt_id || '');",
+              "pm.collectionVariables.set('client_seq', '0');",
+              "const cues = (b.render && b.render.render_payload && b.render.render_payload.cues) || [];",
+              "const cue = cues.find(function (c) { return c.required; }) || cues[0];",
+              "if (cue) {",
+              "  pm.collectionVariables.set('cue_id', cue.cue_id);",
+              "  const item = (b.items || []).find(function (i) { return i.position === cue.position; });",
+              "  const opts = (item && item.render_payload && item.render_payload.options) || [];",
+              "  if (!pm.environment.get('cue_option_id') && opts.length) { pm.collectionVariables.set('cue_option_id', opts[0].option_id); }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenant_id}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{accept_language}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"practice\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/learning/activities/{{activity_id}}/attempts",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "learning",
+            "activities",
+            "{{activity_id}}",
+            "attempts"
+          ]
+        }
+      }
+    },
+    {
+      "name": "reportActivityProgress — heartbeat (client_seq, watched_ranges)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "pm.collectionVariables.set('client_seq', String(Number(pm.collectionVariables.get('client_seq') || '0') + 1));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "const b = ew.ok(200, {\"type\":\"object\",\"required\":[\"watched_ratio\",\"completed\"],\"properties\":{\"position_ms\":{\"type\":\"integer\",\"minimum\":0},\"watched_ratio\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1},\"completed\":{\"type\":\"boolean\"},\"watched_ranges\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\",\"required\":[\"start_ms\",\"end_ms\"],\"properties\":{\"start_ms\":{\"type\":\"integer\",\"minimum\":0},\"end_ms\":{\"type\":\"integer\",\"minimum\":0}}}},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"pending_cue_ids\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"string\",\"maxLength\":64}},\"plays_used\":{\"type\":\"integer\",\"minimum\":0},\"max_plays\":{\"type\":[\"integer\",\"null\"],\"minimum\":1,\"maximum\":20}}});",
+              "pm.test('watched_ratio trong [0, 1] (server tính, không tin client)', function () {",
+              "  pm.expect(b.watched_ratio).to.be.within(0, 1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenant_id}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{accept_language}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"client_seq\": {{client_seq}},\n  \"position_ms\": {{progress_position_ms}},\n  \"watched_ranges\": [{ \"start_ms\": 0, \"end_ms\": {{progress_position_ms}} }],\n  \"playback_rate\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/learning/activity-attempts/{{attempt_id}}/progress",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "learning",
+            "activity-attempts",
+            "{{attempt_id}}",
+            "progress"
+          ]
+        }
+      }
+    },
+    {
+      "name": "getActivityAttempt — resume (tiến độ đã ghi)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "const b = ew.ok(200, {\"type\":\"object\",\"required\":[\"attempt_id\",\"mode\",\"status\",\"started_at\"],\"properties\":{\"attempt_id\":{\"type\":\"string\"},\"activity_id\":{\"type\":\"string\"},\"activity_version_id\":{\"type\":\"string\"},\"activity_type\":{\"type\":\"string\",\"enum\":[\"quiz\",\"interactive_exercise\",\"minigame\",\"video_lesson\",\"audio_lesson\",\"simulation\"]},\"mode\":{\"type\":\"string\",\"enum\":[\"practice\",\"assignment\",\"quest\",\"minigame\",\"challenge\",\"exam\",\"competition\",\"retry_wrong\",\"diagnostic\"]},\"status\":{\"type\":\"string\",\"enum\":[\"in_progress\",\"submitted\",\"graded\",\"expired\",\"abandoned\"]},\"context_type\":{\"type\":\"string\",\"maxLength\":64},\"context_id\":{\"type\":\"string\"},\"started_at\":{\"type\":\"string\"},\"deadline_at\":{\"type\":\"string\"},\"submitted_at\":{\"type\":\"string\"},\"server_time\":{\"type\":\"string\"},\"feedback_timing\":{\"type\":\"string\",\"enum\":[\"immediate\",\"after_submit\",\"after_close\",\"never\"]},\"result_release\":{\"type\":\"string\",\"enum\":[\"immediate\",\"after_close\",\"manual\"]},\"paused_at\":{\"type\":\"string\"},\"recommendation_id\":{\"type\":\"string\"},\"display_language\":{\"type\":\"string\",\"enum\":[\"vi-VN\",\"en-US\"]},\"items\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"required\":[\"position\",\"question_version_id\",\"type\",\"render_payload\"],\"properties\":{\"position\":{\"type\":\"integer\",\"minimum\":1},\"question_version_id\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"enum\":[\"single_choice\",\"multiple_choice\",\"true_false\",\"fill_in_blank\",\"short_answer\",\"numeric\",\"matching\",\"ordering\",\"drag_drop\",\"image_based\",\"interactive\"]},\"render_payload\":{\"type\":\"object\",\"additionalProperties\":true,\"not\":{\"anyOf\":[{\"required\":[\"answer_key\"]},{\"required\":[\"scoring_rule\"]},{\"required\":[\"accepted_answers\"]},{\"required\":[\"correct_option_id\"]},{\"required\":[\"correct_option_ids\"]},{\"required\":[\"explanation\"]},{\"required\":[\"feedback\"]},{\"required\":[\"option_feedback\"]},{\"required\":[\"hints\"]},{\"required\":[\"misconception_tag\"]}]}},\"media\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"asset_id\":{\"type\":\"string\"},\"url\":{\"type\":\"string\",\"maxLength\":2048},\"kind\":{\"type\":\"string\",\"enum\":[\"image\",\"audio\",\"video\"]}}}},\"max_score\":{\"type\":\"number\"},\"hint_count\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":5}}}},\"saved_responses\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"integer\",\"minimum\":1},\"response\":{\"oneOf\":[{\"type\":\"object\",\"required\":[\"option_id\"],\"additionalProperties\":false,\"properties\":{\"option_id\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}},{\"type\":\"object\",\"required\":[\"option_ids\"],\"additionalProperties\":false,\"properties\":{\"option_ids\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"boolean\"}}},{\"type\":\"object\",\"required\":[\"statement_values\"],\"additionalProperties\":false,\"properties\":{\"statement_values\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":8,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"boolean\"}}}}]},{\"type\":\"object\",\"required\":[\"blanks\"],\"additionalProperties\":false,\"properties\":{\"blanks\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":10,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":200}}}},{\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":500}}},{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64}}},{\"type\":\"object\",\"required\":[\"pairs\"],\"additionalProperties\":false,\"properties\":{\"pairs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"array\",\"minItems\":2,\"maxItems\":2,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}},{\"type\":\"object\",\"required\":[\"order\"],\"additionalProperties\":false,\"properties\":{\"order\":{\"type\":\"array\",\"minItems\":3,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"type\":\"object\",\"required\":[\"placements\"],\"additionalProperties\":false,\"properties\":{\"placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"points\"],\"additionalProperties\":false,\"properties\":{\"points\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"additionalProperties\":false,\"properties\":{\"x\":{\"type\":\"number\",\"minimum\":0},\"y\":{\"type\":\"number\",\"minimum\":0}}}}}},{\"type\":\"object\",\"required\":[\"label_placements\"],\"additionalProperties\":false,\"properties\":{\"label_placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}]},{\"type\":\"object\",\"required\":[\"state\"],\"additionalProperties\":false,\"properties\":{\"state\":{\"type\":\"object\",\"maxProperties\":50,\"additionalProperties\":true},\"action_log\":{\"type\":\"array\",\"maxItems\":500,\"items\":{\"type\":\"object\",\"required\":[\"t_ms\",\"action\"],\"additionalProperties\":false,\"properties\":{\"t_ms\":{\"type\":\"integer\",\"minimum\":0},\"action\":{\"type\":\"string\",\"maxLength\":64},\"args\":{\"type\":\"object\",\"maxProperties\":20,\"additionalProperties\":true}}}}}}]},\"hints_revealed\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":5}}}},\"resume_position_ms\":{\"type\":\"integer\",\"minimum\":0},\"progress\":{\"type\":\"object\",\"required\":[\"watched_ratio\",\"completed\"],\"properties\":{\"position_ms\":{\"type\":\"integer\",\"minimum\":0},\"watched_ratio\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1},\"completed\":{\"type\":\"boolean\"},\"watched_ranges\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\",\"required\":[\"start_ms\",\"end_ms\"],\"properties\":{\"start_ms\":{\"type\":\"integer\",\"minimum\":0},\"end_ms\":{\"type\":\"integer\",\"minimum\":0}}}},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"pending_cue_ids\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"string\",\"maxLength\":64}},\"plays_used\":{\"type\":\"integer\",\"minimum\":0},\"max_plays\":{\"type\":[\"integer\",\"null\"],\"minimum\":1,\"maximum\":20}}},\"render\":{\"type\":\"object\",\"required\":[\"activity_id\",\"activity_version_id\",\"activity_type\",\"title\",\"render_payload\"],\"properties\":{\"activity_id\":{\"type\":\"string\"},\"activity_version_id\":{\"type\":\"string\"},\"version\":{\"type\":\"integer\",\"minimum\":1},\"activity_type\":{\"type\":\"string\",\"enum\":[\"quiz\",\"interactive_exercise\",\"minigame\",\"video_lesson\",\"audio_lesson\",\"simulation\"]},\"title\":{\"type\":\"string\",\"maxLength\":255},\"instructions\":{\"type\":\"string\",\"maxLength\":2000},\"time_limit_seconds\":{\"type\":\"integer\",\"minimum\":1},\"render_payload\":{\"type\":\"object\",\"additionalProperties\":true,\"not\":{\"anyOf\":[{\"required\":[\"answer_key\"]},{\"required\":[\"scoring_rule\"]},{\"required\":[\"accepted_answers\"]},{\"required\":[\"correct_option_id\"]},{\"required\":[\"correct_option_ids\"]},{\"required\":[\"explanation\"]},{\"required\":[\"feedback\"]},{\"required\":[\"option_feedback\"]},{\"required\":[\"hints\"]},{\"required\":[\"misconception_tag\"]}]}},\"math_assets\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"required\":[\"math_id\",\"svg_url\"],\"properties\":{\"math_id\":{\"type\":\"string\",\"maxLength\":64},\"svg_url\":{\"type\":\"string\",\"maxLength\":2048},\"sha256\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-f0-9]{64}$\"},\"speech_text\":{\"type\":\"string\",\"maxLength\":1000},\"display\":{\"type\":\"string\",\"enum\":[\"inline\",\"block\"]}}}},\"media\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"object\",\"required\":[\"asset_id\",\"url\"],\"properties\":{\"asset_id\":{\"type\":\"string\"},\"url\":{\"type\":\"string\",\"maxLength\":2048},\"kind\":{\"type\":\"string\",\"enum\":[\"image\",\"audio\",\"video\",\"subtitle\",\"transcript\"]},\"variant\":{\"type\":\"string\",\"maxLength\":32},\"language\":{\"type\":\"string\",\"maxLength\":8},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"expires_at\":{\"type\":\"string\"}}}},\"min_client_version\":{\"type\":\"string\",\"maxLength\":32},\"content_language\":{\"type\":\"string\",\"enum\":[\"vi\",\"en\"]},\"display_language\":{\"type\":\"string\",\"enum\":[\"vi-VN\",\"en-US\"]},\"translation_missing\":{\"type\":\"boolean\"}}},\"evaluation\":{\"type\":\"object\",\"required\":[\"evaluation_id\",\"attempt_id\",\"source\",\"status\",\"effective\",\"created_at\"],\"properties\":{\"evaluation_id\":{\"type\":\"string\"},\"attempt_id\":{\"type\":\"string\"},\"source\":{\"type\":\"string\",\"enum\":[\"system\",\"re_evaluation\"]},\"status\":{\"type\":\"string\",\"enum\":[\"final\",\"superseded\"]},\"regrade_request_id\":{\"type\":\"string\"},\"supersedes_evaluation_id\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\",\"maxLength\":1000},\"score\":{\"type\":\"number\",\"minimum\":0},\"max_score\":{\"type\":\"number\",\"minimum\":0},\"passed\":{\"type\":\"boolean\"},\"feedback\":{\"type\":\"string\",\"maxLength\":4000},\"effective\":{\"type\":\"boolean\"},\"created_at\":{\"type\":\"string\"},\"game_score\":{\"type\":\"integer\",\"minimum\":0},\"completion_met\":{\"type\":\"boolean\"}}}}});",
+              "pm.test('cùng attempt', function () { pm.expect(b.attempt_id).to.equal(pm.collectionVariables.get('attempt_id')); });",
+              "ew.noAnswerKeys();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenant_id}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{accept_language}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/learning/activity-attempts/{{attempt_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "learning",
+            "activity-attempts",
+            "{{attempt_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "submitActivityResponse — trả lời câu chèn (cue_answer, server chấm)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "pm.collectionVariables.set('idempotency_key', ew.uuid7());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "const b = ew.ok(200, {\"type\":\"object\",\"required\":[\"accepted\"],\"properties\":{\"accepted\":{\"type\":\"boolean\"},\"position\":{\"type\":\"integer\",\"minimum\":1},\"is_correct\":{\"type\":[\"boolean\",\"null\"]},\"score\":{\"type\":[\"number\",\"null\"]},\"explanation\":{\"type\":\"string\",\"maxLength\":4000},\"explanation_math_assets\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"object\",\"required\":[\"math_id\",\"svg_url\"],\"properties\":{\"math_id\":{\"type\":\"string\",\"maxLength\":64},\"svg_url\":{\"type\":\"string\",\"maxLength\":2048},\"sha256\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-f0-9]{64}$\"},\"speech_text\":{\"type\":\"string\",\"maxLength\":1000},\"display\":{\"type\":\"string\",\"enum\":[\"inline\",\"block\"]}}}},\"feedback\":{\"oneOf\":[{\"type\":\"object\",\"required\":[\"text\"],\"properties\":{\"option_id\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"text\":{\"type\":\"string\",\"maxLength\":2000},\"math_assets\":{\"type\":\"array\",\"maxItems\":20,\"items\":{\"type\":\"object\",\"required\":[\"math_id\",\"svg_url\"],\"properties\":{\"math_id\":{\"type\":\"string\",\"maxLength\":64},\"svg_url\":{\"type\":\"string\",\"maxLength\":2048},\"sha256\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-f0-9]{64}$\"},\"speech_text\":{\"type\":\"string\",\"maxLength\":1000},\"display\":{\"type\":\"string\",\"enum\":[\"inline\",\"block\"]}}}},\"worked_example_ref\":{\"type\":\"string\"}}},{\"type\":\"null\"}]},\"hints_used\":{\"type\":\"integer\",\"minimum\":0},\"correct_response\":{\"oneOf\":[{\"oneOf\":[{\"type\":\"object\",\"required\":[\"option_id\"],\"additionalProperties\":false,\"properties\":{\"option_id\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}},{\"type\":\"object\",\"required\":[\"option_ids\"],\"additionalProperties\":false,\"properties\":{\"option_ids\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"boolean\"}}},{\"type\":\"object\",\"required\":[\"statement_values\"],\"additionalProperties\":false,\"properties\":{\"statement_values\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":8,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"boolean\"}}}}]},{\"type\":\"object\",\"required\":[\"blanks\"],\"additionalProperties\":false,\"properties\":{\"blanks\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":10,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":200}}}},{\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":500}}},{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64}}},{\"type\":\"object\",\"required\":[\"pairs\"],\"additionalProperties\":false,\"properties\":{\"pairs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"array\",\"minItems\":2,\"maxItems\":2,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}},{\"type\":\"object\",\"required\":[\"order\"],\"additionalProperties\":false,\"properties\":{\"order\":{\"type\":\"array\",\"minItems\":3,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"type\":\"object\",\"required\":[\"placements\"],\"additionalProperties\":false,\"properties\":{\"placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"points\"],\"additionalProperties\":false,\"properties\":{\"points\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"additionalProperties\":false,\"properties\":{\"x\":{\"type\":\"number\",\"minimum\":0},\"y\":{\"type\":\"number\",\"minimum\":0}}}}}},{\"type\":\"object\",\"required\":[\"label_placements\"],\"additionalProperties\":false,\"properties\":{\"label_placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}]},{\"type\":\"object\",\"required\":[\"state\"],\"additionalProperties\":false,\"properties\":{\"state\":{\"type\":\"object\",\"maxProperties\":50,\"additionalProperties\":true},\"action_log\":{\"type\":\"array\",\"maxItems\":500,\"items\":{\"type\":\"object\",\"required\":[\"t_ms\",\"action\"],\"additionalProperties\":false,\"properties\":{\"t_ms\":{\"type\":\"integer\",\"minimum\":0},\"action\":{\"type\":\"string\",\"maxLength\":64},\"args\":{\"type\":\"object\",\"maxProperties\":20,\"additionalProperties\":true}}}}}}]},{\"type\":\"null\"}]},\"next_segment_id\":{\"type\":\"string\",\"maxLength\":64},\"game_points\":{\"type\":[\"integer\",\"null\"]},\"streak\":{\"type\":[\"integer\",\"null\"],\"minimum\":0}}});",
+              "pm.test('is_correct do server chấm', function () { pm.expect(b.is_correct).to.be.a('boolean'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenant_id}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{accept_language}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"cue_answer\",\n  \"cue_id\": \"{{cue_id}}\",\n  \"response\": { \"option_id\": \"{{cue_option_id}}\" }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/learning/activity-attempts/{{attempt_id}}/responses",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "learning",
+            "activity-attempts",
+            "{{attempt_id}}",
+            "responses"
+          ]
+        }
+      }
+    },
+    {
+      "name": "submitActivityAttempt — nộp (server chấm)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "pm.collectionVariables.set('idempotency_key', ew.uuid7());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "const b = ew.ok(200, {\"type\":\"object\",\"required\":[\"attempt_id\",\"mode\",\"status\",\"started_at\"],\"properties\":{\"attempt_id\":{\"type\":\"string\"},\"activity_id\":{\"type\":\"string\"},\"activity_version_id\":{\"type\":\"string\"},\"activity_type\":{\"type\":\"string\",\"enum\":[\"quiz\",\"interactive_exercise\",\"minigame\",\"video_lesson\",\"audio_lesson\",\"simulation\"]},\"mode\":{\"type\":\"string\",\"enum\":[\"practice\",\"assignment\",\"quest\",\"minigame\",\"challenge\",\"exam\",\"competition\",\"retry_wrong\",\"diagnostic\"]},\"status\":{\"type\":\"string\",\"enum\":[\"in_progress\",\"submitted\",\"graded\",\"expired\",\"abandoned\"]},\"context_type\":{\"type\":\"string\",\"maxLength\":64},\"context_id\":{\"type\":\"string\"},\"started_at\":{\"type\":\"string\"},\"deadline_at\":{\"type\":\"string\"},\"submitted_at\":{\"type\":\"string\"},\"server_time\":{\"type\":\"string\"},\"feedback_timing\":{\"type\":\"string\",\"enum\":[\"immediate\",\"after_submit\",\"after_close\",\"never\"]},\"result_release\":{\"type\":\"string\",\"enum\":[\"immediate\",\"after_close\",\"manual\"]},\"paused_at\":{\"type\":\"string\"},\"recommendation_id\":{\"type\":\"string\"},\"display_language\":{\"type\":\"string\",\"enum\":[\"vi-VN\",\"en-US\"]},\"items\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"required\":[\"position\",\"question_version_id\",\"type\",\"render_payload\"],\"properties\":{\"position\":{\"type\":\"integer\",\"minimum\":1},\"question_version_id\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"enum\":[\"single_choice\",\"multiple_choice\",\"true_false\",\"fill_in_blank\",\"short_answer\",\"numeric\",\"matching\",\"ordering\",\"drag_drop\",\"image_based\",\"interactive\"]},\"render_payload\":{\"type\":\"object\",\"additionalProperties\":true,\"not\":{\"anyOf\":[{\"required\":[\"answer_key\"]},{\"required\":[\"scoring_rule\"]},{\"required\":[\"accepted_answers\"]},{\"required\":[\"correct_option_id\"]},{\"required\":[\"correct_option_ids\"]},{\"required\":[\"explanation\"]},{\"required\":[\"feedback\"]},{\"required\":[\"option_feedback\"]},{\"required\":[\"hints\"]},{\"required\":[\"misconception_tag\"]}]}},\"media\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"asset_id\":{\"type\":\"string\"},\"url\":{\"type\":\"string\",\"maxLength\":2048},\"kind\":{\"type\":\"string\",\"enum\":[\"image\",\"audio\",\"video\"]}}}},\"max_score\":{\"type\":\"number\"},\"hint_count\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":5}}}},\"saved_responses\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"integer\",\"minimum\":1},\"response\":{\"oneOf\":[{\"type\":\"object\",\"required\":[\"option_id\"],\"additionalProperties\":false,\"properties\":{\"option_id\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}},{\"type\":\"object\",\"required\":[\"option_ids\"],\"additionalProperties\":false,\"properties\":{\"option_ids\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"boolean\"}}},{\"type\":\"object\",\"required\":[\"statement_values\"],\"additionalProperties\":false,\"properties\":{\"statement_values\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":8,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"boolean\"}}}}]},{\"type\":\"object\",\"required\":[\"blanks\"],\"additionalProperties\":false,\"properties\":{\"blanks\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":10,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":200}}}},{\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":500}}},{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64}}},{\"type\":\"object\",\"required\":[\"pairs\"],\"additionalProperties\":false,\"properties\":{\"pairs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"array\",\"minItems\":2,\"maxItems\":2,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}},{\"type\":\"object\",\"required\":[\"order\"],\"additionalProperties\":false,\"properties\":{\"order\":{\"type\":\"array\",\"minItems\":3,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"type\":\"object\",\"required\":[\"placements\"],\"additionalProperties\":false,\"properties\":{\"placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"points\"],\"additionalProperties\":false,\"properties\":{\"points\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"additionalProperties\":false,\"properties\":{\"x\":{\"type\":\"number\",\"minimum\":0},\"y\":{\"type\":\"number\",\"minimum\":0}}}}}},{\"type\":\"object\",\"required\":[\"label_placements\"],\"additionalProperties\":false,\"properties\":{\"label_placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}]},{\"type\":\"object\",\"required\":[\"state\"],\"additionalProperties\":false,\"properties\":{\"state\":{\"type\":\"object\",\"maxProperties\":50,\"additionalProperties\":true},\"action_log\":{\"type\":\"array\",\"maxItems\":500,\"items\":{\"type\":\"object\",\"required\":[\"t_ms\",\"action\"],\"additionalProperties\":false,\"properties\":{\"t_ms\":{\"type\":\"integer\",\"minimum\":0},\"action\":{\"type\":\"string\",\"maxLength\":64},\"args\":{\"type\":\"object\",\"maxProperties\":20,\"additionalProperties\":true}}}}}}]},\"hints_revealed\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":5}}}},\"resume_position_ms\":{\"type\":\"integer\",\"minimum\":0},\"progress\":{\"type\":\"object\",\"required\":[\"watched_ratio\",\"completed\"],\"properties\":{\"position_ms\":{\"type\":\"integer\",\"minimum\":0},\"watched_ratio\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1},\"completed\":{\"type\":\"boolean\"},\"watched_ranges\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\",\"required\":[\"start_ms\",\"end_ms\"],\"properties\":{\"start_ms\":{\"type\":\"integer\",\"minimum\":0},\"end_ms\":{\"type\":\"integer\",\"minimum\":0}}}},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"pending_cue_ids\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"string\",\"maxLength\":64}},\"plays_used\":{\"type\":\"integer\",\"minimum\":0},\"max_plays\":{\"type\":[\"integer\",\"null\"],\"minimum\":1,\"maximum\":20}}},\"render\":{\"type\":\"object\",\"required\":[\"activity_id\",\"activity_version_id\",\"activity_type\",\"title\",\"render_payload\"],\"properties\":{\"activity_id\":{\"type\":\"string\"},\"activity_version_id\":{\"type\":\"string\"},\"version\":{\"type\":\"integer\",\"minimum\":1},\"activity_type\":{\"type\":\"string\",\"enum\":[\"quiz\",\"interactive_exercise\",\"minigame\",\"video_lesson\",\"audio_lesson\",\"simulation\"]},\"title\":{\"type\":\"string\",\"maxLength\":255},\"instructions\":{\"type\":\"string\",\"maxLength\":2000},\"time_limit_seconds\":{\"type\":\"integer\",\"minimum\":1},\"render_payload\":{\"type\":\"object\",\"additionalProperties\":true,\"not\":{\"anyOf\":[{\"required\":[\"answer_key\"]},{\"required\":[\"scoring_rule\"]},{\"required\":[\"accepted_answers\"]},{\"required\":[\"correct_option_id\"]},{\"required\":[\"correct_option_ids\"]},{\"required\":[\"explanation\"]},{\"required\":[\"feedback\"]},{\"required\":[\"option_feedback\"]},{\"required\":[\"hints\"]},{\"required\":[\"misconception_tag\"]}]}},\"math_assets\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"required\":[\"math_id\",\"svg_url\"],\"properties\":{\"math_id\":{\"type\":\"string\",\"maxLength\":64},\"svg_url\":{\"type\":\"string\",\"maxLength\":2048},\"sha256\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-f0-9]{64}$\"},\"speech_text\":{\"type\":\"string\",\"maxLength\":1000},\"display\":{\"type\":\"string\",\"enum\":[\"inline\",\"block\"]}}}},\"media\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"object\",\"required\":[\"asset_id\",\"url\"],\"properties\":{\"asset_id\":{\"type\":\"string\"},\"url\":{\"type\":\"string\",\"maxLength\":2048},\"kind\":{\"type\":\"string\",\"enum\":[\"image\",\"audio\",\"video\",\"subtitle\",\"transcript\"]},\"variant\":{\"type\":\"string\",\"maxLength\":32},\"language\":{\"type\":\"string\",\"maxLength\":8},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"expires_at\":{\"type\":\"string\"}}}},\"min_client_version\":{\"type\":\"string\",\"maxLength\":32},\"content_language\":{\"type\":\"string\",\"enum\":[\"vi\",\"en\"]},\"display_language\":{\"type\":\"string\",\"enum\":[\"vi-VN\",\"en-US\"]},\"translation_missing\":{\"type\":\"boolean\"}}},\"evaluation\":{\"type\":\"object\",\"required\":[\"evaluation_id\",\"attempt_id\",\"source\",\"status\",\"effective\",\"created_at\"],\"properties\":{\"evaluation_id\":{\"type\":\"string\"},\"attempt_id\":{\"type\":\"string\"},\"source\":{\"type\":\"string\",\"enum\":[\"system\",\"re_evaluation\"]},\"status\":{\"type\":\"string\",\"enum\":[\"final\",\"superseded\"]},\"regrade_request_id\":{\"type\":\"string\"},\"supersedes_evaluation_id\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\",\"maxLength\":1000},\"score\":{\"type\":\"number\",\"minimum\":0},\"max_score\":{\"type\":\"number\",\"minimum\":0},\"passed\":{\"type\":\"boolean\"},\"feedback\":{\"type\":\"string\",\"maxLength\":4000},\"effective\":{\"type\":\"boolean\"},\"created_at\":{\"type\":\"string\"},\"game_score\":{\"type\":\"integer\",\"minimum\":0},\"completion_met\":{\"type\":\"boolean\"}}}}});",
+              "pm.test('attempt đã nộp/chấm', function () { pm.expect(['submitted', 'graded']).to.include(b.status); });",
+              "pm.collectionVariables.set('submit_key', pm.collectionVariables.get('idempotency_key'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenant_id}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{accept_language}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/learning/activity-attempts/{{attempt_id}}:submit",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "learning",
+            "activity-attempts",
+            "{{attempt_id}}:submit"
+          ]
+        }
+      }
+    },
+    {
+      "name": "submitActivityAttempt — gửi lại cùng Idempotency-Key → Idempotent-Replayed",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "pm.collectionVariables.set('idempotency_key', pm.collectionVariables.get('submit_key'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "ew.ok(200, {\"type\":\"object\",\"required\":[\"attempt_id\",\"mode\",\"status\",\"started_at\"],\"properties\":{\"attempt_id\":{\"type\":\"string\"},\"activity_id\":{\"type\":\"string\"},\"activity_version_id\":{\"type\":\"string\"},\"activity_type\":{\"type\":\"string\",\"enum\":[\"quiz\",\"interactive_exercise\",\"minigame\",\"video_lesson\",\"audio_lesson\",\"simulation\"]},\"mode\":{\"type\":\"string\",\"enum\":[\"practice\",\"assignment\",\"quest\",\"minigame\",\"challenge\",\"exam\",\"competition\",\"retry_wrong\",\"diagnostic\"]},\"status\":{\"type\":\"string\",\"enum\":[\"in_progress\",\"submitted\",\"graded\",\"expired\",\"abandoned\"]},\"context_type\":{\"type\":\"string\",\"maxLength\":64},\"context_id\":{\"type\":\"string\"},\"started_at\":{\"type\":\"string\"},\"deadline_at\":{\"type\":\"string\"},\"submitted_at\":{\"type\":\"string\"},\"server_time\":{\"type\":\"string\"},\"feedback_timing\":{\"type\":\"string\",\"enum\":[\"immediate\",\"after_submit\",\"after_close\",\"never\"]},\"result_release\":{\"type\":\"string\",\"enum\":[\"immediate\",\"after_close\",\"manual\"]},\"paused_at\":{\"type\":\"string\"},\"recommendation_id\":{\"type\":\"string\"},\"display_language\":{\"type\":\"string\",\"enum\":[\"vi-VN\",\"en-US\"]},\"items\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"required\":[\"position\",\"question_version_id\",\"type\",\"render_payload\"],\"properties\":{\"position\":{\"type\":\"integer\",\"minimum\":1},\"question_version_id\":{\"type\":\"string\"},\"type\":{\"type\":\"string\",\"enum\":[\"single_choice\",\"multiple_choice\",\"true_false\",\"fill_in_blank\",\"short_answer\",\"numeric\",\"matching\",\"ordering\",\"drag_drop\",\"image_based\",\"interactive\"]},\"render_payload\":{\"type\":\"object\",\"additionalProperties\":true,\"not\":{\"anyOf\":[{\"required\":[\"answer_key\"]},{\"required\":[\"scoring_rule\"]},{\"required\":[\"accepted_answers\"]},{\"required\":[\"correct_option_id\"]},{\"required\":[\"correct_option_ids\"]},{\"required\":[\"explanation\"]},{\"required\":[\"feedback\"]},{\"required\":[\"option_feedback\"]},{\"required\":[\"hints\"]},{\"required\":[\"misconception_tag\"]}]}},\"media\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"asset_id\":{\"type\":\"string\"},\"url\":{\"type\":\"string\",\"maxLength\":2048},\"kind\":{\"type\":\"string\",\"enum\":[\"image\",\"audio\",\"video\"]}}}},\"max_score\":{\"type\":\"number\"},\"hint_count\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":5}}}},\"saved_responses\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"properties\":{\"position\":{\"type\":\"integer\",\"minimum\":1},\"response\":{\"oneOf\":[{\"type\":\"object\",\"required\":[\"option_id\"],\"additionalProperties\":false,\"properties\":{\"option_id\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}},{\"type\":\"object\",\"required\":[\"option_ids\"],\"additionalProperties\":false,\"properties\":{\"option_ids\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"boolean\"}}},{\"type\":\"object\",\"required\":[\"statement_values\"],\"additionalProperties\":false,\"properties\":{\"statement_values\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":8,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"boolean\"}}}}]},{\"type\":\"object\",\"required\":[\"blanks\"],\"additionalProperties\":false,\"properties\":{\"blanks\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":10,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":200}}}},{\"type\":\"object\",\"required\":[\"text\"],\"additionalProperties\":false,\"properties\":{\"text\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":500}}},{\"type\":\"object\",\"required\":[\"value\"],\"additionalProperties\":false,\"properties\":{\"value\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64}}},{\"type\":\"object\",\"required\":[\"pairs\"],\"additionalProperties\":false,\"properties\":{\"pairs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"array\",\"minItems\":2,\"maxItems\":2,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}},{\"type\":\"object\",\"required\":[\"order\"],\"additionalProperties\":false,\"properties\":{\"order\":{\"type\":\"array\",\"minItems\":3,\"maxItems\":10,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"type\":\"object\",\"required\":[\"placements\"],\"additionalProperties\":false,\"properties\":{\"placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}},{\"oneOf\":[{\"type\":\"object\",\"required\":[\"points\"],\"additionalProperties\":false,\"properties\":{\"points\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":10,\"items\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"additionalProperties\":false,\"properties\":{\"x\":{\"type\":\"number\",\"minimum\":0},\"y\":{\"type\":\"number\",\"minimum\":0}}}}}},{\"type\":\"object\",\"required\":[\"label_placements\"],\"additionalProperties\":false,\"properties\":{\"label_placements\":{\"type\":\"object\",\"minProperties\":1,\"maxProperties\":16,\"propertyNames\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"},\"additionalProperties\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-z]_[a-z0-9_]{1,24}$\"}}}}]},{\"type\":\"object\",\"required\":[\"state\"],\"additionalProperties\":false,\"properties\":{\"state\":{\"type\":\"object\",\"maxProperties\":50,\"additionalProperties\":true},\"action_log\":{\"type\":\"array\",\"maxItems\":500,\"items\":{\"type\":\"object\",\"required\":[\"t_ms\",\"action\"],\"additionalProperties\":false,\"properties\":{\"t_ms\":{\"type\":\"integer\",\"minimum\":0},\"action\":{\"type\":\"string\",\"maxLength\":64},\"args\":{\"type\":\"object\",\"maxProperties\":20,\"additionalProperties\":true}}}}}}]},\"hints_revealed\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":5}}}},\"resume_position_ms\":{\"type\":\"integer\",\"minimum\":0},\"progress\":{\"type\":\"object\",\"required\":[\"watched_ratio\",\"completed\"],\"properties\":{\"position_ms\":{\"type\":\"integer\",\"minimum\":0},\"watched_ratio\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1},\"completed\":{\"type\":\"boolean\"},\"watched_ranges\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\",\"required\":[\"start_ms\",\"end_ms\"],\"properties\":{\"start_ms\":{\"type\":\"integer\",\"minimum\":0},\"end_ms\":{\"type\":\"integer\",\"minimum\":0}}}},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"pending_cue_ids\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"string\",\"maxLength\":64}},\"plays_used\":{\"type\":\"integer\",\"minimum\":0},\"max_plays\":{\"type\":[\"integer\",\"null\"],\"minimum\":1,\"maximum\":20}}},\"render\":{\"type\":\"object\",\"required\":[\"activity_id\",\"activity_version_id\",\"activity_type\",\"title\",\"render_payload\"],\"properties\":{\"activity_id\":{\"type\":\"string\"},\"activity_version_id\":{\"type\":\"string\"},\"version\":{\"type\":\"integer\",\"minimum\":1},\"activity_type\":{\"type\":\"string\",\"enum\":[\"quiz\",\"interactive_exercise\",\"minigame\",\"video_lesson\",\"audio_lesson\",\"simulation\"]},\"title\":{\"type\":\"string\",\"maxLength\":255},\"instructions\":{\"type\":\"string\",\"maxLength\":2000},\"time_limit_seconds\":{\"type\":\"integer\",\"minimum\":1},\"render_payload\":{\"type\":\"object\",\"additionalProperties\":true,\"not\":{\"anyOf\":[{\"required\":[\"answer_key\"]},{\"required\":[\"scoring_rule\"]},{\"required\":[\"accepted_answers\"]},{\"required\":[\"correct_option_id\"]},{\"required\":[\"correct_option_ids\"]},{\"required\":[\"explanation\"]},{\"required\":[\"feedback\"]},{\"required\":[\"option_feedback\"]},{\"required\":[\"hints\"]},{\"required\":[\"misconception_tag\"]}]}},\"math_assets\":{\"type\":\"array\",\"maxItems\":200,\"items\":{\"type\":\"object\",\"required\":[\"math_id\",\"svg_url\"],\"properties\":{\"math_id\":{\"type\":\"string\",\"maxLength\":64},\"svg_url\":{\"type\":\"string\",\"maxLength\":2048},\"sha256\":{\"type\":\"string\",\"maxLength\":64,\"pattern\":\"^[a-f0-9]{64}$\"},\"speech_text\":{\"type\":\"string\",\"maxLength\":1000},\"display\":{\"type\":\"string\",\"enum\":[\"inline\",\"block\"]}}}},\"media\":{\"type\":\"array\",\"maxItems\":50,\"items\":{\"type\":\"object\",\"required\":[\"asset_id\",\"url\"],\"properties\":{\"asset_id\":{\"type\":\"string\"},\"url\":{\"type\":\"string\",\"maxLength\":2048},\"kind\":{\"type\":\"string\",\"enum\":[\"image\",\"audio\",\"video\",\"subtitle\",\"transcript\"]},\"variant\":{\"type\":\"string\",\"maxLength\":32},\"language\":{\"type\":\"string\",\"maxLength\":8},\"segment_id\":{\"type\":\"string\",\"maxLength\":64},\"expires_at\":{\"type\":\"string\"}}}},\"min_client_version\":{\"type\":\"string\",\"maxLength\":32},\"content_language\":{\"type\":\"string\",\"enum\":[\"vi\",\"en\"]},\"display_language\":{\"type\":\"string\",\"enum\":[\"vi-VN\",\"en-US\"]},\"translation_missing\":{\"type\":\"boolean\"}}},\"evaluation\":{\"type\":\"object\",\"required\":[\"evaluation_id\",\"attempt_id\",\"source\",\"status\",\"effective\",\"created_at\"],\"properties\":{\"evaluation_id\":{\"type\":\"string\"},\"attempt_id\":{\"type\":\"string\"},\"source\":{\"type\":\"string\",\"enum\":[\"system\",\"re_evaluation\"]},\"status\":{\"type\":\"string\",\"enum\":[\"final\",\"superseded\"]},\"regrade_request_id\":{\"type\":\"string\"},\"supersedes_evaluation_id\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\",\"maxLength\":1000},\"score\":{\"type\":\"number\",\"minimum\":0},\"max_score\":{\"type\":\"number\",\"minimum\":0},\"passed\":{\"type\":\"boolean\"},\"feedback\":{\"type\":\"string\",\"maxLength\":4000},\"effective\":{\"type\":\"boolean\"},\"created_at\":{\"type\":\"string\"},\"game_score\":{\"type\":\"integer\",\"minimum\":0},\"completion_met\":{\"type\":\"boolean\"}}}}});",
+              "pm.test('Idempotent-Replayed: true', function () { pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.equal('true'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenant_id}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{accept_language}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/learning/activity-attempts/{{attempt_id}}:submit",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "learning",
+            "activity-attempts",
+            "{{attempt_id}}:submit"
+          ]
+        }
+      }
+    },
+    {
+      "name": "submitActivityAttempt — nộp lại bằng key mới → 409 ATTEMPT_ALREADY_SUBMITTED",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "pm.collectionVariables.set('idempotency_key', ew.uuid7());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const ew = {",
+              "  json: function () { try { return pm.response.json(); } catch (e) { return null; } },",
+              "  uuid7: function () {",
+              "    const h = Date.now().toString(16).padStart(12, '0');",
+              "    const r = function (n) { let s = ''; for (let i = 0; i < n; i++) { s += Math.floor(Math.random() * 16).toString(16); } return s; };",
+              "    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-7' + r(3) + '-' + '89ab'[Math.floor(Math.random() * 4)] + r(3) + '-' + r(12);",
+              "  },",
+              "  ok: function (status, schema) {",
+              "    pm.test('HTTP ' + status + ' + JSON Schema của OpenAPI', function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.response.to.have.jsonSchema(schema);",
+              "    });",
+              "    return ew.json() || {};",
+              "  },",
+              "  problem: function (status, code) {",
+              "    pm.test('HTTP ' + status + ' application/problem+json ' + code, function () {",
+              "      pm.response.to.have.status(status);",
+              "      pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/problem+json');",
+              "      pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"type\",\"title\",\"status\",\"code\"],\"properties\":{\"type\":{\"type\":\"string\",\"maxLength\":2048},\"title\":{\"type\":\"string\",\"maxLength\":255},\"status\":{\"type\":\"integer\"},\"code\":{\"anyOf\":[{\"type\":\"string\",\"enum\":[\"BAD_REQUEST\",\"TENANT_HEADER_REQUIRED\",\"UNAUTHENTICATED\",\"TOKEN_EXPIRED\",\"PERMISSION_DENIED\",\"CALLER_NOT_ALLOWED\",\"POLICY_DENIED\",\"NOT_FOUND\",\"CONFLICT\",\"VALIDATION_FAILED\",\"INVALID_STATE_TRANSITION\",\"VERSION_MISMATCH\",\"PRECONDITION_REQUIRED\",\"IDEMPOTENCY_KEY_REQUIRED\",\"IDEMPOTENCY_KEY_REUSED\",\"IDEMPOTENCY_IN_PROGRESS\",\"RATE_LIMITED\",\"INTERNAL\",\"UNAVAILABLE\",\"MAINTENANCE\",\"ACCOUNT_NOT_PROVISIONED\",\"INVALID_CREDENTIALS\",\"LOGIN_TICKET_INVALID\",\"REFRESH_TOKEN_INVALID\",\"REFRESH_TOKEN_REUSED\",\"REFRESH_TOKEN_DEVICE_MISMATCH\",\"CLIENT_VERSION_UNSUPPORTED\",\"LOGIN_QUEUE_BUSY\",\"PORTAL_ACCESS_STAFF_ONLY\",\"ACCOUNT_SETUP_REQUIRED\",\"SETUP_TICKET_INVALID\",\"PASSWORD_RESET_TOKEN_INVALID\",\"REGISTRATION_DISABLED\",\"REGISTRATION_LIMIT_REACHED\",\"REGISTRATION_BUSY\",\"RECOVERY_INVALID\",\"LINK_EXPIRED\",\"CSRF_TOKEN_INVALID\",\"USERNAME_TAKEN\",\"EMAIL_TAKEN\",\"ACCOUNT_LOCKED\",\"ACCOUNT_DEACTIVATED\",\"NO_ACTIVE_ENROLLMENT\",\"TENANT_ACCESS_DISABLED\",\"ACCESS_OUTSIDE_ALLOWED_HOURS\",\"CURFEW_ACTIVE\",\"DAILY_PLAY_LIMIT_REACHED\",\"IDENTITY_CONFLICT\",\"TENANT_NOT_SELECTED\",\"TENANT_MISMATCH\",\"GAME_ACCESS_STUDENT_ONLY\",\"ACTIVE_SESSION_ON_OTHER_DEVICE\",\"RETENTION_BELOW_MINIMUM\",\"RESOURCE_NOT_ASSIGNED\",\"CONTENT_NOT_EDITABLE\",\"CONTENT_VERSION_CONFLICT\",\"CONTENT_NOT_PUBLISHED\",\"ROLLBACK_TARGET_INVALID\",\"MEDIA_TYPE_NOT_ALLOWED\",\"MEDIA_TOO_LARGE\",\"MEDIA_NOT_READY\",\"AUDIO_REQUIRED\",\"SIS_SCHOOL_ALREADY_CONNECTED\",\"SIS_SYNC_ALREADY_RUNNING\",\"SIS_CONNECTION_NOT_ACTIVE\",\"SIS_CONTRACT_VERSION_UNSUPPORTED\",\"SIS_UNAVAILABLE\",\"QUESTION_POOL_INSUFFICIENT\",\"ATTEMPT_NOT_FOUND\",\"ATTEMPT_NOT_IN_PROGRESS\",\"ATTEMPT_ALREADY_SUBMITTED\",\"ATTEMPT_DEADLINE_PASSED\",\"ATTEMPT_EXPIRED\",\"ANSWER_LIMIT_REACHED\",\"INVALID_RESPONSE\",\"ASSIGNMENT_NOT_OPEN\",\"ASSIGNMENT_MAX_ATTEMPTS\",\"ASSIGNMENT_NOT_EDITABLE\",\"HINTS_NOT_ALLOWED\",\"HINTS_EXHAUSTED\",\"ACTIVITY_TYPE_NOT_SUPPORTED\",\"ACTIVITY_CONFIG_INVALID\",\"EVALUATION_NOT_EDITABLE\",\"MATH_RENDER_FAILED\",\"VIDEO_NOT_READY\",\"VIDEO_SEEK_NOT_ALLOWED\",\"CUE_ANSWER_REQUIRED\",\"RESPONSE_TOO_LONG\",\"SIMULATION_LOG_INVALID\",\"AUDIO_PLAY_LIMIT_REACHED\",\"SIMULATION_RUN_LIMIT_REACHED\",\"EXAM_NOT_ASSIGNED\",\"EXAM_NOT_OPEN\",\"EXAM_WINDOW_CLOSED\",\"EXAM_MAX_ATTEMPTS\",\"EXAM_ACTIVE_ON_OTHER_DEVICE\",\"EXAM_TIME_OVER\",\"EXAM_ALREADY_SUBMITTED\",\"EXAM_RESULTS_NOT_RELEASED\",\"STEP_PRECONDITION_FAILED\",\"ITEM_NOT_OWNED\",\"EQUIP_SLOT_INVALID\",\"NICKNAME_UNAVAILABLE\",\"NICKNAME_CHANGE_LIMIT\",\"NICKNAME_NOT_ALLOWED\",\"QUEST_ALREADY_COMPLETED\",\"QUEST_COOLDOWN\",\"QUEST_PREREQUISITE_NOT_MET\",\"QUEST_ACTIVE_LIMIT\",\"QUEST_STEP_ATTEMPT_LIMIT\",\"AREA_LOCKED\",\"DISCOVERY_ALREADY_FOUND\",\"CHALLENGE_NOT_ELIGIBLE\",\"CHALLENGE_ATTEMPT_LIMIT\",\"BOSS_ENCOUNTER_FULL\",\"BOSS_PHASE_CLOSED\",\"INSUFFICIENT_BALANCE\",\"PURCHASE_LIMIT_REACHED\",\"SHOP_ITEM_UNAVAILABLE\",\"ITEM_ALREADY_OWNED\",\"TRADE_DISABLED\",\"PARTY_ALREADY_IN_PARTY\",\"PARTY_FULL\",\"PARTY_NOT_FOUND\",\"PARTY_NOT_LEADER\",\"PARTY_INVITE_NOT_ALLOWED\",\"PARTY_INVITE_RATE_LIMITED\",\"PARTY_INVITATION_EXPIRED\",\"PARTY_POLICY_VIOLATION\",\"PARTY_MEMBER_NOT_ONLINE\",\"PARTY_ACTIVITY_NOT_ELIGIBLE\",\"PARTY_NOT_READY\",\"ROOM_NOT_MEMBER\",\"MM_TICKET_ALREADY_ACTIVE\",\"MATCH_RESULT_ALREADY_RECORDED\",\"DUEL_EXPIRED\",\"TOURNAMENT_NOT_ELIGIBLE\",\"TOURNAMENT_REGISTRATION_CLOSED\",\"TOURNAMENT_FULL\",\"TOURNAMENT_CHECK_IN_CLOSED\",\"SOCIAL_SCOPE_VIOLATION\",\"FRIEND_LIMIT_REACHED\",\"FRIEND_CODE_INVALID\",\"CLUB_FULL\",\"CLUB_LIMIT_REACHED\",\"CLUB_NOT_APPROVED\",\"CHAT_NOT_ALLOWED\",\"CHAT_KIND_NOT_ALLOWED\",\"CHAT_CONTENT_BLOCKED\",\"CHAT_MUTED\",\"CHAT_RATE_LIMITED\",\"CHAT_POLICY_ALWAYS_ON\",\"CHAT_CHANNEL_CLOSED\",\"CHAT_POLICY_RELAX_NOT_ALLOWED\",\"CHAT_EDIT_WINDOW_EXPIRED\",\"CHAT_RECALL_WINDOW_EXPIRED\",\"CHAT_FORWARD_NOT_ALLOWED\",\"CHAT_PIN_LIMIT_REACHED\",\"CHAT_MENTION_LIMIT\",\"CHAT_REACTION_LIMIT\",\"CHAT_TEMPORARILY_UNAVAILABLE\",\"CHAT_FEATURE_DISABLED\",\"CHAT_ASSET_NOT_AVAILABLE\",\"CHAT_CONTENT_HELD\",\"MODERATION_SWITCH_REASON_REQUIRED\",\"MODERATION_SWITCH_STEP_NOT_ALLOWED\",\"MODERATION_SWITCH_EXPIRY_REQUIRED\",\"MODERATION_SWITCH_SELF_APPROVAL\",\"TENANT_TOGGLE_NOT_ALLOWED\",\"SENSITIVE_TERM_INVALID\",\"SENSITIVE_CATALOG_REGRESSION_FAILED\",\"ITEM_REF_INVALID\",\"TRANSLATION_INCOMPLETE\",\"EVENT_NOT_AVAILABLE\",\"EVENT_ENDED\",\"EVENT_MILESTONE_NOT_REACHED\",\"SEASON_TIER_NOT_REACHED\",\"EVENT_TEMPLATE_PARAM_NOT_ALLOWED\",\"DASHBOARD_RANGE_TOO_LARGE\",\"DASHBOARD_BUSY\",\"DASHBOARD_QUERY_TIMEOUT\",\"EXPORT_LIMIT_REACHED\",\"MODERATION_CASE_CLOSED\",\"ACCOUNT_LOCK_HELD_BY_SAFETY\",\"ONCALL_SHIFT_OVERLAP\",\"BREAK_GLASS_NOT_PENDING\",\"BREAK_GLASS_NOT_ACTIVE\",\"ROLE_NOT_FOUND\",\"FEATURE_DISABLED\",\"FEATURE_NOT_DISABLEABLE\"]},{\"type\":\"string\",\"maxLength\":64}]},\"detail\":{\"type\":\"string\",\"maxLength\":1000},\"instance\":{\"type\":\"string\",\"maxLength\":2048},\"trace_id\":{\"type\":\"string\",\"maxLength\":64},\"retryable\":{\"type\":\"boolean\"},\"policy_reason\":{\"type\":\"string\",\"maxLength\":1000},\"category_code\":{\"type\":\"string\",\"maxLength\":64},\"feature_key\":{\"type\":\"string\",\"maxLength\":128},\"reopen_at\":{\"type\":\"string\"},\"ticket_id\":{\"type\":\"string\"}}});",
+              "      pm.expect((ew.json() || {}).code).to.equal(code);",
+              "    });",
+              "  },",
+              "  noAnswerKeys: function () {",
+              "    pm.test('Không lộ đáp án hay nhánh đích xuống client (R6, ADR-0016)', function () {",
+              "      const found = [];",
+              "      const banned = [\"answer_key\",\"scoring_rule\",\"accepted_answers\",\"correct_option_id\",\"correct_option_ids\",\"explanation\",\"option_feedback\",\"hints\",\"misconception_tag\",\"min_response_ms\",\"question_source\",\"pass_threshold\",\"target_segment_id\"];",
+              "      (function walk(x) {",
+              "        if (Array.isArray(x)) { x.forEach(walk); return; }",
+              "        if (x && typeof x === 'object') { Object.keys(x).forEach(function (k) { if (banned.indexOf(k) >= 0) { found.push(k); } walk(x[k]); }); }",
+              "      })(ew.json());",
+              "      pm.expect(found).to.eql([]);",
+              "    });",
+              "  }",
+              "};",
+              "ew.problem(409, 'ATTEMPT_ALREADY_SUBMITTED');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Tenant-Id",
+            "value": "{{tenant_id}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{accept_language}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotency_key}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/learning/activity-attempts/{{attempt_id}}:submit",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "learning",
+            "activity-attempts",
+            "{{attempt_id}}:submit"
+          ]
+        }
+      }
+    }
+  ]
+}

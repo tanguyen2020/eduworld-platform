@@ -1,0 +1,19 @@
+openapi: 3.1.0
+info: { title: learning internal (archgen fixture), version: 1.0.0 }
+paths:
+  /attempts:
+    post:
+      operationId: createAttempt
+      x-allowed-callers: [game, competition]
+  /question-plans:
+    post:
+      operationId: createQuestionPlan
+      x-allowed-callers: [game, competition]
+  /platform-ops/tenant-clone-steps:
+    post:
+      operationId: executeTenantCloneStep
+      x-allowed-callers: [identity]
+  /outbox-event-ids:
+    get:
+      operationId: listOutboxEventIds
+      x-allowed-callers: [identity, game]

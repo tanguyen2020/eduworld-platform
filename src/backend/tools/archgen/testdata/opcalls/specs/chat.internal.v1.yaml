@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info: { title: chat internal (archgen fixture), version: 1.0.0 }
+paths:
+  /screen-text:
+    post:
+      operationId: screenText
+      x-allowed-callers: [game, competition]
+  /outbox-event-ids:
+    get:
+      operationId: listOutboxEventIds
+      x-allowed-callers: [identity, learning]

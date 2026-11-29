@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/activity/simulation"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
 )
 
@@ -257,5 +258,78 @@ func TestSimulationConfigAndTemplates(t *testing.T) {
 	}
 	if r := c.do(t, http.MethodGet, "/cms/learning/simulation-templates", hsAn, nil, nil); r.status != http.StatusForbidden {
 		t.Fatalf("student reads the templates: %d", r.status)
+	}
+}
+
+// observeTemplate is the TEST FIXTURE (R17) of F066-AC-15: physics.lever v1 without a checker, under a code no release
+// ships (the catalog of the binaries has no observation template yet, spec Clarifications 2026-11-20).
+func observeTemplate(t *testing.T) {
+	t.Helper()
+	d, ok := simulation.Lookup("physics.lever", 1)
+	if !ok {
+		t.Fatal("physics.lever v1 missing from the catalog")
+	}
+	d.TemplateCode, d.CheckerAvailable = "physics.lever_observe", false
+	t.Cleanup(simulation.WithFixtureTemplate(d))
+	if err := simulation.Ready(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// F066-AC-15 (T027; SIMULATION_ENGINE §2 mục 5): a template with checker_available = false stores every valid run as
+// not_verifiable (no verified outcome, no goal met, no simulation.goal_met evidence, no outcome-mismatch signal even when
+// the client claims the goal), completes the attempt once it has a run, and scores the conclusion question only.
+func TestSimulationNotVerifiable(t *testing.T) {
+	ctx := context.Background()
+	observeTemplate(t)
+	c := newCurEnv(ctx, t)
+	s := simSetup{attSetup: c.attemptSetup(ctx, t, nil)}
+	cfg := simConfig(s.questions[0])
+	cfg["content"].(map[string]any)["template_code"] = "physics.lever_observe"
+	cfg["evaluation"].(map[string]any)["max_score"] = 1
+	s.activityID = c.createActivity(t, qlcmA, activityBody(s.qc, "simulation", cfg))
+	c.publishActivity(ctx, t, s.activityID, 1)
+
+	r := must(t, c.start(t, hsAn, s.activityID, nil, nil), http.StatusCreated, "start")
+	id := r.str("attempt_id")
+	if r.str("render", "render_payload", "template_code") != "physics.lever_observe" {
+		t.Fatalf("start: %s", r.raw)
+	}
+	seed := r.body["render"].(map[string]any)["render_payload"].(map[string]any)["seed"]
+	body := map[string]any{"template_code": "physics.lever_observe", "template_version": 1, "seed": seed, "parameters": leverParams,
+		"action_log":     []any{place(0, 0, "left", 2), place(500, 1, "right", 4), release(900)},
+		"client_outcome": map[string]any{"goal_met": true, "balanced": true}}
+	run := must(t, c.do(t, http.MethodPost, "/learning/activity-attempts/"+id+"/simulation-runs", hsAn, idem(), body), http.StatusOK, "run")
+	if run.body["verified"] != false || run.str("verification_status") != "not_verifiable" || run.body["goal_met"] != false ||
+		run.body["verified_outcome"] != nil || run.str("runs_used") != "1" {
+		t.Fatalf("run: %s", run.raw)
+	}
+	if gm := run.items("goals_met"); len(gm) != 1 || gm[0]["met"] != false {
+		t.Fatalf("goals_met: %s", run.raw)
+	}
+	if n := count(ctx, t, c.platform, `SELECT count(*) FROM assessment.simulation_runs WHERE attempt_id = $1
+		AND verification_status = 'not_verifiable' AND verified_outcome IS NULL`, id); n != 1 {
+		t.Fatalf("stored not_verifiable run: %d", n)
+	}
+	if n := c.learningEvents(ctx, t, "simulation.goal_met", id); n != 0 {
+		t.Fatalf("simulation.goal_met evidence of an unverifiable run: %d", n)
+	}
+	if n := count(ctx, t, c.platform, `SELECT count(*) FROM assessment.integrity_signals WHERE attempt_id = $1`, id); n != 0 {
+		t.Fatalf("integrity signals without a checker: %d", n)
+	}
+	if n := count(ctx, t, c.relay, `SELECT count(*) FROM infra.outbox_events WHERE event_type = 'simulation.run_verified'
+		AND envelope->'payload'->>'attempt_id' = $1 AND envelope->'payload'->>'verification_status' = 'not_verifiable'`, id); n != 1 {
+		t.Fatalf("outbox simulation.run_verified not_verifiable: %d", n)
+	}
+
+	right, _ := correctOption()
+	must(t, c.do(t, http.MethodPost, "/learning/activity-attempts/"+id+"/responses", hsAn, idem(),
+		map[string]any{"kind": "simulation_question", "position": 1, "response": map[string]string{"option_id": right}}), http.StatusOK, "question")
+	sub := must(t, c.do(t, http.MethodPost, "/learning/activity-attempts/"+id+":submit", hsAn, idem(), nil), http.StatusOK, "submit")
+	if sub.str("status") != "graded" || sub.str("evaluation", "score") != "1" || sub.str("evaluation", "max_score") != "1" {
+		t.Fatalf("submit scores the question only: %s", sub.raw)
+	}
+	if n := c.learningEvents(ctx, t, "activity.completed", id); n != 1 {
+		t.Fatalf("activity.completed (a run completes the attempt): %d", n)
 	}
 }

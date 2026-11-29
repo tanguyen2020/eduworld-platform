@@ -583,6 +583,7 @@ specs-lint: ## Contract checks (Spectral/AsyncAPI added with the spec toolchain)
 	node scripts/specs/validate-schemas.mjs
 	node scripts/openapi/split-public.mjs --check
 	node scripts/openapi/sync-platform-ops.mjs --check
+	node specs/postman/video-lesson/generate.mjs --check # F065 T039: Postman collection matches the OpenAPI bundle
 
 BASE_REF ?= origin/main
 specs-breaking: ## oasdiff: breaking changes of public + internal OpenAPI vs $(BASE_REF)

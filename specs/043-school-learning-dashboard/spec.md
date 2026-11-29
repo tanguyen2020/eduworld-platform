@@ -15,7 +15,7 @@
 
 - Q: Mã lỗi khi vượt phạm vi trường/môn của UserRole? → A: `403 PERMISSION_DENIED`; `FORBIDDEN_SCOPE` không phát và sẽ bị gỡ khỏi `ProblemCode` ([API_DESIGN §4.1](../../docs/07-backend/API_DESIGN.md), RB-113).
 
-### Session 2026-11-21 (triển khai — quyết định [Confirmed] chờ owner)
+### Session 2026-11-21 (triển khai — quyết định [Confirmed — owner "chốt hết"], đổi nhãn 2026-11-29)
 
 - Q: Consumer `learning.rollup_dashboard` tách riêng hay dùng consumer `learning.progress_daily` của F031? → A: [Confirmed] Mở rộng `learning.progress_daily`: cùng event (`activity.graded`, `lesson.completed`), cùng transaction và một dòng `processed_events` cộng dồn `progress_daily` và `rollup_class/school/tenant_daily` — hai cấp không lệch nhau; upsert theo từng event (chưa gom lô `dashboard_ingest_batch`, đo lại ở TC-PERF-025).
 - Q: Tỷ lệ bài giao (`assignment.*`) và trạng thái mastery (`learning_objective.*`) cộng dồn từ event? → A: [Confirmed] Không: trạng thái nộp (`missed`, `excused`) và level không cộng dồn được; job `read-model-refresh` (15 phút) và `dashboard-day-close` tính lại từ `lms.assignment_submissions`/`objective_masteries` (số nộp đến hạn trong ngày, đã nộp, đúng hạn) — idempotent.

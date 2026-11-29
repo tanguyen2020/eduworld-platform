@@ -460,9 +460,19 @@ pnpm lint && pnpm test   # ESLint + stylelint (chặn hardcode màu/font/khoản
 Cấu hình runtime của portal: `/config.json` (`apiBaseUrl`, `apiInternalBaseUrl`, `env`, `principalCacheTtlSeconds` = `principal_cache_ttl`, `sessionIdleTimeoutSeconds` = idle của `portal_session_sso` — CONFIG_DEFAULTS); khóa tùy chọn `gamePreviewUrl` = URL bản Godot Web export dùng cho Preview của Game Operations Console (F079; vắng → nút Preview hiện thông báo chưa cấu hình; dev: `VITE_GAME_PREVIEW_URL`) sinh lúc deploy; không có khóa OIDC vì portal đăng nhập bằng form riêng qua `/api/v1/auth/portal/*` (ADR-0091, F051). Khi dev, Vite phục vụ `apps/portal/public/config.json` nếu có (gitignore), nếu không thì `public/config.example.json` (gateway public `:9080`; gateway nội bộ qua đường cùng origin `http://localhost:5173/__internal/api/v1`). Gateway nội bộ `:9180` **không** bật CORS (F004-AC-21, giữ nguyên ở mọi môi trường), nên trình duyệt ở `:5173` không gọi thẳng được: **chỉ dev server** Vite proxy tiền tố `/__internal` sang địa chỉ trong biến `EW_PORTAL_DEV_INTERNAL_GATEWAY` (giá trị local `http://localhost:9180`, đặt trong shell hoặc `apps/portal/.env.local`; chỉ nhận origin http(s), không path/query). Thiếu biến thì không có proxy, request tới `/__internal` bị ngắt như gateway không tới được và workspace nội bộ hiện thông báo VPN như trước. Build production không có proxy; `config.json` deploy vẫn trỏ `apiInternalBaseUrl` vào gateway nội bộ thật; khi `/config.json` không đọc được (chỉ ở dev) thì dùng biến `VITE_API_BASE_URL`, `VITE_API_INTERNAL_BASE_URL`, `VITE_APP_ENV`, `VITE_PRINCIPAL_CACHE_TTL_SECONDS`, `VITE_SESSION_IDLE_TIMEOUT_SECONDS`. Cookie refresh/CSRF của phiên portal là first-party khi API phục vụ cùng origin với portal (APISIX, [Confirmed] — F004). Trình duyệt Playwright cho axe/visual: `pnpm exec playwright install --only-shell chromium`. E2E Playwright của portal trên stack local (`src/cms/frontend/apps/portal/tests/e2e`, OQ F051-9 — chưa có job CI): chạy `pnpm dev` như trên rồi `EW_E2E_PORTAL_URL=http://localhost:5173 EW_E2E_PASSWORD=<mật khẩu demo> pnpm exec playwright test -c apps/portal/tests/e2e/playwright.config.ts <file hoặc --grep @F055>` trong `src/cms/frontend` (mật khẩu chỉ qua biến môi trường, không trace/video/ảnh lỗi); mỗi tài khoản đăng nhập tối đa một lần mỗi lượt chạy — cookie phiên lưu ở `src/cms/frontend/test-results/e2e-auth/` (gitignore, `EW_E2E_STATE_DIR` để đổi), tránh giới hạn `EW_RATE_PORTAL_*`/`EW_RATE_SESSION_PER_MIN`; ảnh baseline visual (`@visual`) ở `tests/e2e/__screenshots__/<platform>/`, cập nhật bằng `--update-snapshots` sau khi review.
 
 ### 6.5. API test bằng Postman CLI
+
+Collection nằm trong `specs/postman/<bộ>/`, mỗi bộ **sinh từ contract** bằng `generate.mjs` (`--check` báo lệch) và có
+`README.md` + environment mẫu không chứa secret:
+
+| Bộ | Nguồn | Hướng dẫn |
+|---|---|---|
+| `sis-conformance` | `specs/sis/eduworld-sis-contract.v1.yaml` | [README](../../specs/postman/sis-conformance/README.md) |
+| `video-lesson` (F065: start/progress/responses/submit) | `specs/openapi/eduworld-api.v1.yaml` | [README](../../specs/postman/video-lesson/README.md) |
+
 ```bash
-postman collection run specs/postman/eduworld-api.postman_collection.json \
-  -e specs/postman/env.local.postman_environment.json
+postman collection run specs/postman/video-lesson/video-lesson.postman_collection.json \
+  -e specs/postman/video-lesson/env.template.postman_environment.json \
+  --env-var "access_token=<token học sinh>" --env-var "tenant_id=<tenant>" --env-var "activity_id=<activity>"
 ```
 
 ## 7. Makefile targets đề xuất
@@ -492,7 +502,7 @@ postman collection run specs/postman/eduworld-api.postman_collection.json \
 | `EW_SEED_PASSWORD=… make seed-media` | Sau `make seed-content`: video/audio tổng hợp (ffmpeg trong container `SEED_MEDIA_IMAGE`, không commit) qua pipeline media thật + `video_lesson`/`audio_lesson`/`simulation` của `th-demo-a` và 3 bài giao khối 3 trừ `hs.chi.3b` ([§5.2](#52-seed-mở-rộng-media-golden-dataset-make-seed-media-make-seed-attempts)) |
 | `EW_SEED_PASSWORD=… make seed-attempts [VERIFY=1]` | Sau `make seed-content`: golden dataset (quiz golden + quiz câu lỗi version 1, attempt của `hs.an.3a`/`hs.binh.3a`/`hs.chi.3b` qua API, mỗi học sinh tối đa 1 lần đăng nhập, không đăng nhập khi đã nộp); `VERIFY=1` so dashboard với giá trị golden ([§5.2](#52-seed-mở-rộng-media-golden-dataset-make-seed-media-make-seed-attempts)) |
 | `make lint [MOD=<module>]` | gofmt, `go vet -tags integration`, golangci-lint (cấu hình chính chạy với `--build-tags integration` nên lint cả file integration test), go-arch-lint (tầng Clean Architecture, cũng với `--build-tags integration`), gdlint, eslint, spectral |
-| `make arch-check` | Ranh giới module trên toàn repository: không import `internal/` của module khác, chỉ import `src/backend/modules/<khác>/api` khi có trong `x-allowed-callers`, `src/backend/cmd/` chỉ nối module qua `Register` (ADR-0074 mục 1) |
+| `make arch-check` | Ranh giới module trên toàn repository: không import `internal/` của module khác, chỉ import `src/backend/modules/<khác>/api` khi có trong `x-allowed-callers`, mỗi `modcall.Op` có operation hằng khớp `x-allowed-callers` của đúng operation đó (`tools/archgen`, F001 T055), `src/backend/cmd/` chỉ nối module qua `Register` (ADR-0074 mục 1) |
 | `make test [MOD=<module>]` | Unit test |
 | `make test-latency [MOD=<module>]` | Test ngân sách độ trễ `Test*LatencyBudget` không `-race` (CI job `test (chat)`), xem [TEST_STRATEGY §3](../12-project/TEST_STRATEGY.md#3-tooling) |
 | `make test-integration [MOD=<module>]` | Integration (testcontainers: PostgreSQL, NATS, Valkey) |

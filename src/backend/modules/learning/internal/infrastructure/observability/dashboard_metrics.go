@@ -27,11 +27,15 @@ var (
 		Name: "eduworld_rollup_late_events_total",
 		Help: "Learning events that reached the rollups after their day was closed (bucket <=48h reclosed, >48h dropped).",
 	}, []string{"module", "bucket"})
+	rollupLag = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "eduworld_rollup_lag_seconds",
+		Help: "Time from a learning event to its entry in the rollup of a day still open, by rollup.",
+	}, []string{"module", "rollup"})
 )
 
 // RegisterDashboards adds the dashboard metrics to r; already registered collectors are ignored.
 func RegisterDashboards(r prometheus.Registerer) {
-	for _, c := range []prometheus.Collector{dashQueryDuration, dashCacheRequests, dashRejected, rollupDayClose, rollupLate} {
+	for _, c := range []prometheus.Collector{dashQueryDuration, dashCacheRequests, dashRejected, rollupDayClose, rollupLate, rollupLag} {
 		_ = r.Register(c)
 	}
 }
@@ -63,3 +67,8 @@ func LateEvents() *prometheus.CounterVec { return rollupLate }
 
 // DashboardRejected exposes the refusal counter to the tests.
 func DashboardRejected() *prometheus.CounterVec { return dashRejected }
+
+// RollupLag sets the lag of the last event entering the rollup of a day still open (alert RollupLagHigh).
+func (DashboardCounter) RollupLag(rollup string, seconds float64) {
+	rollupLag.WithLabelValues("learning", rollup).Set(seconds)
+}

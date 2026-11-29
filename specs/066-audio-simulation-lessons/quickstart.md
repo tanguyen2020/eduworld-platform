@@ -82,4 +82,4 @@ cd src/cms/frontend && pnpm --filter portal test -- src/workspaces/content-studi
 | 15 | ✅ câu kết luận `200`, submit `200`, `activity.completed` 1 | trace `73cbd02f4d2643c54d7484dacbfaedfc` |
 | — | Learning events của hai activity: `activity.started` 2, `question.answered` 3, `activity.submitted` 2, `activity.graded` 2; 0 event outbox chưa publish; log `core-api` 0 dòng ERROR; kết thúc phiên `204`, `gameLogout` `204` | trace đăng nhập `c4187d3e17c0f2baaf1414bcc065c3dc` |
 
-Còn lại cho Done: các kịch bản ⏳ ở trên (T051), T048, AC-15.
+Còn lại cho Done: các kịch bản ⏳ ở trên (T051), T048 (AC-15 có `TestSimulationNotVerifiable` từ 2026-11-29).

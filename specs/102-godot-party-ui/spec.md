@@ -21,13 +21,19 @@
 ### Session 2026-11-27 (triển khai client)
 
 - Q: Thông báo `party_invitation` của F123 và popup lời mời của F102 có cùng bật? → A: [Confirmed — theo F102-AC-03, F123 Ngoài phạm vi "toast lời mời party → F102"] Lời mời party chỉ bật `InvitationToast` (có "Vào nhóm"/"Lần sau nhé"); `NotificationService` vẫn tăng số trên chuông và giữ dòng trong hộp thông báo nhưng bỏ toast chung cho `party_invitation` (`delegated_popup_kinds`). Nút "Xem" của dòng mở màn `party` ở mục lời mời (args `{view: "invitations", id}`); lời mời đã hết hạn → "Lời mời đã hết hạn".
-- Q: "Chuyển cảnh qua SceneRouter tới `scene_ref` và vào `room_id`" làm thế nào khi `hub.instance.join` không có `room_id`? → A: [Proposed] `SceneRouter.enter_party_session(scene_ref, room_id)` nạp zone như một lần đổi khu (`area_entered` kèm `room_id`); hub join của zone đó để server xếp thành viên vào instance của phiên (PARTY_SYSTEM §6.1 bước 6). Màn chơi co-op/boss nhóm (F103 phía Godot) chưa có trong danh mục.
-- Q: Nút "Tạo nhóm" tạo loại party nào? → A: [Proposed] `friend` cho mọi khối (loại duy nhất mọi khối đều được tạo); party `quest` sinh từ quest co-op, `competition_team` từ thi đấu, `study_party`/`custom` (lớp 6–9) chưa có lối tạo trên client — server vẫn quyết định loại được phép.
-- Q: Cấp độ trên thẻ thành viên khi REST `PartyMember` không có `level`? → A: [Proposed] Hiện khi đã biết từ `PublicPlayer` của message realtime, ẩn khi chưa biết (không tự suy ra).
+- Q: "Chuyển cảnh qua SceneRouter tới `scene_ref` và vào `room_id`" làm thế nào khi `hub.instance.join` không có `room_id`? → A: [Confirmed — owner "chốt hết" 2026-11-29; đã có `src/game/scripts/core/scene_router.gd`, test `test_party_session_router.gd`] `SceneRouter.enter_party_session(scene_ref, room_id)` nạp zone như một lần đổi khu (`area_entered` kèm `room_id`); hub join của zone đó để server xếp thành viên vào instance của phiên (PARTY_SYSTEM §6.1 bước 6). Màn chơi co-op/boss nhóm phía Godot thuộc [F110](../110-godot-boss-coop-friends/spec.md) (boss party vào qua `SceneRouter.enter_boss_encounter`).
+- Q: Nút "Tạo nhóm" tạo loại party nào? → A: [Confirmed — owner "chốt hết" 2026-11-29: giữ hành vi hiện có, phương án an toàn nhất] `friend` cho mọi khối (loại duy nhất mọi khối đều được tạo); party `quest` sinh từ quest co-op, `competition_team` từ thi đấu, `study_party`/`custom` (lớp 6–9) chưa có lối tạo trên client — server vẫn quyết định loại được phép.
+- Q: Cấp độ trên thẻ thành viên khi REST `PartyMember` không có `level`? → A: [Confirmed — owner "chốt hết" 2026-11-29] Hiện khi đã biết — `PartyMember.level` của REST (F102-1, tùy chọn) hoặc `PublicPlayer` của message realtime (`party_member_model.gd`) — ẩn khi chưa biết (không tự suy ra).
 
 ### Session 2026-11-27 (delta backend F102-1 — [Confirmed — orchestrator 2026-11-27, lệnh "chốt hết": chỉ thêm trường])
 
 - Q: `PartyMember` của REST có `level`? → A: Có, tùy chọn (`integer ≥ 1`): level XP của thẻ công khai `ref.player_profiles` của module competition, giữ mới bằng event `level.reached` (cùng `game_profile.updated`) của module game qua consumer `competition.projection_game` — tái dùng projection có sẵn thay cho facade đồng bộ (R29: phản ứng phụ dùng event). Level chỉ tăng; chưa có thẻ → vắng `level`, đọc party không lỗi; không kèm tên thật/trường/khối (R16). Quy tắc ở [PARTY_SYSTEM](../../docs/03-social-multiplayer/PARTY_SYSTEM.md). Client đọc `level` khi có (ẩn khi vắng, như Clarification phía trên). [Confirmed]
+
+### Session 2026-11-29 (chốt các mục [Proposed] còn lại — [Confirmed — owner "chốt hết"], phương án an toàn nhất)
+
+- Q: Ba quyết định [Proposed] của phiên "triển khai client" 2026-11-27 (`SceneRouter.enter_party_session`, "Tạo nhóm" = `friend`, cấp độ trên thẻ)? → A: Giữ đúng như đã làm, nhãn [Confirmed — owner "chốt hết"] ngay tại từng câu; không đổi code, contract hay tiêu chí F102-AC-*.
+- Q: F102-2 (lối tạo `study_party`/`custom` cho lớp 6–9, API danh sách loại party)? → A: Giữ hành vi hiện có, không thêm API hay màn chọn loại; ghi backlog (cần feature spec mới) — xem Câu hỏi mở. [Confirmed — owner "chốt hết"]
+- Q: F102-3 (màn co-op/boss nhóm phía Godot)? → A: Thuộc F110 đã có trong danh mục. [Confirmed — owner "chốt hết"]
 
 ## User Scenarios & Testing *(bắt buộc)*
 
@@ -171,8 +177,8 @@ Bạn rớt mạng thì thẻ mờ đi; leader rớt mạng thì có băng "Trư
 ## Câu hỏi mở
 
 - F102-1 — **Đã trả lời 2026-11-27 [Confirmed]:** `PartyMember.level` (tùy chọn) trong REST party — xem Clarifications 2026-11-27 (delta backend).
-- F102-2 [Proposed]: Lối tạo party `study_party`/`custom` cho lớp 6–9 (chọn loại khi tạo) và API trả danh sách loại party được phép theo khối, để client không phải đoán.
-- F102-3 [Proposed]: Feature Godot cho màn chơi co-op/boss nhóm (HUD phase, thẻ dữ kiện `interdependent`, tiến độ chung) — hiện chỉ vào zone của phiên.
+- F102-2 — **Đã chốt 2026-11-29 [Confirmed — owner "chốt hết"], phương án an toàn nhất:** giữ hành vi hiện có — nút "Tạo nhóm" tạo `friend` cho mọi khối; party `study_party`/`custom` (lớp 6–9) **không** có lối tạo trên client trong feature này, **không** thêm API danh sách loại party (server vẫn quyết định loại được phép, R34 không mở rộng phạm vi). Ghi backlog: lối tạo `study_party`/`custom` + API loại party theo khối cần feature spec mới trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) khi owner yêu cầu.
+- F102-3 — **Đã chốt 2026-11-29 [Confirmed — owner "chốt hết"]:** màn chơi co-op/boss nhóm phía Godot (HUD phase/năng lượng, thẻ dữ kiện `interdependent`, tiến độ chung) thuộc [F110](../110-godot-boss-coop-friends/spec.md) (đã có trong danh mục); F102 giữ phạm vi vào zone/instance của phiên.
 
 ## Assumptions
 

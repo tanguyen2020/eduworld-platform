@@ -29,14 +29,19 @@ type Progress struct {
 	Clock      func() time.Time
 }
 
-// LateMetrics counts the late events of the rollups (eduworld_rollup_late_events_total{bucket}).
+// LateMetrics counts the late events of the rollups (eduworld_rollup_late_events_total{bucket}) and the lag of the events
+// entering the rollup of a day still open (eduworld_rollup_lag_seconds{rollup}, alert RollupLagHigh, F043 T039).
 type LateMetrics interface {
 	LateEvent(bucket string)
+	RollupLag(rollup string, seconds float64)
 }
+
+// RollupProgressDaily is the rollup label of this consumer (progress_daily and the school/tenant daily rollups).
+const RollupProgressDaily = "progress_daily"
 
 // add writes one delta of an event that occurred at occurred: progress_daily and the rollups of its day, unless the day is
 // closed and the event is later than dashboard_late_window_hours (F043-AC-04: rollups unchanged, metric only); a late
-// event within the window marks the day for reclosing.
+// event within the window marks the day for reclosing. An event of a day still open reports its lag (never negative).
 func (h Progress) add(ctx context.Context, d write.ProgressDelta, occurred time.Time) error {
 	if h.Rollups == nil {
 		return h.Store.AddDaily(ctx, d)
@@ -49,7 +54,9 @@ func (h Progress) add(ctx context.Context, d write.ProgressDelta, occurred time.
 	if window <= 0 {
 		window = analytics.DefaultConfig().LateWindow
 	}
-	switch analytics.Late(occurred, now(h.Clock), window, final) {
+	at := now(h.Clock)
+	action := analytics.Late(occurred, at, window, final)
+	switch action {
 	case analytics.Drop:
 		if h.Late != nil {
 			h.Late.LateEvent(">48h")
@@ -66,7 +73,13 @@ func (h Progress) add(ctx context.Context, d write.ProgressDelta, occurred time.
 	if err := h.Store.AddDaily(ctx, d); err != nil {
 		return err
 	}
-	return h.Rollups.AddRollups(ctx, d)
+	if err := h.Rollups.AddRollups(ctx, d); err != nil {
+		return err
+	}
+	if action == analytics.Apply && h.Late != nil {
+		h.Late.RollupLag(RollupProgressDaily, max(at.Sub(occurred).Seconds(), 0))
+	}
+	return nil
 }
 
 // RecordLessonCompleted adds one completed lesson to the day of its completion (F031-AC-30); the student and school come

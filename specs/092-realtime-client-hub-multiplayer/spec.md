@@ -20,7 +20,7 @@
 
 - Certificate pinning cho `wss` → **Chốt:** `RealtimeClient` dùng cùng CA bundle với `ApiClient` (`TLSOptions.client(trusted_chain)`, CA chính + dự phòng do F133 đóng gói) trên Android/iOS ở build release (ADR-0101); Web dùng TLS trình duyệt.
 
-### Session 2026-11-21 (quyết định khi triển khai, [Confirmed] chờ owner xác nhận)
+### Session 2026-11-21 (quyết định khi triển khai, [Confirmed — owner "chốt hết"], đổi nhãn 2026-11-29)
 
 - Autoload `RealtimeClient` (#7, sau `ApiClient`) có `class_name GameRealtimeClient` (tên class không được trùng tên autoload, như `GameAuthService`/`RestApiClient`). Service `HubSync`, `PresenceService` do `ServiceLocator` tạo với client đó. [Confirmed]
 - Fixture realtime sinh bằng bộ sinh có sẵn `src/game/tools/gen_fixtures.mjs` (đã có `--check` trong gate Godot) vào `tests/fixtures/contract/asyncapi/<type>.<name>.json`, mỗi example kiểm bằng ajv theo payload schema của message — thay `scripts/godot/gen-realtime-fixtures.mjs` + `fixtures/realtime/` của plan. [Confirmed]
