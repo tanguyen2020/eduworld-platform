@@ -9,6 +9,10 @@
 // (demo users of the dev realm). Running it again publishes nothing new. LOCAL_DEVELOPMENT §5: `make seed-game-content`
 // after `make seed-content`.
 //
+// With -republish-world (`make seed-republish-world`, world.go) it instead republishes, as a new identical version through
+// the same console workflow, the published world areas module competition has not projected and whose content.published
+// already left the event stream (-projected = output of `devtool world-areas` of module competition).
+//
 // Configuration (no default URL in code, AGENTS R3): EW_SEED_API_URL (public gateway, …/api/v1),
 // EW_SEED_INTERNAL_API_URL (internal gateway, …/api/v1), EW_SEED_PASSWORD (demo password, never logged), EW_ENV=local.
 package main
@@ -37,10 +41,18 @@ import (
 
 func main() {
 	dir := flag.String("dir", filepath.Join("modules", "game", "seed", "minigames"), "mini-game seed directory")
+	republish := flag.Bool("republish-world", false, "republish the world areas module competition has not projected (no mini-game seed)")
+	projected := flag.String("projected", "", "with -republish-world: JSON of `devtool world-areas` of module competition (file, - = stdin)")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, *dir); err != nil {
+	var err error
+	if *republish {
+		err = republishWorld(ctx, *projected, time.Now())
+	} else {
+		err = run(ctx, *dir)
+	}
+	if err != nil {
 		slog.Error("game content seed failed", "error", err)
 		os.Exit(1)
 	}
@@ -217,7 +229,7 @@ func run(ctx context.Context, dir string) error {
 type roles struct{ author, reviewer, publisher string }
 
 func publishOne(ctx context.Context, hc *http.Client, base string, r roles, it seedItem) (int, error) {
-	admin, reviewer := r.author, r.reviewer
+	admin := r.author
 	id, _ := it.payload[it.idField].(string)
 	path := "/game-admin/" + it.configType + "/" + id + "/versions/1"
 	var v map[string]any
@@ -230,6 +242,15 @@ func publishOne(ctx context.Context, hc *http.Client, base string, r roles, it s
 			return 0, err
 		}
 	}
+	return advance(ctx, hc, base, r, path, etag, v, "DEV seed")
+}
+
+// advance takes the version at path (v, its ETag) from draft or in_review through approve to published with the roles
+// of the console workflow (author submits, reviewer approves, publisher publishes); a version already past approved is
+// left as it is (0).
+func advance(ctx context.Context, hc *http.Client, base string, r roles, path, etag string, v map[string]any, note string) (int, error) {
+	admin, reviewer := r.author, r.reviewer
+	var err error
 	steps := []struct {
 		from, action, token string
 	}{{"draft", "submit_review", admin}, {"in_review", "approve", reviewer}}
@@ -246,7 +267,7 @@ func publishOne(ctx context.Context, hc *http.Client, base string, r roles, it s
 		return 0, nil // already published (or archived): nothing to do
 	}
 	if _, err := do(ctx, hc, base, r.publisher, http.MethodPost, path+":publish", map[string]string{"If-Match": etag},
-		map[string]any{"change_note": "DEV seed"}, nil); err != nil {
+		map[string]any{"change_note": note}, nil); err != nil {
 		return 0, err
 	}
 	return 1, nil

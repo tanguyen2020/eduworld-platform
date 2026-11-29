@@ -5,6 +5,7 @@
 ## 1. Chuẩn bị
 
 - Phụ thuộc đã Done: F090, F070; seed area `main_hub`, `social_zone`, `learning_zone.math` phát qua `content.published` (`item_type = world_area`) (F071 hoặc seed module game).
+- Stack seed trước hơn `event_stream_retention` (7 ngày): `content.published` của các area đã rời stream, `ref.world_areas` thiếu vùng → `EW_SEED_PASSWORD=… make seed-republish-world` (chỉ local, [LOCAL_DEVELOPMENT §5.4](../../docs/11-operations/LOCAL_DEVELOPMENT.md#54-phát-lại-vùng-thế-giới-chưa-được-chiếu-make-seed-republish-world)); vùng đã chiếu thì không đổi gì.
 - Lệnh ([LOCAL_DEVELOPMENT](../../docs/11-operations/LOCAL_DEVELOPMENT.md)): `make up`, `make seed`, `make seed-check`, `make up-app EXCEPT=core-api`, `make run-core-api`, `make run-worker PROFILE=events`.
 - Tài khoản demo: `hs.an.3a`, `hs.binh.3a`, `hs.chi.3b` (`th-demo-a`, khối 3), `hs.em.4a`, `hs.dung.7a` (`pgd-demo`); bot WS `tests/load/hubbot` (40 bot khối 3 trường TH Demo A sinh từ seed load).
 - Bạn bè: phát fixture `friend.added (hs.an.3a, hs.binh.3a)` qua NATS (hoặc dùng F095 nếu đã Done).
