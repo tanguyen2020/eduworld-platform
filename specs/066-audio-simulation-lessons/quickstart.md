@@ -51,3 +51,24 @@ cd src/cms/frontend && pnpm --filter portal test -- src/workspaces/content-studi
 ## 4. Bằng chứng cần nộp
 
 - Kết quả test (số pass/fail), báo cáo vector chung Go + GdUnit4, `trace_id` kịch bản 3, 10, 12, số đo FPS/thời gian nạp kịch bản 17, ảnh màn hình bài nghe, mô phỏng và editor.
+
+## 5. Bằng chứng
+
+**2026-11-29 — stack compose (`http://localhost:9080/api/v1`), headless Godot 4.7.2, một lần đăng nhập `hs.binh.3a`** (`tests/integration/audio_simulation/test_audio_simulation_flow.gd`, T040: 1 case, **3 failure** — xem kịch bản 3; audio `01a2207c-9b15-7036-8e32-7a0385e07153`, mô phỏng `01a2207c-9bcb-73e2-a046-4b72b7f46d58`; mật khẩu chỉ qua env, không ghi log):
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 2 | ✅ phần API: start `201`, `plays_used = 0`, câu không đáp án; ⏳ transcript ẩn trên màn hình cần người xem | attempt `01a22084-4621-713e-baff-a243ae8d6b6f` |
+| 3 | ❌ **lỗi server tìm thấy:** heartbeat `play_started` ở 0 s (chưa có đoạn đã nghe) → `500 INTERNAL` ×3 (trace `f14b14b5ef3252243ff0b0a2f8f74da9`, `3dc2404a6ee7911baab37da5deedccc1`, `10a7b56d7f1833a5ed814ac03dce8787`); PostgreSQL: `violates check constraint "video_progress_ranges_ck"` — `videolesson.Merge` trả slice nil → `watched_ranges = null`. Đã sửa trong code (`Merge` luôn trả mảng, test `TestEmptyRangesStayAnArray` FAIL trước → PASS); stack chưa dựng lại `core-api` nên chưa chạy lại | — |
+| 6 | ✅ submit `200`; cùng key → `200` cùng trạng thái; key khác → `409 ATTEMPT_ALREADY_SUBMITTED` | trace `2756c2c9849a5792dcd91dd011f782a8`, `20ff4334a44ee791bacfe8b97f8ac069` |
+| 9 | ✅ payload có `template_code`, `seed`, `goals` không có `check` | attempt `01a22084-46e9-7cd5-8e41-95dacc8e2446` |
+| 10 | ✅ phần API: run cân bằng `200`, `goal_met = true`, learning event `simulation.goal_met`; ⏳ "Đạt mục tiêu!" trên màn hình cần người xem | trace `0a2a2f1c2bd959a61cdb9d36d24b28d0` |
+| 15 | ✅ trả lời câu kết luận, submit `200` (điểm 1/2), `activity.completed` | trace `57e74f768ef703deeae94fc2d579e2da` |
+| — | Câu trả lời liền nhau < 1 s → `429 RATE_LIMITED` (`answer_rate` tối thiểu 1 s/câu): lỗi của test, đã sửa (`_pace()` 1,1 s giữa hai câu) | trace `77470c2bcb2d8bf37928ca900dc53e06` |
+| 4, 5, 11–14, 22 | ⏳ không chạy trong phiên này (giới hạn 2 lần đăng nhập học sinh); đã có bằng chứng ở integration testcontainers của module learning | — |
+| 1, 7, 8, 19, 20, 23 | ⏳ cần nhân sự CMS/portal (T052 Playwright đã pass kịch bản 23) | — |
+| 16 | ✅ vector checker Go + Godot (test tự động hiện có) | — |
+| 17, 18 | ⏳ cần Web export + thiết bị (T048) | — |
+| 21 | ⏳ cần `hs.dung.7a`/`ad.truong.a` — `404`/`403` có bằng chứng ở integration testcontainers | — |
+
+Còn lại cho Done: dựng lại `core-api` từ `main` rồi chạy lại T040 (kịch bản 3) với một lần đăng nhập, các kịch bản ⏳ ở trên, T048, AC-15.

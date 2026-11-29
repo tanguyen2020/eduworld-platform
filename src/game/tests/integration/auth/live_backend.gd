@@ -7,13 +7,16 @@ extends RefCounted
 ## SemVer sent as `client_version`, like the version a release build embeds (GODOT_ARCHITECTURE §11): the config loaded
 ## by the tests may carry the placeholder `0.0.0-dev` (only `config/env/local.json` carries 0.1.0), below the compose
 ## `EW_GAME_MIN_CLIENT_VERSION` (0.1.0), which the server refuses with `426` before checking the password. Defaults to
-## `Config.client_version`.
+## `Config.client_version`. EDUWORLD_IT_STUDENT_USERNAME (optional) is the seeded student of the media flows (F065 T030,
+## F066 T040), default `hs.binh.3a` — spreads the logins over the seeded students instead of always `hs.an.3a`.
 
 
 const ENV_BASE: String = "EDUWORLD_IT_API_BASE_URL"
 const ENV_STUDENT_PASSWORD: String = "EDUWORLD_IT_STUDENT_PASSWORD"
 const ENV_STAFF_PASSWORD: String = "EDUWORLD_IT_STAFF_PASSWORD"
 const ENV_CLIENT_VERSION: String = "EDUWORLD_IT_CLIENT_VERSION"
+const ENV_STUDENT_USERNAME: String = "EDUWORLD_IT_STUDENT_USERNAME"
+const DEFAULT_MEDIA_STUDENT: String = "hs.binh.3a"
 
 var api: RestApiClient = null
 var auth: GameAuthService = null
@@ -45,6 +48,12 @@ static func skip() -> bool:
 
 static func student_password() -> String:
 	return OS.get_environment(ENV_STUDENT_PASSWORD)
+
+
+## The seeded student of the media flows (EDUWORLD_IT_STUDENT_USERNAME, default `hs.binh.3a`).
+static func student_username() -> String:
+	var username: String = OS.get_environment(ENV_STUDENT_USERNAME)
+	return username if not username.is_empty() else DEFAULT_MEDIA_STUDENT
 
 
 static func staff_password() -> String:

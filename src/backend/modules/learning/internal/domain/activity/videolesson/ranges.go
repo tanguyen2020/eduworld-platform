@@ -31,7 +31,8 @@ func Merge(rs []Range, duration int64) []Range {
 		}
 	}
 	sort.Slice(in, func(i, j int) bool { return in[i].StartMS < in[j].StartMS })
-	var out []Range
+	// Never nil: the ranges are stored as a JSON array (video_progress_ranges_ck); nil would marshal to null.
+	out := []Range{}
 	for _, r := range in {
 		if n := len(out); n > 0 && r.StartMS <= out[n-1].EndMS {
 			out[n-1].EndMS = max(out[n-1].EndMS, r.EndMS)

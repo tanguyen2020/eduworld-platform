@@ -173,3 +173,22 @@ func TestCompletion(t *testing.T) {
 		t.Fatal("interactive completion at the ending segment")
 	}
 }
+
+// A heartbeat without a watched span (an audio play_started at 0 s, a video paused at once) keeps the ranges a JSON
+// array: `null` breaks video_progress_ranges_ck and the heartbeat answered 500 on the compose stack (F066 T040,
+// F066-AC-04, F065-AC-05).
+func TestEmptyRangesStayAnArray(t *testing.T) {
+	for name, rs := range map[string][]videolesson.Range{
+		"merge nil":   videolesson.Merge(nil, 45000),
+		"merge empty": videolesson.Merge([]videolesson.Range{{StartMS: 0, EndMS: 0}}, 45000),
+		"accept":      videolesson.AcceptRanges([]videolesson.Range{}, nil, 1000, 1.5, 45000).Ranges,
+	} {
+		b, err := json.Marshal(rs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(b) != "[]" {
+			t.Errorf("%s: ranges marshal to %s, want []", name, b)
+		}
+	}
+}
