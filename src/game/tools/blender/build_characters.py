@@ -797,23 +797,7 @@ def transfer(dense, lod) -> None:
 
 
 def _canonical(me) -> None:
-    """Stable element order (vertices by position, then edges and faces by their vertices): Decimate and some bmesh ops
-    order their output differently from run to run, which would break byte-identical rebuilds (F138-AC-01)."""
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    key = lambda co: tuple(round(c, 5) for c in co)  # noqa: E731
-    for seq in (bm.verts, bm.edges, bm.faces):
-        seq.ensure_lookup_table()
-        seq.index_update()
-    vr = {v.index: i for i, v in enumerate(sorted(bm.verts, key=lambda v: (key(v.co), v.index)))}
-    bm.verts.sort(key=lambda v: vr[v.index])
-    bm.verts.index_update()
-    er = {e.index: i for i, e in enumerate(sorted(bm.edges, key=lambda e: tuple(sorted(v.index for v in e.verts))))}
-    bm.edges.sort(key=lambda e: er[e.index])
-    fr = {f.index: i for i, f in enumerate(sorted(bm.faces, key=lambda f: (f.material_index, tuple(sorted(v.index for v in f.verts)))))}
-    bm.faces.sort(key=lambda f: fr[f.index])
-    bm.to_mesh(me)
-    bm.free()
+    eb.canonical_mesh(me)  # shared with build_playground.py (lib/eduworld_blender.py)
 
 
 def _drop_faces(obj, pred) -> None:

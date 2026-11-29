@@ -503,15 +503,19 @@ godot-models-lint: ## F138: model manifest/licence/sha256/budget lint of src/gam
 	node --test $(GAME_DIR)/tools/blender/tests/
 	node $(GAME_DIR)/tools/blender/lint_models.mjs
 
-godot-models-build: ## F138: rebuild the character kit with Blender (SRC=<extracted Kenney Mini Characters dir>) and merge the manifest
-	@test -n "$(SRC)" || (echo "usage: make godot-models-build SRC=<extracted pack dir>" && exit 2)
-	$(BLENDER_HL) --python $(GAME_DIR)/tools/blender/build_characters.py -- --src="$(SRC)" --report=$(GAME_DIR)/tools/blender/.build/build_report.json
-	node $(GAME_DIR)/tools/blender/manifest.mjs merge --report=$(GAME_DIR)/tools/blender/.build/build_report.json
+# TARGET=playground (F140: SRC = folder holding one extracted pack per manifest pack id); otherwise the F138 characters.
+# No global default: TARGET is also the chaos target selector.
+MODELS_KIT = $(if $(filter playground,$(TARGET)),playground,characters)
+MODELS_BUILD_SCRIPT = $(if $(filter playground,$(TARGET)),build_playground.py,build_characters.py)
+godot-models-build: ## F138/F140: rebuild a kit with Blender (TARGET=characters|playground, SRC=<extracted pack dir>) and merge the manifest
+	@test -n "$(SRC)" || (echo "usage: make godot-models-build SRC=<extracted pack dir> [TARGET=playground]" && exit 2)
+	$(BLENDER_HL) --python $(GAME_DIR)/tools/blender/$(MODELS_BUILD_SCRIPT) -- --src="$(SRC)" --report=$(GAME_DIR)/tools/blender/.build/build_report_$(MODELS_KIT).json
+	node $(GAME_DIR)/tools/blender/manifest.mjs merge --report=$(GAME_DIR)/tools/blender/.build/build_report_$(MODELS_KIT).json
 	node $(GAME_DIR)/tools/blender/lint_models.mjs
 
 PREVIEW_SUFFIX ?= -v2
-godot-models-previews: ## F138: preview contact sheets + MP4 of the character kit into specs/138-textured-characters/screenshots (file names end with PREVIEW_SUFFIX; the first set has none)
-	$(BLENDER_HL) --python $(GAME_DIR)/tools/blender/render_previews.py -- --suffix=$(PREVIEW_SUFFIX)
+godot-models-previews: ## F138/F140: preview contact sheets + MP4 into specs/<feature>/screenshots (TARGET=characters|playground; character file names end with PREVIEW_SUFFIX, the first set has none)
+	$(BLENDER_HL) --python $(GAME_DIR)/tools/blender/render_previews.py -- --target=$(MODELS_KIT) --suffix=$(PREVIEW_SUFFIX)
 
 godot-audio-lint: ## F137: audio manifest/licence/sha256/format/loudness/budget lint + tests (ffmpeg in a pinned container)
 	node --test $(GAME_DIR)/tools/audio/tests/

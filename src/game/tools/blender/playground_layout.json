@@ -1,0 +1,1002 @@
+{
+ "$comment": "F140 Sân Chơi Bạn Bè layout (WORLD_DESIGN §4.1; build_playground.py previews, Godot integration T023). Godot axes: x east, z south, yaw = rotation_degrees.y (model front −Z); positions relative to origin (social_zone coordinates). Modules run along their local +X from `at`. `attach` = may stand ≤ attach_tolerance_m from that group (bench against the fence); `group` = touching members of one cluster; `keepout` = free zone (w × d, item axes) kept clear around moving parts. Scatter = MultiMesh decoration (no collision), density per quality preset (per m²). No learning content, no text (R2).",
+ "zone": "social_zone",
+ "name": {
+  "vi": "Sân Chơi Bạn Bè",
+  "en": "Friendship Playground"
+ },
+ "origin": [15, 0, 10],
+ "bounds": {
+  "x": [-7, 7],
+  "z": [-10, 10]
+ },
+ "module_length_m": 2,
+ "attach_tolerance_m": 0.35,
+ "agent_radius_m": 0.4,
+ "gate": {
+  "id": "gate",
+  "inside_point": [-5.6, 0, -2],
+  "outside_point": [-9, 0, -2]
+ },
+ "anchors": [
+  {
+   "id": "social_zone.default",
+   "kind": "spawn",
+   "pos": [0, 0, 8]
+  },
+  {
+   "id": "portal.social.to_hub",
+   "kind": "portal",
+   "pos": [0, 0, -20]
+  },
+  {
+   "id": "npc.buzzy",
+   "kind": "npc",
+   "pos": [0, 0, 2]
+  },
+  {
+   "id": "collectible.social.flower_seed",
+   "kind": "collectible",
+   "pos": [8, 0, -4]
+  }
+ ],
+ "areas": [
+  {
+   "id": "slide",
+   "name_vi": "Cầu trượt"
+  },
+  {
+   "id": "swing",
+   "name_vi": "Xích đu"
+  },
+  {
+   "id": "seesaw",
+   "name_vi": "Bập bênh"
+  },
+  {
+   "id": "climb",
+   "name_vi": "Khung leo"
+  },
+  {
+   "id": "sandbox",
+   "name_vi": "Hố cát"
+  },
+  {
+   "id": "carousel",
+   "name_vi": "Vòng quay chậm"
+  },
+  {
+   "id": "spring",
+   "name_vi": "Thú nhún"
+  },
+  {
+   "id": "seating",
+   "name_vi": "Ghế ngồi"
+  },
+  {
+   "id": "picnic",
+   "name_vi": "Chỗ ngồi picnic"
+  },
+  {
+   "id": "garden",
+   "name_vi": "Bồn hoa / tiểu cảnh"
+  },
+  {
+   "id": "shade_trees",
+   "name_vi": "Cây bóng mát"
+  },
+  {
+   "id": "lamps",
+   "name_vi": "Đèn"
+  },
+  {
+   "id": "sign",
+   "name_vi": "Biển hình"
+  }
+ ],
+ "fence": [
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-5, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-3, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-1, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [1, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [3, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [5, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, -10],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, -8],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, -6],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, -4],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, -2],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, 0],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, 2],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, 4],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, 6],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, 8],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [7, 0, 10],
+   "yaw": 180
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [5, 0, 10],
+   "yaw": 180
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [3, 0, 10],
+   "yaw": 180
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [1, 0, 10],
+   "yaw": 180
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-1, 0, 10],
+   "yaw": 180
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-3, 0, 10],
+   "yaw": 180
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-5, 0, 10],
+   "yaw": 180
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, 10],
+   "yaw": 90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, 8],
+   "yaw": 90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, 6],
+   "yaw": 90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, 4],
+   "yaw": 90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, 2],
+   "yaw": 90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, -4],
+   "yaw": 90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, -6],
+   "yaw": 90
+  },
+  {
+   "model": "env_playground_fence_straight_a",
+   "at": [-7, 0, -8],
+   "yaw": 90
+  },
+  {
+   "model": "env_playground_gate_a",
+   "at": [-7, 0, 0],
+   "yaw": 90,
+   "id": "gate"
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-5, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-5, 0, 10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-3, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-3, 0, 10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-1, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-1, 0, 10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [1, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [1, 0, 10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [3, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [3, 0, 10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [5, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [5, 0, 10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, -8],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-7, 0, -8],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, -6],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-7, 0, -6],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, -4],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, -2],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, 0],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, 2],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-7, 0, 2],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, 4],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-7, 0, 4],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, 6],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-7, 0, 6],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [7, 0, 8],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_post_a",
+   "at": [-7, 0, 8],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_corner_a",
+   "at": [-7, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_corner_a",
+   "at": [7, 0, -10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_corner_a",
+   "at": [7, 0, 10],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_fence_corner_a",
+   "at": [-7, 0, 10],
+   "yaw": 0
+  }
+ ],
+ "ground": [
+  {
+   "model": "env_playground_ground_a",
+   "at": [0, 0, 0],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_softpad_rect_a",
+   "at": [-2.85, 0, -7],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_softpad_rect_a",
+   "at": [2.95, 0, -6.8],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_softpad_round_a",
+   "at": [0.7, 0, -2],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_softpad_round_b",
+   "at": [4.1, 0, 0.6],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_softpad_rect_b",
+   "at": [3.6, 0, 3.7],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_path_straight_a",
+   "at": [-7, 0, -2],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_path_straight_a",
+   "at": [-5, 0, -2],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_path_tee_a",
+   "at": [-1, 0, -2],
+   "yaw": 180
+  },
+  {
+   "model": "env_playground_path_straight_a",
+   "at": [-2, 0, -1],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_path_straight_a",
+   "at": [-2, 0, 1],
+   "yaw": -90
+  },
+  {
+   "model": "env_playground_path_straight_a",
+   "at": [-9, 0, -2],
+   "yaw": 0
+  },
+  {
+   "model": "env_playground_stepping_stone_a",
+   "at": [-8.6, 0, 4.9],
+   "yaw": 10
+  },
+  {
+   "model": "env_playground_stepping_stone_a",
+   "at": [-8.9, 0, 5.6],
+   "yaw": 40
+  },
+  {
+   "model": "env_playground_stepping_stone_a",
+   "at": [-8.75, 0, 6.35],
+   "yaw": 75
+  }
+ ],
+ "items": [
+  {
+   "id": "slide",
+   "model": "prop_playground_slide_a",
+   "at": [-2.85, 0, -7],
+   "yaw": -90,
+   "area": "slide"
+  },
+  {
+   "id": "swing",
+   "model": "prop_playground_swing_a",
+   "at": [2.95, 0, -6.8],
+   "yaw": 0,
+   "area": "swing",
+   "keepout": [3.6, 3.2]
+  },
+  {
+   "id": "carousel",
+   "model": "prop_playground_carousel_a",
+   "at": [0.7, 0, -2],
+   "yaw": 0,
+   "area": "carousel"
+  },
+  {
+   "id": "dome",
+   "model": "prop_playground_dome_a",
+   "at": [4.1, 0, 0.6],
+   "yaw": 0,
+   "area": "climb"
+  },
+  {
+   "id": "seesaw",
+   "model": "prop_playground_seesaw_a",
+   "at": [3.6, 0, 3.7],
+   "yaw": 0,
+   "area": "seesaw"
+  },
+  {
+   "id": "sandbox",
+   "model": "prop_playground_sandbox_a",
+   "at": [-4, 0, 4.5],
+   "yaw": 0,
+   "area": "sandbox"
+  },
+  {
+   "id": "spring_bee",
+   "model": "prop_playground_spring_bee_a",
+   "at": [-0.6, 0, 3],
+   "yaw": 20,
+   "area": "spring"
+  },
+  {
+   "id": "spring_ladybug",
+   "model": "prop_playground_spring_ladybug_a",
+   "at": [0.9, 0, 5.4],
+   "yaw": -25,
+   "area": "spring"
+  },
+  {
+   "id": "picnic",
+   "model": "prop_playground_picnic_a",
+   "at": [3.7, 0, 7.4],
+   "yaw": 0,
+   "area": "picnic"
+  },
+  {
+   "id": "bench_south_1",
+   "model": "prop_playground_bench_a",
+   "at": [-4.2, 0, 9.37],
+   "yaw": 0,
+   "area": "seating",
+   "attach": "fence",
+   "group": "bench_south_1"
+  },
+  {
+   "id": "bin_south",
+   "model": "prop_playground_bin_a",
+   "at": [-3.16, 0, 9.55],
+   "yaw": 0,
+   "area": "seating",
+   "attach": "fence",
+   "group": "bench_south_1"
+  },
+  {
+   "id": "bench_south_2",
+   "model": "prop_playground_bench_a",
+   "at": [-0.4, 0, 9.37],
+   "yaw": 0,
+   "area": "seating",
+   "attach": "fence"
+  },
+  {
+   "id": "bench_east",
+   "model": "prop_playground_bench_a",
+   "at": [6.37, 0, -2.6],
+   "yaw": 90,
+   "area": "seating",
+   "attach": "fence"
+  },
+  {
+   "id": "lamp_nw",
+   "model": "prop_playground_lamp_a",
+   "at": [-6.62, 0, -9.62],
+   "yaw": 0,
+   "area": "lamps",
+   "attach": "fence"
+  },
+  {
+   "id": "lamp_ne",
+   "model": "prop_playground_lamp_a",
+   "at": [6.62, 0, -9.62],
+   "yaw": 0,
+   "area": "lamps",
+   "attach": "fence"
+  },
+  {
+   "id": "lamp_se",
+   "model": "prop_playground_lamp_a",
+   "at": [6.62, 0, 9.62],
+   "yaw": 0,
+   "area": "lamps",
+   "attach": "fence"
+  },
+  {
+   "id": "lamp_sw",
+   "model": "prop_playground_lamp_a",
+   "at": [-6.62, 0, 9.62],
+   "yaw": 0,
+   "area": "lamps",
+   "attach": "fence"
+  },
+  {
+   "id": "planter_gate_n",
+   "model": "prop_playground_planter_a",
+   "at": [-7.86, 0, -5.2],
+   "yaw": 90,
+   "area": "garden",
+   "outside": true,
+   "attach": "fence"
+  },
+  {
+   "id": "planter_gate_s",
+   "model": "prop_playground_planter_a",
+   "at": [-7.86, 0, 1.2],
+   "yaw": 90,
+   "area": "garden",
+   "outside": true,
+   "attach": "fence"
+  },
+  {
+   "id": "sign",
+   "model": "prop_playground_sign_a",
+   "at": [-7.36, 0, 3.6],
+   "yaw": 90,
+   "area": "sign",
+   "outside": true,
+   "attach": "fence"
+  },
+  {
+   "id": "garden_rock_big",
+   "model": "env_playground_rock_big_a",
+   "at": [-9.7, 0, 7.8],
+   "yaw": 30,
+   "area": "garden",
+   "outside": true,
+   "group": "garden_w"
+  },
+  {
+   "id": "garden_bush",
+   "model": "veg_bush_round_a",
+   "at": [-9.15, 0, 6.62],
+   "yaw": 0,
+   "area": "garden",
+   "outside": true,
+   "group": "garden_w"
+  },
+  {
+   "id": "garden_rock",
+   "model": "env_playground_rock_round_a",
+   "at": [-10.35, 0, 6.85],
+   "yaw": 60,
+   "area": "garden",
+   "outside": true,
+   "group": "garden_w"
+  },
+  {
+   "id": "garden_pine",
+   "model": "veg_pine_round_a",
+   "at": [-10.55, 0, 8.75],
+   "yaw": 0,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "garden_w"
+  },
+  {
+   "id": "garden_stump",
+   "model": "env_playground_stump_a",
+   "at": [-8.9, 0, 8.7],
+   "yaw": 0,
+   "area": "garden",
+   "outside": true,
+   "group": "garden_w"
+  },
+  {
+   "id": "tree_s0",
+   "model": "veg_tree_oak_a",
+   "at": [-5.5, 0, 12],
+   "yaw": 0,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "tree_s0"
+  },
+  {
+   "id": "bush_s0",
+   "model": "veg_bush_round_a",
+   "at": [-4.9, 0, 12.36],
+   "yaw": 0,
+   "area": "garden",
+   "outside": true,
+   "group": "tree_s0"
+  },
+  {
+   "id": "tree_s1",
+   "model": "veg_tree_blossom_a",
+   "at": [-1.8, 0, 12],
+   "yaw": 70,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "tree_s1"
+  },
+  {
+   "id": "bush_s1",
+   "model": "veg_bush_round_a",
+   "at": [-1.2, 0, 12.36],
+   "yaw": 40,
+   "area": "garden",
+   "outside": true,
+   "group": "tree_s1"
+  },
+  {
+   "id": "tree_s2",
+   "model": "veg_tree_round_a",
+   "at": [1.9, 0, 12],
+   "yaw": 140,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "tree_s2"
+  },
+  {
+   "id": "bush_s2",
+   "model": "veg_bush_round_a",
+   "at": [2.5, 0, 12.36],
+   "yaw": 80,
+   "area": "garden",
+   "outside": true,
+   "group": "tree_s2"
+  },
+  {
+   "id": "tree_s3",
+   "model": "veg_pine_cone_a",
+   "at": [5.6, 0, 12],
+   "yaw": 210,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "tree_s3"
+  },
+  {
+   "id": "bush_s3",
+   "model": "veg_bush_round_a",
+   "at": [6.2, 0, 12.36],
+   "yaw": 120,
+   "area": "garden",
+   "outside": true,
+   "group": "tree_s3"
+  },
+  {
+   "id": "tree_n0",
+   "model": "veg_pine_round_a",
+   "at": [-4.2, 0, -11.85],
+   "yaw": 30,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "tree_n0"
+  },
+  {
+   "id": "tree_n1",
+   "model": "veg_tree_oak_a",
+   "at": [-1, 0, -11.85],
+   "yaw": 85,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "tree_n1"
+  },
+  {
+   "id": "tree_n2",
+   "model": "veg_tree_blossom_a",
+   "at": [3, 0, -11.85],
+   "yaw": 140,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "tree_n2"
+  },
+  {
+   "id": "tree_n3",
+   "model": "veg_tree_round_a",
+   "at": [6.2, 0, -11.85],
+   "yaw": 195,
+   "area": "shade_trees",
+   "outside": true,
+   "group": "tree_n3"
+  }
+ ],
+ "seats": [
+  {
+   "seat_id": "playground.swing.0",
+   "item": "swing",
+   "index": 0
+  },
+  {
+   "seat_id": "playground.swing.1",
+   "item": "swing",
+   "index": 1
+  },
+  {
+   "seat_id": "playground.seesaw.0",
+   "item": "seesaw",
+   "index": 0
+  },
+  {
+   "seat_id": "playground.seesaw.1",
+   "item": "seesaw",
+   "index": 1
+  },
+  {
+   "seat_id": "playground.spring_bee.0",
+   "item": "spring_bee",
+   "index": 0
+  },
+  {
+   "seat_id": "playground.spring_ladybug.0",
+   "item": "spring_ladybug",
+   "index": 0
+  },
+  {
+   "seat_id": "playground.bench_south_1.0",
+   "item": "bench_south_1",
+   "index": 0
+  },
+  {
+   "seat_id": "playground.bench_south_1.1",
+   "item": "bench_south_1",
+   "index": 1
+  },
+  {
+   "seat_id": "playground.bench_south_2.0",
+   "item": "bench_south_2",
+   "index": 0
+  },
+  {
+   "seat_id": "playground.bench_south_2.1",
+   "item": "bench_south_2",
+   "index": 1
+  },
+  {
+   "seat_id": "playground.bench_east.0",
+   "item": "bench_east",
+   "index": 0
+  },
+  {
+   "seat_id": "playground.bench_east.1",
+   "item": "bench_east",
+   "index": 1
+  },
+  {
+   "seat_id": "playground.picnic.0",
+   "item": "picnic",
+   "index": 0
+  },
+  {
+   "seat_id": "playground.picnic.1",
+   "item": "picnic",
+   "index": 1
+  },
+  {
+   "seat_id": "playground.picnic.2",
+   "item": "picnic",
+   "index": 2
+  },
+  {
+   "seat_id": "playground.picnic.3",
+   "item": "picnic",
+   "index": 3
+  },
+  {
+   "seat_id": "playground.garden_stump.0",
+   "item": "garden_stump",
+   "index": 0
+  }
+ ],
+ "scatter": [
+  {
+   "id": "bed_south_in",
+   "models": [
+    "veg_flower_pink_a",
+    "veg_flower_blue_a",
+    "veg_flower_red_a",
+    "veg_flower_yellow_a"
+   ],
+   "region": {
+    "x": [-6.6, 6.6],
+    "z": [9.3, 9.85]
+   },
+   "seed": 1401,
+   "min_spacing": 0.5,
+   "density": {
+    "low": 0.4,
+    "medium": 0.9,
+    "high": 1.4
+   }
+  },
+  {
+   "id": "bed_north_in",
+   "models": [
+    "veg_flower_pink_a",
+    "veg_flower_blue_a",
+    "veg_flower_red_a",
+    "veg_flower_yellow_a"
+   ],
+   "region": {
+    "x": [-6.6, 6.6],
+    "z": [-9.85, -9.3]
+   },
+   "seed": 1402,
+   "min_spacing": 0.5,
+   "density": {
+    "low": 0.4,
+    "medium": 0.9,
+    "high": 1.4
+   }
+  },
+  {
+   "id": "rim_south",
+   "models": [
+    "veg_flower_pink_a",
+    "veg_flower_blue_a",
+    "veg_flower_red_a",
+    "veg_flower_yellow_a",
+    "veg_fern_a"
+   ],
+   "region": {
+    "x": [-7.5, 7.5],
+    "z": [10.5, 13.3]
+   },
+   "seed": 1403,
+   "min_spacing": 0.6,
+   "density": {
+    "low": 0.15,
+    "medium": 0.4,
+    "high": 0.7
+   }
+  },
+  {
+   "id": "rim_north",
+   "models": [
+    "veg_flower_pink_a",
+    "veg_flower_blue_a",
+    "veg_flower_red_a",
+    "veg_flower_yellow_a",
+    "veg_fern_a"
+   ],
+   "region": {
+    "x": [-7.5, 7.5],
+    "z": [-12.3, -10.5]
+   },
+   "seed": 1404,
+   "min_spacing": 0.6,
+   "density": {
+    "low": 0.15,
+    "medium": 0.4,
+    "high": 0.7
+   }
+  },
+  {
+   "id": "garden_w",
+   "models": [
+    "veg_flower_pink_a",
+    "veg_flower_blue_a",
+    "veg_flower_red_a",
+    "veg_flower_yellow_a",
+    "veg_fern_a",
+    "veg_mushroom_a"
+   ],
+   "region": {
+    "x": [-11.2, -8.4],
+    "z": [5.6, 9.6]
+   },
+   "seed": 1405,
+   "min_spacing": 0.45,
+   "density": {
+    "low": 0.6,
+    "medium": 1.2,
+    "high": 1.8
+   }
+  }
+ ]
+}

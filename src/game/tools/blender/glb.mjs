@@ -58,12 +58,16 @@ export function accessorValues(glb, index) {
 }
 
 const LOD_RE = /_LOD(\d)$/;
+/** Godot import hints (WORLD_RENDERING §8.1): collision/navmesh nodes are never drawn, so they are not render triangles. */
+export const COLLISION_RE = /-(col|colonly|convcol|convcolonly|navmesh)$/;
 
 /** Mesh statistics of a glb: triangles per LOD, joints, max influences per vertex, materials, images, animations. */
 export function glbStats(glb) {
   const { json } = glb;
   const tris = [0, 0, 0];
   const meshNodes = [];
+  const collisionNodes = [];
+  let collisionTris = 0;
   for (const node of json.nodes || []) {
     if (node.mesh === undefined) continue;
     const mesh = json.meshes[node.mesh];
@@ -75,6 +79,7 @@ export function glbStats(glb) {
       const count = prim.indices !== undefined ? json.accessors[prim.indices].count : json.accessors[prim.attributes.POSITION].count;
       t += count / 3;
     }
+    if (COLLISION_RE.test(name)) { collisionNodes.push(name); collisionTris += t; continue; }
     if (m) tris[Number(m[1])] += t;
     else for (let i = 0; i < 3; i++) tris[i] += t;
     meshNodes.push({ name, mesh, node });
@@ -99,7 +104,69 @@ export function glbStats(glb) {
     tris, joints, influences: extraJointSets ? Math.max(influences, 5) : influences,
     materials: [...materials].sort(), images: (json.images || []).length,
     animations: (json.animations || []).map((a) => a.name), meshNodes: meshNodes.map((m) => m.name),
+    collisionNodes, collisionTris,
   };
+}
+
+const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+
+/** Column-major 4×4 of a glTF node (matrix or TRS). */
+function nodeMatrix(node) {
+  if (node.matrix) return node.matrix;
+  const [x, y, z, w] = node.rotation || [0, 0, 0, 1];
+  const [sx, sy, sz] = node.scale || [1, 1, 1];
+  const [tx, ty, tz] = node.translation || [0, 0, 0];
+  return [
+    (1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+    2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+    2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
+    tx, ty, tz, 1,
+  ];
+}
+
+function mul(a, b) {
+  const o = new Array(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+  return o;
+}
+
+const grow = (box, p) => { for (let i = 0; i < 3; i++) { box.min[i] = Math.min(box.min[i], p[i]); box.max[i] = Math.max(box.max[i], p[i]); } };
+const emptyBox = () => ({ min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] });
+
+/**
+ * World-space bounding boxes (glTF axes: Y up, −Z forward, metres) read from the vertex positions:
+ * `render` = drawn meshes of LOD0 (and meshes without LOD suffix), `lods[i]` per LOD, `collision` = one box per
+ * collision node (`-col`, `-colonly`, …).
+ */
+export function glbBounds(glb) {
+  const { json } = glb;
+  const world = new Map();
+  const visit = (i, parent) => {
+    const m = mul(parent, nodeMatrix(json.nodes[i]));
+    world.set(i, m);
+    for (const c of json.nodes[i].children || []) visit(c, m);
+  };
+  for (const r of json.scenes?.[json.scene ?? 0]?.nodes || []) visit(r, IDENTITY);
+  const render = emptyBox();
+  const lods = [emptyBox(), emptyBox(), emptyBox()];
+  const collision = [];
+  (json.nodes || []).forEach((node, i) => {
+    if (node.mesh === undefined || !world.has(i)) return;
+    const name = node.name || json.meshes[node.mesh].name || '';
+    const m = world.get(i);
+    const box = emptyBox();
+    for (const prim of json.meshes[node.mesh].primitives) {
+      for (const [x, y, z] of accessorValues(glb, prim.attributes.POSITION)) {
+        grow(box, [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]);
+      }
+    }
+    if (COLLISION_RE.test(name)) { collision.push({ name, ...box }); return; }
+    const lod = name.match(LOD_RE);
+    if (!lod || lod[1] === '0') { grow(render, box.min); grow(render, box.max); }
+    const li = lod ? Number(lod[1]) : -1;
+    for (let k = 0; k < 3; k++) if (li === -1 || li === k) { grow(lods[k], box.min); grow(lods[k], box.max); }
+  });
+  return { render, lods, collision };
 }
 
 export function pngSize(buf) {
@@ -108,4 +175,41 @@ export function pngSize(buf) {
     throw new Error('not a PNG');
   }
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+/**
+ * Simplified collision shapes of a glb (F140): every connected piece of the `-col`/`-colonly` meshes (one box or
+ * cylinder each), as its vertex list in glTF coordinates. Node transforms are applied.
+ */
+export function collisionShapes(glb) {
+  const { json } = glb;
+  const shapes = [];
+  const world = new Map();
+  const visit = (i, parent) => {
+    const m = mul(parent, nodeMatrix(json.nodes[i]));
+    world.set(i, m);
+    for (const c of json.nodes[i].children || []) visit(c, m);
+  };
+  for (const r of json.scenes?.[json.scene ?? 0]?.nodes || []) visit(r, IDENTITY);
+  (json.nodes || []).forEach((node, ni) => {
+    if (node.mesh === undefined || !COLLISION_RE.test(node.name || '') || !world.has(ni)) return;
+    const m = world.get(ni);
+    for (const prim of json.meshes[node.mesh].primitives) {
+      const pos = accessorValues(glb, prim.attributes.POSITION).map(([x, y, z]) => [
+        m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]);
+      const idx = prim.indices !== undefined ? accessorValues(glb, prim.indices).map((r) => r[0]) : pos.map((_, i) => i);
+      const parent = pos.map((_, i) => i);
+      const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+      const same = new Map(); // vertices split per face by the exporter: join equal positions first
+      pos.forEach((p, i) => { const k = p.map((c) => c.toFixed(4)).join(","); if (same.has(k)) parent[find(i)] = find(same.get(k)); else same.set(k, i); });
+      for (let t = 0; t + 2 < idx.length; t += 3) {
+        const a = find(idx[t]);
+        for (const b of [idx[t + 1], idx[t + 2]]) parent[find(b)] = a;
+      }
+      const groups = new Map();
+      pos.forEach((p, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(p); });
+      shapes.push(...groups.values());
+    }
+  });
+  return shapes;
 }

@@ -6,13 +6,13 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Mục tiêu Makefile `TARGET=playground` cho `godot-models-build`/`godot-models-previews` (dùng chung F138) — file: `Makefile`
-- [ ] T002 [P] Rà nội dung từng pack ứng viên (danh sách file, không mở `.blend`), chọn model, ghi kết quả research R4 — file: `specs/140-playground-3d/research.md`
+- [x] T001 [P] Mục tiêu Makefile `TARGET=playground` cho `godot-models-build`/`godot-models-previews` (dùng chung F138) — file: `Makefile` — Bằng chứng: `Makefile` `TARGET ?= characters`, `godot-models-build`/`godot-models-previews TARGET=playground` gọi `build_playground.py` / `render_previews.py -- --target=playground`.
+- [x] T002 [P] Rà nội dung từng pack ứng viên (danh sách file, không mở `.blend`), chọn model, ghi kết quả research R4 — file: `specs/140-playground-3d/research.md` — Bằng chứng: [research R4](research.md#r4-kết-quả-lượt-tải) — 5 gói Kenney tải + rà (4 dùng), Quaternius MegaKit không tải được (itch "invalid key"), Ultimate Stylized Nature loại (lá alpha + normal map).
 
 ## Phase 2: Foundational (chặn mọi user story)
 
-- [ ] T003 Công thức `playground_recipe.json` (nguồn → model, màu → token, mô-đun hàng rào/lối đi, LOD, collision) và `playground_layout.json` (khu, hàng rào, cổng, lối đi, `seat`, vùng rải theo preset) — file: `src/game/tools/blender/playground_recipe.json`, `src/game/tools/blender/playground_layout.json`
-- [ ] T004 `budget_class` môi trường (`prop_small`, `prop_large`, `building`, `vegetation`, `terrain`) trong schema manifest + lint, ngưỡng đọc từ PERFORMANCE_BUDGET §8 — file: `src/game/tools/blender/schemas/model-manifest.schema.json`, `src/game/tools/blender/lint_models.mjs`, `src/game/tools/blender/budgets.mjs`
+- [x] T003 Công thức `playground_recipe.json` (nguồn → model, màu → token, mô-đun hàng rào/lối đi, LOD, collision) và `playground_layout.json` (khu, hàng rào, cổng, lối đi, `seat`, vùng rải theo preset) — file: `src/game/tools/blender/playground_recipe.json`, `src/game/tools/blender/playground_layout.json` — Bằng chứng: `playground_recipe.json` (34 ô atlas token, 42 model: 24 first-party, 18 từ pack) và `playground_layout.json` (64 mảnh hàng rào/cổng, 15 nền/lối đi, 37 phần tử, 17 `seat`, 5 vùng rải theo preset).
+- [x] T004 `budget_class` môi trường (`prop_small`, `prop_large`, `building`, `vegetation`, `terrain`) trong schema manifest + lint, ngưỡng đọc từ PERFORMANCE_BUDGET §8 — file: `src/game/tools/blender/schemas/model-manifest.schema.json`, `src/game/tools/blender/lint_models.mjs`, `src/game/tools/blender/budgets.mjs` — Bằng chứng: schema thêm `zone`, `module_length_m`, `collision`; `budgets.mjs` đọc `lod_required_above` (LOD1 prop lớn = 1k) + `zone_package_mb` (`build_size`); `lint_models.mjs` `lintEnvironment()` + tổng terrain/gói theo zone; `glb.mjs` bỏ nút `-col*` khỏi tam giác vẽ, `glbBounds()`, `collisionShapes()`.
 
 **Checkpoint**: nền tảng sẵn sàng.
 
@@ -20,34 +20,34 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 ### Tests cho User Story 2
 
-- [ ] T005 [P] [US2] `node --test` F140-AC-09 (bản ghi `packs` có trang, câu chữ license, file license), F140-AC-10, F140-AC-11: fixture môi trường vượt ngân sách theo `budget_class`, trục/pivot sai, thiếu LOD khi > 1k tam giác → exit 1; bộ hợp lệ → exit 0 (TC-UI-019) — file: `src/game/tools/blender/tests/lint_models.test.mjs` — phải FAIL trước khi code
-- [ ] T006 [P] [US2] `node --test` F140-AC-08: đoạn hàng rào/lối đi khớp lưới mô-đun ± 1 mm, pivot đầu đoạn, đủ biến thể (thẳng, góc, trụ, cổng; lối thẳng, cong, ngã ba) (TC-UI-020) — file: `src/game/tools/blender/tests/modules.test.mjs` — phải FAIL trước khi code
+- [x] T005 [P] [US2] `node --test` F140-AC-09 (bản ghi `packs` có trang, câu chữ license, file license), F140-AC-10, F140-AC-11: fixture môi trường vượt ngân sách theo `budget_class`, trục/pivot sai, thiếu LOD khi > 1k tam giác → exit 1; bộ hợp lệ → exit 0 (TC-UI-019) — file: `src/game/tools/blender/tests/lint_models.test.mjs` — phải FAIL trước khi code — Bằng chứng: 7 test môi trường mới trong `lint_models.test.mjs` FAIL trên lint HEAD (7/22 fail, chạy bản sao `git show HEAD:` của lint), PASS sau T004; fixture `makeEnvRoot()` (TEST DOUBLE).
+- [x] T006 [P] [US2] `node --test` F140-AC-08: đoạn hàng rào/lối đi khớp lưới mô-đun ± 1 mm, pivot đầu đoạn, đủ biến thể (thẳng, góc, trụ, cổng; lối thẳng, cong, ngã ba) (TC-UI-020) — file: `src/game/tools/blender/tests/modules.test.mjs` — phải FAIL trước khi code — Bằng chứng: `modules.test.mjs` 4 test (biến thể đủ; thẳng/cổng đúng 2 m/4 m ± 1 mm; mặt cắt lối đi 1,6 m giống nhau ở mọi cửa, cong/ngã ba ra giữa cạnh bắc; hàng rào ≤ 1,0 m).
 
 ### Implementation cho User Story 2
 
-- [ ] T007 [US2] Agent tải pack CC0 đã chọn (T002), đọc license trên trang + file license, lưu văn bản license, ghi `packs` của manifest — file: `src/game/assets/models/licenses/`, `src/game/assets/models/model_manifest.json`
-- [ ] T008 [US2] `build_playground.py`: nhập model pack (chỉ glTF/FBX/OBJ), chuẩn hóa §8.1, tô lại màu vào atlas zone từ token, LOD, collision `-col`/`-colonly`, xuất `.glb`, ghi bản ghi `files`; `--check` — file: `src/game/tools/blender/build_playground.py`
-- [ ] T009 [US2] Thiết bị chơi first-party (cầu trượt, xích đu, bập bênh, khung/nhà leo, vòng quay, hố cát), cổng vòm, nền cao su màu, biển hình: khối bo tròn/vát cạnh, vật liệu token, MIT — file: `src/game/tools/blender/build_playground.py`
-- [ ] T010 [US2] Hàng rào và lối đi mô-đun (thẳng, góc, trụ, cổng; lối thẳng, cong, ngã ba) — file: `src/game/tools/blender/build_playground.py`
-- [ ] T011 [US2] Cây bóng mát, bụi, hoa, đá, tiểu cảnh (từ pack, tô lại màu, LOD) — file: `src/game/tools/blender/build_playground.py`
+- [x] T007 [US2] Agent tải pack CC0 đã chọn (T002), đọc license trên trang + file license, lưu văn bản license, ghi `packs` của manifest — file: `src/game/assets/models/licenses/`, `src/game/assets/models/model_manifest.json` — Bằng chứng: `packs` của `model_manifest.json` (4 gói: trang, câu chữ license, `License.txt`, sha256 zip, phiên bản, ngày), `src/game/assets/models/licenses/kenney-{nature-kit,platformer-kit,fantasy-town-kit,city-kit-suburban}.txt`; `LICENSES.md` thêm dòng.
+- [x] T008 [US2] `build_playground.py`: nhập model pack (chỉ glTF/FBX/OBJ), chuẩn hóa §8.1, tô lại màu vào atlas zone từ token, LOD, collision `-col`/`-colonly`, xuất `.glb`, ghi bản ghi `files`; `--check` — file: `src/game/tools/blender/build_playground.py` — Bằng chứng: `build_playground.py` (atlas, nhập `.glb` qua `safe_import`, màu nguồn → ô atlas theo tên material hoặc lớp màu `colormap.png`, hàn + Catmull-Clark + decimate, LOD, `-colonly`, `seat_<i>`, `--check`); dựng 2 lần sha256 trùng (T016).
+- [x] T009 [US2] Thiết bị chơi first-party (cầu trượt, xích đu, bập bênh, khung/nhà leo, vòng quay, hố cát), cổng vòm, nền cao su màu, biển hình: khối bo tròn/vát cạnh, vật liệu token, MIT — file: `src/game/tools/blender/build_playground.py` — Bằng chứng: `pg_equipment.py` + `pg_shapes.py` — cầu trượt, xích đu, bập bênh, khung leo vòm, vòng quay, hố cát, thú nhún ong/bọ rùa, ghế, bàn picnic có dù, biển hình, thùng rác, nền cao su (4 biến thể); thiết bị ≤ 2,5 m (`layout.test.mjs`).
+- [x] T010 [US2] Hàng rào và lối đi mô-đun (thẳng, góc, trụ, cổng; lối thẳng, cong, ngã ba) — file: `src/game/tools/blender/build_playground.py` — Bằng chứng: `env_playground_fence_{straight,post,corner}_a`, `env_playground_gate_a` (2 mô-đun), `env_playground_path_{straight,curve,tee}_a`; `modules.test.mjs` pass.
+- [x] T011 [US2] Cây bóng mát, bụi, hoa, đá, tiểu cảnh (từ pack, tô lại màu, LOD) — file: `src/game/tools/blender/build_playground.py` — Bằng chứng: `veg_tree_{oak,round,blossom}_a`, `veg_pine_{round,cone}_a`, `veg_bush_round_a`, `veg_fern_a`, `veg_flower_{red,yellow,blue,pink}_a`, `veg_mushroom_a`, `env_playground_{rock_round,rock_big,stepping_stone,stump}_a`; cây 1 862/686/≈200 tam giác.
 
 ## Phase 4: User Story 1 — Sân chơi đẹp, đi lại được, an toàn (Priority: P1) 🎯 MVP
 
 ### Tests cho User Story 1
 
-- [ ] T012 [P] [US1] Test bố cục thuần (Node) trên `playground_layout.json` + bbox GLB: khoảng trống ≥ `playground_min_clearance`, cổng ≥ 2 ×, không vật trong bán kính điểm neo/spawn, đủ khu của F140-AC-02, thiết bị ≤ 2,5 m (F140-AC-02, F140-AC-03, F140-AC-07) — file: `src/game/tools/blender/tests/layout.test.mjs` — phải FAIL trước khi code
+- [x] T012 [P] [US1] Test bố cục thuần (Node) trên `playground_layout.json` + bbox GLB: khoảng trống ≥ `playground_min_clearance`, cổng ≥ 2 ×, không vật trong bán kính điểm neo/spawn, đủ khu của F140-AC-02, thiết bị ≤ 2,5 m (F140-AC-02, F140-AC-03, F140-AC-07) — file: `src/game/tools/blender/tests/layout.test.mjs` — phải FAIL trước khi code — Bằng chứng: `layout.test.mjs` 12 test — FAIL trước khi có bố cục (ENOENT `playground_layout.json`), lượt đầu 5 fail (khoảng trống trượt–hàng rào 1,38 m, cụm tây nam 1,17 m, hai ghế 1,14 m, điểm neo hạt giống 2,72 m, cầu trượt 2,504 m), PASS sau khi sửa.
 
 ### Implementation cho User Story 1
 
-- [ ] T013 [US1] Hoàn thiện bố cục (khu phía đông `social_zone`), ảnh toàn cảnh trong Blender từ công thức bố cục — file: `src/game/tools/blender/playground_layout.json`, `src/game/tools/blender/render_previews.py`
-- [ ] T014 [US1] Rà nội dung an toàn (không chữ/logo/biểu tượng, không vật sắc), `review.agent_checked` — file: `src/game/assets/models/model_manifest.json`
+- [x] T013 [US1] Hoàn thiện bố cục (khu phía đông `social_zone`), ảnh toàn cảnh trong Blender từ công thức bố cục — file: `src/game/tools/blender/playground_layout.json`, `src/game/tools/blender/render_previews.py` — Bằng chứng: bố cục 14 × 20 m tại (15, 0, 10) của `social_zone`, cổng tây thẳng spawn; ảnh toàn cảnh `screenshots/pg_overview_iso.jpg`, `pg_topdown_clearance.jpg`.
+- [x] T014 [US1] Rà nội dung an toàn (không chữ/logo/biểu tượng, không vật sắc), `review.agent_checked` — file: `src/game/assets/models/model_manifest.json` — Bằng chứng: agent xem mọi ảnh: không chữ/logo/cờ/biểu tượng thương hiệu (biển chỉ có hình hai bạn + trái tim), mọi khối bo tròn, không đầu nhọn; `review.agent_checked = true` cho bản ghi F140.
 
 ## Phase 5: User Story 3 — Ảnh xem trước (F140-AC-14)
 
-- [ ] T015 [US3] Contact sheet từng model + ảnh/MP4 toàn cảnh; agent xem và lặp chất lượng — file: `specs/140-playground-3d/screenshots/`
-- [ ] T016 Chạy `node --test src/game/tools/blender/tests/`, `lint_models.mjs`, dựng hai lần so sha256 — file: `src/game/tools/blender/tests/`
-- [ ] T017 Cập nhật tài liệu sở hữu nếu đổi chi tiết (WORLD_DESIGN §4.1, WORLD_RENDERING §7/§8.5), research R4, CHANGELOG — file: `docs/01-game-design/WORLD_DESIGN.md`, `CHANGELOG.md`
-- [ ] T018 Owner duyệt ảnh xem trước (F140-2); ghi `review.owner_approved` — file: `src/game/assets/models/model_manifest.json`
+- [x] T015 [US3] Contact sheet từng model + ảnh/MP4 toàn cảnh; agent xem và lặp chất lượng — file: `specs/140-playground-3d/screenshots/` — Bằng chứng: `screenshots/` — 4 contact sheet (thiết bị, đồ vật, thực vật, mô-đun), LOD, toàn cảnh, cổng vào, tầm mắt trẻ 1,2 m, hoàng hôn, bản đồ khoảng trống, `pg_flythrough.mp4`; render Cycles (EEVEE Next mất bóng nắng, research R4).
+- [x] T016 Chạy `node --test src/game/tools/blender/tests/`, `lint_models.mjs`, dựng hai lần so sha256 — file: `src/game/tools/blender/tests/` — Bằng chứng (2026-11-29): `node --test src/game/tools/blender/tests/` 47/47 pass (lint_models 22 gồm 7 môi trường mới, assets F138 7, modules 4, layout 12, manifest 2); `lint_models.mjs` 67 file, 0 vi phạm; `build_playground.py --check` hai lượt liên tiếp 0 file lệch.
+- [x] T017 Cập nhật tài liệu sở hữu nếu đổi chi tiết (WORLD_DESIGN §4.1, WORLD_RENDERING §7/§8.5), research R4, CHANGELOG — file: `docs/01-game-design/WORLD_DESIGN.md`, `CHANGELOG.md` — Bằng chứng: WORLD_DESIGN §4.1 (bố cục đã dựng), WORLD_RENDERING §8.5 (lint môi trường, xem trước, hàng "Sân chơi (F140)"), PERFORMANCE_BUDGET §8 (số đo), research R4, spec Clarifications, CHANGELOG.
+- [ ] T018 Owner duyệt ảnh xem trước (F140-2); ghi `review.owner_approved` — file: `src/game/assets/models/model_manifest.json` — ảnh đã nộp trong `screenshots/` (2026-11-29), chờ owner duyệt; `review.owner_approved` vẫn `false`
 
 ## Phase 6: Tích hợp Godot — User Story 1, 3, 4
 

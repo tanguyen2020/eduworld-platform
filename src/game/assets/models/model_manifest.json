@@ -12,6 +12,50 @@
       "pack_sha256": "add348e98ab9e23d9973c4740ef2c5cceb229c742106aca2d56b30a8f1241bb7",
       "version": "2.0",
       "retrieved": "2026-11-29"
+    },
+    "kenney-nature-kit": {
+      "page_url": "https://kenney.nl/assets/nature-kit",
+      "download_note": "Signed link from https://kenney.nl/download-link/<id> of the page's 'Continue without donating' button; zip downloaded to a fresh temp dir outside the repo (F140, 2026-11-29); only the .glb files named in src/game/tools/blender/playground_recipe.json (+ the colormap.png they reference) opened by headless Blender (--factory-startup --disable-autoexec); no script, .blend, HTML or shortcut of the pack opened.",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_evidence": "Page (2026-11-29): 'License: Creative Commons CC0' and 'Download this package (330 assets) for free, CC0 licensed!'; License.txt in the zip: 'Nature Kit (2.1) … License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ This content is free to use in personal, educational and commercial projects.'",
+      "license_file": "assets/models/licenses/kenney-nature-kit.txt",
+      "pack_sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+      "version": "2.1",
+      "retrieved": "2026-11-29"
+    },
+    "kenney-platformer-kit": {
+      "page_url": "https://kenney.nl/assets/platformer-kit",
+      "download_note": "Signed link from https://kenney.nl/download-link/<id> of the page's 'Continue without donating' button; zip downloaded to a fresh temp dir outside the repo (F140, 2026-11-29); only the .glb files named in src/game/tools/blender/playground_recipe.json (+ the colormap.png they reference) opened by headless Blender (--factory-startup --disable-autoexec); no script, .blend, HTML or shortcut of the pack opened.",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_evidence": "Page (2026-11-29): 'License: Creative Commons CC0' and 'Download this package (150 assets) for free, CC0 licensed!'; License.txt in the zip: 'Platformer Kit (4.1) … License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ You can use this content for personal, educational, and commercial purposes.'",
+      "license_file": "assets/models/licenses/kenney-platformer-kit.txt",
+      "pack_sha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
+      "version": "4.1",
+      "retrieved": "2026-11-29"
+    },
+    "kenney-fantasy-town-kit": {
+      "page_url": "https://kenney.nl/assets/fantasy-town-kit",
+      "download_note": "Signed link from https://kenney.nl/download-link/<id> of the page's 'Continue without donating' button; zip downloaded to a fresh temp dir outside the repo (F140, 2026-11-29); only the .glb files named in src/game/tools/blender/playground_recipe.json (+ the colormap.png they reference) opened by headless Blender (--factory-startup --disable-autoexec); no script, .blend, HTML or shortcut of the pack opened.",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_evidence": "Page (2026-11-29): 'License: Creative Commons CC0' and 'Download this package (160 assets) for free, CC0 licensed!'; License.txt in the zip: 'Fantasy Town Kit (2.0) … License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ You can use this content for personal, educational, and commercial purposes.'",
+      "license_file": "assets/models/licenses/kenney-fantasy-town-kit.txt",
+      "pack_sha256": "1a7530c09f4d2fa2cdee259876f089334f8b1f27fa86a0c4f54ef86cdd8676ef",
+      "version": "2.0",
+      "retrieved": "2026-11-29"
+    },
+    "kenney-city-kit-suburban": {
+      "page_url": "https://kenney.nl/assets/city-kit-suburban",
+      "download_note": "Signed link from https://kenney.nl/download-link/<id> of the page's 'Continue without donating' button; zip downloaded to a fresh temp dir outside the repo (F140, 2026-11-29); only the .glb files named in src/game/tools/blender/playground_recipe.json (+ the colormap.png they reference) opened by headless Blender (--factory-startup --disable-autoexec); no script, .blend, HTML or shortcut of the pack opened.",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_evidence": "Page (2026-11-29): 'License: Creative Commons CC0' and 'Download this package (40 assets) for free, CC0 licensed!'; License.txt in the zip: 'City Kit Suburban (2.0) … License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ You can use this content for personal, educational, and commercial purposes.'",
+      "license_file": "assets/models/licenses/kenney-city-kit-suburban.txt",
+      "pack_sha256": "5869c35cf30b1c87bdb2d197b6d325eebadd2ef08ea27f04797e8e08d77a9a39",
+      "version": "2.0",
+      "retrieved": "2026-11-29"
     }
   },
   "files": [
@@ -599,6 +643,996 @@
       },
       "review": {
         "agent_checked": false,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_a_albedo.png",
+      "kind": "texture",
+      "budget_class": "zone_texture",
+      "zone": "social_zone",
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "c04995fdfe79d9a44e2517c91e23ee0907dcde331739d2c3396f45e1ae655ccf",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_fence_corner_a.glb",
+      "kind": "env",
+      "budget_class": "prop_small",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "57a8e491ece3ca7437bc2ce57b28e5ba373e9f6c3c07d0f09aeaf8b11b22c663",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_fence_post_a.glb",
+      "kind": "env",
+      "budget_class": "prop_small",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "0150341730acadb54995640cb33feeae025c2818cce43ed92c45a79de371bf99",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_fence_straight_a.glb",
+      "kind": "env",
+      "budget_class": "prop_small",
+      "zone": "social_zone",
+      "module_length_m": 2,
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "d1b69ed7448e574244d216e8731f293c2bf4494b0ed8320fe21e61f1bded6ede",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_gate_a.glb",
+      "kind": "env",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "module_length_m": 4,
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "9794a2d2412b2409480a5353bc76c84d36589819184a1175fd343dcd13df26d5",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_ground_a.glb",
+      "kind": "env",
+      "budget_class": "terrain",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "50c51efa703422871b7e6465d6f3a2a5ede3547c8de28146fc97187f0c268a38",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_path_curve_a.glb",
+      "kind": "env",
+      "budget_class": "terrain",
+      "zone": "social_zone",
+      "module_length_m": 2,
+      "collision": false,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "07b8e8f32a79273fd7cac2e2b0960bdfdfb2d39cb995dc7a29cddd4469cdb053",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_path_straight_a.glb",
+      "kind": "env",
+      "budget_class": "terrain",
+      "zone": "social_zone",
+      "module_length_m": 2,
+      "collision": false,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "b1d31fdbd47d409f404c2d1209fceca562e87a0bdc71b177103d685c61e68ed6",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_path_tee_a.glb",
+      "kind": "env",
+      "budget_class": "terrain",
+      "zone": "social_zone",
+      "module_length_m": 2,
+      "collision": false,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "cd77807052cf3a66717f3bde88a320eacd3375dd0685ec5b5b5da6c9df31d684",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_rock_big_a.glb",
+      "kind": "env",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/rock_largeB.glb",
+          "source_sha256": "caa8b025833d4dabf6d98fe2e96cf2fbd886693ac990df0db75f9d827194374b"
+        }
+      ],
+      "sha256": "2281a012994a193ce8c0398cdc8815812690ca3bf2bad3a1f83a5cb49bb48167",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_rock_round_a.glb",
+      "kind": "env",
+      "budget_class": "prop_small",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/rock_smallA.glb",
+          "source_sha256": "df9fff9d711e61370e8df0caa2514c89b8f8a8dc6c6fafaf4eb2ec79c5ae07c1"
+        }
+      ],
+      "sha256": "9161d4eee8742432d7b7590237787e4d41b3b187f88578f12b18cb3d99235789",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_softpad_rect_a.glb",
+      "kind": "env",
+      "budget_class": "terrain",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "fa3da637b8bcdb6c532155068a57dd83e6fc04750520ddc7350cbb936adfb539",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_softpad_rect_b.glb",
+      "kind": "env",
+      "budget_class": "terrain",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "815debd7e77b1524b7399821a9ec865a9f6918bbbfab473d6d2dc4c5293faf76",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_softpad_round_a.glb",
+      "kind": "env",
+      "budget_class": "terrain",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "6affdf67618bed23ce56604494049bbea5c205285e1eec1ca045882f2bb4cda1",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_softpad_round_b.glb",
+      "kind": "env",
+      "budget_class": "terrain",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "2a0ffeeb417f47d6cbf98487c3babdb5a3ca183ee5b6ecd47a4027362805bb86",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_stepping_stone_a.glb",
+      "kind": "env",
+      "budget_class": "prop_small",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/stone_smallFlatA.glb",
+          "source_sha256": "04f2d1bf9dba77426a5fa076a07d7b1319fb78021b7fe619a6ca3599d96d762a"
+        }
+      ],
+      "sha256": "53e17ab51b8ad60ba10f8b6dda65335ab7cf8423adf0f868f2b748393898419e",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/env/textured/env_playground_stump_a.glb",
+      "kind": "env",
+      "budget_class": "prop_small",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/stump_round.glb",
+          "source_sha256": "e9b0f385f0ef98493ef716a055aa51e0b99efb8445279be7bb8bd83329a4c4af"
+        }
+      ],
+      "sha256": "aba33292791b10933b5fd3260a8ab60556f5153feca801159bbaf181796649d6",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_bench_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "b84ca7602d0249ee21372eb92ec1c5709da24cc60800e4360678ee07747f8e72",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_bin_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "a040931783850a412d6151854e44871112a8a4182f73b20ed642c6077fcad2b2",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_carousel_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "aa73a62a73658c70b8bba6b914845fbbe2610ce237f23d096636f43836bd656a",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_dome_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "3a47742602d909aa5eab6745cefcc8f3d841a4a9e20a344f302aca8376d5da88",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_lamp_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_small",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-fantasy-town-kit",
+          "file": "Models/GLB format/lantern.glb",
+          "source_sha256": "f270637e3083d6e84a30626ee05df2b09597a642985a7f5c3e4ab5bb1c7a8d55"
+        }
+      ],
+      "sha256": "e47a320d2ba4cf93360ec1f92e1aafc088fe6da237fa4b71eb81cf88361a4fe1",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_picnic_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "0cf36e4c356c4375aac34261b184d132d55074835cb5a0bf0b08575dbd909c8e",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_planter_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-city-kit-suburban",
+          "file": "Models/GLB format/planter.glb",
+          "source_sha256": "a876e87d908f0397dcaf94b7705835447825c4c5b39195319535415386542c17"
+        }
+      ],
+      "sha256": "cc9edb57256f2006fd441c578ae2d8b5c1f57a3131869c41fa9f33f248bd44cc",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_sandbox_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "154fa4cc349ed7578a3554bd6835b20d69e0c3cdf60c060fa87c125ba8834376",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_seesaw_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "5541345bf11c90504e10fb303dd91622da244cbaf44e91c776d0bff476aa08dd",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_sign_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "72892bd10ef8c2d841d2032940a4885aa6cf0a163420f913a81dfc21af01d13d",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_slide_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "a875b5b1933d730fa144271e6b980034f55c8244dd4f3e3d9538aa806d7b5654",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_spring_bee_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "0e326a93482681d43ee4fb9d422318aa4262d9fcdc89d9ecc72a9c9fc077917c",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_spring_ladybug_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "3a241f999f3439c90c4e9614c0956d65d7a90e2ccf90e226928f751f275b46ff",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/prop/textured/prop_playground_swing_a.glb",
+      "kind": "prop",
+      "budget_class": "prop_large",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "MIT",
+      "author": "EduWorld (src/game/tools/blender)",
+      "sources": [],
+      "sha256": "d50dc6fbb4baea50cdfd4cbc794ee3734316096106a0adb5a750993111e0173a",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_bush_round_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/tree_fat.glb",
+          "source_sha256": "84b262c5dda3a91ac6c95f9d8b23a0ebbb1951d678c0e1375d3e32623cc43ee2"
+        }
+      ],
+      "sha256": "14cb5d1b2546894f6df7125a44bdaad0c7e299c4c031348a28f7bbd528431606",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_fern_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-platformer-kit",
+          "file": "Models/GLB format/plant.glb",
+          "source_sha256": "0881669528fcc01038a104a89c5290d1cbe0cb4aa90c4f78e78ebe1de2281d7a"
+        }
+      ],
+      "sha256": "6e34f230b074aaa5ce528ca2f1bdf351784ed8150279514eff3a2a17fb60598b",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_flower_blue_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-platformer-kit",
+          "file": "Models/GLB format/flowers.glb",
+          "source_sha256": "c4d459bf014a534a79a6763e59d9c548902600fe0e0e025654bd58a979139be6"
+        }
+      ],
+      "sha256": "253f5ce253f7d819ba7aef82968d2634caee7132cea167770461af789bdf9545",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_flower_pink_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-platformer-kit",
+          "file": "Models/GLB format/flowers.glb",
+          "source_sha256": "c4d459bf014a534a79a6763e59d9c548902600fe0e0e025654bd58a979139be6"
+        }
+      ],
+      "sha256": "2978dfecb4d8018db067da1a102a63624b1c29a69583d244183c8e451e674e0b",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_flower_red_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-platformer-kit",
+          "file": "Models/GLB format/flowers-tall.glb",
+          "source_sha256": "5702718a07ec1cf44e390d166a60bed43226c95527aa74f13ebbc76893f0309e"
+        }
+      ],
+      "sha256": "302b895604b99af68ff5e4ef31f5167cfc3eef4ce0aa4dd26ad20d56ebd1c181",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_flower_yellow_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-platformer-kit",
+          "file": "Models/GLB format/flowers-tall.glb",
+          "source_sha256": "5702718a07ec1cf44e390d166a60bed43226c95527aa74f13ebbc76893f0309e"
+        }
+      ],
+      "sha256": "1564b9b78e8141ea952b6623c8a7170122d29295d64436c3af429694c666d434",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_mushroom_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": false,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/mushroom_redGroup.glb",
+          "source_sha256": "29f02df0589dd2b09e8d2aff6a4662394dac5cfcf1fec701640dcbd6127e0802"
+        }
+      ],
+      "sha256": "957eb6ac4dde955f48ea01d13935e0230ae8981140b17faf21dd6f64e186694a",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_pine_cone_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-platformer-kit",
+          "file": "Models/GLB format/tree-pine.glb",
+          "source_sha256": "520ddf910ae7904871fc906169d5e76364d5ff643a92cb983563c1a24d995ebb"
+        }
+      ],
+      "sha256": "5603b99ce4453eda6376c32b50898c55af37a1842a1d6863c7eab6796e316d6c",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_pine_round_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/tree_pineRoundA.glb",
+          "source_sha256": "7dc9711f31585eafdcb965d0649c30af5e19f2def1955f7a915081d30759ef8e"
+        }
+      ],
+      "sha256": "8bbde3117a26a2eba97f34b7b1f58e24ebe82868a2a3c1900d342848bb7b1bae",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_tree_blossom_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/tree_plateau.glb",
+          "source_sha256": "7f19e347ff28703dd9e5fcce89b920156e291fbdb19331a57cb31a95c73e1322"
+        }
+      ],
+      "sha256": "119be3b40ae1109879076e8452720904ff863ea65af8b54cc814eb3e6df85c5a",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_tree_oak_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/tree_oak.glb",
+          "source_sha256": "d7fd8773674928c50c11b66d12c636d49bdcc15a8b1c7fbb98e6f63a3439a3f3"
+        }
+      ],
+      "sha256": "e748b74f1c768cf93f6ed2bc3b29443a9a30b06ce159044dbab0e0211ad7e2d3",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
+        "owner_approved": false
+      }
+    },
+    {
+      "path": "assets/models/veg/textured/veg_tree_round_a.glb",
+      "kind": "veg",
+      "budget_class": "vegetation",
+      "zone": "social_zone",
+      "collision": true,
+      "license": "CC0-1.0",
+      "derivative_license": "MIT",
+      "author": "Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)",
+      "sources": [
+        {
+          "pack": "kenney-nature-kit",
+          "file": "Models/GLTF format/tree_default.glb",
+          "source_sha256": "562d29638c902de3c7bee465d3a53bb77117efbc392ae04ed894faf6b5dc691d"
+        }
+      ],
+      "sha256": "5269fb8b6761971805a169676c4816115dfccd9e94e79f4f4e8f118850f09c90",
+      "generator": {
+        "blender": "4.5.10 LTS",
+        "recipe": "src/game/tools/blender/playground_recipe.json",
+        "script": "src/game/tools/blender/build_playground.py"
+      },
+      "review": {
+        "agent_checked": true,
         "owner_approved": false
       }
     }

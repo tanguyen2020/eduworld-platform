@@ -9,7 +9,12 @@
 //     text file exists; the first matching row of assets/LICENSES.md has the same licence;
 //   - budgets read from the .glb/.png itself per budget_class: triangles per _LOD0/_LOD1/_LOD2, joints, bone
 //     influences per vertex, materials, embedded images, texture size (power of two); for characters the heaviest
-//     avatar (body + expression + hair + outfit + one accessory per slot) per LOD and the distinct materials.
+//     avatar (body + expression + hair + outfit + one accessory per slot) per LOD and the distinct materials;
+//   - environment models (prop/env/veg, F140): one material (the zone atlas, no embedded image), a `_LOD1` when LOD0
+//     is heavier than the LOD1 budget of a large prop, pivot at the bottom centre (Y-up, 1 unit = 1 m) or, for a modular
+//     fence/path piece (`module_length_m`), at the segment start, inside its tile along +X (exact joins: modules.test.mjs); `collision: true` needs
+//     `-colonly` nodes; per zone (`zone`): terrain triangles ≤ the terrain budget and every file of the zone ≤ the
+//     zone package of `build_size`.
 // Budgets come from docs/00-overview/CONFIG_DEFAULTS.md (`character_asset_budget`) and PERFORMANCE_BUDGET §8 (R33).
 // Usage: node src/game/tools/blender/lint_models.mjs [--root=src/game] [--config-defaults=<md>]
 //        [--performance-budget=<md>] [--json=<report.json>]
@@ -19,7 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { glbStats, parseGlb, pngSize } from './glb.mjs';
+import { glbBounds, glbStats, parseGlb, pngSize } from './glb.mjs';
 import { readBudgets } from './budgets.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -124,6 +129,10 @@ export function lintModels(opts = {}) {
   }
   for (const f of textured.filter((x) => /\.(glb|png)$/.test(x))) if (!records.has(f)) add(f, `no record in ${MANIFEST_PATH}`);
   const stats = {};
+  const zones = {};
+  for (const rec of records.values()) {
+    if (rec.zone && fs.existsSync(path.join(root, rec.path))) (zones[rec.zone] ||= { terrain: 0, bytes: 0 }).bytes += fs.statSync(path.join(root, rec.path)).size;
+  }
   for (const rec of records.values()) {
     const file = path.join(root, rec.path);
     if (!fs.existsSync(file)) { add(rec.path, 'record without file'); continue; }
@@ -159,10 +168,21 @@ export function lintModels(opts = {}) {
       } else if (ENV_CLASSES.includes(rec.budget_class)) {
         const eb = budgets.env[rec.budget_class];
         for (let i = 0; i < 3; i++) if (st.tris[i] > eb.tris[i]) add(rec.path, `LOD${i} ${st.tris[i]} triangles > ${eb.tris[i]} (${rec.budget_class})`);
+        lintEnvironment(rec, st, glbBounds(parseGlb(buf)), budgets.env, add);
+        if (rec.zone) {
+          const z = (zones[rec.zone] ||= { terrain: 0, bytes: 0 });
+          if (rec.budget_class === 'terrain') z.terrain += st.tris[0];
+        }
       }
     } catch (e) {
       add(rec.path, `unreadable: ${e.message}`);
     }
+  }
+  for (const [zone, z] of Object.entries(zones)) {
+    const tb = budgets.env.terrain.tris[0];
+    if (z.terrain > tb) add(`zone ${zone}`, `terrain ${z.terrain} triangles > ${tb} (terrain budget per zone)`);
+    const mb = z.bytes / (1024 * 1024);
+    if (mb > budgets.env.zone_package_mb) add(`zone ${zone}`, `imported models ${mb.toFixed(1)} MB > ${budgets.env.zone_package_mb} MB zone package (build_size)`);
   }
   // heaviest avatar per LOD (CHARACTER_SYSTEM §4.2: body + expression + hair + outfit + one accessory per slot)
   const bySlot = {};
@@ -182,7 +202,37 @@ export function lintModels(opts = {}) {
     }
     if (avatar.materials.size > budgets.character.materials) add('avatar', `${avatar.materials.size} distinct materials > ${budgets.character.materials}`);
   }
-  return { violations: v, report: { files: records.size, avatar: { tris: avatar.tris, materials: [...avatar.materials].sort() }, budgets, stats } };
+  return { violations: v, report: { files: records.size, zones, avatar: { tris: avatar.tris, materials: [...avatar.materials].sort() }, budgets, stats } };
+}
+
+const TOL_MODULE = 0.001; // ± 1 mm (F140-AC-08)
+const TOL_FLOOR = 0.01;
+
+/** Environment rules of F140-AC-08, AC-10, AC-11 on one record (stats + world bounds from the .glb). */
+export function lintEnvironment(rec, st, bounds, envBudgets, add) {
+  if (st.materials.length > 1) add(rec.path, `${st.materials.length} materials > 1: environment models share the zone atlas material (PERFORMANCE_BUDGET §8)`);
+  if (st.images > 0) add(rec.path, `${st.images} embedded image(s): environment .glb use the zone atlas by material name (ADR-0107)`);
+  if (st.joints > 0) add(rec.path, `${st.joints} joints: environment models are static`);
+  if (st.tris[0] > envBudgets.lod_required_above && !st.meshNodes.some((n) => /_LOD1$/.test(n))) {
+    add(rec.path, `LOD0 ${st.tris[0]} triangles > ${envBudgets.lod_required_above} without a _LOD1 mesh (WORLD_RENDERING §8.1)`);
+  }
+  const { min, max } = bounds.render;
+  if (!Number.isFinite(min[0])) { add(rec.path, 'no render mesh'); return; }
+  if (Math.abs(min[1]) > TOL_FLOOR) add(rec.path, `pivot: lowest point at y=${min[1].toFixed(3)} m, expected 0 (bottom, Y-up)`);
+  if (rec.module_length_m !== undefined) {
+    const L = rec.module_length_m;
+    if (Math.abs(min[0]) > TOL_MODULE || max[0] > L + TOL_MODULE || Math.max(-min[2], max[2]) > L / 2 + TOL_MODULE) {
+      add(rec.path, `module: x from ${min[0].toFixed(4)} to ${max[0].toFixed(4)} m, z ±${Math.max(-min[2], max[2]).toFixed(4)} m, expected start at 0 and inside the ${L} m tile ± 1 mm (pivot at the segment start)`);
+    }
+  } else {
+    const size = Math.max(max[0] - min[0], max[2] - min[2]);
+    const tol = Math.max(0.05, 0.05 * size);
+    const cx = (min[0] + max[0]) / 2;
+    const cz = (min[2] + max[2]) / 2;
+    if (Math.abs(cx) > tol || Math.abs(cz) > tol) add(rec.path, `pivot: footprint centre at x=${cx.toFixed(2)} z=${cz.toFixed(2)} m, expected the bottom centre`);
+  }
+  if (rec.collision === true && !st.collisionNodes.length) add(rec.path, 'collision: true but no -colonly node');
+  if (rec.collision === false && st.collisionNodes.length) add(rec.path, `collision: false but ${st.collisionNodes.length} collision node(s)`);
 }
 
 function main(argv) {

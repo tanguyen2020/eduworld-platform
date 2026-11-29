@@ -34,6 +34,13 @@ const lodTriple = (cell) => {
   return [a, b, c];
 };
 
+/** "gói vùng ≤ 40 MB" of `build_size` (PERFORMANCE_BUDGET §11) → 40. */
+function zonePackage(cell) {
+  const m = cell.match(/gói vùng\s*≤\s*([\d.,]+)\s*MB/i);
+  if (!m) throw new Error(`cannot read the zone package size of build_size: "${cell}"`);
+  return num(m[1]);
+}
+
 export function readBudgets(configDefaultsPath, performanceBudgetPath) {
   const cfg = fs.readFileSync(configDefaultsPath, 'utf8');
   const perf = fs.readFileSync(performanceBudgetPath, 'utf8');
@@ -58,6 +65,8 @@ export function readBudgets(configDefaultsPath, performanceBudgetPath) {
     vegetation: { tris: lodTriple(assetRow(perf, 'Thực vật lặp')[1].replace(/^Cây\s*/i, '')) },
     terrain: { tris: lodTriple(assetRow(perf, 'Mặt đất')[1]) },
     zone_atlas: zoneAtlas ? Number(zoneAtlas[1]) : 2048,
+    lod_required_above: lodTriple(assetRow(perf, 'Prop lớn')[1])[1],
+    zone_package_mb: zonePackage(configCell(cfg, 'build_size')),
   };
   return { character, env };
 }

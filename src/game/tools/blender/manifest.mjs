@@ -33,21 +33,31 @@ export function describe(p) {
   throw new Error(`cannot describe ${p}`);
 }
 
+/**
+ * Replaces the records written by the report's generator script and keeps every other record (another feature's kit).
+ * A report entry may carry its own `kind`, `budget_class`, `zone`, `module_length_m`, `collision` (environment models,
+ * F140); a source may name its `pack` (default: the F138 character pack).
+ */
 export function merge(manifest, report, { agentChecked = false } = {}) {
   const old = new Map((manifest.files || []).map((r) => [r.path, r]));
-  const files = [];
+  const script = report.generator.script;
+  const files = (manifest.files || []).filter((r) => r.generator?.script !== script && !(r.path in report.files));
   for (const [p, f] of Object.entries(report.files).sort(([a], [b]) => a.localeCompare(b))) {
-    const d = describe(p);
-    const sources = (f.sources || []).map((s) => ({ pack: PACK, file: report.sources[s].file, source_sha256: report.sources[s].source_sha256 }));
+    const d = f.kind && f.budget_class ? { kind: f.kind, budget_class: f.budget_class } : describe(p);
+    const sources = (f.sources || []).map((s) => ({ pack: report.sources[s].pack || PACK, file: report.sources[s].file, source_sha256: report.sources[s].source_sha256 }));
     const derived = sources.length > 0;
+    const packAuthors = [...new Set(sources.map((s) => manifest.packs?.[s.pack]?.author || 'Kenney (www.kenney.nl)'))].join(', ');
     const rec = {
       path: p,
       kind: d.kind,
       budget_class: d.budget_class,
       ...(d.slot ? { slot: d.slot } : {}),
+      ...(f.zone ? { zone: f.zone } : {}),
+      ...(f.module_length_m !== undefined ? { module_length_m: f.module_length_m } : {}),
+      ...(f.collision !== undefined ? { collision: f.collision } : {}),
       license: derived ? 'CC0-1.0' : 'MIT',
       ...(derived ? { derivative_license: 'MIT' } : {}),
-      author: derived ? 'Kenney (www.kenney.nl); modified by EduWorld (src/game/tools/blender, MIT)' : 'EduWorld (src/game/tools/blender)',
+      author: derived ? `${packAuthors}; modified by EduWorld (src/game/tools/blender, MIT)` : 'EduWorld (src/game/tools/blender)',
       sources,
       sha256: f.sha256,
       generator: report.generator,
@@ -56,6 +66,7 @@ export function merge(manifest, report, { agentChecked = false } = {}) {
     if (agentChecked) rec.review = { ...rec.review, agent_checked: true };
     files.push(rec);
   }
+  files.sort((a, b) => a.path.localeCompare(b.path));
   return { ...manifest, schema_version: 1, files };
 }
 

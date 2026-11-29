@@ -40,4 +40,22 @@ Chưa thấy pack CC0 nào trong danh sách có thiết bị sân chơi trẻ em
 
 ## R4. Kết quả lượt tải
 
-Chưa tải (lượt 2026-11-29 chỉ viết spec). Khi tải: ghi `packs` + `files` vào `src/game/assets/models/model_manifest.json`, văn bản license vào `src/game/assets/models/licenses/`, tóm tắt ở đây.
+Lượt tải 2026-11-29 (job asset T001–T018). Mỗi gói vào một thư mục tạm mới ngoài repo; chỉ mở `.glb` (+ `colormap.png` mà `.glb` tham chiếu) bằng script commit trong repo, Blender `--factory-startup --disable-autoexec`; không mở `.blend`, script, HTML, shortcut nào. Bằng chứng license (câu chữ trang + `License.txt`) và sha256 gói ở `packs` của `src/game/assets/models/model_manifest.json`; văn bản license ở `src/game/assets/models/licenses/<pack>.txt`.
+
+| Gói | Trang (license đọc lúc tải) | Phiên bản · sha256 zip | Dùng | Ghi chú |
+|---|---|---|---|---|
+| Kenney Nature Kit | https://kenney.nl/assets/nature-kit — "License: Creative Commons CC0", "330 assets … CC0 licensed!" | 2.1 · `fa7974a0…4c9d` | `tree_oak`, `tree_default`, `tree_plateau`, `tree_fat`, `tree_pineRoundA`, `mushroom_redGroup`, `rock_smallA`, `rock_largeB`, `stone_smallFlatA`, `stump_round` | Low-poly phẳng → hàn đỉnh + Catmull-Clark (khối tròn mềm ADR-0103), tô lại token |
+| Kenney Platformer Kit | https://kenney.nl/assets/platformer-kit — CC0, "150 assets" | 4.1 · `899605d2…7c1b` | `tree-pine`, `flowers`, `flowers-tall`, `plant` | Màu từ `colormap.png` → phân lớp màu (hue) → ô atlas |
+| Kenney Fantasy Town Kit | https://kenney.nl/assets/fantasy-town-kit — CC0, "160 assets" | 2.0 · `1a7530c0…76ef` | `lantern` (đèn) | |
+| Kenney City Kit (Suburban) | https://kenney.nl/assets/city-kit-suburban — CC0, "40 assets" | 2.0 · `5869c35c…9a39` | `planter` (bồn hoa) | |
+| Kenney Furniture Kit | https://kenney.nl/assets/furniture-kit — CC0 | sha256 zip `e67652d0…46b0` (đã tải, rà) | — | Ghế/bàn là đồ trong nhà, không hợp sân chơi → ghế công viên, bàn picnic tự dựng |
+| Quaternius Stylized Nature MegaKit | https://quaternius.com/packs/stylizednaturemegakit.html — "License CC0" | — | — | Liên kết tải của trang dẫn tới itch.io; luồng tải tự động trả "invalid key" → không tải được, không dùng |
+| Quaternius Ultimate Stylized Nature | https://quaternius.com/packs/ultimatestylizednature.html — "License CC0" | — (chỉ rà danh mục Google Drive của trang) | — | Lá dạng thẻ alpha + vỏ cây có normal map: không hợp atlas màu token + cel shading → không dùng |
+
+**Thiết bị chơi:** không gói nào trong danh sách có cầu trượt/xích đu/bập bênh/khung leo/vòng quay/hố cát/thú nhún hợp phong cách (Kenney không có "playground kit") → dựng bằng script first-party (MIT) `src/game/tools/blender/pg_equipment.py`; cũng first-party: cổng vòm cầu vồng, hàng rào/lối đi mô-đun, mặt cỏ, nền cao su, ghế, bàn picnic, biển hình, thùng rác. Không dùng nguồn ngoài danh sách.
+
+**Atlas zone:** `env_playground_a_albedo.png` 512² (ô 32 px; ô phẳng hoặc dải chuyển giữa hai token, kể cả trộn hai token `{mix}`), một material `env_playground_a` cho mọi model sân chơi, không nhúng ảnh vào `.glb`.
+
+**Ảnh xem trước:** EEVEE Next (Blender 4.5.10, render nền) cho bóng nắng mờ hoặc mất hẳn với vật liệu cel (`Shader to RGB`), mặt trời có góc > ~0,5° hoặc khi trang virtual shadow map tràn pool (`shadow_maximum_resolution` 0,02 m) — thử nghiệm tách biến ghi trong lịch sử job; ảnh F140 vì vậy render bằng **Cycles** (CPU 6 luồng, 48 mẫu + khử nhiễu): vật liệu khuếch tán màu atlas + viền mực inverted hull (cắt mặt sau bằng `Backfacing`), ambient = hai đèn sun không bóng theo `light.ambient_*`, bóng nghiêng ánh `toon.shadow_tint`. Hình cel phân dải thật là việc của shader toon Godot ở bước tích hợp.
+
+**Tái lập:** `build_playground.py --check` dựng lại vào `.build/check/` và so sha256 — 0 file lệch qua hai lượt liên tiếp (sau khi sắp xếp đỉnh "strict" trước và sau decimate; `canonical_mesh(strict=False)` giữ nguyên thứ tự cho bộ nhân vật F138).

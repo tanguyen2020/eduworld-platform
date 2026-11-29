@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT — EduWorld first-party (ADR-0102, ADR-0107).
-"""Preview images of the F138 character kit for owner review (ADR-0107 §7; F138-AC-17).
+"""Preview images of the F138 character kit (and, with --target=playground, the F140 playground: pg_previews.py) for
+owner review (ADR-0107 §7; F138-AC-17, F140-AC-14).
 
     blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
         --python src/game/tools/blender/render_previews.py -- [--kit=<dir of the .glb>] [--out=<screenshots dir>] \
         [--only=lineup,skin,hair,acc,faces,lod,clips,video,before_after] [--suffix=-v2]
+    … render_previews.py -- --target=playground [--only=sheets,lods,overview,entrance,child,golden,topdown,video]
 
 EEVEE with a fixed camera, light and background (the same framing as the first preview set, so sets compare); the
 preview material imitates the in-game cel shader: atlas colour × tint mask (skin tone / hair colour tokens), three
@@ -488,6 +490,10 @@ def _jpeg(png: str, jpg: str) -> None:
 
 def main() -> int:
     flags = eb.parse_flags(eb.script_args())
+    if flags.get("target", "characters") == "playground":  # F140: Sân Chơi Bạn Bè (pg_previews.py)
+        sys.path.insert(0, HERE)
+        import pg_previews
+        return pg_previews.run(sys.modules[__name__], flags)
     p = Previews(flags.get("kit", KIT), flags.get("out", OUT), flags.get("suffix", ""))
     only = set(flags.get("only", "lineup,skin,hair,acc,faces,lod,clips,video,before_after").split(","))
     steps = [("lineup", p.lineup), ("skin", p.skin_bodies), ("hair", p.hair_grid), ("acc", p.accessories),

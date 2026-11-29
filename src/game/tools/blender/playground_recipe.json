@@ -1,0 +1,188 @@
+{
+  "$comment": "F140 Sân Chơi Bạn Bè model recipe (build_playground.py; WORLD_RENDERING §8.5, ADR-0107). Colours are design tokens (art.palette.* names or dotted paths, or {mix:[a,b,t]} of two tokens) — R32. Pack models: source file of an extracted CC0 pack (untrusted data, .glb only), source colour → atlas cell (exact key, hue:<class> of a colormap colour, or *), height (m), LODs (weld + Catmull-Clark subdivision, decimate to max_tris), simplified collision (cyl [r, h] / box [sx, sy, sz] at [x, y, z0], Blender axes). First-party models: pg_equipment.py builder. module = length in module_length_m units (pivot at the segment start, along +X).",
+  "zone": "social_zone",
+  "material": "env_playground_a",
+  "module_length_m": 2.0,
+  "atlas": {
+    "file": "env_playground_a_albedo.png",
+    "size": 512,
+    "cell": 32,
+    "cells": {
+      "lawn": [{ "mix": ["grass", "grass_dark", 0.35] }, { "mix": ["grass", "leaf_light", 0.5] }],
+      "grass": ["grass_dark", "grass"],
+      "leaf": ["leaf_dark", "leaf_light"],
+      "leaf_warm": [{ "mix": ["leaf", "leaf_dark", 0.25] }, "rice_young"],
+      "pine": [{ "mix": ["leaf_dark", "eye", 0.15] }, "leaf"],
+      "blossom": [{ "mix": ["flower_pink", "cloth_red", 0.2] }, { "mix": ["flower_pink", "flower_white", 0.55] }],
+      "bark": ["wood_dark", "trunk"],
+      "wood": ["wood_dark", "wood"],
+      "wood_light": ["wood", { "mix": ["wood", "paving", 0.5] }],
+      "deck": ["wood", { "mix": ["wood", "paving", 0.4] }],
+      "stone": ["stone_dark", "stone"],
+      "stone_light": ["stone", { "mix": ["stone", "flower_white", 0.4] }],
+      "sand": ["paving_dark", "path"],
+      "soil": ["wood_dark", "soil"],
+      "paving": [{ "mix": ["paving", "paving_dark", 0.45] }, "paving"],
+      "paving_b": [{ "mix": ["path", "paving_dark", 0.45] }, "path"],
+      "cream": [{ "mix": ["wall", "stone", 0.3] }, "wall"],
+      "white": [{ "mix": ["flower_white", "stone", 0.25] }, "flower_white"],
+      "red": ["roof", "cloth_red"],
+      "orange": [{ "mix": ["leaf_autumn", "roof", 0.35] }, "leaf_autumn"],
+      "yellow": [{ "mix": ["wall_yellow", "leaf_autumn", 0.35] }, "wall_yellow"],
+      "green": [{ "mix": ["cloth_green", "leaf_dark", 0.4] }, "cloth_green"],
+      "blue": ["tile_blue_dark", "tile_blue"],
+      "sky": ["water_deep", "water"],
+      "violet": [{ "mix": ["cloth_violet", "eye", 0.15] }, "blossom_violet"],
+      "pink": [{ "mix": ["flower_pink", "cloth_red", 0.3] }, "flower_pink"],
+      "metal": ["metal_dark", "metal"],
+      "dark": ["eye", { "mix": ["eye", "metal_dark", 0.35] }],
+      "glow": ["lantern_glow", "spark"],
+      "mushroom": ["roof", "lantern"],
+      "rubber_coral": [{ "mix": ["cloth_red", "flower_white", 0.2] }, { "mix": ["cloth_red", "flower_white", 0.38] }],
+      "rubber_sun": [{ "mix": ["wall_yellow", "leaf_autumn", 0.3] }, { "mix": ["wall_yellow", "flower_white", 0.2] }],
+      "rubber_sky": [{ "mix": ["tile_blue", "water", 0.35] }, { "mix": ["water", "flower_white", 0.2] }],
+      "rubber_mint": [{ "mix": ["cloth_green", "water", 0.3] }, { "mix": ["cloth_green", "flower_white", 0.3] }]
+    }
+  },
+  "packs": {
+    "kenney-nature-kit": { "models_dir": "Models/GLTF format" },
+    "kenney-platformer-kit": { "models_dir": "Models/GLB format" },
+    "kenney-fantasy-town-kit": { "models_dir": "Models/GLB format" },
+    "kenney-city-kit-suburban": { "models_dir": "Models/GLB format" }
+  },
+  "models": {
+    "prop_playground_slide_a": { "build": "slide", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_swing_a": { "build": "swing", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_seesaw_a": { "build": "seesaw", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_dome_a": { "build": "dome", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_carousel_a": { "build": "carousel", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_sandbox_a": { "build": "sandbox", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_spring_bee_a": { "build": "spring_bee", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_spring_ladybug_a": { "build": "spring_ladybug", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_bench_a": { "build": "bench", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_picnic_a": { "build": "picnic", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_sign_a": { "build": "sign", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "prop_playground_bin_a": { "build": "bin_", "kind": "prop", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "env_playground_fence_straight_a": { "build": "fence_straight", "module": 1, "kind": "env", "budget_class": "prop_small" },
+    "env_playground_fence_post_a": { "build": "fence_post", "kind": "env", "budget_class": "prop_small" },
+    "env_playground_fence_corner_a": { "build": "fence_corner", "kind": "env", "budget_class": "prop_small" },
+    "env_playground_gate_a": { "build": "gate", "module": 2, "kind": "env", "budget_class": "prop_large", "lods": 2, "max_tris": [2950, 980] },
+    "env_playground_path_straight_a": { "build": "path_straight", "module": 1, "kind": "env", "budget_class": "terrain", "collision": false },
+    "env_playground_path_curve_a": { "build": "path_curve", "module": 1, "kind": "env", "budget_class": "terrain", "collision": false },
+    "env_playground_path_tee_a": { "build": "path_tee", "module": 1, "kind": "env", "budget_class": "terrain", "collision": false },
+    "env_playground_ground_a": { "build": "ground", "args": { "size": [13.0, 19.0] }, "seed": 140, "noise_scale": 2.6, "kind": "env", "budget_class": "terrain", "lods": 2, "collision": false },
+    "env_playground_softpad_round_a": { "build": "softpad", "args": { "shape": "round", "size": [3.4, 3.4], "cell": "rubber_coral" }, "kind": "env", "budget_class": "terrain", "collision": false },
+    "env_playground_softpad_round_b": { "build": "softpad", "args": { "shape": "round", "size": [3.0, 3.0], "cell": "rubber_sun" }, "kind": "env", "budget_class": "terrain", "collision": false },
+    "env_playground_softpad_rect_a": { "build": "softpad", "args": { "shape": "rect", "size": [4.8, 3.2], "cell": "rubber_sky" }, "kind": "env", "budget_class": "terrain", "collision": false },
+    "env_playground_softpad_rect_b": { "build": "softpad", "args": { "shape": "rect", "size": [4.4, 2.4], "cell": "rubber_mint" }, "kind": "env", "budget_class": "terrain", "collision": false },
+    "veg_tree_oak_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "tree_oak.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 4.2,
+      "recolor": { "leafsGreen": "leaf", "woodBark": "bark" },
+      "lod": [{ "subdiv": 2, "max_tris": 1900, "smooth": 80 }, { "subdiv": 1, "max_tris": 700, "smooth": 70 }, { "subdiv": 0, "smooth": 45 }],
+      "collision": [{ "cyl": [0.24, 2.2] }]
+    },
+    "veg_tree_round_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "tree_default.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 3.8,
+      "recolor": { "leafsGreen": "leaf_warm", "woodBark": "bark" },
+      "lod": [{ "subdiv": 2, "max_tris": 1900, "smooth": 80 }, { "subdiv": 1, "max_tris": 700, "smooth": 70 }, { "subdiv": 0, "smooth": 45 }],
+      "collision": [{ "cyl": [0.2, 2.0] }]
+    },
+    "veg_tree_blossom_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "tree_plateau.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 3.6,
+      "recolor": { "leafsGreen": "blossom", "woodBark": "bark" },
+      "lod": [{ "subdiv": 2, "max_tris": 1900, "smooth": 80 }, { "subdiv": 1, "max_tris": 700, "smooth": 70 }, { "subdiv": 0, "smooth": 45 }],
+      "collision": [{ "cyl": [0.2, 2.0] }]
+    },
+    "veg_pine_round_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "tree_pineRoundA.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 4.6,
+      "recolor": { "leafsDark": "pine", "woodBarkDark": "bark" },
+      "lod": [{ "subdiv": 2, "max_tris": 1900, "smooth": 80 }, { "subdiv": 1, "max_tris": 700, "smooth": 70 }, { "subdiv": 0, "smooth": 45 }],
+      "collision": [{ "cyl": [0.22, 2.0] }]
+    },
+    "veg_pine_cone_a": {
+      "from": { "pack": "kenney-platformer-kit", "file": "tree-pine.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 4.0,
+      "recolor": { "hue:green": "pine", "hue:orange": "bark", "hue:red": "bark" },
+      "lod": [{ "subdiv": 2, "max_tris": 1900, "smooth": 80 }, { "subdiv": 1, "max_tris": 700, "smooth": 70 }, { "subdiv": 0, "smooth": 45 }],
+      "collision": [{ "cyl": [0.2, 2.0] }]
+    },
+    "veg_bush_round_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "tree_fat.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 1.0, "squash": [1.8, 1.8, 1.0],
+      "recolor": { "leafsGreen": "leaf", "woodBark": "bark" },
+      "lod": [{ "subdiv": 2, "max_tris": 900, "smooth": 80 }, { "subdiv": 1, "max_tris": 300, "smooth": 70 }],
+      "collision": [{ "cyl": [0.45, 0.9] }]
+    },
+    "veg_fern_a": {
+      "from": { "pack": "kenney-platformer-kit", "file": "plant.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 0.42,
+      "recolor": { "hue:green": "leaf" },
+      "lod": [{ "subdiv": 1, "max_tris": 400, "smooth": 60 }],
+      "collision": []
+    },
+    "veg_flower_red_a": {
+      "from": { "pack": "kenney-platformer-kit", "file": "flowers-tall.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 0.5,
+      "recolor": { "hue:green": "leaf", "hue:red": "red", "hue:orange": "yellow", "hue:yellow": "yellow" },
+      "lod": [{ "subdiv": 0, "smooth": 50 }],
+      "collision": []
+    },
+    "veg_flower_yellow_a": {
+      "from": { "pack": "kenney-platformer-kit", "file": "flowers-tall.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 0.45,
+      "recolor": { "hue:green": "leaf", "hue:red": "yellow", "hue:orange": "orange", "hue:yellow": "orange" },
+      "lod": [{ "subdiv": 0, "smooth": 50 }],
+      "collision": []
+    },
+    "veg_flower_blue_a": {
+      "from": { "pack": "kenney-platformer-kit", "file": "flowers.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 0.18,
+      "recolor": { "hue:blue": "sky", "hue:violet": "sky", "hue:orange": "yellow", "hue:yellow": "yellow" },
+      "lod": [{ "subdiv": 0, "smooth": 50 }],
+      "collision": []
+    },
+    "veg_flower_pink_a": {
+      "from": { "pack": "kenney-platformer-kit", "file": "flowers.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 0.18,
+      "recolor": { "hue:blue": "pink", "hue:violet": "pink", "hue:orange": "white", "hue:yellow": "white" },
+      "lod": [{ "subdiv": 0, "smooth": 50 }],
+      "collision": []
+    },
+    "veg_mushroom_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "mushroom_redGroup.glb" }, "kind": "veg", "budget_class": "vegetation", "height": 0.32,
+      "recolor": { "colorRed": "mushroom", "_defaultMat": "white" },
+      "lod": [{ "subdiv": 1, "max_tris": 480, "smooth": 70 }],
+      "collision": []
+    },
+    "env_playground_rock_round_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "rock_smallA.glb" }, "kind": "env", "budget_class": "prop_small", "height": 0.55,
+      "recolor": { "dirt": "stone", "grass": "grass" },
+      "lod": [{ "subdiv": 2, "max_tris": 480, "smooth": 80 }],
+      "collision": [{ "cyl": [0.4, 0.55] }]
+    },
+    "env_playground_rock_big_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "rock_largeB.glb" }, "kind": "env", "budget_class": "prop_large", "height": 1.0,
+      "recolor": { "dirt": "stone", "grass": "grass", "_defaultMat": "stone" },
+      "lod": [{ "subdiv": 2, "max_tris": 1400, "smooth": 80 }, { "subdiv": 1, "max_tris": 500, "smooth": 70 }],
+      "collision": [{ "cyl": [0.75, 1.0] }]
+    },
+    "env_playground_stepping_stone_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "stone_smallFlatA.glb" }, "kind": "env", "budget_class": "prop_small", "height": 0.07,
+      "recolor": { "stone": "stone_light" },
+      "lod": [{ "subdiv": 2, "max_tris": 320, "smooth": 80 }],
+      "collision": []
+    },
+    "env_playground_stump_a": {
+      "from": { "pack": "kenney-nature-kit", "file": "stump_round.glb" }, "kind": "env", "budget_class": "prop_small", "height": 0.42,
+      "recolor": { "woodBark": "bark", "woodInner": "wood_light" },
+      "lod": [{ "subdiv": 1, "max_tris": 480, "smooth": 70 }],
+      "collision": [{ "cyl": [0.3, 0.42] }],
+      "seats": [[0.0, 0.0, 0.42, 0.0]]
+    },
+    "prop_playground_lamp_a": {
+      "from": { "pack": "kenney-fantasy-town-kit", "file": "lantern.glb" }, "kind": "prop", "budget_class": "prop_small", "height": 2.6,
+      "recolor": { "hue:light": "glow", "hue:grey": "blue", "hue:blue": "blue" },
+      "lod": [{ "subdiv": 0, "smooth": 40 }],
+      "collision": [{ "cyl": [0.14, 2.6] }]
+    },
+    "prop_playground_planter_a": {
+      "from": { "pack": "kenney-city-kit-suburban", "file": "planter.glb" }, "kind": "prop", "budget_class": "prop_large", "height": 0.7,
+      "recolor": { "hue:grey": "wood_light", "hue:orange": "soil", "hue:red": "soil", "hue:green": "leaf" },
+      "lod": [{ "subdiv": 1, "max_tris": 900, "smooth": 60 }],
+      "collision": [{ "box": [1.5, 1.1, 0.7], "at": [0, 0, 0] }]
+    }
+  }
+}

@@ -210,6 +210,33 @@ def export_glb(path: str, objects: list, animations: bool = False) -> None:
     bpy.ops.export_scene.gltf(**kwargs)
 
 
+def canonical_mesh(me, strict: bool = False) -> None:
+    """Stable element order (vertices by position, then edges and faces by their vertices): Decimate and some bmesh ops
+    order their output differently from run to run, which would break byte-identical rebuilds (F138-AC-01, F140).
+    `strict` (F140) also breaks ties between coincident vertices by their neighbours' positions instead of the input
+    index (the F138 kit keeps the original order so its committed files rebuild unchanged)."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    key = lambda co: tuple(round(c, 5) for c in co)  # noqa: E731
+    for seq in (bm.verts, bm.edges, bm.faces):
+        seq.ensure_lookup_table()
+        seq.index_update()
+    if strict:
+        nb = {v.index: tuple(sorted(key(e.other_vert(v).co) for e in v.link_edges)) for v in bm.verts}
+        vr = {v.index: i for i, v in enumerate(sorted(bm.verts, key=lambda v: (key(v.co), nb[v.index], v.index)))}
+    else:
+        vr = {v.index: i for i, v in enumerate(sorted(bm.verts, key=lambda v: (key(v.co), v.index)))}
+    bm.verts.sort(key=lambda v: vr[v.index])
+    bm.verts.index_update()
+    er = {e.index: i for i, e in enumerate(sorted(bm.edges, key=lambda e: tuple(sorted(v.index for v in e.verts))))}
+    bm.edges.sort(key=lambda e: er[e.index])
+    fr = {f.index: i for i, f in enumerate(sorted(bm.faces, key=lambda f: (f.material_index, tuple(sorted(v.index for v in f.verts)))))}
+    bm.faces.sort(key=lambda f: fr[f.index])
+    bm.to_mesh(me)
+    bm.free()
+
+
 def triangle_count(obj) -> int:
     me = obj.data
     me.calc_loop_triangles()
