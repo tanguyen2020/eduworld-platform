@@ -47,6 +47,8 @@
 
 ### Session 2026-11-29 (owner)
 
+- Q: Câu hỏi mở **F135-4** — owner duyệt văn bản điều khoản version đầu? → A: **Đã duyệt** version `2026-11-28` [Confirmed — owner 2026-11-29]. Khuyến nghị (ADR-0104 mục 9) vẫn giữ: pháp chế rà soát văn bản và cách đồng ý bằng ô đánh dấu trước khi mở rộng ngoài pilot.
+
 - Q: Làm tính năng gộp tài khoản chéo tenant (`common` → trường, giữ XP/tiến độ) cho F135-AC-29 ngay không? → A: **Hoãn** [Confirmed — owner 2026-11-29]: chưa có trường nào tích hợp; cần ADR + feature riêng (backlog F139, Deferred). Trong lúc chờ, hệ thống từ chối gộp chéo tenant an toàn (`TestSelfRegisteredMergeAcrossTenantsRefused`); F135-AC-29 chuyển sang F139, không chặn Done của F135.
 
 ### Session 2026-11-29 (T033, T035, T038 — điểm chưa nói rõ, chốt phương án an toàn nhất theo "chốt hết")
