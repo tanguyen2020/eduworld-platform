@@ -32,6 +32,9 @@ type Profile struct {
 	LastGameLoginAt   *time.Time
 	Version           int64
 	Deleted           bool
+	// NicknameResetPending: the nickname was cleared by a reset (F136 US5) and the student has not chosen a new one yet —
+	// GameProfile.nickname_reset_pending (F136-AC-33). Derived from the history when loaded; never set by the client.
+	NicknameResetPending bool
 }
 
 // New is the profile EnsureGameProfile creates on the first game session: no avatar, no nickname (setup required).
@@ -89,6 +92,7 @@ func (p *Profile) SetNickname(n string) NicknameChange {
 	}
 	v := n
 	p.Nickname = &v
+	p.NicknameResetPending = false
 	return c
 }
 
@@ -100,6 +104,7 @@ func (p *Profile) ResetNickname() (old *string, changed bool) {
 		return nil, false
 	}
 	old, p.Nickname = p.Nickname, nil
+	p.NicknameResetPending = true
 	return old, true
 }
 

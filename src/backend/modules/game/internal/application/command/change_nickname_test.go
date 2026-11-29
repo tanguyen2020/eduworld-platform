@@ -64,6 +64,20 @@ func (r *nickRepo) Save(_ context.Context, p *profile.Profile) error {
 	return nil
 }
 
+// NicknameResetPending answers like the repository: a reset row of an existing nickname in the history while the
+// stored nickname is NULL (F136-AC-33).
+func (r *nickRepo) NicknameResetPending(context.Context, uuid.UUID, uuid.UUID) (bool, error) {
+	if r.p == nil || r.p.Nickname != nil {
+		return false, nil
+	}
+	for _, c := range r.history {
+		if c.Reason == profile.ReasonReset && c.Old != nil {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (r *nickRepo) AppendNicknameChange(_ context.Context, c write.NicknameChange) error {
 	r.history = append(r.history, c)
 	return nil

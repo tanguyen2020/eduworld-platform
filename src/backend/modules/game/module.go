@@ -199,6 +199,8 @@ func Register(r *module.Registry) (*Module, error) {
 	if err != nil {
 		return nil, fmt.Errorf("game: %w", err)
 	}
+	// F136-AC-34: client-config answers the nickname format rules of the profile configuration (one source, R33).
+	cfg.ClientConfig.NicknameRules = profileCfg.NicknameRules
 	worldCfg, err := gameconfig.WorldFrom(r.Config(), cfg.UseCase.HeartbeatTimeout)
 	if err != nil {
 		return nil, fmt.Errorf("game: %w", err)

@@ -99,6 +99,7 @@ func (h Handlers) getGameProfile(w http.ResponseWriter, r *http.Request) {
 		p.AvatarConfigHash, p.AvatarConfig, p.LastAreaID, p.Settings, p.PreferredLanguage)
 	body["nickname_changes_left"] = p.NicknameChangesLeft
 	body["nickname_change_available_at"] = optTime(p.NicknameChangeAvailableAt)
+	body["nickname_reset_pending"] = p.NicknameResetPending // F136-AC-33
 	writeJSON(w, http.StatusOK, body)
 }
 
@@ -171,8 +172,10 @@ func (h Handlers) updateGameProfile(w http.ResponseWriter, r *http.Request) {
 		avatar, _ = p.Avatar.Canonical()
 	}
 	settings, _ := json.Marshal(p.Settings)
-	writeJSON(w, http.StatusOK, gameProfile(p.StudentID, p.Nickname, p.Level, p.XPTotal, p.NeedsSetup(), p.AvatarCreatedAt,
-		p.AvatarHash, avatar, p.LastAreaID, settings, p.PreferredLanguage))
+	out := gameProfile(p.StudentID, p.Nickname, p.Level, p.XPTotal, p.NeedsSetup(), p.AvatarCreatedAt,
+		p.AvatarHash, avatar, p.LastAreaID, settings, p.PreferredLanguage)
+	out["nickname_reset_pending"] = p.NicknameResetPending // F136-AC-33
+	writeJSON(w, http.StatusOK, out)
 }
 
 // resetStudentNickname is POST /tenant/students/{student_id}/game-profile/nickname:reset (F136-AC-21; portal staff,

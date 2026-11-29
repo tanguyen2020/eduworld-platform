@@ -23,6 +23,8 @@ type Profile struct {
 	LastAreaID        *string
 	Settings          json.RawMessage
 	PreferredLanguage *string
+	// NicknameResetPending: nickname cleared by a reset and not chosen again (F136-AC-33).
+	NicknameResetPending bool
 }
 
 // Preset is a saved outfit.

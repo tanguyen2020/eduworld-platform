@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -143,4 +144,91 @@ func TestAuditSinkTenantEventInConsumerTx(t *testing.T) {
 		OR (audit_id = $3 AND tenant_id IS NULL)`, tenantEv.EventID, ta, platformEv.EventID); n != 2 {
 		t.Fatalf("audit rows = %d, want 2", n)
 	}
+}
+
+// F003-AC-40 on the stack scenario of 2026-11-29: tenant audit entries dead-lettered by identity.audit_sink with
+// "permission denied for table audit_logs" (before the PlatformTx fix) are handed back to the sink by the dead-letter
+// replay with the options of the wiring: a dry run changes nothing; the real run stores each entry once in
+// audit.audit_logs, resolves every row of the event (resolved_by = run id) and leaves the dead letters of another error;
+// a second run replays nothing.
+func TestAuditSinkDeadLetterReplay(t *testing.T) {
+	ctx := context.Background()
+	e := setup(ctx, t)
+	a := seedTenant(ctx, t, e.platform, "pgd-audit-replay")
+	ta := uuid.MustParse(a.tenant)
+	m, _ := auditmaint.NewMetrics(nil)
+	sink := consumer.AuditSink{Sink: command.AuditSink{UoW: e.uow, Repo: write.AuditRepo{}, Metrics: m}}
+	opts := consumer.AuditSinkOptions(sink, e.uow, e.app, nil, "learning")
+	denied := "ERROR: permission denied for table audit_logs (SQLSTATE 42501)"
+	insert := func(ev outbox.Envelope, reason string, at time.Time) {
+		t.Helper()
+		raw, err := json.Marshal(ev)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// identity_app is the role of the durable consumer that writes dead letters (INSERT only).
+		if _, err := e.app.ExecContext(ctx, `INSERT INTO infra.dead_letters (dead_letter_id, stream, consumer, event_id, event_type, payload,
+			error, delivery_count, created_at) VALUES ($1, 'EVT_LEARNING', $2, $3, $4, $5, $6, 5, $7)`,
+			uuid.Must(uuid.NewV7()), consumer.AuditSinkName, ev.EventID, ev.EventType, raw, reason, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	entry := func(action string) map[string]any {
+		return map[string]any{"actor_id": uuid.New(), "actor_type": "user", "action": action, "target_type": "user",
+			"target_id": uuid.NewString(), "result": "success", "metadata": map[string]any{}}
+	}
+	now := time.Now().UTC()
+	var tenantEvents []outbox.Envelope
+	for i := 0; i < 3; i++ {
+		ev := auditEnvelope(t, "learning/core", &ta, entry("activity.graded_reviewed"))
+		tenantEvents = append(tenantEvents, ev)
+		insert(ev, denied, now.Add(-time.Duration(3-i)*time.Hour))
+	}
+	insert(tenantEvents[0], denied, now.Add(-30*time.Minute)) // redelivered and dead-lettered twice
+	mismatch := auditEnvelope(t, "learning/core", &ta, entry("activity.graded_reviewed"))
+	insert(mismatch, "outbox: permanent failure: audit: school of another tenant", now.Add(-time.Hour))
+
+	auditRows := func() int {
+		ids := uuidArray(tenantEvents[0].EventID, tenantEvents[1].EventID, tenantEvents[2].EventID, mismatch.EventID)
+		return count(ctx, t, e.platform, `SELECT count(*) FROM audit.audit_logs WHERE audit_id = ANY($1::uuid[])`, ids)
+	}
+	unresolved := func() int {
+		return count(ctx, t, e.platform, `SELECT count(*) FROM infra.dead_letters WHERE consumer = $1 AND resolved_at IS NULL`, consumer.AuditSinkName)
+	}
+	filter := outbox.DeadLetterFilter{Consumer: consumer.AuditSinkName, ErrorContains: "permission denied", From: now.Add(-24 * time.Hour), To: now.Add(time.Minute)}
+
+	dry, err := outbox.ReplayDeadLetters(ctx, outbox.DeadLetterReplayOptions{Consumer: opts, DB: e.platform, Filter: filter, DryRun: true, RunID: uuid.Must(uuid.NewV7())})
+	if err != nil || dry.Rows != 4 || dry.Events != 3 || dry.Outcomes[outbox.OutcomeReplay] != 3 {
+		t.Fatalf("dry run = %+v %v", dry, err)
+	}
+	if auditRows() != 0 || unresolved() != 5 {
+		t.Fatalf("dry run wrote: audit rows %d, unresolved %d", auditRows(), unresolved())
+	}
+
+	run := uuid.Must(uuid.NewV7())
+	rep, err := outbox.ReplayDeadLetters(ctx, outbox.DeadLetterReplayOptions{Consumer: opts, DB: e.platform, Filter: filter, RunID: run})
+	if err != nil || rep.Outcomes[outbox.OutcomeReplayed] != 3 || rep.Resolved != 4 || rep.Unresolved() != 0 {
+		t.Fatalf("replay = %+v %v", rep, err)
+	}
+	if n := count(ctx, t, e.platform, `SELECT count(*) FROM audit.audit_logs WHERE audit_id = ANY($1::uuid[]) AND tenant_id = $2`,
+		uuidArray(tenantEvents[0].EventID, tenantEvents[1].EventID, tenantEvents[2].EventID), ta); n != 3 || auditRows() != 3 {
+		t.Fatalf("tenant audit rows = %d (all %d), want 3", n, auditRows())
+	}
+	if n := count(ctx, t, e.platform, `SELECT count(*) FROM infra.dead_letters WHERE consumer = $1 AND resolved_by = $2`, consumer.AuditSinkName, run); n != 4 ||
+		unresolved() != 1 {
+		t.Fatalf("resolved by the run = %d, unresolved = %d", n, unresolved())
+	}
+	again, err := outbox.ReplayDeadLetters(ctx, outbox.DeadLetterReplayOptions{Consumer: opts, DB: e.platform, Filter: filter, RunID: uuid.Must(uuid.NewV7())})
+	if err != nil || again.Rows != 0 || auditRows() != 3 {
+		t.Fatalf("second run = %+v %v (audit rows %d)", again, err, auditRows())
+	}
+}
+
+// uuidArray renders ids as a PostgreSQL uuid[] literal.
+func uuidArray(ids ...uuid.UUID) string {
+	parts := make([]string, len(ids))
+	for i, id := range ids {
+		parts[i] = id.String()
+	}
+	return "{" + strings.Join(parts, ",") + "}"
 }

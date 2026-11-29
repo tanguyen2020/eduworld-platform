@@ -57,6 +57,12 @@
 - Q: Hiện `ui.player.unnamed` ở đâu? → A: Ngay khi client đọc thẻ người chơi khác có `nickname` null/rỗng (PublicPlayer của Hub, thẻ bạn bè, quan hệ chặn/tắt tiếng, thành viên party/club/boss, lời mời, người gửi tin chat): thẻ được giữ (trước đây bị bỏ) và tên là "Bạn mới"/"New friend". [Confirmed — owner "chốt hết"]
 - Q: Ô gõ trên điện thoại khi bàn phím ảo mở? → A: Vùng lựa chọn của S02 có khoảng trống bằng chiều cao bàn phím (`DisplayServer.virtual_keyboard_get_height`) và cuộn ô gõ vào tầm nhìn; trên Web trình duyệt tự đẩy trang. [Confirmed — owner "chốt hết"]
 
+### Session 2026-11-29 (delta server theo yêu cầu client Godot — [Confirmed — owner "chốt hết"]: phương án an toàn nhất)
+
+- Q: Thêm cờ phân biệt "bị đặt lại" với "chưa xong lần đầu" (thay câu trả lời "Không thêm trường contract" của session client Godot ở trên)? → A: Có, **bổ sung** (không breaking): `GameProfile.nickname_reset_pending: boolean`, luôn có trong response `getGameProfile` và `updateGameProfile`; true khi `nickname = null` và lịch sử `game.nickname_changes` có dòng `reason = reset` của một nickname đã có (`old_nickname` không null) — đúng đường đặt lại của F136-AC-20 (sanction `nickname_reset`) và F136-AC-21 (`resetStudentNickname`); trở về false ngay khi học sinh đặt nickname mới. **Suy ra từ lịch sử**, không thêm cột/migration (chỉ đường đặt lại làm nickname thành `NULL`, đặt nickname luôn làm nó khác `NULL`), nên đúng cả với hồ sơ đã bị đặt lại trước đây. Sanction áp khi nickname đã trống (`old_nickname = NULL`) và học sinh lần đầu bỏ dở sau khi lưu avatar → false (bước Tên thường). Cờ không nêu ai đặt lại hay lý do (MODERATION §7, R16). [Confirmed — owner "chốt hết"]
+- Q: client-config trả `nickname_min_length`, `nickname_max_digits`? → A: Có, **bổ sung**: hai số nguyên ở cấp gốc của `ClientConfig`, lấy từ **cùng** cấu hình mà `updateGameProfile` kiểm (`EW_GAME_NICKNAME_MIN_LENGTH`, `EW_GAME_NICKNAME_MAX_DIGITS`, mặc định CONFIG_DEFAULTS 3 và 4 — một nguồn, R33); chỉ để client gợi ý và làm mờ "Tiếp", server luôn kiểm lại (R5). Client dùng giá trị này thay hằng số phản chiếu khi có; thiếu (server cũ) → hằng số cũ. [Confirmed — owner "chốt hết"]
+- Q: Ví dụ trong spec có đổi không? → A: Không đổi `examples` nào (hai schema không có ví dụ chứa các trường mới); fixture hợp đồng của client Godot nên sinh lại để có trường mới (việc của client, chưa chạy Godot trong lần này). [Confirmed — owner "chốt hết"]
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Tự gõ nickname ở màn tạo nhân vật, vẫn có "Gợi ý" (Priority: P1) 🎯 MVP
@@ -189,6 +195,8 @@ Safety Team xem case nickname, chọn "Đặt lại nickname"; lần vào game s
 | F136-AC-30 | Hệ thống PHẢI không ghi chuỗi nickname bị từ chối vào log (mọi mức), trace, telemetry hay audit; audit lần đổi thành công PHẢI có giá trị cũ/mới, lần bị từ chối PHẢI chỉ có mã kết quả; log INFO PHẢI không chứa nickname hay họ tên | AGENTS R14 · NFR-PRIV-001 | TC-GAM-013 |
 | F136-AC-31 | KHI `anonymizeUserData` chạy cho một học sinh, module game PHẢI thay nickname ở `game.game_profiles` và `old_nickname`/`new_nickname` ở `game.nickname_changes` bằng giá trị ẩn danh (qua hàm `SECURITY DEFINER` của migration, có audit), không xóa vật lý dòng nào | AGENTS R21 · ADR-0070 · NFR-PRIV-001 | TC-GAM-014 |
 | F136-AC-32 | Nickname PHẢI không bao giờ được dùng làm khóa đăng nhập, không xuất hiện trong token hay bootstrap của người khác ngoài `PlayerCard`; mọi chuỗi mới trong contract (OpenAPI public + internal, event) PHẢI có `maxLength` (nickname 32, `reason` 500) | AGENTS R16 · AGENTS R28 · ADR-0041 | — |
+| F136-AC-33 | `getGameProfile` và `updateGameProfile` PHẢI trả `nickname_reset_pending`: true KHI nickname đang `null` do một lần đặt lại (F136-AC-20, F136-AC-21) của nickname đã có và học sinh chưa chọn tên mới; false KHI học sinh chưa từng đặt nickname (kể cả đã lưu avatar) hoặc đã có nickname; cờ PHẢI trở về false ngay trong response của lần đặt nickname mới và giữ true qua lần cập nhật chỉ `settings` | FR-GAME-019 · AGENTS R1 · R16 | TC-GAM-014 |
+| F136-AC-34 | `getClientConfig` PHẢI trả `nickname_min_length` và `nickname_max_digits` bằng đúng giá trị cấu hình mà `updateGameProfile` dùng để kiểm định dạng (CONFIG_DEFAULTS, một nguồn — R33); giá trị PHẢI chỉ là gợi ý cho client, server PHẢI luôn kiểm lại (R5) | FR-GAME-008 · AGENTS R5, R33 | TC-AUTH-010 |
 
 ### Edge Cases
 

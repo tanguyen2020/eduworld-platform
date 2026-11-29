@@ -46,6 +46,9 @@ type ProfileRepository interface {
 	AppendNicknameChange(ctx context.Context, c NicknameChange) error
 	// ResetBySource reports whether a reset of student by source (a sanction id) is already in the history.
 	ResetBySource(ctx context.Context, tenant, student, source uuid.UUID) (bool, error)
+	// NicknameResetPending reports whether the nickname of student was cleared by a reset and not chosen again: the
+	// nickname is NULL and the history holds a reset of an existing nickname (F136-AC-33).
+	NicknameResetPending(ctx context.Context, tenant, student uuid.UUID) (bool, error)
 	// AnonymizeHistory replaces every nickname of the history of student by anon (game.anonymize_nickname_changes,
 	// F136-AC-31) and returns the number of rows changed; never deletes a row.
 	AnonymizeHistory(ctx context.Context, tenant, student uuid.UUID, anon string) (int, error)

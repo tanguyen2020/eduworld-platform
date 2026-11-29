@@ -16,6 +16,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/application/port/read"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/domain/gamesession"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/domain/profile"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/page"
@@ -42,6 +43,9 @@ type ClientConfigSource struct {
 	RememberUsernameDefault bool
 	SupportedLocales        []string
 	Maintenance             func() Maintenance
+	// NicknameRules are nickname_min_length and nickname_max_digits of the profile configuration (the values updateGameProfile
+	// checks — one source, R33): hints for the client only (F136-AC-34, R5).
+	NicknameRules profile.NicknameRules
 }
 
 // Maintenance is the maintenance flag of client-config.
@@ -60,6 +64,7 @@ type ClientConfig struct {
 	LoginURL                string
 	RememberUsernameDefault bool
 	SupportedLocales        []string
+	NicknameRules           profile.NicknameRules // nickname_min_length, nickname_max_digits (F136-AC-34)
 }
 
 // GetClientConfig implements getClientConfig (F014-AC-19, AC-21): public, no token and no X-Tenant-Id.
@@ -75,7 +80,7 @@ func (s ClientConfigSource) GetClientConfig(ctx context.Context, platform, versi
 	}
 	out = ClientConfig{MinClientVersion: s.MinClientVersion, LatestClientVersion: latest,
 		UpdateRequired: !gamesession.Supported(version, s.MinClientVersion), LoginURL: s.LoginURL,
-		RememberUsernameDefault: s.RememberUsernameDefault, SupportedLocales: s.SupportedLocales}
+		RememberUsernameDefault: s.RememberUsernameDefault, SupportedLocales: s.SupportedLocales, NicknameRules: s.NicknameRules}
 	if s.Maintenance != nil {
 		out.Maintenance = s.Maintenance()
 	}

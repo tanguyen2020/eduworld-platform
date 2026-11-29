@@ -30,11 +30,14 @@ func (Profiles) Profile(ctx context.Context, tenant, student uuid.UUID) (*read.P
 	var avatar, settings []byte
 	var nick, hash, area, lang sql.NullString
 	var created sql.NullTime
-	// tenancyguard:ok TenantScope (RLS) plus the explicit tenant_id; deleted_at filtered
-	err = t.QueryRowContext(ctx, `SELECT student_id, nickname, level, xp_total, avatar_config, avatar_config_hash, avatar_created_at,
-			last_area_id, settings, preferred_language
-		FROM game.game_profiles WHERE tenant_id = $1 AND student_id = $2 AND deleted_at IS NULL`, tenant, student).
-		Scan(&p.StudentID, &nick, &p.Level, &p.XPTotal, &avatar, &hash, &created, &area, &settings, &lang)
+	// tenancyguard:ok TenantScope (RLS) plus the explicit tenant_id; deleted_at filtered; nickname_changes is append-only
+	// (no deleted_at). nickname_reset_pending (F136-AC-33): no nickname and a reset of an existing one in the history.
+	err = t.QueryRowContext(ctx, `SELECT g.student_id, g.nickname, g.level, g.xp_total, g.avatar_config, g.avatar_config_hash,
+			g.avatar_created_at, g.last_area_id, g.settings, g.preferred_language,
+			(g.nickname IS NULL AND EXISTS (SELECT 1 FROM game.nickname_changes c WHERE c.tenant_id = g.tenant_id
+				AND c.student_id = g.student_id AND c.reason = 'reset' AND c.old_nickname IS NOT NULL))
+		FROM game.game_profiles g WHERE g.tenant_id = $1 AND g.student_id = $2 AND g.deleted_at IS NULL`, tenant, student).
+		Scan(&p.StudentID, &nick, &p.Level, &p.XPTotal, &avatar, &hash, &created, &area, &settings, &lang, &p.NicknameResetPending)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

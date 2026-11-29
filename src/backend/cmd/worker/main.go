@@ -47,6 +47,12 @@ func main() {
 		stop()
 		os.Exit(code)
 	}
+	if len(os.Args) > 1 && os.Args[1] == "replay" { // dead-letter replay (EVENT_DESIGN §7, F003-AC-40)
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		code := runReplay(ctx, os.Args[2:], replayDeps{Getenv: os.Getenv, Compose: composeReplay(os.Getenv)}, os.Stdout, os.Stderr)
+		stop()
+		os.Exit(code)
+	}
 	fs := flag.NewFlagSet("worker", flag.ExitOnError)
 	profileFlag := fs.String("profile", "", "events | chat | jobs | all (default: $EW_WORKER_PROFILE)")
 	_ = fs.Parse(os.Args[1:])

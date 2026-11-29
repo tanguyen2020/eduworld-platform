@@ -348,6 +348,11 @@ func (h Profiles) UpdateProfile(ctx context.Context, in ProfileUpdate) (out *pro
 		if err != nil {
 			return err
 		}
+		if p.Nickname == nil { // GameProfile.nickname_reset_pending of the response (F136-AC-33)
+			if p.NicknameResetPending, err = h.Repo.NicknameResetPending(ctx, tenant, id); err != nil {
+				return err
+			}
+		}
 		now := h.now()
 		changed := false
 		var change profile.NicknameChange

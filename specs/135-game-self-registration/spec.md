@@ -71,6 +71,10 @@
 - Q: Công tắc sự cố kết bạn của tenant `common` ở client (ghi chú 1af7ff0a)? → A: Chỉ `feature_flags.social.friends_enabled = false` (tường minh) mới ẩn "Lời mời", "Tìm bạn" và nút "Tìm bạn" của danh sách rỗng; vắng = hiện; danh sách bạn, club, chặn vẫn có; server vẫn từ chối `SOCIAL_SCOPE_VIOLATION`. Cùng một quy tắc cho mọi học sinh (không rẽ nhánh theo nguồn tài khoản). [Confirmed — owner "chốt hết"]
 - Q: Mây trên điện thoại (`compact`)? → A: Ẩn hình Mây ở cửa sổ đăng ký trên điện thoại (giữ bong bóng hướng dẫn + "Đọc to") để ô nhập và nút chính thấy ngay. [Confirmed — owner "chốt hết"]
 
+### Session 2026-11-29 (delta server theo yêu cầu client Godot — [Confirmed — owner "chốt hết"]: phương án an toàn nhất)
+
+- Q: Thêm `windows` vào enum `StudentSelfRegistration.platform` cho bản desktop dev? → A: **Không** (đóng mục): ADR-0101 bỏ Windows khỏi client phát hành, enum giữ `android`, `ios`, `web`, `macos`, `linux` (contract không đổi, không tạo cửa cho một nền tảng không phát hành). Bản desktop dev (trình soạn Godot trên Windows) gửi `linux` — đúng hành vi hiện có của client (`RegistrationService.contract_platform()`, session client Godot ở trên); server chỉ dùng giá trị này làm metadata, không có quy tắc nào phân nhánh theo `platform`. `getClientConfig` giữ `windows` trong enum tham số `platform` như trước (đọc cấu hình công khai, không breaking). [Confirmed — owner "chốt hết"]
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Tự tạo tài khoản và vào game (Priority: P1) 🎯 MVP

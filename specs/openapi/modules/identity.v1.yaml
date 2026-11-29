@@ -5817,6 +5817,9 @@ components:
             - 'null'
           format: date-time
           description: 'Khi nickname_changes_left = 0: thời điểm đổi lại được (đầu tháng sau theo Asia/Ho_Chi_Minh); null khi còn lượt — client hiện ngày, không đếm ngược (F136-AC-07, R19)'
+        nickname_reset_pending:
+          type: boolean
+          description: true khi nickname = null vì bị đặt lại (sanction `nickname_reset` hoặc `resetStudentNickname`, F136 US5) và học sinh chưa chọn tên mới; false khi chưa đặt lần đầu hoặc đã có nickname. Client mở bước Tên với câu "Tên của em chưa phù hợp, em chọn tên mới nhé" khi true, không đoán theo avatar; không nêu ai đặt lại (F136-AC-23, AC-33). getGameProfile và updateGameProfile luôn trả trường này.
         avatar_created_at:
           type:
             - string

@@ -13,7 +13,8 @@ import (
 
 // F014-AC-19 (TC-AUTH-010): getClientConfig without token and without X-Tenant-Id returns the versions, update_required
 // for the version sent, maintenance, login.login_url, remember_username_default and supported_locales, and no client id,
-// secret or OIDC setting. F014-AC-20 (TC-AUTH-066): a client below min_client_version → 426 at createGameSession.
+// secret or OIDC setting; F136-AC-34: nickname_min_length and nickname_max_digits of the server configuration (hints
+// only). F014-AC-20 (TC-AUTH-066): a client below min_client_version → 426 at createGameSession.
 func TestClientConfig(t *testing.T) {
 	ctx := context.Background()
 	e := setup(ctx, t, envOpts{})
@@ -25,7 +26,7 @@ func TestClientConfig(t *testing.T) {
 	login, _ := old.body["login"].(map[string]any)
 	maint, _ := old.body["maintenance"].(map[string]any)
 	if login["login_url"] == nil || login["remember_username_default"] != true || maint["active"] != false ||
-		len(old.body["supported_locales"].([]any)) != 2 {
+		len(old.body["supported_locales"].([]any)) != 2 || old.body["nickname_min_length"] != float64(3) || old.body["nickname_max_digits"] != float64(4) {
 		t.Fatalf("config: %s", old.raw)
 	}
 	for _, secret := range []string{"client_id", "client_secret", "issuer", "openid", "authorization_endpoint", "token_endpoint"} {

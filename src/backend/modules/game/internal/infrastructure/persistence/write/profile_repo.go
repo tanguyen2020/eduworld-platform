@@ -210,6 +210,29 @@ func (ProfileRepo) ResetBySource(ctx context.Context, tenant, student, source uu
 	return n > 0, nil
 }
 
+// NicknameResetPending implements write.ProfileRepository (F136-AC-33): no nickname and a reset of an existing nickname in
+// the append-only history (a reset applied while the nickname was already NULL records old_nickname NULL and does not
+// count). Only a reset clears a nickname and choosing one sets it, so the flag needs no column of its own.
+func (ProfileRepo) NicknameResetPending(ctx context.Context, tenant, student uuid.UUID) (bool, error) {
+	t, err := tx(ctx)
+	if err != nil {
+		return false, err
+	}
+	var pending bool
+	// tenancyguard:ok TenantScope (RLS) plus the explicit tenant_id; game_profiles deleted_at filtered; nickname_changes is
+	// append-only (no deleted_at)
+	err = t.QueryRowContext(ctx, `SELECT (g.nickname IS NULL AND EXISTS (SELECT 1 FROM game.nickname_changes c
+			WHERE c.tenant_id = g.tenant_id AND c.student_id = g.student_id AND c.reason = 'reset' AND c.old_nickname IS NOT NULL))
+		FROM game.game_profiles g WHERE g.tenant_id = $1 AND g.student_id = $2 AND g.deleted_at IS NULL`, tenant, student).Scan(&pending)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("game profile: nickname reset pending: %w", err)
+	}
+	return pending, nil
+}
+
 // AnonymizeHistory implements write.ProfileRepository through game.anonymize_nickname_changes (SECURITY DEFINER, the
 // only UPDATE path of the append-only history — F136-AC-31).
 func (ProfileRepo) AnonymizeHistory(ctx context.Context, tenant, student uuid.UUID, anon string) (int, error) {

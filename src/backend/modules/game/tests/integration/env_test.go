@@ -296,6 +296,7 @@ func (e *env) server(ctx context.Context, t *testing.T) {
 		ClientConfig: query.ClientConfigSource{MinClientVersion: MinVersion, LatestClientVersion: "1.4.0",
 			LoginURL: "https://api.dev.eduworld.example/api/v1/auth/game/login", RememberUsernameDefault: true,
 			SupportedLocales: []string{"vi-VN", "en-US"},
+			NicknameRules:    e.profileCfg.NicknameRules,
 			Maintenance: func() query.Maintenance {
 				return query.Maintenance{Active: maint.Active, Message: maint.Message}
 			}},

@@ -409,7 +409,9 @@ func (h Handlers) getClientConfig(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	writeJSON(w, http.StatusOK, map[string]any{"min_client_version": c.MinClientVersion, "latest_client_version": c.LatestClientVersion,
 		"update_required": c.UpdateRequired, "maintenance": maintenance, "login": login, "supported_locales": c.SupportedLocales,
-		"product_telemetry_enabled": product})
+		"product_telemetry_enabled": product,
+		// F136-AC-34: the format rules updateGameProfile applies, as hints for the client (the server decides, R5).
+		"nickname_min_length": c.NicknameRules.MinLength, "nickname_max_digits": c.NicknameRules.MaxDigits})
 }
 
 // etagMatches implements If-None-Match (weak comparison, list or *).

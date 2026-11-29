@@ -22147,6 +22147,7 @@ components:
         setup_required: { type: boolean, description: 'true khi chưa có avatar hoặc nickname (kể cả sau khi nickname bị đặt lại) — game mở màn Tạo nhân vật (S02) trước Main Hub (F070-AC-01, F136-AC-23)' }
         nickname_changes_left: { type: integer, minimum: 0, description: 'Số lần học sinh còn được đổi nickname trong tháng dương lịch (nickname_change_monthly_limit, trường chỉ siết thêm); lần đặt đầu và lần chọn lại sau khi bị đặt lại không tính (F136-AC-07, AC-08)' }
         nickname_change_available_at: { type: [string, 'null'], format: date-time, description: 'Khi nickname_changes_left = 0: thời điểm đổi lại được (đầu tháng sau theo Asia/Ho_Chi_Minh); null khi còn lượt — client hiện ngày, không đếm ngược (F136-AC-07, R19)' }
+        nickname_reset_pending: { type: boolean, description: "true khi nickname = null vì bị đặt lại (sanction `nickname_reset` hoặc `resetStudentNickname`, F136 US5) và học sinh chưa chọn tên mới; false khi chưa đặt lần đầu hoặc đã có nickname. Client mở bước Tên với câu \"Tên của em chưa phù hợp, em chọn tên mới nhé\" khi true, không đoán theo avatar; không nêu ai đặt lại (F136-AC-23, AC-33). getGameProfile và updateGameProfile luôn trả trường này." }
         avatar_created_at: { type: [string, 'null'], format: date-time }
         avatar_config_hash: { type: [string, 'null'], maxLength: 128, description: SHA-256 hex của avatar_config chuẩn hóa }
         avatar_config:
@@ -22653,6 +22654,16 @@ components:
         product_telemetry_enabled:
           type: boolean
           description: false = client không gửi `screen_view`/`tutorial_step` (analytics_product_telemetry_enabled của platform, và của tenant khi có `tenant_id`); perf/crash/`break_reminder_shown` vẫn gửi — GAME_ANALYTICS §3.2, F080-AC-03. Server vẫn tự bỏ hai loại này khi tắt.
+        nickname_min_length:
+          type: integer
+          minimum: 1
+          maximum: 32
+          description: "`nickname_min_length` hiệu lực của server (CONFIG_DEFAULTS, CHARACTER_SYSTEM §5.3; tối đa cố định 32 điểm mã) — client chỉ dùng để gợi ý và làm mờ nút \"Tiếp\"; server luôn kiểm lại và quyết định (R5, F136-AC-34)"
+        nickname_max_digits:
+          type: integer
+          minimum: 0
+          maximum: 32
+          description: "`nickname_max_digits` hiệu lực của server (CONFIG_DEFAULTS, CHARACTER_SYSTEM §5.3) — chỉ để gợi ý ở client; server luôn kiểm lại (R5, F136-AC-34)"
     # ---------- social: friends / clubs (SOCIAL_SYSTEM, ADR-0050, ADR-0054)
     PlayerRelation:
       type: object

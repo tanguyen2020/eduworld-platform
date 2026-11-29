@@ -47,6 +47,14 @@ func TestNicknameResetConsumer(t *testing.T) {
 	ctx := context.Background()
 	e := setup(ctx, t, envOpts{})
 	an := e.newStudent(ctx, t, e.tenantA, e.schoolA, "active")
+	// F136-AC-33: first-time setup not finished (avatar saved, no nickname yet) is not a reset.
+	fresh := e.newStudent(ctx, t, e.tenantA, e.schoolA, "active")
+	if r := e.putAvatar(t, fresh, avatar()); r.status != http.StatusOK {
+		t.Fatalf("avatar: %d %s", r.status, r.raw)
+	}
+	if p := e.profile(t, fresh); p.body["setup_required"] != true || p.body["nickname_reset_pending"] != false {
+		t.Fatalf("first-time setup: %s", p.raw)
+	}
 	e.ready(t, an, "Cú Mèo Chăm Chỉ 27")
 	if r := e.typeNickname(t, an, "Tên Gây Khó Chịu"); r.status != http.StatusOK { // the one player change of the month
 		t.Fatalf("change: %d %s", r.status, r.raw)
@@ -55,7 +63,7 @@ func TestNicknameResetConsumer(t *testing.T) {
 	if err := e.deliverSanction(ctx, t, sanctionEvent(t, an.tenant, an.id, uuid.New(), "mute", &moderator)); err != nil {
 		t.Fatalf("mute: %v", err)
 	}
-	if p := e.profile(t, an); p.body["nickname"] != "Tên Gây Khó Chịu" {
+	if p := e.profile(t, an); p.body["nickname"] != "Tên Gây Khó Chịu" || p.body["nickname_reset_pending"] != false {
 		t.Fatalf("another sanction type changed the nickname: %s", p.raw)
 	}
 	ev := sanctionEvent(t, an.tenant, an.id, sanction, "nickname_reset", &moderator)
@@ -63,7 +71,7 @@ func TestNicknameResetConsumer(t *testing.T) {
 		t.Fatalf("reset: %v", err)
 	}
 	p := e.profile(t, an)
-	if p.body["nickname"] != nil || p.body["setup_required"] != true || p.body["avatar_config"] == nil {
+	if p.body["nickname"] != nil || p.body["setup_required"] != true || p.body["avatar_config"] == nil || p.body["nickname_reset_pending"] != true {
 		t.Fatalf("after reset: %s", p.raw)
 	}
 	if n := count(ctx, t, e.platform, `SELECT count(*) FROM game.game_profiles WHERE student_id = $1 AND nickname IS NULL
@@ -81,8 +89,12 @@ func TestNicknameResetConsumer(t *testing.T) {
 	if e.audits(ctx, t, "game_profile.nickname_reset") != 1 {
 		t.Fatal("reset audit")
 	}
+	// A settings-only update keeps the flag: the nickname is still to choose again.
+	if r := e.patchProfile(t, an, map[string]any{"settings": map[string]any{"music_volume": 0.5}}); r.status != http.StatusOK || r.body["nickname_reset_pending"] != true {
+		t.Fatalf("settings after reset: %d %s", r.status, r.raw)
+	}
 	// The next nickname is "initial": not counted although the month's change is used.
-	if r := e.typeNickname(t, an, "Siêu Nhân Sao Băng"); r.status != http.StatusOK {
+	if r := e.typeNickname(t, an, "Siêu Nhân Sao Băng"); r.status != http.StatusOK || r.body["nickname_reset_pending"] != false {
 		t.Fatalf("choose again: %d %s", r.status, r.raw)
 	}
 	// The same sanction delivered again (new envelope id: no processed_events guard) is applied once.
@@ -91,7 +103,7 @@ func TestNicknameResetConsumer(t *testing.T) {
 	if err := e.deliverSanction(ctx, t, again); err != nil {
 		t.Fatalf("again: %v", err)
 	}
-	if p := e.profile(t, an); p.body["nickname"] != "Siêu Nhân Sao Băng" {
+	if p := e.profile(t, an); p.body["nickname"] != "Siêu Nhân Sao Băng" || p.body["nickname_reset_pending"] != false {
 		t.Fatalf("redelivery reset again: %s", p.raw)
 	}
 	if n := count(ctx, t, e.platform, `SELECT count(*) FROM game.nickname_changes WHERE student_id = $1 AND reason = 'reset'`, an.id); n != 1 {
@@ -141,7 +153,7 @@ func TestResetStudentNicknameAuthz(t *testing.T) {
 	if r.status != http.StatusOK || r.body["student_id"] != an.id.String() || r.body["nickname"] != nil || r.body["reset_at"] == nil {
 		t.Fatalf("school admin: %d %s", r.status, r.raw)
 	}
-	if p := e.profile(t, an); p.body["nickname"] != nil || p.body["setup_required"] != true {
+	if p := e.profile(t, an); p.body["nickname"] != nil || p.body["setup_required"] != true || p.body["nickname_reset_pending"] != true {
 		t.Fatalf("after reset: %s", p.raw)
 	}
 	replay := reset(tok(adA), e.tenantA.String(), an, key, reason)
