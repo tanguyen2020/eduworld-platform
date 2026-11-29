@@ -1,6 +1,6 @@
 # School & Learning Management (LMS + School Learning Dashboard)
 
-> Trạng thái: Draft · Phiên bản: 0.5 (học sinh tự học, nhà trường quản trị — ADR-0072) · Owner: Product Manager + EdTech Specialist + Backend Architect · Cập nhật: 2026-11-25 (F081: trỏ sự kiện trường ở §7) · 2026-11-21 (ADR-0095 WP-L1: §2–§4, §11, §12 viết lại — giao bài theo khối ± học sinh, bỏ Course/Learning Path/lịch/nhóm học tập; §8, §10 dashboard/báo cáo theo khối ở WP-L2) · 2026-11-16
+> Trạng thái: Draft · Phiên bản: 0.5 (học sinh tự học, nhà trường quản trị — ADR-0072) · Owner: Product Manager + EdTech Specialist + Backend Architect · Cập nhật: 2026-11-29 (F141: §4.6 hiện bài giao trong game theo tenant, mặc định tắt) · 2026-11-25 (F081: trỏ sự kiện trường ở §7) · 2026-11-21 (ADR-0095 WP-L1: §2–§4, §11, §12 viết lại — giao bài theo khối ± học sinh, bỏ Course/Learning Path/lịch/nhóm học tập; §8, §10 dashboard/báo cáo theo khối ở WP-L2) · 2026-11-16
 > Liên quan: [ADMIN_PORTAL](ADMIN_PORTAL.md) · [ACTIVITY_ENGINE](../02-learning/ACTIVITY_ENGINE.md) · [EXAM_ENGINE](../02-learning/EXAM_ENGINE.md) · [LEARNING_ANALYTICS](../02-learning/LEARNING_ANALYTICS.md) · [LEARNING_EXPERIENCE](../02-learning/LEARNING_EXPERIENCE.md) · [ASSESSMENT_REGULATION_PROFILE](../02-learning/ASSESSMENT_REGULATION_PROFILE.md) · [CONTENT_MODEL](../02-learning/CONTENT_MODEL.md) · [MODERATION](../03-social-multiplayer/MODERATION.md) · [DATA_PRIVACY](../10-security/DATA_PRIVACY.md) · [MULTITENANCY](../06-architecture/MULTITENANCY.md) · [DOMAIN_MODEL §9](../06-architecture/DOMAIN_MODEL.md#9-lms) · [ADR-0027](../adr/ADR-0027-cms-tach-vung-tenant-chi-thao-tac-learning-management-cau-hi.md) · [ADR-0043](../adr/ADR-0043-phat-hanh-noi-dung-draft-publish-con-tro-phien-ban-giu-phien.md) · [ADR-0072](../adr/ADR-0072-bo-vai-tro-giao-vien-hoc-sinh-tu-hoc-kiem-duyet-tap-trung.md)
 
 > [!IMPORTANT]
@@ -78,7 +78,7 @@ Người tạo: **School Admin** (trường mình) hoặc **Academic Manager** (
 4. Thời gian, số lần làm, chính sách điểm, `feedback_timing` (khi nào học sinh thấy đúng/sai và giải thích từng câu) và `result_release` (khi nào công bố kết quả/đáp án). Bài `mode=graded` mặc định `feedback_timing = after_close`, `result_release = after_close` [Confirmed — Technical Architect 2026-11-15].
 5. `mode=graded` với assessment → tạo `ExamSession`; còn lại → attempt `mode=assignment`. Bài chẩn đoán đầu năm/đầu chủ đề dùng attempt `mode=diagnostic` [Confirmed] (PED-08, [EDU_FIT_REVIEW](../12-project/EDU_FIT_REVIEW.md)).
 6. Nộp muộn: `late_window_hours` từ 0 (mặc định, không nhận nộp muộn) tới tối đa 168 giờ [Confirmed — Technical Architect 2026-11-15]. Nhắc học sinh chưa làm (`:remind`) tối đa 1 lần/ngày/bài (`assignment_remind_limit`) [Confirmed — Technical Architect 2026-11-15].
-7. Publish → `assignment.published` → học sinh thấy bài **trong game** (tab "Nhà trường giao" của quest journal, bảng nhiệm vụ lớp, Bưu tá Nhím, thông báo).
+7. Publish → `assignment.published` → học sinh thấy bài **trong game** khi cờ của tenant bật (§4.6, mặc định tắt) (tab "Nhà trường giao" của quest journal, bảng nhiệm vụ lớp, Bưu tá Nhím, thông báo).
 
 ### 4.2. Theo dõi
 
@@ -102,6 +102,19 @@ Người tạo: **School Admin** (trường mình) hoặc **Academic Manager** (
 - `result_release = immediate`: học sinh thấy kết quả ngay sau khi nộp; `after_close`: tự công bố khi bài `closed`; `manual`: School Admin/Academic Manager bấm **Công bố kết quả** (`:release-results`) → `results_released`.
 - Không có chấm tay hay trả bài. Khi nội dung có lỗi (sai đáp án, câu lỗi), **hệ thống chấm lại** (re-evaluate) do Content Admin hoặc Academic Manager kích hoạt, có lý do và audit; điểm cập nhật qua `attempt.re_evaluated` ([ACTIVITY_ENGINE §7.3](../02-learning/ACTIVITY_ENGINE.md#73-thực-thể-evaluation), [EXAM_ENGINE §9](../02-learning/EXAM_ENGINE.md#9-chấm-lại-regrade)).
 - **Hộp thoại chấm lại đề** (workspace C, trang kết quả đề/bài giao `mode=graded`): Academic Manager (`learning_content.re_evaluate`, trong scope môn) chọn câu lỗi trong đề, chọn `action` (`accept_all`/`use_new_key`/`drop_item`, với `use_new_key` chọn version đã sửa), nhập lý do, xem số bài làm bị ảnh hưởng rồi gửi `createRegradeRequest` với `scope = exam_session` (`Idempotency-Key`); theo dõi trạng thái yêu cầu và lịch sử điểm cũ/mới. School Admin không có quyền này (nút ẩn, API `403 PERMISSION_DENIED`).
+
+### 4.6. Hiện bài giao trong game theo tenant (F141)
+
+**[Confirmed — owner 2026-11-29]** Chưa trường nào tích hợp SIS, nên mục "Nhà trường giao" trong game **ẩn** ở mọi tenant (gồm hai trường demo và tenant `common`) cho tới khi System Admin bật cho tenant đã tích hợp. Chi tiết: [F141](../../specs/141-school-tasks-toggle/spec.md).
+
+| Hạng mục | Quy tắc | Nhãn |
+|---|---|---|
+| Cấu hình | Feature flag `learning.school_assignments_in_game` (`platform.feature_flags`, F015/ADR-0090): mặc định platform `false` (dòng seed của migration identity), ghi đè theo tenant; giá trị hiệu lực = ghi đè của tenant → mặc định platform → `false`. Tham số: [CONFIG_DEFAULTS](../00-overview/CONFIG_DEFAULTS.md) | [Confirmed — owner 2026-11-29] |
+| Ai đổi | **Chỉ System Admin** (`platform.feature_flag.write`): thẻ "Nhà trường giao trong game" ở Workspace D → Cấu hình hệ thống ([ADMIN_PORTAL §3.10](ADMIN_PORTAL.md#310-hoạt-động-đăng-nhập-game-và-dọn-học-sinh-adr-0031-adr-0032-adr-0033)) hoặc tab Feature flag game; lý do bắt buộc, `If-Match`, audit `feature_flag.updated`; role tenant không tự bật | [Confirmed — owner "chốt hết"] |
+| Game nhận cờ | `PlayerBootstrap.feature_flags["learning.school_assignments_in_game"]`, luôn có trong mọi bootstrap; vắng (server cũ) = `false`. Server quyết định; client chỉ ẩn/hiện | [Confirmed — owner "chốt hết"] |
+| Khi tắt | Game ẩn nút HUD "Nhà trường giao" (HUD dồn gọn), toast "Em có N bài nhà trường giao chưa làm", thông báo `assignment_new`/`assignment_results_released`, gợi ý "Việc tiếp theo: Làm bài nhà trường giao", tab "Nhà trường giao" của Nhật ký nhiệm vụ (mở tab "Đang làm"), "Bảng Nhà trường giao" ở Quảng trường, bước hướng dẫn lần đầu về bài giao; không gọi `listMyAssignments`. "Phòng thi" không đổi | [Confirmed — owner "chốt hết"] |
+| LMS backend | Vẫn chạy: nhà trường tạo, công bố, nhắc, gia hạn, công bố kết quả như §4.1–§4.5; thông báo vẫn được tạo; cờ không sửa/ẩn/xóa dữ liệu nào. Trình tạo và trang chi tiết bài giao hiện "Học sinh chưa thấy bài trong game vì tính năng đang tắt" khi cờ tắt cho tenant đang làm việc (portal đọc `getMyPermissions.feature_flags`) | [Confirmed — owner "chốt hết"] |
+| Khi bật | Học sinh thấy ngay mọi bài đã giao (kể cả bài giao lúc cờ tắt) ở lần nhận bootstrap kế tiếp (đăng nhập, mở lại ứng dụng); không đẩy realtime giữa phiên | [Confirmed — owner "chốt hết"] |
 
 ## 5. Lesson Delivery
 
@@ -292,6 +305,7 @@ Mã FR/US, nhãn và phase do [PRODUCT_REQUIREMENTS](../00-overview/PRODUCT_REQU
 | FR-LMS-011 | School Learning Dashboard (§8) |
 | FR-LMS-012 | Gia hạn, miễn, nhắc cá nhân (§4.4) |
 | FR-LMS-013 | Bảng kết quả tự chấm và xuất báo cáo (§10) |
+| FR-LMS-014 | Bài giao chỉ hiện trong game khi cờ `learning.school_assignments_in_game` của tenant bật; mặc định tắt (§4.6, F141) |
 | FR-CNT-011 | Ghim version nội dung khi giao bài (mặc định) hoặc `follow_latest` (§4.1) |
 | FR-CMS-010, FR-CMS-011 | Vận hành tenant chỉ thao tác Learning Management, không truy cập cấu hình game (§1, §9) |
 | FR-ANL-015 | Báo cáo tham khảo TT27/TT22 (§10, [ASSESSMENT_REGULATION_PROFILE](../02-learning/ASSESSMENT_REGULATION_PROFILE.md)) |

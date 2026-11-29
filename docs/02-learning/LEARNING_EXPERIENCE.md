@@ -1,6 +1,6 @@
 # Learning Experience — Trải nghiệm học tập trong game
 
-> Trạng thái: Draft · Phiên bản: 0.4 · Owner: EdTech Specialist + UX/UI Designer · Cập nhật: 2026-11-28 (F137: §9.1 âm thanh khi học và khi kiểm tra — ADR-0106) · 2026-11-16
+> Trạng thái: Draft · Phiên bản: 0.4 · Owner: EdTech Specialist + UX/UI Designer · Cập nhật: 2026-11-29 (F141: "Nhà trường giao" chỉ hiện khi cờ tenant bật) · 2026-11-28 (F137: §9.1 âm thanh khi học và khi kiểm tra — ADR-0106) · 2026-11-16
 > Liên quan: [GAME_DESIGN](../01-game-design/GAME_DESIGN.md) · [QUEST_SYSTEM](../01-game-design/QUEST_SYSTEM.md) · [MINIGAME_ENGINE](../08-game-client/MINIGAME_ENGINE.md) · [ACTIVITY_ENGINE](ACTIVITY_ENGINE.md) · [EXAM_ENGINE](EXAM_ENGINE.md) · [LEARNING_ANALYTICS](LEARNING_ANALYTICS.md) · [CONTENT_MODEL](CONTENT_MODEL.md) · [ADR-0072](../adr/ADR-0072-bo-vai-tro-giao-vien-hoc-sinh-tu-hoc-kiem-duyet-tap-trung.md) · [ADR-0016, ADR-0017](../adr/README.md)
 > Yêu cầu (mã [PRD](../00-overview/PRODUCT_REQUIREMENTS.md)): FR-EXR-003 (§4) · FR-CNT-019 (§5.1) · FR-EXR-014 (§5.2) · FR-EXR-013 (§6.1) · FR-PRG-004, FR-PRG-008 (§6.2) · FR-PRG-005 (§7) · FR-EXM-003 (§9) · NFR-A11Y-001, NFR-A11Y-002 (§10)
 
@@ -27,7 +27,7 @@ Học sinh không mở "màn làm bài". Hoạt động học tập luôn có **
 | NPC giao quest | Bước `activity` của quest (quiz, bài tương tác, video, bài nghe, mô phỏng…) | Câu chuyện tiến triển, mở khu/đồ vật, phần thưởng quest | [QUEST_SYSTEM](../01-game-design/QUEST_SYSTEM.md) |
 | Challenge, Boss | Mỗi đòn/phase là một activity theo độ khó | Boss mất tiến độ, phase mới, phần thưởng; sai không bị phạt làm xấu hổ | [CHALLENGE_BOSS_SYSTEM](../01-game-design/CHALLENGE_BOSS_SYSTEM.md) |
 | Mini-game trong khu học tập | Mini-game dùng câu hỏi Question Bank | Điểm mini-game, combo, phần thưởng theo rule | [MINIGAME_ENGINE](../08-game-client/MINIGAME_ENGINE.md) |
-| Learning Zone (theo môn) | Bài học, ví dụ mẫu, video, bài nghe; bảng nhiệm vụ "Nhà trường giao" | Trạm học đổi màu theo mastery | [WORLD_DESIGN](../01-game-design/WORLD_DESIGN.md) |
+| Learning Zone (theo môn) | Bài học, ví dụ mẫu, video, bài nghe; bảng nhiệm vụ "Nhà trường giao" (chỉ khi cờ `learning.school_assignments_in_game` của tenant bật, mặc định tắt — [SCHOOL_LMS §4.6](../04-admin-portal/SCHOOL_LMS.md#46-hiện-bài-giao-trong-game-theo-tenant-f141)) | Trạm học đổi màu theo mastery | [WORLD_DESIGN](../01-game-design/WORLD_DESIGN.md) |
 | Practice Zone | Tự luyện theo chủ đề, luyện trộn chủ đề, ôn câu sai, bài khởi động (chẩn đoán) | Huy hiệu luyện tập, không xếp hạng | [WORLD_DESIGN](../01-game-design/WORLD_DESIGN.md) |
 | Exam Zone | Thi thử, kiểm tra nhà trường giao | Không có hiệu ứng game trong lúc làm; chỉ XP "hoàn thành" cố định | [EXAM_ENGINE](EXAM_ENGINE.md) |
 | Arena | Câu hỏi trong trận 1v1/đội | Kết quả trận, rating (không phải điểm học tập) | [COMPETITION_SYSTEM](../01-game-design/COMPETITION_SYSTEM.md) |
