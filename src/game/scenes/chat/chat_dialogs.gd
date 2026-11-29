@@ -10,6 +10,10 @@ extends RefCounted
 ##   result screen (F119-AC-14);
 ## - block / mute call SocialService; the messages of that player leave the list once the server confirmed (AC-15).
 ## Nicknames only (AGENTS R16); no chat content is sent with a report (the server holds the evidence). UI only.
+## F109-AC-16 (owner 2026-11-29): with `note_enabled` (the arena result / history screens only) the report sheet also has
+## an optional free-text note for the Platform Safety Team — ≤ `ReportService.NOTE_MAX_LENGTH` (typing past it is
+## blocked), a counter, sent with the reason; the words are never shown again (the thanks sheet, any screen). The chat
+## panel's sheet has none (F119: no free text of the child, MODERATION §5).
 
 ## A composer action of the menu (reply, quote, edit) for the panel.
 signal composer_action_chosen(action: StringName, message: ChatMessageModel)
@@ -62,12 +66,16 @@ var social: SocialService = null
 var reports: ReportService = null
 ## Report context of the panel: `{channel_id, match_id, party_id}`.
 var context: Dictionary = {}
+## F109-AC-16: the report sheet has the optional note (set by the arena result / history screens).
+var note_enabled: bool = false
 ## What the sheet shows now: &"menu", &"recall", &"report", &"thanks", &"forward", &"readers", &"players".
 var view: StringName = &""
 var _message: ChatMessageModel = null
 var _target: Dictionary = {}
 var _reason: String = ""
 var _forward_ids: PackedStringArray = []
+var _note: LineEdit = null
+var _note_counter: Label = null
 
 
 func _init(on_sheet: ChatSheet) -> void:
@@ -271,6 +279,8 @@ func open_report(target_type: String, target_id: String, nickname: String, user_
 	view = &"report"
 	_target = {"type": target_type, "id": target_id, "nickname": nickname, "user_id": user_id}
 	_reason = ""
+	_note = null
+	_note_counter = null
 	var body: VBoxContainer = sheet.open_sheet(TranslationServer.translate("ui.chat.report.title").format({"nickname": nickname}))
 	body.add_child(UiBuild.label("ui.chat.report.question"))
 	var grid: HFlowContainer = HFlowContainer.new()
@@ -294,8 +304,13 @@ func open_report(target_type: String, target_id: String, nickname: String, user_
 			var send: Button = sheet.footer_button(ACT_SEND)
 			if send != null:
 				send.disabled = false
-				send.icon = UiBuild.icon("flag_light"))
+				send.icon = UiBuild.icon("flag_light")
+			# F109-AC-16: the optional note comes into view under the reasons (a phone shows only part of the sheet).
+			if is_instance_valid(_note_counter):
+				sheet.reveal(_note_counter))
 		grid.add_child(chip)
+	if note_enabled:
+		_add_note(body)
 	sheet.add_button(ChatSheet.CANCEL, "ui.common.cancel", "cancel")
 	var send_btn: Button = sheet.add_button(ACT_SEND, "ui.chat.report.send", "flag", &"")
 	# The white flag is for the blue face; the grey disabled button shows the blue one so it stays readable.
@@ -305,6 +320,43 @@ func open_report(target_type: String, target_id: String, nickname: String, user_
 
 func chosen_reason() -> String:
 	return _reason
+
+
+## The note field of the open report sheet (null without `note_enabled` or once the sheet moved on).
+func note_field() -> LineEdit:
+	return _note if is_instance_valid(_note) else null
+
+
+func note_counter_text() -> String:
+	return _note_counter.text if is_instance_valid(_note_counter) else ""
+
+
+## F109-AC-16: "Kể thêm (không bắt buộc)" over a one-line field, its counter right under it (the
+## heading keeps the whole width of a phone sheet).
+func _add_note(body: VBoxContainer) -> void:
+	var title: Label = UiBuild.label("ui.report.note.label", &"HeadingLabel")
+	title.name = "NoteTitle"
+	body.add_child(title)
+	_note = LineEdit.new()
+	_note.name = "Note"
+	_note.max_length = ReportService.NOTE_MAX_LENGTH
+	_note.placeholder_text = "ui.report.note.placeholder"
+	_note.custom_minimum_size.y = UiBuild.target()
+	_note.text_changed.connect(func(_t: String) -> void: _refresh_note_counter())
+	UiBuild.expand(_note)
+	body.add_child(_note)
+	_note_counter = UiBuild.data_label("", &"MutedLabel", false)
+	_note_counter.name = "NoteCounter"
+	_note_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	body.add_child(_note_counter)
+	_refresh_note_counter()
+
+
+func _refresh_note_counter() -> void:
+	if not is_instance_valid(_note) or not is_instance_valid(_note_counter):
+		return
+	_note_counter.text = TranslationServer.translate("ui.report.note.counter").format({
+		"n": LocaleFormat.number(_note.text.length()), "max": LocaleFormat.number(ReportService.NOTE_MAX_LENGTH)})
 
 
 ## Coroutine: block / mute a player (server first; the list hides the player's messages on success).
@@ -329,11 +381,12 @@ func _send_report() -> void:
 	if reports == null or _reason.is_empty():
 		return
 	var result: ApiResult = null
+	var note: String = _note.text if note_enabled and is_instance_valid(_note) else ""
 	if _reason == REASON_NICKNAME:
 		# The nickname of the player (also from a message menu: the sender), never the message.
-		result = await reports.report_nickname(String(_target["user_id"]), context)
+		result = await reports.report_nickname(String(_target["user_id"]), context, note)
 	else:
-		result = await reports.create_report(String(_target["type"]), String(_target["id"]), _reason, context)
+		result = await reports.create_report(String(_target["type"]), String(_target["id"]), _reason, context, note)
 	if not result.ok:
 		var fb: Dictionary = ChatFeedbackMapper.for_code(result.code)
 		notice_requested.emit(String(fb["key"]), fb["args"] as Dictionary, String(fb["tone"]))
@@ -343,6 +396,8 @@ func _send_report() -> void:
 
 func _open_thanks() -> void:
 	view = &"thanks"
+	_note = null
+	_note_counter = null
 	var body: VBoxContainer = sheet.open_sheet(TranslationServer.translate("ui.chat.report.thanks_title"))
 	var coach: Dictionary = UiBuild.coach(CloudyMascot.Mood.HAPPY)
 	var box: VBoxContainer = coach["bubble_box"] as VBoxContainer

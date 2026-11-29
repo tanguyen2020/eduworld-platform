@@ -60,6 +60,8 @@ func _init() -> void:
 	_sheet = ChatSheet.new()
 	add_child(_sheet)
 	_dialogs = ChatDialogs.new(_sheet)
+	# F109-AC-16: the arena report sheet has the optional note for the Safety Team (never on the chat panel).
+	_dialogs.note_enabled = true
 	_dialogs.notice_requested.connect(func(key: String, args: Dictionary, _tone: String) -> void:
 		ArenaUi.show_notice(_notice, key, args))
 

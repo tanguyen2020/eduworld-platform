@@ -51,6 +51,8 @@ const SCREENS: PackedStringArray = [
 	"arena_result_quiz_rank", "arena_result_cancelled",
 	# F109 server deltas (2026-11-27): a friend's duel prompt on the HUD, the loss-streak encouragement, a tournament problem with its own sentence (`409 TOURNAMENT_FULL`). F110: F110Screens.CAPTURES. F111: F111Screens.CAPTURES. F112: F112Screens.CAPTURES (HUD chat, search, Quản lý club). F136: F136Screens.CAPTURES (S02 name step, "Hồ sơ của em"). F135: F135Screens.CAPTURES (S01 "Tạo tài khoản", S01c–S01e).
 	"arena_duel_incoming", "arena_result_encouragement", "arena_tournament_error",
+	# F109 T049 (AC-16): the arena report sheet with its optional note (result: reason + sample note; history: empty).
+	"arena_result_report", "arena_history_report",
 ]
 ## Sample look of the local player (catalog codes of the F070 fixture; display only).
 const SAMPLE_AVATAR: Dictionary = {

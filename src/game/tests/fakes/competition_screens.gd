@@ -7,14 +7,19 @@ extends RefCounted
 ## `queue`, `queue_timeout`, `ready_check`, `battle_question`, `battle_recorded`, `battle_reveal`, `battle_team`,
 ## `battle_reconnect`, `result_win`, `result_loss`, `result_quiz_goal`, `result_quiz_rank`, `result_cancelled`; the server
 ## deltas of 2026-11-27: `duel_incoming` (a friend's duel prompt on the HUD), `result_encouragement` (loss streak line with
-## the subject / topic), `tournament_error` (`409 TOURNAMENT_FULL` on sign-up).
+## the subject / topic), `tournament_error` (`409 TOURNAMENT_FULL` on sign-up); T049 (F109-AC-16): `result_report` (the
+## report sheet of the result with a reason chosen and a sample note typed) and `history_report` (the sheet of a past
+## match, empty note).
 
 const VIEWS: PackedStringArray = [
 	"arena", "leaderboard_goal", "leaderboard_top", "leaderboard_ranked", "history", "history_detail", "tournaments",
 	"tournament_bracket", "duel", "queue", "queue_timeout", "ready_check", "battle_question", "battle_recorded",
 	"battle_reveal", "battle_team", "battle_reconnect", "result_win", "result_loss", "result_quiz_goal",
 	"result_quiz_rank", "result_cancelled", "duel_incoming", "result_encouragement", "tournament_error",
+	"result_report", "history_report",
 ]
+## TEST-ONLY sample words of the note in `result_report` (placeholder text, AGENTS R17).
+const SAMPLE_NOTE: String = "Bạn ấy nói lời không hay trong trận"
 ## A topic of the listTopics fixture (Phép nhân) for the duel / encouragement views.
 const TOPIC_MULTIPLY: String = "0193b0a0-0000-7000-8000-000000000611"
 const FRAMES: int = 12
@@ -82,6 +87,10 @@ static func build(view: String, parent: Control, services: ServiceLocator, http:
 	match view:
 		"history_detail":
 			await screen.history().open_detail(CompetitionFixtures.MATCH_ID)
+		"history_report":
+			await screen.history().open_detail(CompetitionFixtures.MATCH_ID)
+			await _frames(parent, 6)
+			screen.history().safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
 		"tournament_bracket":
 			await screen.tournaments().open_detail(CompetitionFixtures.TOURNAMENT_ID)
 		"tournament_error":
@@ -165,9 +174,9 @@ static func _battle(view: String, parent: Control, services: ServiceLocator, sel
 			var st: Dictionary = CompetitionFixtures.ws("battle.participant.status_changed", "opponent_disconnected", self_id)
 			st["grace_until"] = bc.now_ms() + 20000
 			bc.handle_message("battle.participant.status_changed", st)
-		"result_win", "result_loss", "result_cancelled", "result_quiz_goal", "result_quiz_rank", "result_encouragement":
+		"result_win", "result_loss", "result_cancelled", "result_quiz_goal", "result_quiz_rank", "result_encouragement", 				"result_report":
 			services.matchmaking.last_search = {"mode": mode, "subject_id": CompetitionFixtures.MATH, "topic_id": ""}
-			var name: String = {"result_win": "win", "result_loss": "loss", "result_cancelled": "cancelled",
+			var name: String = {"result_win": "win", "result_report": "win", "result_loss": "loss", "result_cancelled": "cancelled",
 				"result_quiz_goal": "timed_quiz_grade_goal", "result_quiz_rank": "timed_quiz_rank",
 				"result_encouragement": "loss_streak_encouragement"}[view]
 			var ended: Dictionary = CompetitionFixtures.ws("battle.match.ended", name, self_id)
@@ -185,6 +194,17 @@ static func _battle(view: String, parent: Control, services: ServiceLocator, sel
 			bc.handle_message("battle.match.ended", ended)
 	arena.advance(0.1)
 	await _frames(parent, FRAMES)
+	if view == "result_report":
+		var r: MatchResultView = arena.result_view()
+		r.safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
+		await _frames(parent, 2)
+		var chip: Button = r.find_child("Reason_bullying", true, false) as Button
+		chip.set_pressed_no_signal(true)
+		chip.pressed.emit()
+		var note: LineEdit = r.dialogs().note_field()
+		note.text = SAMPLE_NOTE
+		note.text_changed.emit(note.text)
+		await _frames(parent, 6)
 	return arena
 
 

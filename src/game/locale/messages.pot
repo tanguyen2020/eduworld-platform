@@ -4656,6 +4656,15 @@ msgstr ""
 msgid "ui.register.year"
 msgstr ""
 
+msgid "ui.report.note.counter"
+msgstr ""
+
+msgid "ui.report.note.label"
+msgstr ""
+
+msgid "ui.report.note.placeholder"
+msgstr ""
+
 msgid "ui.report.reason.nickname"
 msgstr ""
 

@@ -93,6 +93,8 @@ func test_copy_takes_the_masked_text_shown() -> void:
 func test_report_goes_out_with_the_party_context_then_offers_to_block() -> void:
 	dock.dialogs().open_menu(_message(ChatFixtures.MSG_TEXT))
 	_sheet_button("Act_report").pressed.emit()
+	# The chat panel's report sends no free text of the child (F119, MODERATION §5): only the arena sheet has a note (F109).
+	assert_object(dock.dialogs().note_field()).is_null()
 	var send: Button = dock.sheet().footer_button(ChatDialogs.ACT_SEND)
 	assert_bool(send.disabled).is_true()
 	_sheet_button("Reason_rude_language").pressed.emit()

@@ -128,6 +128,28 @@ func test_history_cards_filter_and_detail() -> void:
 	assert_int(view.safety().player_count()).is_equal(1)
 
 
+## T049 (F109-AC-16): the report sheet of a past match has the same optional note; it goes out with the match context
+## and the words are never shown on the history screen.
+func test_history_report_sends_the_optional_note_with_the_match_context() -> void:
+	await _open(ArenaScreen.TAB_HISTORY)
+	var view: MatchHistoryView = screen.history()
+	await view.open_detail(CompetitionFixtures.MATCH_ID)
+	view.safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
+	await await_idle_frame()
+	var d: ChatDialogs = view.dialogs()
+	assert_object(d.note_field()).is_not_null()
+	d.note_field().text = "Bạn ấy đoán bừa"
+	d.note_field().text_changed.emit(d.note_field().text)
+	(d.sheet.find_child("Reason_cheating", true, false) as Button).pressed.emit()
+	d.sheet.footer_button(ChatDialogs.ACT_SEND).pressed.emit()
+	for i: int in 6:
+		await await_idle_frame()
+	var rec: FakeHttp.Recorded = s.h.http.last(CompetitionFixtures.ROUTE_REPORT)
+	assert_str(String(rec.body["note"])).is_equal("Bạn ấy đoán bừa")
+	assert_dict(rec.body["context"] as Dictionary).is_equal({"match_id": CompetitionFixtures.MATCH_ID})
+	assert_str(" ".join(view.detail_texts())).not_contains("Bạn ấy đoán bừa")
+
+
 func test_history_detail_404_shows_not_found_and_nothing_else() -> void:
 	await _open(ArenaScreen.TAB_HISTORY)
 	var view: MatchHistoryView = screen.history()

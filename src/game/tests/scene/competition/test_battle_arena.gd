@@ -289,6 +289,71 @@ func test_report_from_the_result_uses_the_f119_sheet_with_the_match_context() ->
 	assert_str(String(r.dialogs().context["match_id"])).is_equal(CompetitionFixtures.MATCH_ID)
 
 
+## T049 (F109-AC-16, owner 2026-11-29: keep `note`): the arena report sheet has an optional note with a counter, blocks
+## typing past `ReportCreate.note` maxLength, sends `note` once with the reason and the match context, and never shows
+## the words back (the thanks sheet, the result screen); a new report starts empty.
+func test_result_report_sends_the_optional_note_with_a_counter_and_never_shows_it_back() -> void:
+	await _open()
+	await _question_snapshot()
+	s.push_example("battle.match.ended", "win")
+	await _frames(8)
+	var r: MatchResultView = arena.result_view()
+	r.safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
+	await _frames()
+	var d: ChatDialogs = r.dialogs()
+	var field: LineEdit = d.note_field()
+	assert_object(field).is_not_null()
+	assert_int(field.max_length).is_equal(ReportService.NOTE_MAX_LENGTH)
+	assert_str(field.placeholder_text).is_equal("ui.report.note.placeholder")
+	assert_str(d.note_counter_text()).is_equal(_counter(0))
+	var words: String = "Bạn ấy nói lời không hay"
+	field.text = words
+	field.text_changed.emit(words)
+	assert_str(d.note_counter_text()).is_equal(_counter(words.length()))
+	(r.find_child("Reason_bullying", true, false) as Button).pressed.emit()
+	d.sheet.footer_button(ChatDialogs.ACT_SEND).pressed.emit()
+	await _frames(6)
+	assert_int(s.h.http.count(CompetitionFixtures.ROUTE_REPORT)).is_equal(1)
+	var rec: FakeHttp.Recorded = s.h.http.last(CompetitionFixtures.ROUTE_REPORT)
+	assert_dict(rec.body).is_equal({"target_type": "user", "target_id": CompetitionFixtures.OPPONENT, "reason": "bullying",
+		"note": words, "context": {"match_id": CompetitionFixtures.MATCH_ID}})
+	assert_str(String(d.view)).is_equal("thanks")
+	for l: Label in _labels(r):
+		assert_str(tr(l.text)).not_contains(words)
+	# The next report of the same screen starts with an empty note.
+	d.sheet.footer_button(ChatSheet.CANCEL).pressed.emit()
+	r.safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
+	await _frames()
+	assert_str(d.note_field().text).is_equal("")
+
+
+func test_result_report_without_a_note_sends_no_note() -> void:
+	await _open()
+	await _question_snapshot()
+	s.push_example("battle.match.ended", "win")
+	await _frames(8)
+	var r: MatchResultView = arena.result_view()
+	r.safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
+	await _frames()
+	(r.find_child("Reason_cheating", true, false) as Button).pressed.emit()
+	r.dialogs().sheet.footer_button(ChatDialogs.ACT_SEND).pressed.emit()
+	await _frames(6)
+	var body: Dictionary = s.h.http.last(CompetitionFixtures.ROUTE_REPORT).body
+	assert_bool(body.has("note")).is_false()
+	assert_str(String(body["reason"])).is_equal("cheating")
+
+
+func _counter(n: int) -> String:
+	return tr("ui.report.note.counter").format({"n": LocaleFormat.number(n), "max": LocaleFormat.number(ReportService.NOTE_MAX_LENGTH)})
+
+
+func _labels(root: Node) -> Array[Label]:
+	var out: Array[Label] = []
+	for n: Node in root.find_children("*", "Label", true, false):
+		out.append(n as Label)
+	return out
+
+
 func test_team_battle_marks_each_teams_primary_player_and_opens_both_chat_channels() -> void:
 	await _open(CompetitionFixtures.TEAM_MATCH_ID, "team_battle")
 	var snap: Dictionary = s.ws("battle.state.snapshot", "team_battle")

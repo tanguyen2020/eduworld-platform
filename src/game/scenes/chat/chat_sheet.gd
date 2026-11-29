@@ -21,6 +21,8 @@ var _scroll: ScrollContainer = null
 var _body: VBoxContainer = null
 var _footer: HFlowContainer = null
 var _safe: Button = null
+## The control last scrolled into view by `reveal` (the student moved on from the sheet at rest).
+var _revealed: Control = null
 
 
 func _init() -> void:
@@ -37,6 +39,7 @@ func open_sheet(title: String, confirm: bool = false) -> VBoxContainer:
 	UiBuild.clear(_body)
 	UiBuild.clear(_footer)
 	_safe = null
+	_revealed = null
 	_title.text = title
 	_bar.theme_type_variation = &"ConfirmTitleBar" if confirm else &"WindowTitleBar"
 	_title.theme_type_variation = &"ConfirmTitleLabel" if confirm else &"WindowTitleLabel"
@@ -107,9 +110,53 @@ func _fit() -> void:
 	# the compact phone canvas is only 540 tall.
 	var frame: float = _window.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
 	var room: float = view.y * MAX_HEIGHT_SHARE - frame
-	_scroll.custom_minimum_size.y = clampf(_body.get_combined_minimum_size().y, 0.0, maxf(room, UiBuild.target()))
+	var height: float = clampf(_body.get_combined_minimum_size().y, 0.0, maxf(room, UiBuild.target()))
+	_scroll.custom_minimum_size.y = height
 	# The centred frame follows its new height at once (a late footer/body change left it at the old size).
 	(_window.get_parent() as Container).queue_sort()
+	if height < _body.get_combined_minimum_size().y - 0.5:
+		_end_on_whole_controls.call_deferred(height)
+
+
+## Scrolls `c` of the body into view (F109 T049: the note under the report reasons once a reason is chosen).
+func reveal(c: Control) -> void:
+	_revealed = c
+	_reveal.call_deferred(c)
+
+
+func _reveal(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree() and visible:
+		# The height the body may take (an earlier cut at rest is given back), then the control into view.
+		var frame: float = _window.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+		var view: Vector2 = get_viewport_rect().size
+		_scroll.custom_minimum_size.y = clampf(_body.get_combined_minimum_size().y, 0.0,
+				maxf(view.y * MAX_HEIGHT_SHARE - frame, UiBuild.target()))
+		(_window.get_parent() as Container).queue_sort()
+		await get_tree().process_frame
+		if is_instance_valid(c) and visible:
+			_scroll.ensure_control_visible(c)
+
+
+## F125 / F135 phone polish (UiBuild.end_on_whole_controls): a body that scrolls ends at rest just above the first
+## button, field or line of text its bottom edge would cut in two — nothing is seen half-hidden right above the footer
+## buttons (it reads as drawn under them); the rest scrolls in.
+func _end_on_whole_controls(height: float) -> void:
+	# The body is laid out at its final width first (wrapped chips and texts settle in the frame after the fit).
+	await get_tree().process_frame
+	if not visible or _scroll.scroll_vertical != 0 or is_instance_valid(_revealed) 			or not is_equal_approx(_scroll.custom_minimum_size.y, height):
+		return
+	var keep: float = height
+	for node: Node in _body.find_children("*", "Control", true, false):
+		var c: Control = node as Control
+		var text: bool = c is Label and not (c as Label).text.is_empty()
+		if not c.is_visible_in_tree() or c.size.y <= 0.0 or not (text or c is BaseButton or c is LineEdit or c is TextEdit):
+			continue
+		var top: float = c.global_position.y - _body.global_position.y
+		if top > 0.0 and top < height - 0.5 and top + c.size.y > height + 0.5:
+			keep = minf(keep, top)
+	if keep < height - 0.5:
+		_scroll.custom_minimum_size.y = floorf(keep)
+		(_window.get_parent() as Container).queue_sort()
 
 
 func _build() -> void:

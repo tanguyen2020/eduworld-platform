@@ -5274,6 +5274,15 @@ msgstr "New friend"
 msgid "ui.report.reason.nickname"
 msgstr "Unsuitable name"
 
+msgid "ui.report.note.counter"
+msgstr "{n}/{max}"
+
+msgid "ui.report.note.label"
+msgstr "Tell us more (optional)"
+
+msgid "ui.report.note.placeholder"
+msgstr "Only the safety team reads this"
+
 msgid "ui.settings.tab.profile"
 msgstr "My profile"
 

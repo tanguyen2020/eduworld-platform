@@ -5274,6 +5274,15 @@ msgstr "Bạn mới"
 msgid "ui.report.reason.nickname"
 msgstr "Tên không phù hợp"
 
+msgid "ui.report.note.counter"
+msgstr "{n}/{max}"
+
+msgid "ui.report.note.label"
+msgstr "Kể thêm (không bắt buộc)"
+
+msgid "ui.report.note.placeholder"
+msgstr "Chỉ đội an toàn đọc, bạn khác không thấy"
+
 msgid "ui.settings.tab.profile"
 msgstr "Hồ sơ của em"
 

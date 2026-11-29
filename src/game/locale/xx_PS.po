@@ -4856,6 +4856,15 @@ msgstr "[!! Å þáŕëñţ ŕëáđš ţĥë ţëŕɱš (þŕëšš Ŕëáđ á
 msgid "ui.register.year"
 msgstr "[!! Ýëáŕ ~~ !!]"
 
+msgid "ui.report.note.counter"
+msgstr "[!! {n}/{max} ~~~~ !!]"
+
+msgid "ui.report.note.label"
+msgstr "[!! Ţëĺĺ üš ɱöŕë (öþţïöñáĺ) ~~~~~~~~~~ !!]"
+
+msgid "ui.report.note.placeholder"
+msgstr "[!! Öñĺý ţĥë šáƒëţý ţëáɱ ŕëáđš ţĥïš ~~~~~~~~~~~~~ !!]"
+
 msgid "ui.report.reason.nickname"
 msgstr "[!! Üñšüïţáƀĺë ñáɱë ~~~~~~ !!]"
 
