@@ -15,7 +15,7 @@
 |---|---|---|---|
 | 1 | `sm.antoan` mở `/live-ops/moderation/cases`, lọc p1, 2 tenant | Danh sách có cột Tenant (tên tenant), SLA; dropdown tenant từ `listModerationCaseTenants` (mọi trang), không gọi `listTenants` (T064); chỉ thấy menu Kiểm duyệt | F122-AC-01, F122-AC-24 |
 | 2 | Mở case p1 | Panel bằng chứng (gốc, revision), lịch sử; ô tìm chỉ trong case | F122-AC-02 |
-| 3 | Nhận case, ẩn tin, áp `restrict_text` có lý do, đóng | Network: `Idempotency-Key`, `If-Match`, `X-Tenant-Id` = tenant case | F122-AC-03 |
+| 3 | Nhận case ở hàng chờ (T067), ẩn tin, áp `restrict_text` có lý do, đóng | Network: `Idempotency-Key`, `If-Match`, `X-Tenant-Id` = tenant case | F122-AC-03 |
 | 4 | Mở cùng case ở tab khác, thao tác với ETag cũ; áp `account_lock` bằng `sm.antoan` | Thông báo theo `code` + `trace_id`, tải lại; `403` hiển thị "cần trưởng ca" | F122-AC-04 |
 | 5 | "Gửi thông báo trường" cho TH Demo A; mở case `hs.tudo` | Chỉ chọn học sinh trường đó; case tenant chung không có nút | F122-AC-05 |
 | 6 | Mở "Thông báo nhà trường", lọc `overdue` | Danh sách đúng trạng thái | F122-AC-06 |
@@ -27,7 +27,7 @@
 | 12 | Mở Lịch sử | Before/after, lý do, actor | F122-AC-12 |
 | 13 | `ad.truong.a`, `sm.antoan`, `sa.admin` (lọc TH Demo A) mở bất kỳ màn; `sa.admin` bỏ lọc tenant | Banner đỏ "Đang tắt kiểm duyệt: spam — đến …"; không lọc: "N tenant đang tắt ít nhất một bước" + link Công tắc (`disabled_tenant_count`, T065); tua quá hạn → mất ≤ 60 s | F122-AC-13 |
 | 14 | `ad.truong.b` mở portal | Không banner; banner của tenant A không có lý do | F122-AC-14 |
-| 15 | `sm.antoan` chọn `pgd-demo`, thêm term bổ sung, publish với mã yêu cầu | Thành công; thiếu mã yêu cầu bị chặn | F122-AC-15 |
+| 15 | `sm.antoan` chọn một tenant có case (danh sách `listModerationCaseTenants`, vd. TH Demo A — [Clarifications 2026-11-29](spec.md#session-2026-11-29-chạy-thật-t050-bằng-smantoan--confirmed--owner-chốt-hết)), thêm term bổ sung, publish với mã yêu cầu | Thành công; thiếu mã yêu cầu bị chặn | F122-AC-15 |
 | 16 | Bật/tắt category `allow_tenant_toggle=true` và `false` | Được / công tắc khóa | F122-AC-16 |
 | 17 | `ad.donvi` mở `/school-lms/safety/categories` | Chỉ đọc, không nội dung term | F122-AC-17 |
 | 18 | `ad.truong.a` mở `/school-lms/safety/notifications` | Thấy thông báo trường mình 30 ngày gần đây (`created_from`, T066), không có nội dung chat, badge số | F122-AC-18 |

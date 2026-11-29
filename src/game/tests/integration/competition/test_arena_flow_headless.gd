@@ -12,7 +12,13 @@ extends GdUnitTestSuite
 const SKIP_REASON: String = "needs the backend compose with the competition seed and EW_REALTIME_PUBLIC_URL (EDUWORLD_IT_API_BASE_URL)"
 const A_USER: String = "hs.an.3a"
 const B_USER: String = "hs.binh.3a"
+## Optional other seeded students of the same grade and school (EDUWORLD_IT_ARENA_A / _B): keeps the one-password-login
+## budget per account when a default account was already used (LOCAL_DEVELOPMENT, EDUWORLD_IT_SESSION_DIR).
+const ENV_A: String = "EDUWORLD_IT_ARENA_A"
+const ENV_B: String = "EDUWORLD_IT_ARENA_B"
 const WAIT_FRAMES: int = 1800
+## Wall-clock floor of a wait: a headless frame is short, and a question closes after its time limit (30 s at grade 1–3).
+const WAIT_MIN_MS: int = 45000
 const ENV_SUBJECT: String = "EDUWORLD_IT_ARENA_SUBJECT_ID"
 
 
@@ -24,10 +30,14 @@ class Player:
 	var battle: BattleClient = null
 	var history: MatchHistoryService = null
 	var match_id: String = ""
+	var notices: Array[String] = []
 
 
 func _wait(condition: Callable) -> bool:
-	for i: int in WAIT_FRAMES:
+	var until: int = Time.get_ticks_msec() + WAIT_MIN_MS
+	var i: int = 0
+	while i < WAIT_FRAMES or Time.get_ticks_msec() < until:
+		i += 1
 		if bool(condition.call()):
 			return true
 		await get_tree().process_frame
@@ -44,8 +54,67 @@ func _join(username: String) -> Player:
 	p.battle = BattleClient.new(p.realtime, AppState)
 	p.history = MatchHistoryService.new(p.live.api)
 	p.mm.match_assigned.connect(func(id: String, _mode: String) -> void: p.match_id = id)
+	p.battle.notice_requested.connect(func(key: String, _args: Dictionary) -> void: p.notices.append(key))
 	p.realtime.start(p.live.auth.sessions.game_session_id)
 	return p
+
+
+## Item ids of `key` in the render payload (`id`, alias `option_id`).
+func _ids(payload: Dictionary, key: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for raw: Variant in DataRead.arr_of(payload, key):
+		if raw is Dictionary:
+			var id: String = DataRead.str_of(raw as Dictionary, "id")
+			out.append(id if not id.is_empty() else DataRead.str_of(raw as Dictionary, "option_id"))
+	return out
+
+
+## A well-formed answer of the shape of `question.schema.json` for the question on screen — it comes from the real pool,
+## so nothing is assumed about its items and the answer may be right or wrong (only the evaluation flow is checked).
+func _any_answer(v: BattleView) -> Dictionary:
+	if v.question == null:
+		return {}
+	var p: Dictionary = v.question.render_payload
+	match v.question.type:
+		"single_choice", "image_based":
+			var ids: PackedStringArray = _ids(p, "options")
+			return {"option_id": ids[0]} if not ids.is_empty() else {}
+		"multiple_choice":
+			var ids: PackedStringArray = _ids(p, "options")
+			return {"option_ids": [ids[0]]} if not ids.is_empty() else {}
+		"true_false":
+			var statements: PackedStringArray = _ids(p, "statements")
+			if statements.is_empty():
+				return {"value": true}
+			var values: Dictionary = {}
+			for id: String in statements:
+				values[id] = true
+			return {"statement_values": values}
+		"matching":
+			var left: PackedStringArray = _ids(p, "left")
+			var right: PackedStringArray = _ids(p, "right")
+			var pairs: Array = []
+			for i: int in mini(left.size(), right.size()):
+				pairs.append([left[i], right[i]])
+			return {"pairs": pairs} if not pairs.is_empty() else {}
+		"ordering":
+			return {"order": Array(_ids(p, "items"))}
+		"fill_in_blank":
+			var blanks: Dictionary = {}
+			for id: String in _ids(p, "blanks"):
+				blanks[id] = "1"
+			return {"blanks": blanks} if not blanks.is_empty() else {}
+		"drag_drop":
+			var zones: PackedStringArray = _ids(p, "zones")
+			var placements: Dictionary = {}
+			for id: String in _ids(p, "draggables"):
+				placements[id] = zones[0] if not zones.is_empty() else ""
+			return {"placements": placements} if not zones.is_empty() else {}
+		"numeric":
+			return {"value": "1"}
+		"short_answer":
+			return {"text": "1"}
+	return {}
 
 
 func _dispose(p: Player) -> void:
@@ -77,14 +146,16 @@ func _pick_subject(p: Player, subjects: PackedStringArray) -> String:
 
 func test_two_students_queue_accept_play_and_reconnect(
 		do_skip: bool = LiveBackend.skip(), skip_reason: String = SKIP_REASON) -> void:
-	var a: Player = await _join(A_USER)
-	var b: Player = await _join(B_USER)
+	var a_user: String = OS.get_environment(ENV_A) if not OS.get_environment(ENV_A).is_empty() else A_USER
+	var b_user: String = OS.get_environment(ENV_B) if not OS.get_environment(ENV_B).is_empty() else B_USER
+	var a: Player = await _join(a_user)
+	var b: Player = await _join(b_user)
 	assert_bool(await _wait(func() -> bool: return a.realtime.is_online() and b.realtime.is_online())) \
 			.override_failure_message("sockets offline (EW_REALTIME_PUBLIC_URL?)").is_true()
 	assert_bool((await a.mm.load_modes()).ok).is_true()
 	assert_bool((await b.mm.load_modes()).ok).is_true()
 	var mode: ArenaModeModel = a.mm.mode("battle_1v1")
-	assert_object(mode).override_failure_message("battle_1v1 not opened for %s" % A_USER).is_not_null()
+	assert_object(mode).override_failure_message("battle_1v1 not opened for %s" % a_user).is_not_null()
 	var subjects_read: ApiResult = await a.mm.load_subjects()
 	var subjects: PackedStringArray = a.mm.subjects_of("battle_1v1")
 	assert_bool(subjects.is_empty()).override_failure_message("no subject for battle_1v1 (listSubjects %d %s)" \
@@ -121,7 +192,14 @@ func test_two_students_queue_accept_play_and_reconnect(
 		await _dispose(b)
 		await _dispose(a)
 		return
-	assert_bool(await a.battle.submit_answer({"option_id": "o_a"}) or a.battle.input_locked).is_true()
+	var answer: Dictionary = _any_answer(a.battle.view)
+	var q_type: String = a.battle.view.question.type if a.battle.view.question != null else ""
+	assert_dict(answer).override_failure_message("no answer shape for question type %s" % q_type).is_not_empty()
+	assert_bool(await a.battle.submit_answer(answer) or a.battle.input_locked) \
+			.override_failure_message("answer refused (%s, %s)" % [q_type, ", ".join(a.notices)]).is_true()
+	# B answers too (the question then closes before its time limit); the verdict comes after the close only.
+	if b.battle.view != null and b.battle.view.state == BattleView.STATE_QUESTION:
+		await b.battle.submit_answer(_any_answer(b.battle.view))
 	assert_bool(await _wait(func() -> bool: return a.battle.view.evaluation != null)) \
 			.override_failure_message("no battle.answer.evaluated").is_true()
 	# F109-AC-11: B drops and comes back — the view is rebuilt from the snapshot.

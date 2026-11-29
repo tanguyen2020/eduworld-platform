@@ -4,18 +4,23 @@
 // assignee (me / unassigned / any), category; Tenant column; SLA deadline from the server (overdue = error token + text).
 // Cursor pages ("Tải thêm"), never the whole list. Second tab: school notifications sent by the platform
 // (acknowledged / overdue filters). `:caseId` opens the case (CaseDetail). No chat search anywhere (F122-AC-02).
-import { Button, Flex, Form, Input, Table, Tabs, Tag, Typography } from 'antd';
+// An unassigned case is taken from its row ("Nhận case", assignModerationCase with the case tenant): its content is
+// readable by the assignee or a lead only (F121-AC-07), so the detail cannot offer it first (F122-AC-03, T050 2026-11-29).
+import { Button, Flex, Form, Input, Space, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { SearchSelect, SlaBadge } from '@eduworld/ops-ui';
+import { ActionGate } from '../../../permissions/ActionGate';
+import { useMe } from '../../../shared/api/hooks/useMe';
 import { clampTenantSearch, useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
 import { usePermissions } from '../../../permissions/usePermissions';
 import { LIMITS, SafetyError, SeverityTag, TenantName } from '../../../shared/chatSafety/ui';
+import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { tenantLabel } from '../../../shell/TenantControls';
-import { useCases, useCaseTenants, usePlatformNotifications, type CaseFilters, type ModerationCase, type SchoolNotification } from './api';
+import { useAssignCase, useCases, useCaseTenants, usePlatformNotifications, type CaseFilters, type ModerationCase, type SchoolNotification } from './api';
 import { CaseDetail } from './CaseDetail';
 
 const EMPTY_NAMES: ReadonlyMap<string, { name: string; code: string }> = new Map();
@@ -87,6 +92,22 @@ function AllTenantsFilter({ value, onChange }: { value: string[]; onChange: (ids
   );
 }
 
+/** "Nhận case" of an unassigned row: assigns it to me (X-Tenant-Id = case tenant, Idempotency-Key) then opens it. */
+function TakeCase({ c }: { c: ModerationCase }) {
+  const { t } = useTranslation();
+  const me = useMe();
+  const navigate = useNavigate();
+  const assign = useAssignCase(c);
+  return (
+    <Space direction="vertical" size={0}>
+      <Button size="small" loading={assign.isPending} disabled={!me.data} onClick={() => me.data && assign.mutate(me.data.user_id, { onSuccess: () => navigate(c.case_id) })}>
+        {t('chatSafety.case.take')}
+      </Button>
+      {assign.error ? <ProblemMessage error={assign.error} /> : null}
+    </Space>
+  );
+}
+
 function CaseQueue() {
   const { t } = useTranslation();
   const [filters, setFilters] = useState<CaseFilters>({ tenantIds: [], assignee: 'any' });
@@ -104,7 +125,20 @@ function CaseQueue() {
     },
     { key: 'sla', title: t('chatSafety.cases.sla'), render: (_, r) => <SlaBadge dueAt={r.sla_due_at} done={r.status === 'resolved'} /> },
     { key: 'created', title: t('chatSafety.cases.created'), render: (_, r) => formatTime(r.created_at) },
-    { key: 'open', title: t('chatSafety.common.actions'), render: (_, r) => <Link to={r.case_id}>{t('chatSafety.cases.open')}</Link> },
+    {
+      key: 'open',
+      title: t('chatSafety.common.actions'),
+      render: (_, r) => (
+        <Space wrap>
+          <Link to={r.case_id}>{t('chatSafety.cases.open')}</Link>
+          {r.assignee_moderator_id ? null : (
+            <ActionGate actionKey="action.live_ops.moderation_cases.act">
+              <TakeCase c={r} />
+            </ActionGate>
+          )}
+        </Space>
+      ),
+    },
   ];
   return (
     <Flex vertical gap="middle">

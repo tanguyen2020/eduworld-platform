@@ -51,6 +51,22 @@ describe('Hàng đợi case (F122-AC-01, AC-06, AC-24)', () => {
     expect(loaders.school_lms).not.toHaveBeenCalled();
   });
 
+  it('F122-AC-03 (F121-AC-07, live T050 2026-11-29): an unassigned case is taken from the queue — its content stays 403 until then', async () => {
+    const { backend, user } = await renderSafety('/live-ops/moderation-cases', { account: 'sm.antoan' });
+    expect(await screen.findByText('TH Demo A')).toBeInTheDocument();
+    const row = (name: string) => queueRows().find((r) => within(r).queryByText(name))!;
+    // a case already assigned (here to me) has no take button
+    expect(within(row('THCS Demo B')).queryByRole('button', { name: 'Nhận case' })).toBeNull();
+    await user.click(within(row('TH Demo A')).getByRole('button', { name: 'Nhận case' }));
+    await waitFor(() => expect(backend.calls('POST', `/admin/moderation/cases/${CS.caseA}:assign`)).toHaveLength(1));
+    const assign = backend.calls('POST', `/admin/moderation/cases/${CS.caseA}:assign`)[0]!;
+    expect(assign.headers['x-tenant-id']).toBe(T_A);
+    expect(assign.headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(assign.body).toEqual({ assignee_moderator_id: CS.moderator });
+    // then the case opens (readable now that it is mine)
+    await screen.findByTestId(`evidence-${CS.msg1}`);
+  });
+
   it('filters: module tenant filter (tenant_ids[]), severity, status, assignee, category (maxLength)', async () => {
     const { backend, user } = await renderSafety('/live-ops/moderation-cases', { account: 'sm.antoan' });
     expect(await screen.findByText('TH Demo A')).toBeInTheDocument();
