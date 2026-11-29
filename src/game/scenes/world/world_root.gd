@@ -543,6 +543,8 @@ func _bind_quests() -> void:
 		quests.progress_updated.connect(_on_quest_progress)
 		quests.tracked_changed.connect(_on_quest_progress)
 		quests.notice_requested.connect(_on_quest_notice)
+		# F137 (S05): the `quest_complete` stinger with the "Hoàn thành" card of the quest tracker.
+		quests.quest_completed.connect(func(_id: String) -> void: EventBus.audio_requested.emit(&"quest_complete"))
 	_on_quest_progress(quests.tracked_quest_id)
 	quests.refresh()
 

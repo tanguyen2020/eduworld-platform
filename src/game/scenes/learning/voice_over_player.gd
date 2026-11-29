@@ -28,6 +28,8 @@ func _ready() -> void:
 	_player.bus = BUS
 	_icon.custom_minimum_size = Vector2.ONE * UiTokens.COMPONENT_ICON_SIZE
 	_replay.pressed.connect(replay)
+	# F137-AC-07: the music lowers while the voice speaks.
+	_player.finished.connect(func() -> void: AudioDirector.voice_finished(self))
 	visible = false
 
 
@@ -41,17 +43,24 @@ func present(caption_text: String, audio: AudioStream, auto_play: bool) -> void:
 	_render()
 	if auto_play and audio != null and not is_muted():
 		_player.play()
+		AudioDirector.voice_started(self)
 
 
 func replay() -> void:
 	if stream != null and not is_muted():
 		_player.stop()
 		_player.play()
+		AudioDirector.voice_started(self)
 	_render()
 
 
 func stop() -> void:
 	_player.stop()
+	AudioDirector.voice_finished(self)
+
+
+func _exit_tree() -> void:
+	AudioDirector.voice_finished(self)
 
 
 func is_playing() -> bool:

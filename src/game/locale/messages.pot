@@ -4788,6 +4788,9 @@ msgstr ""
 msgid "ui.settings.licenses"
 msgstr ""
 
+msgid "ui.settings.licenses.audio"
+msgstr ""
+
 msgid "ui.settings.licenses_engine"
 msgstr ""
 
@@ -4834,6 +4837,12 @@ msgid "ui.settings.reduce_motion"
 msgstr ""
 
 msgid "ui.settings.replay_guide"
+msgstr ""
+
+msgid "ui.settings.sound.footsteps"
+msgstr ""
+
+msgid "ui.settings.sound.footsteps_hint"
 msgstr ""
 
 msgid "ui.settings.tab.access"

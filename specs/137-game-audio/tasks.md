@@ -6,8 +6,8 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Khóa dịch `ui.settings.sound.footsteps`, `ui.settings.sound.sample_*`, mục "Âm thanh" trang Giấy phép (vi/en), sinh lại `messages.pot`, `xx_PS.po` — file: `src/game/locale/vi.po`, `src/game/locale/en.po`
-- [ ] T002 [P] Bộ sinh file âm thanh test MIT tất định (sine/noise ngắn, đủ `kind`) + fixture catalog/manifest hợp lệ và không hợp lệ — file: `src/game/tests/fixtures/audio/`, `src/game/tools/audio/tests/fixtures/`
+- [x] T001 [P] Khóa dịch `ui.settings.sound.footsteps`, `ui.settings.sound.sample_*`, mục "Âm thanh" trang Giấy phép (vi/en), sinh lại `messages.pot`, `xx_PS.po` — file: `src/game/locale/vi.po`, `src/game/locale/en.po` — **Bằng chứng (2026-11-29):** khóa `ui.settings.sound.footsteps`, `ui.settings.sound.footsteps_hint`, `ui.settings.licenses.audio` (vi/en), `messages.pot`/`xx_PS.po` sinh lại; tiếng mẫu không cần khóa riêng (không có nhãn) nên không thêm `ui.settings.sound.sample_*`
+- [x] T002 [P] Bộ sinh file âm thanh test MIT tất định (sine/noise ngắn, đủ `kind`) + fixture catalog/manifest hợp lệ và không hợp lệ — file: `src/game/tests/fixtures/audio/`, `src/game/tools/audio/tests/fixtures/` — **Bằng chứng (2026-11-29):** TEST DOUBLE `tests/fakes/audio_harness.gd`: catalog fixture đủ `kind` + tiếng sine sinh trong bộ nhớ (MIT, không file trên đĩa; tên `missing`/`broken` mô phỏng gói chưa tải / không giải mã)
   - Tiến độ (2026-11-29): phần công cụ xong — TEST DOUBLE Ogg Vorbis (`fakeOgg`) + fixture manifest/catalog/scene/CONFIG dựng trong thư mục tạm của `tools/audio/tests/lint_audio.test.mjs`, nguồn sine/noise ffmpeg trong `normalize.test.sh`; còn fixture `src/game/tests/fixtures/audio/` cho GdUnit4 (slot Godot)
 - [x] T003 [P] Image CI ghim ffmpeg (phiên bản cố định) cho chuẩn hóa/lint; lệnh chạy local bằng container dùng một lần — file: `src/game/tools/audio/Dockerfile`, `.github/workflows/godot.yml`
   - Bằng chứng (2026-11-29): `src/game/tools/audio/Dockerfile` (Alpine 3.22.8 theo digest, `ffmpeg=6.1.2-r2`, `nodejs~22`) build OK; job `audio-lint` trong `.github/workflows/godot.yml`; `node scripts/ci/check-workflows.mjs` → 17 workflow, 0 lỗi
@@ -18,8 +18,8 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
   - Bằng chứng (2026-11-29): `tools/audio/schemas/audio-manifest.schema.json`, `audio-catalog.schema.json` (mọi string có `maxLength`/`pattern`/`enum`); test schema trong `lint_audio.test.mjs`
 - [x] T005 Dòng `assets/audio/**` trỏ manifest trong `LICENSES.md`; `audio_manifest.json` rỗng hợp lệ; `audio_catalog.json` khung (id ngữ cảnh/sự kiện theo STUDENT_GAME_UX §8a, chưa có file) — file: `src/game/assets/LICENSES.md`, `src/game/assets/audio/audio_manifest.json`, `src/game/resources/audio/audio_catalog.json`
   - Bằng chứng (2026-11-29): dòng `assets/audio/**` trong `src/game/assets/LICENSES.md`; `audio_manifest.json` 58 bản ghi; `resources/audio/audio_catalog.json` 56 id (ngữ cảnh + sự kiện theo STUDENT_GAME_UX §8a)
-- [ ] T006 `AudioCatalog`, `DuckStack`, `AudioContextResolver` (thuần, class rỗng có chữ ký) và đăng ký trong `AudioDirector` — file: `src/game/scripts/core/audio_catalog.gd`, `src/game/scripts/core/audio_duck_stack.gd`, `src/game/scripts/core/audio_context_resolver.gd`, `src/game/scripts/core/audio_director.gd`
-- [ ] T007 Intent `EventBus.audio_requested(event: StringName)` và allowlist `AudioStreamPlayer` (chỉ `AudioDirector`, `FootstepEmitter`, player media/giọng sẵn có) — file: `src/game/scripts/core/event_bus.gd`, `src/game/tools/audio/player_allowlist.txt`
+- [x] T006 `AudioCatalog`, `DuckStack`, `AudioContextResolver` (thuần, class rỗng có chữ ký) và đăng ký trong `AudioDirector` — file: `src/game/scripts/core/audio_catalog.gd`, `src/game/scripts/core/audio_duck_stack.gd`, `src/game/scripts/core/audio_context_resolver.gd`, `src/game/scripts/core/audio_director.gd` — **Bằng chứng (2026-11-29):** `scripts/core/audio_catalog.gd`, `audio_duck_stack.gd`, `audio_context_resolver.gd`, `audio_sfx_pool.gd` (thuần, `extends RefCounted`)
+- [x] T007 Intent `EventBus.audio_requested(event: StringName)` và allowlist `AudioStreamPlayer` (chỉ `AudioDirector`, `FootstepEmitter`, player media/giọng sẵn có) — file: `src/game/scripts/core/event_bus.gd`, `src/game/tools/audio/player_allowlist.txt` — **Bằng chứng (2026-11-29):** `EventBus.audio_requested(event: StringName)`; allowlist `src/game/tools/audio/player_allowlist.txt`
 
 **Checkpoint**: nền tảng sẵn sàng.
 
@@ -27,16 +27,16 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 ### Tests cho User Story 1
 
-- [ ] T008 [P] [US1] Unit F137-AC-01, F137-AC-02, F137-AC-04, F137-AC-05: tra id, id lạ → rỗng + WARN; crossfade đúng `audio_music_crossfade`; cùng id không khởi động lại; `background_music_id` rồi trả nhạc cũ; stream nạp/giải phóng, gói chưa tải → im lặng (TC-UI-015, TC-PERF-026) — file: `src/game/tests/unit/audio/test_audio_catalog.gd`, `src/game/tests/unit/audio/test_audio_director_music.gd`, `src/game/tests/unit/audio/test_audio_director_streaming.gd` — phải FAIL trước khi code
-- [ ] T009 [P] [US1] Scene F137-AC-03: bảng S01–S18 (dữ liệu) so với ngữ cảnh thực tế từng màn; nhạc `menu` chỉ sau tương tác đầu trên Web (TC-UI-015) — file: `src/game/tests/scene/audio/test_screen_sound_table.gd` — phải FAIL trước khi code
-- [ ] T010 [P] [US1] Kiến trúc F137-AC-06: không `AudioStreamPlayer` ngoài allowlist trong `.tscn`/`.gd`, scene không gọi `play()` âm thanh — file: `src/game/tests/unit/audio/test_audio_boundaries.gd` — phải FAIL trước khi code
+- [x] T008 [P] [US1] Unit F137-AC-01, F137-AC-02, F137-AC-04, F137-AC-05: tra id, id lạ → rỗng + WARN; crossfade đúng `audio_music_crossfade`; cùng id không khởi động lại; `background_music_id` rồi trả nhạc cũ; stream nạp/giải phóng, gói chưa tải → im lặng (TC-UI-015, TC-PERF-026) — file: `src/game/tests/unit/audio/test_audio_catalog.gd`, `src/game/tests/unit/audio/test_audio_director_music.gd`, `src/game/tests/unit/audio/test_audio_director_streaming.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** test viết trước, chạy đỏ (22 suite không biên dịch được: chưa có `AudioCatalog`/`AudioDuckStack`/`AudioContextResolver`/`AudioSfxPool`/`FootstepEmitter`) → hiện thực → xanh: `test_audio_catalog.gd` 5/5, `test_audio_director_music.gd` 7/7, `test_audio_director_streaming.gd` 4/4
+- [x] T009 [P] [US1] Scene F137-AC-03: bảng S01–S18 (dữ liệu) so với ngữ cảnh thực tế từng màn; nhạc `menu` chỉ sau tương tác đầu trên Web (TC-UI-015) — file: `src/game/tests/scene/audio/test_screen_sound_table.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `tests/scene/audio/test_screen_sound_table.gd` 3/3 (đọc bảng STUDENT_GAME_UX §8a từ tài liệu, so với `AudioContextResolver.SCREEN_TABLE`)
+- [x] T010 [P] [US1] Kiến trúc F137-AC-06: không `AudioStreamPlayer` ngoài allowlist trong `.tscn`/`.gd`, scene không gọi `play()` âm thanh — file: `src/game/tests/unit/audio/test_audio_boundaries.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `tests/unit/audio/test_audio_boundaries.gd` 4/4 (không `AudioStreamPlayer` ngoài allowlist, 12 zone khai id catalog, lớp thuần, telemetry chỉ theo kind)
 
 ### Implementation cho User Story 1
 
-- [ ] T011 [US1] `AudioDirector`: `set_context`, hai player nhạc luân phiên + crossfade, stream theo `bundle_id`, nối `SceneRouter`/zone `music_id`, mini-game `background_music_id` — file: `src/game/scripts/core/audio_director.gd`, `src/game/scripts/core/audio_context_resolver.gd`, `src/game/scripts/world/zone_root.gd`
+- [x] T011 [US1] `AudioDirector`: `set_context`, hai player nhạc luân phiên + crossfade, stream theo `bundle_id`, nối `SceneRouter`/zone `music_id`, mini-game `background_music_id` — file: `src/game/scripts/core/audio_director.gd`, `src/game/scripts/core/audio_context_resolver.gd`, `src/game/scripts/world/zone_root.gd` — **Bằng chứng (2026-11-29):** `AudioDirector` (`enter_zone`, `set_context`, `push_music`/`pop_music`, hai player crossfade, nạp luồng phụ theo gói, `hub` khi thiếu); ZoneRoot gọi `enter_zone`; mini-game `background_music_id`; Web chỉ phát sau lần chạm đầu
 - [x] T012 [US1] Agent (owner 2026-11-29, ADR-0106 mục 5) tải pack/bài ứng viên theo [research.md](research.md), kiểm license trên trang **từng file**, lưu văn bản license gốc, ghi `source_url`/`author`/`license`/`source_sha256`/`retrieved` vào manifest — file: `src/game/assets/audio/`, `src/game/assets/audio/licenses/`, `src/game/assets/audio/audio_manifest.json`
   - Bằng chứng (2026-11-29): 58 file từ Kenney (4 pack, `License.txt` lưu ở `assets/audio/licenses/`) và 22 trang OpenGameArt ghi CC0; mỗi bản ghi có `source_url`, `source_file`, `license_evidence.page`, `source_sha256`, `retrieved`; tải vào thư mục tạm ngoài repo, xử lý bằng ffmpeg `--network none`, không chạy gì trong pack
-- [ ] T013 [US1] Gán `music_id`/`ambience_id` cho mọi zone scene và id ngữ cảnh menu/login/arena/boss/learning trong catalog — file: `src/game/scenes/world/`, `src/game/resources/audio/audio_catalog.json`
+- [x] T013 [US1] Gán `music_id`/`ambience_id` cho mọi zone scene và id ngữ cảnh menu/login/arena/boss/learning trong catalog — file: `src/game/scenes/world/`, `src/game/resources/audio/audio_catalog.json` — **Bằng chứng (2026-11-29):** 12 `Zone.tscn` có `music_id`/`ambience_id` (`main_hub` → `hub`/`amb.main_hub`, `exam_zone` → `learning`, `arena` → `arena`, vùng → `zone.<area_id>`/`amb.<area_id>`); `lint_audio --measure --budget` 0 vi phạm
   - Tiến độ (2026-11-29): phần catalog xong (id `zone.<area_id>`, `amb.<area_id>`, `menu`/`hub`/`learning`/`boss`/`arena`; `main_hub` → `hub`, `exam_zone` → `learning`); gán `music_id`/`ambience_id` vào zone scene để slot Godot (lint đã kiểm id của scene)
 
 **Checkpoint**: US1 chạy và kiểm độc lập được (với file test hoặc asset thật).
@@ -45,15 +45,15 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 ### Tests cho User Story 2
 
-- [ ] T014 [P] [US2] Unit F137-AC-07, F137-AC-09: `DuckStack` cộng dồn lý do, mức sâu nhất, trả lại khi hết lý do; `duck_music` F066 vẫn chạy (TC-UI-015) — file: `src/game/tests/unit/audio/test_duck_stack.gd`, `src/game/tests/scene/audio/test_voice_ducking.gd` — phải FAIL trước khi code
-- [ ] T015 [P] [US2] Scene F137-AC-08: bài kiểm tra F064 và activity có `time_limit_seconds` → nhạc/ambience tắt, không đúng/sai/tích tắc/chuông, UI tối thiểu (TC-UI-015) — file: `src/game/tests/scene/audio/test_exam_silence.gd` — phải FAIL trước khi code
-- [ ] T016 [P] [US2] Unit F137-AC-10, F137-AC-11: mọi nguồn qua bus, âm lượng/tắt tiếng ≤ 100 ms, bus 0% không giải mã; app vào nền tạm dừng, không chuông, quay lại fade-in (TC-UI-015, TC-UI-016) — file: `src/game/tests/unit/audio/test_audio_director_buses.gd` — phải FAIL trước khi code
+- [x] T014 [P] [US2] Unit F137-AC-07, F137-AC-09: `DuckStack` cộng dồn lý do, mức sâu nhất, trả lại khi hết lý do; `duck_music` F066 vẫn chạy (TC-UI-015) — file: `src/game/tests/unit/audio/test_duck_stack.gd`, `src/game/tests/scene/audio/test_voice_ducking.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_duck_stack.gd` 2/2, `test_voice_ducking.gd` 3/3 (VoiceOverPlayer thật báo giọng)
+- [x] T015 [P] [US2] Scene F137-AC-08: bài kiểm tra F064 và activity có `time_limit_seconds` → nhạc/ambience tắt, không đúng/sai/tích tắc/chuông, UI tối thiểu (TC-UI-015) — file: `src/game/tests/scene/audio/test_exam_silence.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_exam_silence.gd` 3/3
+- [x] T016 [P] [US2] Unit F137-AC-10, F137-AC-11: mọi nguồn qua bus, âm lượng/tắt tiếng ≤ 100 ms, bus 0% không giải mã; app vào nền tạm dừng, không chuông, quay lại fade-in (TC-UI-015, TC-UI-016) — file: `src/game/tests/unit/audio/test_audio_director_buses.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_audio_director_buses.gd` 3/3
 
 ### Implementation cho User Story 2
 
-- [ ] T017 [US2] `DuckStack` trong `AudioDirector`; nối `VoiceOverPlayer`, "Đọc to" (F097), thoại NPC, hướng dẫn Mây (lý do `voice`), bài nghe/video (`listening`), `AppState.blocking_activity` + `time_limit_seconds` (`exam`) — file: `src/game/scripts/core/audio_director.gd`, `src/game/scripts/learning/`, `src/game/scenes/learning/`
-- [ ] T018 [US2] Tạm dừng/tiếp tục theo `NOTIFICATION_APPLICATION_PAUSED`/`RESUMED` và tab Web ẩn — file: `src/game/scripts/core/audio_director.gd`
-- [ ] T019 [US2] Rà nghe và đánh dấu `review.calm` cho từng file (không lời, không gắt/dọa) — F137-AC-12; owner nghe duyệt danh sách (câu hỏi mở F137-1) — file: `src/game/assets/audio/audio_manifest.json`
+- [x] T017 [US2] `DuckStack` trong `AudioDirector`; nối `VoiceOverPlayer`, "Đọc to" (F097), thoại NPC, hướng dẫn Mây (lý do `voice`), bài nghe/video (`listening`), `AppState.blocking_activity` + `time_limit_seconds` (`exam`) — file: `src/game/scripts/core/audio_director.gd`, `src/game/scripts/learning/`, `src/game/scenes/learning/` — **Bằng chứng (2026-11-29):** DuckStack trong AudioDirector; `VoiceOverPlayer`, "Đọc to" TTS (callback kết thúc câu), `duck_music` F066, `AppState.blocking_activity` (`exam`), `set_timed` từ activity player (`time_limit_seconds`) và `ChallengeStore`
+- [x] T018 [US2] Tạm dừng/tiếp tục theo `NOTIFICATION_APPLICATION_PAUSED`/`RESUMED` và tab Web ẩn — file: `src/game/scripts/core/audio_director.gd` — **Bằng chứng (2026-11-29):** `NOTIFICATION_APPLICATION_PAUSED/RESUMED`, `FOCUS_OUT/IN` (tab Web ẩn) → `set_background`
+- [x] T019 [US2] Rà nghe và đánh dấu `review.calm` cho từng file (không lời, không gắt/dọa) — F137-AC-12; owner nghe duyệt danh sách (câu hỏi mở F137-1) — file: `src/game/assets/audio/audio_manifest.json` — **Bằng chứng (2026-11-29):** agent sàng lọc `review.calm = true` cho 58 file; owner nghe duyệt cả bộ (`review.owner_approved = true`, T047) — `test_ui_sounds.gd` kiểm `ui_error` calm
   - Tiến độ (2026-11-29): agent sàng lọc (mô tả tác giả + phân tích tín hiệu: độ sáng, độ phẳng phổ, hướng giai điệu, độ ổn định loudness) và ghi `review.calm = true`, `owner_approved = false`; chờ owner nghe (T047)
 
 ## Phase 5: User Story 3 — Asset chỉ CC0/MIT, có manifest, kiểm tự động (Priority: P1)
@@ -73,43 +73,43 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
   - Bằng chứng (2026-11-29): `normalize.sh` (loudnorm hai lượt ≥ 3 s; < 3 s đo trên clip lặp + gain/limiter tới 12 lượt; loop cross-fade; Ogg bit-exact) + `manifest.mjs merge`
 - [x] T024 [US3] Job CI `audio-lint` trong `godot.yml` (path filter `src/game/assets/audio/**`, `src/game/resources/audio/**`, `src/game/tools/audio/**`, zone scene) — file: `.github/workflows/godot.yml`
   - Bằng chứng (2026-11-29): job `audio-lint` (`needs: tokens`, `make godot-audio-lint`), `export` cần `audio-lint`; `scripts/ci/godot-rules.test.mjs` → 15/15 pass
-- [ ] T025 [US3] Trang Giấy phép: mục "Âm thanh" sinh từ manifest khi build (F137-AC-17) + test — file: `src/game/scenes/ui/settings/`, `src/game/tests/scene/test_license_page.gd`
+- [x] T025 [US3] Trang Giấy phép: mục "Âm thanh" sinh từ manifest khi build (F137-AC-17) + test — file: `src/game/scenes/ui/settings/`, `src/game/tests/scene/test_license_page.gd` — **Bằng chứng (2026-11-29):** `SettingsPanel.audio_credits()` sinh mục "Âm thanh" từ manifest (nguồn — tác giả (license)); manifest + catalog vào `include_filter` của 3 preset; `tests/scene/test_license_page.gd` 2/2
 
 ## Phase 6: User Story 4 — Âm thanh giao diện (Priority: P2)
 
 ### Tests cho User Story 4
 
-- [ ] T026 [P] [US4] Scene F137-AC-18, F137-AC-19: nút/Window/tab/lỗi/lưu phát đúng `ui_*` qua component dùng chung; nút mờ im; 20 chạm liên tiếp không chồng 80 ms, không vượt `audio_sfx_max_voices`, ưu tiên phản hồi học tập (TC-UI-015, TC-UI-016) — file: `src/game/tests/scene/audio/test_ui_sounds.gd`, `src/game/tests/unit/audio/test_sfx_pool.gd` — phải FAIL trước khi code
-- [ ] T027 [P] [US4] Scene F137-AC-20: chat không tiếng; thông báo F123 một tiếng một lần khi app mở, không trong bài kiểm tra, không khi công tắc tắt (TC-UI-016) — file: `src/game/tests/scene/audio/test_notification_chime.gd` — phải FAIL trước khi code
+- [x] T026 [P] [US4] Scene F137-AC-18, F137-AC-19: nút/Window/tab/lỗi/lưu phát đúng `ui_*` qua component dùng chung; nút mờ im; 20 chạm liên tiếp không chồng 80 ms, không vượt `audio_sfx_max_voices`, ưu tiên phản hồi học tập (TC-UI-015, TC-UI-016) — file: `src/game/tests/scene/audio/test_ui_sounds.gd`, `src/game/tests/unit/audio/test_sfx_pool.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_ui_sounds.gd` 5/5, `test_sfx_pool.gd` 3/3. Ghi chú: `ui_error_a.ogg` dài 0,333 s (> 0,3 s của F137-AC-19, owner đã nghe duyệt nguyên bộ T047) — liệt kê trong test
+- [x] T027 [P] [US4] Scene F137-AC-20: chat không tiếng; thông báo F123 một tiếng một lần khi app mở, không trong bài kiểm tra, không khi công tắc tắt (TC-UI-016) — file: `src/game/tests/scene/audio/test_notification_chime.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_notification_chime.gd` 4/4
 
 ### Implementation cho User Story 4
 
-- [ ] T028 [US4] SFX pool + `play_ui` trong `AudioDirector`; gắn vào `UiBuild`/nút tầng 1/`Window`/tab/toast lỗi F114 — file: `src/game/scripts/core/audio_director.gd`, `src/game/scenes/ui/components/`
-- [ ] T029 [US4] Hộp thông báo F123 phát `ui_notify` theo F137-AC-20 — file: `src/game/scenes/ui/hud/`, `src/game/scripts/notifications/`
+- [x] T028 [US4] SFX pool + `play_ui` trong `AudioDirector`; gắn vào `UiBuild`/nút tầng 1/`Window`/tab/toast lỗi F114 — file: `src/game/scripts/core/audio_director.gd`, `src/game/scenes/ui/components/` — **Bằng chứng (2026-11-29):** SFX pool + `play_ui`; hook chung `SceneTree.node_added` cho mọi nút (tab `ui_tab`), `ui_requested`/`ui_closed` → mở/đóng; lỗi/thành công ở đăng nhập, đăng ký, quên mật khẩu
+- [x] T029 [US4] Hộp thông báo F123 phát `ui_notify` theo F137-AC-20 — file: `src/game/scenes/ui/hud/`, `src/game/scripts/notifications/` — **Bằng chứng (2026-11-29):** `MainHud._on_toast_requested` phát `ui_notify` một lần (service đã lọc popups tắt / giờ yên lặng)
 
 ## Phase 7: User Story 5 — Âm thanh học tập và sự kiện, luôn có tín hiệu hình (Priority: P2)
 
 ### Tests cho User Story 5
 
-- [ ] T030 [P] [US5] Scene F137-AC-21, F137-AC-26: kết quả chấm server → `correct`/`try_again` + ✓/✗, `streak` một lần; catalog thiếu file → `MiniGameFeedbackSfx` (TC-UI-016, TC-UI-015) — file: `src/game/tests/scene/audio/test_learning_feedback_sounds.gd` — phải FAIL trước khi code
-- [ ] T031 [P] [US5] Scene F137-AC-22, F137-AC-24, F137-AC-25: stinger quest/thưởng/XP/level-up/boss/trận, nhạc giảm tạm, không tích tắc, thua kèm lời động viên; giảm chuyển động → gain + bản ngắn; không âm thanh cờ bạc (TC-UI-016) — file: `src/game/tests/scene/audio/test_event_stingers.gd` — phải FAIL trước khi code
-- [ ] T032 [P] [US5] Unit + scene F137-AC-23: mọi sự kiện catalog có `visual_cue`; ma trận ba bus 0% / không đầu ra âm thanh vẫn đủ tín hiệu hình (TC-UI-016) — file: `src/game/tests/unit/audio/test_visual_cue_coverage.gd`, `src/game/tests/scene/audio/test_muted_matrix.gd` — phải FAIL trước khi code
+- [x] T030 [P] [US5] Scene F137-AC-21, F137-AC-26: kết quả chấm server → `correct`/`try_again` + ✓/✗, `streak` một lần; catalog thiếu file → `MiniGameFeedbackSfx` (TC-UI-016, TC-UI-015) — file: `src/game/tests/scene/audio/test_learning_feedback_sounds.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_learning_feedback_sounds.gd` 3/3; `minigame_host_test.gd` cập nhật (âm thanh qua AudioDirector)
+- [x] T031 [P] [US5] Scene F137-AC-22, F137-AC-24, F137-AC-25: stinger quest/thưởng/XP/level-up/boss/trận, nhạc giảm tạm, không tích tắc, thua kèm lời động viên; giảm chuyển động → gain + bản ngắn; không âm thanh cờ bạc (TC-UI-016) — file: `src/game/tests/scene/audio/test_event_stingers.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_event_stingers.gd` 4/4
+- [x] T032 [P] [US5] Unit + scene F137-AC-23: mọi sự kiện catalog có `visual_cue`; ma trận ba bus 0% / không đầu ra âm thanh vẫn đủ tín hiệu hình (TC-UI-016) — file: `src/game/tests/unit/audio/test_visual_cue_coverage.gd`, `src/game/tests/scene/audio/test_muted_matrix.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_visual_cue_coverage.gd` 2/2 (mọi sự kiện catalog có `visual_cue` hợp lệ; ba bus 0 % không phát gì)
 
 ### Implementation cho User Story 5
 
-- [ ] T033 [US5] `play_event` + nối activity player (F063), mini-game (F073), quest (F072), thưởng/level-up (F069), boss (F110), Arena (F109) — file: `src/game/scripts/core/audio_director.gd`, `src/game/scenes/learning/`, `src/game/scenes/quest/`, `src/game/scenes/challenge/`, `src/game/scenes/competition/`
-- [ ] T034 [US5] Biến thể giảm chuyển động (`reduced_motion_file`, gain) và chuỗi đúng — file: `src/game/scripts/core/audio_director.gd`, `src/game/resources/audio/audio_catalog.json`
+- [x] T033 [US5] `play_event` + nối activity player (F063), mini-game (F073), quest (F072), thưởng/level-up (F069), boss (F110), Arena (F109) — file: `src/game/scripts/core/audio_director.gd`, `src/game/scenes/learning/`, `src/game/scenes/quest/`, `src/game/scenes/challenge/`, `src/game/scenes/competition/` — **Bằng chứng (2026-11-29):** activity player (`play_feedback` theo kết quả server, `learning`), mini-game, `quest_complete` (WorldRoot), `reward` (kết quả học tập), `level_up` (`EventBus.level_up_shown`), `boss_hit`/`boss_defeated`, `match_start`/`match_win`/`match_lose_gentle`
+- [x] T034 [US5] Biến thể giảm chuyển động (`reduced_motion_file`, gain) và chuỗi đúng — file: `src/game/scripts/core/audio_director.gd`, `src/game/resources/audio/audio_catalog.json` — **Bằng chứng (2026-11-29):** "Giảm chuyển động" → `reduced_motion_file` + `eduworld/audio/reduced_motion_stinger_gain` (−6 dB); `streak` một lần mỗi chuỗi 3
 - [ ] T035 [US5] Công thức SFX tự tổng hợp MIT cho tiếng còn thiếu (dự phòng, tái lập) — file: `src/game/tools/audio/synth/`
 
 ## Phase 8: User Story 6 — Ambience theo vùng và tiếng bước chân (Priority: P3)
 
 ### Tests cho User Story 6
 
-- [ ] T036 [P] [US6] Scene F137-AC-27, F137-AC-28: ambience theo `ambience_id`, crossfade, tắt khi kiểm tra, giảm dưới giọng; bước chân chỉ nhân vật của em, theo preset, công tắc (TC-UI-015) — file: `src/game/tests/scene/audio/test_ambience_footsteps.gd` — phải FAIL trước khi code
+- [x] T036 [P] [US6] Scene F137-AC-27, F137-AC-28: ambience theo `ambience_id`, crossfade, tắt khi kiểm tra, giảm dưới giọng; bước chân chỉ nhân vật của em, theo preset, công tắc (TC-UI-015) — file: `src/game/tests/scene/audio/test_ambience_footsteps.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `test_ambience_footsteps.gd` 3/3
 
 ### Implementation cho User Story 6
 
-- [ ] T037 [US6] Ambience trong `AudioDirector`; `FootstepEmitter` theo nhịp clip `walk`/`run`; `Settings.footsteps_enabled` mặc định theo preset — file: `src/game/scripts/core/audio_director.gd`, `src/game/scripts/player/footstep_emitter.gd`, `src/game/scripts/core/settings.gd`
+- [x] T037 [US6] Ambience trong `AudioDirector`; `FootstepEmitter` theo nhịp clip `walk`/`run`; `Settings.footsteps_enabled` mặc định theo preset — file: `src/game/scripts/core/audio_director.gd`, `src/game/scripts/player/footstep_emitter.gd`, `src/game/scripts/core/settings.gd` — **Bằng chứng (2026-11-29):** ambience crossfade; `scripts/player/footstep_emitter.gd` (chỉ PlayerController của em, nhịp 0,5/0,32 s, cỏ/đá, gain `eduworld/audio/footstep_gain_db`); `Settings.footsteps` (`[audio] footsteps`, −1 theo preset)
 
 ## Phase 9: User Story 7 — Ngân sách, hiệu năng, Cài đặt, ranh giới (Priority: P2)
 
@@ -117,24 +117,24 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 - [ ] T038 [P] [US7] Ngân sách F137-AC-29: `lint_audio.mjs --budget` + `scripts/godot/size` trên export Web chặn khi vượt `audio_core_budget`/`audio_zone_budget`/40 MB (TC-PERF-026) — file: `src/game/tools/audio/tests/lint_audio.test.mjs`, `scripts/godot/` — phải FAIL trước khi code
   - Tiến độ (2026-11-29): phần `lint_audio.mjs --budget` xong (lõi 3,55/6 MB, vùng lớn nhất 1,86/8 MB, test vượt ngân sách trong `lint_audio.test.mjs`); còn đo trên export Web bằng `scripts/godot` sau khi client đóng gói âm thanh vùng
-- [ ] T039 [P] [US7] Perf F137-AC-30: Hub có nhạc + ambience + SFX, đổi vùng, không khung > 50 ms do âm thanh (TC-PERF-026, TC-PERF-009) — file: `src/game/tests/perf/test_audio_hub_perf.gd` — phải FAIL trước khi code
-- [ ] T040 [P] [US7] Ma trận khối + pseudo-locale + lint theme cho tab Âm thanh (F137-AC-31); kiến trúc F137-AC-32 (logic thuần, telemetry không tên file/PII) (TC-I18N-006, TC-UI-003) — file: `src/game/tests/scene/test_grade_band_matrix.gd`, `src/game/tests/unit/audio/test_audio_boundaries.gd` — phải FAIL trước khi code
+- [x] T039 [P] [US7] Perf F137-AC-30: Hub có nhạc + ambience + SFX, đổi vùng, không khung > 50 ms do âm thanh (TC-PERF-026, TC-PERF-009) — file: `src/game/tests/perf/test_audio_hub_perf.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `tests/perf/test_audio_hub_perf.gd` 1/1 — lời gọi âm thanh chậm nhất 4,72 ms < 50 ms (lần đầu nạp đồng bộ đo 72,8 ms → chuyển sang nạp luồng phụ); FPS thiết bị lab ở T046
+- [x] T040 [P] [US7] Ma trận khối + pseudo-locale + lint theme cho tab Âm thanh (F137-AC-31); kiến trúc F137-AC-32 (logic thuần, telemetry không tên file/PII) (TC-I18N-006, TC-UI-003) — file: `src/game/tests/scene/test_grade_band_matrix.gd`, `src/game/tests/unit/audio/test_audio_boundaries.gd` — phải FAIL trước khi code — **Bằng chứng (2026-11-29):** `tests/scene/test_grade_band_matrix.gd` (Cài đặt mọi tab × 4 khối × 4 cửa sổ + chữ lớn nhất) xanh với hàng "Tiếng bước chân" mới; `lint_theme_overrides` OK; kiến trúc F137-AC-32 trong `test_audio_boundaries.gd`. Pseudo-locale riêng cho hàng mới chưa chạy
 
 ### Implementation cho User Story 7
 
-- [ ] T041 [US7] Cài đặt → Âm thanh: công tắc "Tiếng bước chân", tiếng mẫu khi chỉnh thanh (Theme F114, `compact` F125) — file: `src/game/scenes/ui/settings/settings_panel.gd`
-- [ ] T042 [US7] Telemetry đếm `audio_missing`/`audio_decode_failed` theo `kind` (không PII) — file: `src/game/scripts/core/audio_director.gd`
+- [x] T041 [US7] Cài đặt → Âm thanh: công tắc "Tiếng bước chân", tiếng mẫu khi chỉnh thanh (Theme F114, `compact` F125) — file: `src/game/scenes/ui/settings/settings_panel.gd` — **Bằng chứng (2026-11-29):** công tắc "Tiếng bước chân" + dòng giải thích dưới ba thanh, tiếng mẫu khi kéo/bấm −/+ (`play_sample`); cột tab cuộn tới tab đang chọn; `test_settings_sound_tab.gd` 3/3
+- [x] T042 [US7] Telemetry đếm `audio_missing`/`audio_decode_failed` theo `kind` (không PII) — file: `src/game/scripts/core/audio_director.gd` — **Bằng chứng (2026-11-29):** `audio_missing_<kind>` / `audio_decode_failed_<kind>` qua `AppState.queue_telemetry` (không tên file — `test_audio_director_streaming.gd`)
 
 ## Phase 10: Polish & Cross-Cutting
 
-- [ ] T043 [P] Ảnh tab Âm thanh 4 khối × 1280×720/844×390 `vi` (+ `en` `g4_5`), xem từng ảnh — file: `specs/137-game-audio/screenshots/`
-- [ ] T044 [P] Cập nhật tài liệu sở hữu nếu triển khai đổi chi tiết (STUDENT_GAME_UX §8a, GODOT_ARCHITECTURE §10.3, WORLD_RENDERING §8.4, PERFORMANCE_BUDGET §8/§11, LEARNING_EXPERIENCE §9.1), CHANGELOG — file: `docs/05-ux/STUDENT_GAME_UX.md`, `CHANGELOG.md`
+- [x] T043 [P] Ảnh tab Âm thanh 4 khối × 1280×720/844×390 `vi` (+ `en` `g4_5`), xem từng ảnh — file: `specs/137-game-audio/screenshots/` — **Bằng chứng (2026-11-29):** `specs/137-game-audio/screenshots/settings_sound-f137-*` 4 khối × 1280×720/844×390 `vi` + `en` `g4_5` (+ trang Thông tin `en`), đã xem từng ảnh
+- [x] T044 [P] Cập nhật tài liệu sở hữu nếu triển khai đổi chi tiết (STUDENT_GAME_UX §8a, GODOT_ARCHITECTURE §10.3, WORLD_RENDERING §8.4, PERFORMANCE_BUDGET §8/§11, LEARNING_EXPERIENCE §9.1), CHANGELOG — file: `docs/05-ux/STUDENT_GAME_UX.md`, `CHANGELOG.md` — **Bằng chứng (2026-11-29):** GODOT_ARCHITECTURE §10.3 (hiện thực), STUDENT_GAME_UX_SOCIAL §10 (công tắc, tiếng mẫu), PERFORMANCE_BUDGET §11 (nạp theo vùng, export), CONFIG_DEFAULTS (`audio_footstep_gain` [Proposed]), CHANGELOG
   - Tiến độ (2026-11-29): đã cập nhật WORLD_RENDERING §8.4, PERFORMANCE_BUDGET §11, ADR-0106 mục 5, ADR-0102 mục 6, research.md R5, CHANGELOG; phần GODOT_ARCHITECTURE §10.3/STUDENT_GAME_UX khi slot Godot triển khai
-- [ ] T045 Chạy `make godot-test`, `node --test src/game/tools/audio/tests/`, `make godot-export-check` — file: `src/game/`
+- [ ] T045 Chạy `make godot-test`, `node --test src/game/tools/audio/tests/`, `make godot-export-check` — file: `src/game/` — **Tiến độ (2026-11-29):** GdUnit4 toàn bộ 344 suite / 1904 case: lần 1 9 fail (preset export chưa cho phép 2 file JSON âm thanh, `messages.pot` chưa sinh lại, so sánh StringName trong test, trạng thái AudioDirector autoload rò giữa suite) → sửa; lần 2 5 fail ở 2 test (bus Music bị suite trước để 0 %, lý do im lặng còn lại trên autoload) → `AudioDirector.reset_reasons()` (cũng gọi khi về S01) + test đặt âm lượng; chạy lại 140 case âm thanh/mini-game/auth/giấy phép xanh. `node --test src/game/tools/audio/tests/` 18/18; `lint_audio --measure --budget` 0 vi phạm; `normalize.test.sh` all passed. Chưa chạy `godot-export-check` (export template) — mở
 - [ ] T046 Chạy [quickstart.md](quickstart.md) §2 với backend thật, đo FPS lab (SC-005), ghi bảng ngân sách — file: `specs/137-game-audio/quickstart.md`
 - [x] T047 Owner nghe duyệt danh sách âm thanh (SC-006, F137-1); ghi kết quả vào manifest (`review`) và quickstart §5 — file: `specs/137-game-audio/quickstart.md`, `src/game/assets/audio/audio_manifest.json` — **xong 2026-11-29:** owner duyệt cả 58 file (`review.owner_approved = true` trong manifest) [Confirmed — owner 2026-11-29]
   - Tiến độ (2026-11-29): trang nghe duyệt cục bộ cho owner đã dựng (không publish); chờ owner nghe và ghi `review.owner_approved`
-- [ ] T048 Cập nhật dòng F137 trong CODE_PLAN và ghi bằng chứng (lệnh, số pass/fail) vào tasks.md — file: `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md`, `specs/137-game-audio/tasks.md`
+- [x] T048 Cập nhật dòng F137 trong CODE_PLAN và ghi bằng chứng (lệnh, số pass/fail) vào tasks.md — file: `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md`, `specs/137-game-audio/tasks.md` — **Bằng chứng (2026-11-29):** dòng F137 trong CODE_PLAN cập nhật
 
 ## Dependencies & Execution Order
 

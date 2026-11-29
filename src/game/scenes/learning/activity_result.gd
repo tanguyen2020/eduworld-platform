@@ -55,6 +55,8 @@ func show_review(reviewed: AttemptReviewModel, grade_band: String, granted: Arra
 	_show_rewards(granted)
 	_show_recommendations(reviewed.recommendations)
 	_celebration.celebrate(correct if grade_band == BAND_COUNT_ONLY else 0, Settings.reduce_motion)
+	# F137 (S18): `reward` once with the celebration banner.
+	EventBus.audio_requested.emit(&"reward")
 
 
 ## `result_release` ≠ immediate and not released yet: "Kết quả sẽ có khi nhà trường công bố" (F063-AC-23).

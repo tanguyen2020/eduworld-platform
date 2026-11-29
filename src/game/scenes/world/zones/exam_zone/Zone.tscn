@@ -53,6 +53,8 @@ size = Vector3(4.6, 2.6, 4.2)
 [node name="Zone" type="Node3D"]
 script = ExtResource("1_zone")
 area_id = "exam_zone"
+music_id = "learning"
+ambience_id = "amb.exam_zone"
 default_spawn = "exam_zone.default"
 player_scene = ExtResource("5_player")
 

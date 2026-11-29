@@ -191,6 +191,10 @@ func test_grade_4_5_band_also_gets_64_px() -> void:
 
 
 func test_verdicts_come_with_sound_and_icon_and_text() -> void:
+	# The shared AudioDirector starts with no quiet reason left by an earlier suite (exam, timed activity).
+	AudioDirector.reset_reasons()
+	for key: String in ["music", "sfx", "voice"]:
+		AudioDirector.apply_volume(key, maxf(AudioDirector.bus_volume(key), 0.5))
 	await _open("true_false", "g1_3")
 	h.http.reply(MiniGameFixtures.ROUTE_RESPOND, 200, MiniGameFixtures.result(1, true))
 	MiniGameFixtures.answer(_scene())
@@ -200,9 +204,9 @@ func test_verdicts_come_with_sound_and_icon_and_text() -> void:
 	assert_int(scene.sounds_played).is_equal(1)
 	assert_str((scene.find_child("EffectText", true, false) as Label).text).is_equal("ui.feedback.correct")
 	assert_object((scene.find_child("EffectIcon", true, false) as TextureRect).texture).is_equal(MiniGameBase.ICON_CORRECT)
-	var sfx: AudioStreamPlayer = scene.find_child("FeedbackSfx", true, false) as AudioStreamPlayer
-	assert_object(sfx).is_not_null()
-	assert_object(sfx.stream).is_same(MiniGameFeedbackSfx.stream(MiniGameFeedbackSfx.KIND_CORRECT))
+	# F137-AC-21: the verdict sound goes through AudioDirector (catalog file; MiniGameFeedbackSfx only as fallback).
+	assert_str(scene.last_sound).is_equal(MiniGameFeedbackSfx.KIND_CORRECT)
+	assert_bool(AudioDirector.last_event() == &"correct").override_failure_message(String(AudioDirector.last_event())).is_true()
 	host.press_primary()
 	await await_idle_frame()
 	h.http.reply(MiniGameFixtures.ROUTE_RESPOND, 200, MiniGameFixtures.result(2, false))
@@ -211,7 +215,8 @@ func test_verdicts_come_with_sound_and_icon_and_text() -> void:
 	assert_object(scene.last_icon).is_equal(MiniGameBase.ICON_INCORRECT)
 	assert_int(scene.sounds_played).is_equal(2)
 	assert_str((scene.find_child("EffectText", true, false) as Label).text).is_equal("ui.feedback.incorrect")
-	assert_object(sfx.stream).is_same(MiniGameFeedbackSfx.stream(MiniGameFeedbackSfx.KIND_INCORRECT))
+	assert_str(scene.last_sound).is_equal(MiniGameFeedbackSfx.KIND_INCORRECT)
+	assert_bool(AudioDirector.last_event() == &"try_again").override_failure_message(String(AudioDirector.last_event())).is_true()
 
 
 func test_keyboard_number_and_enter_play_the_game() -> void:

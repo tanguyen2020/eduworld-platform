@@ -324,6 +324,12 @@ func _on_match_ended(summary: MatchSummary) -> void:
 			and battle.view != null and battle.view.mode in ["battle_1v1", "team_battle"]
 	_result.matchmaking = services.matchmaking if services != null else null
 	_result.show_result(summary, battle.view, again)
+	# F137-AC-22: a light tune on a win, a gentle one with the encouragement on a loss (never a heavy "fail" sound).
+	var mine: String = String(summary.result_of(battle.self_id).get("outcome", "")) if summary != null else ""
+	if mine == "win":
+		EventBus.audio_requested.emit(&"match_win")
+	elif mine == "loss":
+		EventBus.audio_requested.emit(&"match_lose_gentle")
 	_header.render(battle.view, battle.self_id)
 	if services == null:
 		return
@@ -361,6 +367,9 @@ func _on_notice(key: String, args: Dictionary) -> void:
 func _render_state() -> void:
 	var view: BattleView = battle.view if battle != null else null
 	var state: String = view.state if view != null else BattleView.STATE_LOBBY
+	# F137-AC-22: `match_start` once when the 3-2-1 shows (the countdown is visual only — no ticking).
+	if state == BattleView.STATE_COUNTDOWN and not _countdown.visible:
+		EventBus.audio_requested.emit(&"match_start")
 	_countdown.visible = state == BattleView.STATE_COUNTDOWN
 	# F109-AC-09: the speed hint exists only when the pinned rule of the match enables it (never for lớp 1–5).
 	_speed_hint.visible = view != null and view.speed_bonus_enabled and question == null \

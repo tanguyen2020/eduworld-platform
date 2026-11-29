@@ -89,6 +89,14 @@ device/shared_device_default/other=true
 content/cache_limit_bytes=1500000000
 content/offhours_prefetch_window="18:00-06:00"
 content/low_bandwidth_bps=1000000
+; F137 (CONFIG_DEFAULTS audio_music_crossfade, audio_voice_duck_db, audio_sfx_max_voices, audio_reduced_motion_stinger_gain;
+; GODOT_ARCHITECTURE §10.3): crossfade seconds, voice duck dB, short-sound voices, reduced-motion stinger gain dB; the
+; footsteps gain (dB under the SFX level, STUDENT_GAME_UX §8a "rất nhỏ").
+audio/music_crossfade=1.5
+audio/voice_duck_db=-12.0
+audio/sfx_max_voices=8
+audio/reduced_motion_stinger_gain=-6.0
+audio/footstep_gain_db=-10.0
 
 [gui]
 

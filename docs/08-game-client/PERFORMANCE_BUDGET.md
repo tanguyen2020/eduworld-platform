@@ -192,7 +192,7 @@ Tham số `classroom_reference_bandwidth` (đường truyền tham chiếu), `of
 
 - Nội dung vùng tải **theo nhu cầu** qua CDN với hash bất biến ([WORLD_RENDERING](WORLD_RENDERING.md), [DEPLOYMENT](../11-operations/DEPLOYMENT.md)); vùng chưa tải hiển thị trạng thái "Đang chuẩn bị vùng đất" có tiến độ.
 - Shader được biên dịch trước ở màn hình tải (warm-up) để tránh giật lần đầu.
-- **Âm thanh đo 2026-11-29** (F137, `lint_audio.mjs --budget` theo `bundle_id` của catalog): lõi 3,55 MB / `audio_core_budget` 6 MB (UI, phản hồi, stinger, bước chân, nhạc `menu`/`hub`/`learning`/`boss`); vùng lớn nhất `zone.learning_zone.science` 1,86 MB / `audio_zone_budget` 8 MB; tổng 58 file 17,25 MB. Tới khi client đóng gói nhạc/ambience vùng vào PCK vùng (slot Godot F137), toàn bộ âm thanh nằm trong PCK lõi: Web tải đầu ≈ 15,1 MB (đo F133) + ≤ 17,3 MB ≈ 32 MB, vẫn ≤ 40 MB.
+- **Âm thanh đo 2026-11-29** (F137, `lint_audio.mjs --budget` theo `bundle_id` của catalog): lõi 3,55 MB / `audio_core_budget` 6 MB (UI, phản hồi, stinger, bước chân, nhạc `menu`/`hub`/`learning`/`boss`); vùng lớn nhất `zone.learning_zone.science` 1,86 MB / `audio_zone_budget` 8 MB; tổng 58 file 17,25 MB. Client F137 (2026-11-29) nạp nhạc/ambience theo vùng trên luồng phụ khi vào vùng và bỏ khỏi bộ nhớ khi rời (gói `core` giữ lại); file chưa có trên máy → `hub`/im lặng, không lỗi. Các gói vùng (PCK) chưa tách khỏi PCK lõi trong pipeline export, nên toàn bộ âm thanh vẫn nằm trong PCK lõi: Web tải đầu ≈ 15,1 MB (đo F133) + ≤ 17,3 MB ≈ 32 MB, vẫn ≤ 40 MB; khi tách PCK vùng (F133 `build-bundles.sh`), `bundle_id` của catalog quyết định file đi gói nào.
 
 ## 12. Pin và nhiệt
 

@@ -482,6 +482,7 @@ Giá trị do [PERFORMANCE_BUDGET](../08-game-client/PERFORMANCE_BUDGET.md) sở
 | `audio_music_bitrate` | 96 (Vorbis VBR q≈3) | kbps | code | [Confirmed — owner "chốt hết" 2026-11-28] (ADR-0106) | [PERFORMANCE_BUDGET §8](../08-game-client/PERFORMANCE_BUDGET.md#8-ngân-sách-asset) |
 | `audio_sfx_max_voices` | 8 | tiếng đồng thời | code | [Confirmed — owner "chốt hết" 2026-11-28] (ADR-0106) | [PERFORMANCE_BUDGET §8](../08-game-client/PERFORMANCE_BUDGET.md#8-ngân-sách-asset) |
 | `audio_reduced_motion_stinger_gain` | −6 (và chỉ phần nốt ngắn) | dB | code | [Confirmed — owner "chốt hết" 2026-11-28] (ADR-0106) | [STUDENT_GAME_UX §8a](../05-ux/STUDENT_GAME_UX.md#8a-âm-thanh-trong-game) |
+| `audio_footstep_gain` | −10 (bước chân của chính nhân vật "rất nhỏ", dưới mức SFX) | dB | code (`eduworld/audio/footstep_gain_db`) | [Proposed] (F137 client 2026-11-29) | [STUDENT_GAME_UX §8a](../05-ux/STUDENT_GAME_UX.md#8a-âm-thanh-trong-game) |
 
 ## 17c. Game Analytics (ADR-0058)
 

@@ -5534,3 +5534,12 @@ msgstr "No school work for you yet. Let us explore the world together!"
 
 msgid "ui.recovery.read_code"
 msgstr "Read the code"
+
+msgid "ui.settings.sound.footsteps"
+msgstr "Footsteps"
+
+msgid "ui.settings.sound.footsteps_hint"
+msgstr "Very soft steps of your own character. Off by default on Low graphics."
+
+msgid "ui.settings.licenses.audio"
+msgstr "Sounds"

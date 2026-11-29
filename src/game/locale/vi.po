@@ -5534,3 +5534,12 @@ msgstr "Em chưa có bài nhà trường giao. Mình cùng khám phá thế gi�
 
 msgid "ui.recovery.read_code"
 msgstr "Đọc mã"
+
+msgid "ui.settings.sound.footsteps"
+msgstr "Tiếng bước chân"
+
+msgid "ui.settings.sound.footsteps_hint"
+msgstr "Tiếng bước chân rất nhỏ của chính nhân vật của em. Đồ họa Thấp thì tắt sẵn."
+
+msgid "ui.settings.licenses.audio"
+msgstr "Âm thanh"

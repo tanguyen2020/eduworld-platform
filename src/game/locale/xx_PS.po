@@ -4994,6 +4994,9 @@ msgstr "[!! Ĺáñğüáğë / Ñğôñ ñğữ ~~~~~~~~ !!]"
 msgid "ui.settings.licenses"
 msgstr "[!! Ĺïçëñçëš ~~~~ !!]"
 
+msgid "ui.settings.licenses.audio"
+msgstr "[!! Šöüñđš ~~~ !!]"
+
 msgid "ui.settings.licenses_engine"
 msgstr "[!! Ğöđöţ Ẹñğïñë (MÏŢ ĺïçëñçë) ~~~~~~~~~~~ !!]"
 
@@ -5041,6 +5044,12 @@ msgstr "[!! Ŕëđüçë ɱöţïöñ ~~~~~~ !!]"
 
 msgid "ui.settings.replay_guide"
 msgstr "[!! Šĥöŵ Çĺöüđý'š ğüïđë áğáïñ ~~~~~~~~~~ !!]"
+
+msgid "ui.settings.sound.footsteps"
+msgstr "[!! Fööţšţëþš ~~~~ !!]"
+
+msgid "ui.settings.sound.footsteps_hint"
+msgstr "[!! Vëŕý šöƒţ šţëþš öƒ ýöüŕ öŵñ çĥáŕáçţëŕ. Öƒƒ ƀý đëƒáüĺţ öñ Ĺöŵ ğŕáþĥïçš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.settings.tab.access"
 msgstr "[!! Åççëššïƀïĺïţý ~~~~~~ !!]"

@@ -25,6 +25,8 @@ enum State { IDLE, LOADING, PRESENTING, AWAITING_RESULT, FEEDBACK, SUBMITTING, R
 	UPDATE_REQUIRED, TIME_UP }
 
 const SUSPEND_REASON: StringName = &"activity"
+## F137: key of the `learning` music layer and of the timed silence in AudioDirector.
+const AUDIO_KEY: StringName = &"activity_host"
 ## Media and simulation activities may have no question item (a video without cue, a simulation without question).
 const ITEMLESS_TYPES: PackedStringArray = ["video_lesson", "audio_lesson", "simulation"]
 const RESULT_SCENE: PackedScene = preload("res://scenes/learning/ActivityResult.tscn")
@@ -150,6 +152,9 @@ func open(intent: Dictionary = {}) -> void:
 		grade_band = AppState.grade_band
 	show()
 	QualityManager.suspend_world(SUSPEND_REASON)
+	# F137 (S16/S18): the very light `learning` music over the zone; a new run of right answers.
+	AudioDirector.push_music(AUDIO_KEY, AudioContextResolver.MUSIC_LEARNING)
+	AudioDirector.reset_streak()
 	await start(intent)
 
 
@@ -164,6 +169,8 @@ func close() -> void:
 		service.clear()
 	hide()
 	QualityManager.resume_world(SUSPEND_REASON)
+	AudioDirector.set_timed(AUDIO_KEY, false)
+	AudioDirector.pop_music(AUDIO_KEY)
 	closed.emit()
 
 
@@ -194,6 +201,8 @@ func present(attempt: AttemptModel) -> void:
 		_show_update_required(attempt.activity_type)
 		return
 	context = _make_context(attempt)
+	# F137-AC-08: a timed activity (`time_limit_seconds`) has no music, ambience, right/wrong sound or chime.
+	AudioDirector.set_timed(AUDIO_KEY, attempt.render != null and attempt.render.time_limit_seconds > 0)
 	_set_header(attempt.render.title if attempt.render != null else "", attempt.translation_missing())
 	if attempt.is_finished():
 		await _show_results(false)
@@ -274,6 +283,8 @@ func _apply_result(result: ResponseResultModel) -> void:
 	last_result = result
 	renderer.show_result(result)
 	_feedback.call("show_result", result, context.math)
+	# F137-AC-21: the verdict of the server only (R5) — with the ✓/✗ + words of the feedback card.
+	AudioDirector.play_feedback(result.has_verdict, result.is_correct)
 	if result.has_verdict:
 		_coach.mood = CloudyMascot.Mood.HAPPY if result.is_correct else CloudyMascot.Mood.ENCOURAGE
 	_set_state(State.FEEDBACK)

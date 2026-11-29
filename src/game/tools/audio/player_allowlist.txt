@@ -1,0 +1,16 @@
+# F137-AC-06 (GODOT_ARCHITECTURE §10.3): the only scripts/scenes that may hold an AudioStreamPlayer. Everything else
+# sends an intent (EventBus.audio_requested) or calls AudioDirector. Checked by tests/unit/audio/test_audio_boundaries.gd.
+# F137: the one place that plays music, ambience and short sounds.
+res://scripts/core/audio_director.gd
+# F137: footsteps of the student's own character (plays through AudioDirector).
+res://scripts/player/footstep_emitter.gd
+# F066 listening lesson (Voice bus, ducks the music through AudioDirector.duck_music).
+res://scripts/learning/audio_playback.gd
+res://scenes/learning/activity_renderers/audio_lesson/AudioLessonRenderer.tscn
+res://scenes/learning/activity_renderers/audio_lesson/audio_lesson_renderer.gd
+# F025/F097 voice-over of a question (Voice bus, ducks the music through AudioDirector.voice_started).
+res://scenes/learning/VoiceOverPlayer.tscn
+res://scenes/learning/voice_over_player.gd
+# F073 fallback right/wrong sounds (F137-AC-26: used only when AudioDirector cannot play the catalog file).
+res://scripts/learning/minigame_base.gd
+res://scripts/learning/minigame_feedback_sfx.gd

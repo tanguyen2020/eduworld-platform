@@ -13,6 +13,8 @@ signal high_contrast_changed(enabled: bool)
 signal reduce_motion_changed(enabled: bool)
 signal volume_changed(bus_name: String, value: float)
 signal notification_popups_changed(enabled: bool)
+## F137 (F137-AC-28): the "Tiếng bước chân" switch of Cài đặt → Âm thanh.
+signal footsteps_changed(enabled: bool)
 
 const DEFAULT_PATH: String = "user://settings.cfg"
 const SECTION_UI: String = "ui"
@@ -28,7 +30,7 @@ const AUDIO_KEYS: PackedStringArray = ["music", "sfx", "voice"]
 ## Allowed keys per section; anything else in the file is ignored and never written back.
 const SCHEMA: Dictionary = {
 	"ui": ["locale", "font_scale", "high_contrast", "reduce_motion", "onboarding_hub_seen", "notification_popups"],
-	"audio": ["music", "sfx", "voice"],
+	"audio": ["music", "sfx", "voice", "footsteps"],
 	"login": ["remember_username", "last_username"],
 	"quality": ["preset", "renderer", "renderer_boot_pending", "shadows", "antialiasing"],
 }
@@ -43,6 +45,8 @@ var onboarding_hub_seen: bool = false
 ## F123: show short notification toasts while playing (SOCIAL_SYSTEM §8 "Popup trong game (tắt được)").
 var notification_popups: bool = true
 var volumes: Dictionary = {"music": 1.0, "sfx": 1.0, "voice": 1.0}
+## F137: footsteps of the student's own character — -1 = follow the quality preset (off at Low), 0 = off, 1 = on.
+var footsteps: int = -1
 ## "Nhớ tên đăng nhập" (CONFIG_DEFAULTS `game_remember_username`: on; AuthService never stores it on a shared device).
 var remember_username: bool = true
 var last_username: String = ""
@@ -99,6 +103,7 @@ func load_from(file_path: String) -> void:
 		var value: Variant = cfg.get_value(SECTION_AUDIO, bus_key, 1.0)
 		if value is float or value is int:
 			volumes[bus_key] = clampf(float(value), 0.0, 1.0)
+	footsteps = _tri_state(cfg.get_value(SECTION_AUDIO, "footsteps", -1))
 	var remember: Variant = cfg.get_value(SECTION_LOGIN, "remember_username", true)
 	remember_username = not (remember is bool) or (remember as bool)
 	var username: Variant = cfg.get_value(SECTION_LOGIN, "last_username", "")
@@ -125,6 +130,7 @@ func save() -> Error:
 	cfg.set_value(SECTION_UI, "notification_popups", notification_popups)
 	for bus_key: String in AUDIO_KEYS:
 		cfg.set_value(SECTION_AUDIO, bus_key, float(volumes[bus_key]))
+	cfg.set_value(SECTION_AUDIO, "footsteps", footsteps)
 	cfg.set_value(SECTION_LOGIN, "remember_username", remember_username)
 	if remember_username and not last_username.is_empty():
 		cfg.set_value(SECTION_LOGIN, "last_username", last_username)
@@ -204,6 +210,27 @@ func set_notification_popups(enabled: bool) -> void:
 	notification_popups_changed.emit(notification_popups)
 
 
+## F137-AC-28: turns the footsteps on/off (saved; applies at once).
+func set_footsteps(enabled: bool) -> void:
+	var next: int = 1 if enabled else 0
+	if footsteps == next:
+		return
+	footsteps = next
+	save()
+	footsteps_changed.emit(enabled)
+
+
+## Footsteps on: the switch when it was set, else the quality preset (Medium/High on, Low off — STUDENT_GAME_UX §8a).
+func footsteps_enabled() -> bool:
+	if footsteps >= 0:
+		return footsteps == 1
+	var preset: String = quality_preset
+	var manager: Node = get_node_or_null("/root/QualityManager")
+	if manager != null:
+		preset = String(manager.get("preset"))
+	return preset != QualityPolicy.LOW
+
+
 func set_volume(bus_key: String, value: float) -> void:
 	if not bus_key in AUDIO_KEYS:
 		return
@@ -236,6 +263,7 @@ func _reset() -> void:
 	onboarding_hub_seen = false
 	notification_popups = true
 	volumes = {"music": 1.0, "sfx": 1.0, "voice": 1.0}
+	footsteps = -1
 	remember_username = true
 	last_username = ""
 	quality_preset = ""

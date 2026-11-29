@@ -71,6 +71,8 @@ func show_result(result: Dictionary, boss_title: String, party: bool) -> void:
 		"total": LocaleFormat.number(maxi(1, int(result.get("phase_count", 1))))}
 	_coach_slot.add_child(ArenaUi.coach_line(key, args, CloudyMascot.Mood.HAPPY if defeated else CloudyMascot.Mood.ENCOURAGE))
 	_rewards.set_rewards(rewards, UiBuild.band() == "g1_3")
+	if defeated:
+		EventBus.audio_requested.emit(&"boss_defeated")
 	_rewards.visible = not rewards.is_empty()
 	_hint.text = "" if defeated else "ui.boss.review_hint"
 	_hint.visible = not defeated

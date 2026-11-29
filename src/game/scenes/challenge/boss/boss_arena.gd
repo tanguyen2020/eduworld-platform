@@ -362,6 +362,7 @@ func _on_answer_evaluated(result: Dictionary) -> void:
 	_feedback.visible = true
 	if correct:
 		_figure.hit()
+		EventBus.audio_requested.emit(&"boss_hit")
 	else:
 		_figure.strike_back()
 	render()

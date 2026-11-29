@@ -89,3 +89,8 @@ func _block(on: bool) -> void:
 	_blocking = on
 	if app_state != null and app_state.has_method("begin_blocking"):
 		app_state.call("begin_blocking" if on else "end_blocking", BLOCKING_ACTIVITY)
+	# F137-AC-08: a timed challenge (`time_limit_seconds`) has no music, ambience or right/wrong sound.
+	var director: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("AudioDirector") \
+			if Engine.get_main_loop() is SceneTree else null
+	if director != null:
+		director.call("set_timed", &"challenge", on and detail != null and detail.time_limit_seconds > 0)

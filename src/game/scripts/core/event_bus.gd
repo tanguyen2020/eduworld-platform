@@ -40,3 +40,7 @@ signal wallet_changed(balance: int)
 ## its requests again; only the bell count rises during a boss phase / an exam.
 @warning_ignore("unused_signal")
 signal friend_request_received(request_id: String)
+## F137 (F137-AC-06): a screen asks for a short sound of the AudioCatalog (`level_up`, `reward`, `boss_hit`,
+## `match_start`, `ui_error`…) — the intent only; AudioDirector decides whether and how it plays.
+@warning_ignore("unused_signal")
+signal audio_requested(event: StringName)

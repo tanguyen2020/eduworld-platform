@@ -118,6 +118,8 @@ func _ready() -> void:
 	_options.get_parent_control().resized.connect(_fit_options, CONNECT_DEFERRED)
 	(_options.get_child(0) as Control).minimum_size_changed.connect(_fit_options, CONNECT_DEFERRED)
 	_size_buttons()
+	# F137 (S02): `menu` music while the avatar is made.
+	AudioDirector.set_context(AudioContextResolver.MUSIC_MENU)
 	_render()
 	model.start()
 

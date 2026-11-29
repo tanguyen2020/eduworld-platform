@@ -54,6 +54,9 @@ var _timing_sign_in: bool = false
 
 func _ready() -> void:
 	_apply_layout_tokens()
+	# F137 (S01): the light `menu` music (on the Web after the first tap).
+	AudioDirector.reset_reasons()
+	AudioDirector.set_context(AudioContextResolver.MUSIC_MENU)
 	_username.max_length = LoginFormModel.USERNAME_MAX_LENGTH
 	_password.max_length = LoginFormModel.PASSWORD_MAX_LENGTH
 	_password.secret = true
@@ -210,6 +213,9 @@ func _fit_language_chips() -> void:
 		chip.custom_minimum_size.x = clampf(natural, height, maxf(room, height))
 
 
+var _seen_error: String = ""
+
+
 func _render() -> void:
 	var form: LoginFormModel = AuthService.form
 	if form.password_clear_count != _seen_clear_count:
@@ -228,6 +234,10 @@ func _render() -> void:
 		message += "\n" + tr("ui.login.wait_hint")
 	_error.visible = not message.is_empty()
 	_error.text = message
+	# F137-AC-18, AC-19: the soft error sound once per new refusal, always with the words.
+	if form.error_code != _seen_error and not form.error_code.is_empty():
+		EventBus.audio_requested.emit(&"ui_error")
+	_seen_error = form.error_code
 	_error_box.visible = _error.visible
 	_remember.visible = form.remember_visible
 	_remember.set_pressed_no_signal(form.remember_username)

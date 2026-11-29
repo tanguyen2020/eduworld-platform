@@ -28,7 +28,10 @@ const KILL_Y: float = -30.0
 
 @export var area_id: String = "main_hub"
 @export var default_spawn: String = "main_hub.default"
+## F137 (F137-AC-02, AC-27): AudioCatalog ids of the zone music and ambience — data only; AudioDirector plays them
+## (`hub` when the zone has no track of its own).
 @export var music_id: String = ""
+@export var ambience_id: String = ""
 @export var player_scene: PackedScene = null
 ## Off for the benchmark/preview instances: no player, no service calls.
 @export var interactive: bool = true
@@ -41,6 +44,7 @@ var _inside: Array[Interactable] = []
 func _ready() -> void:
 	if interactive:
 		AppState.current_zone = area_id
+		AudioDirector.enter_zone(area_id, music_id, ambience_id)
 		if player_scene != null:
 			player = player_scene.instantiate() as CharacterBody3D
 			get_node("Players").add_child(player)

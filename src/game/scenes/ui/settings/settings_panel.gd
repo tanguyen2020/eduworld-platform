@@ -25,6 +25,8 @@ const PAGE_NODES: Dictionary = {
 	"notifications": "PageNotifications", "info": "PageInfo",
 }
 const FIRST_TAB: String = "language"
+## F137-AC-17: the audio manifest the licences page reads (shipped with the build, export include_filter).
+const AUDIO_MANIFEST: String = "res://assets/audio/audio_manifest.json"
 
 ## The tab shown when the window opens: Ngôn ngữ first, then the tab used last in this session (the panel lives as
 ## long as the world screen).
@@ -38,6 +40,8 @@ var _pages: Dictionary = {}
 var _volume_rows: Array[VolumeRow] = []
 ## Phone polish: fills the tab column under the tab list when the list is cut to whole tabs (`_fit_tab_list`).
 var _tab_spacer: Control = null
+## F137: the "Tiếng bước chân" switch (built in code under the volume rows).
+var _footsteps: ToggleSwitch = null
 
 @onready var _window: PanelContainer = %Window
 @onready var _close: Button = %Close
@@ -88,6 +92,7 @@ func _ready() -> void:
 		row.setup(key, Settings)
 		_volumes.add_child(row)
 		_volume_rows.append(row)
+	_build_footsteps_row()
 	_logout.pressed.connect(_on_logout_pressed)
 	_logout_confirm.connect("dismissed", _on_logout_dismissed)
 	_open_licenses.pressed.connect(show_licenses)
@@ -218,7 +223,33 @@ static func license_text() -> String:
 				if texts.has(key) and not shown.has(key):
 					shown[key] = true
 					parts.append("— %s —\n%s" % [key, String(texts[key]).strip_edges()])
+	var audio: String = audio_credits()
+	if not audio.is_empty():
+		parts.append(audio)
 	return "\n\n".join(parts)
+
+
+## F137-AC-17: the "Âm thanh" part of the licences page, generated from `assets/audio/audio_manifest.json` (shipped with
+## the build) — one line per source (title, author, licence), never typed by hand.
+static func audio_credits(path: String = AUDIO_MANIFEST) -> String:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary or not (data as Dictionary).get("files") is Array:
+		return ""
+	var seen: Dictionary = {}
+	var lines: PackedStringArray = []
+	for raw: Variant in (data as Dictionary)["files"] as Array:
+		if not raw is Dictionary:
+			continue
+		var f: Dictionary = raw as Dictionary
+		var line: String = "%s — %s (%s)" % [String(f.get("source_title", f.get("source_url", ""))),
+				String(f.get("author", "")), String(f.get("license", ""))]
+		if not seen.has(line):
+			seen[line] = true
+			lines.append(line)
+	if lines.is_empty():
+		return ""
+	lines.sort()
+	return "— %s —\n%s" % [TranslationServer.translate("ui.settings.licenses.audio"), "\n".join(lines)]
 
 
 ## Esc / Back (F114-AC-13): the logout confirmation first, then the licences page, then the window.
@@ -248,6 +279,17 @@ func _show_page(tab: String) -> void:
 			(%ProfileNickname as ProfileNicknamePanel).open()
 		(_tabs[key] as Button).theme_type_variation = &"TabButtonSelected" if selected else &"TabButton"
 	_link_focus(tab)
+	_show_selected_tab()
+
+
+## The chosen tab is always in view in the tab list (a phone shows only some tabs at rest, F135/F136 phone polish).
+func _show_selected_tab() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	var tab: Button = _tabs.get(current_tab) as Button
+	if tab != null and is_instance_valid(tab) and _tab_spacer != null:
+		(_tab_spacer.get_parent().get_child(0) as ScrollContainer).ensure_control_visible(tab)
 
 
 ## Phải from any tab goes to the first control of the open page; Trái from the page comes back by geometry.
@@ -272,6 +314,8 @@ func _render() -> void:
 	_high_contrast.show_state(Settings.high_contrast)
 	_reduce_motion.show_state(Settings.reduce_motion)
 	_notification_popups.show_state(Settings.notification_popups)
+	if _footsteps != null:
+		_footsteps.show_state(Settings.footsteps_enabled())
 	for row: VolumeRow in _volume_rows:
 		row.render()
 	_info_version.text = _version_text()
@@ -352,6 +396,27 @@ func _on_reduce_motion_toggled(on: bool) -> void:
 
 func _on_notification_popups_toggled(on: bool) -> void:
 	Settings.set_notification_popups(on)
+
+
+## F137-AC-28, AC-31: "Tiếng bước chân" under the three volume rows — a ToggleSwitch with its Bật/Tắt word, saved
+## locally and applied at once (default: on at the Medium/High presets, off at Low).
+func _build_footsteps_row() -> void:
+	var row: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
+	row.name = "FootstepsRow"
+	var name_label: Label = UiBuild.label("ui.settings.sound.footsteps")
+	name_label.name = "FootstepsName"
+	UiBuild.expand(name_label)
+	row.add_child(name_label)
+	_footsteps = ToggleSwitch.new()
+	_footsteps.name = "Footsteps"
+	_footsteps.setting_key = "ui.settings.sound.footsteps"
+	_footsteps.toggled.connect(func(on: bool) -> void: Settings.set_footsteps(on))
+	row.add_child(_footsteps)
+	_volumes.get_parent().add_child(row)
+	var hint: Label = UiBuild.label("ui.settings.sound.footsteps_hint", &"MutedLabel")
+	hint.name = "FootstepsHint"
+	_volumes.get_parent().add_child(hint)
+	UiBuild.size_buttons(row)
 
 
 ## Text size / contrast / motion changed (here or elsewhere): ThemeService rebuilds the Theme of the window; the open

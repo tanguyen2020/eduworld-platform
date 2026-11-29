@@ -28,6 +28,11 @@ func _ready() -> void:
 	if tap_to_move != null:
 		tap_to_move.set_band(AppState.grade_band)
 		AppState.grade_band_changed.connect(tap_to_move.set_band)
+	# F137-AC-28: footsteps of the student's own character only (this controller drives the local player).
+	var steps: FootstepEmitter = FootstepEmitter.new()
+	steps.body = self
+	steps.run_speed = run_speed
+	add_child(steps)
 
 
 func _exit_tree() -> void:

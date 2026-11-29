@@ -53,6 +53,10 @@ var last_icon: Texture2D = null
 ## Graded answers whose effect waits for the end (`feedback_display`).
 var deferred: Array[ResponseResultModel] = []
 var _sfx: AudioStreamPlayer = null
+## F137: last verdict sound kind played (tests).
+var last_sound: String = ""
+## F137: music layer key of the mini-game in AudioDirector.
+const AUDIO_KEY: StringName = &"minigame"
 
 
 ## Called once after instancing.
@@ -64,6 +68,9 @@ func setup(cfg: MiniGameConfigModel, sess: MiniGameSessionModel, ctx: RendererCo
 	variant = MiniGameRegistry.variant_of(minigame_type, config.scene_variant)
 	_on_setup()
 	_apply_variant(MiniGameRegistry.variant_style(minigame_type, variant))
+	# F137-AC-04: the mini-game music of `presentation.background_music_id` while it plays (unknown id → keep).
+	if not config.background_music_id.is_empty():
+		AudioDirector.push_music(AUDIO_KEY, config.background_music_id)
 	setup_completed.emit()
 
 
@@ -111,6 +118,7 @@ func teardown() -> void:
 	deferred.clear()
 	if _sfx != null:
 		_sfx.stop()
+	AudioDirector.pop_music(AUDIO_KEY)
 
 
 ## Enter / main button: commits the current answer. False when nothing was sent.
@@ -172,7 +180,13 @@ func touch_targets_ok(root: Node = self) -> bool:
 	return true
 
 
+## F137-AC-21, AC-26: the catalog sound through AudioDirector; MiniGameFeedbackSfx on a local player only when
+## AudioDirector cannot play it (no catalog file and no bus — e.g. a bare test tree).
 func play_sound(kind: String) -> void:
+	if AudioDirector.play_minigame(kind):
+		last_sound = kind
+		sounds_played += 1
+		return
 	if _sfx == null:
 		_sfx = MiniGameFeedbackSfx.make_player()
 		add_child(_sfx)

@@ -44,13 +44,15 @@ func test_exactly_android_ios_and_web() -> void:
 		assert_str(String(_cfg.get_value(section, "platform", ""))).not_contains("Windows")
 
 
+## F137: the two audio data files (catalog, manifest) are not resources, so they are listed to ship with the build.
 func test_every_preset_packs_only_the_production_configuration() -> void:
 	for platform: String in _presets():
 		var section: String = _presets()[platform]
 		assert_str(String(_cfg.get_value(section, "custom_features", ""))) \
 			.override_failure_message(platform).is_equal("eduworld_production")
 		assert_str(String(_cfg.get_value(section, "include_filter", ""))) \
-			.override_failure_message(platform).is_equal("config/env/production.json")
+			.override_failure_message(platform).is_equal(
+				"config/env/production.json, resources/audio/audio_catalog.json, assets/audio/audio_manifest.json")
 		var exclude: PackedStringArray = String(_cfg.get_value(section, "exclude_filter", "")).split(",")
 		var entries: Array[String] = []
 		for entry: String in exclude:

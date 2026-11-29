@@ -109,6 +109,9 @@ func submit() -> void:
 		var sent: ApiResult = await auth.recovery.request_parent_link(model.username)
 		model.busy = false
 		model.show_answer(sent, true)
+	# F137-AC-18: one soft sound with the answer (success / refusal), never without its words.
+	if not model.message_key.is_empty():
+		EventBus.audio_requested.emit(&"ui_success" if model.message_ok else &"ui_error")
 	_render()
 
 

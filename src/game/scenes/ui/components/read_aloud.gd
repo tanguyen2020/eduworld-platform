@@ -20,10 +20,27 @@ static func speak(text: String) -> bool:
 	if voices.is_empty():
 		return false
 	DisplayServer.tts_stop()
+	_watch_utterances()
 	DisplayServer.tts_speak(text, voices[0])
+	# F137-AC-07: the music lowers while the voice reads.
+	AudioDirector.voice_started(null)
 	return true
 
 
 static func stop() -> void:
 	if not speaker.is_valid() and bool(ProjectSettings.get_setting("audio/general/text_to_speech", false)):
 		DisplayServer.tts_stop()
+		AudioDirector.voice_finished(null)
+
+
+static var _watching: bool = false
+
+
+## TTS utterance end / cancel → the music comes back (F137-AC-07).
+static func _watch_utterances() -> void:
+	if _watching:
+		return
+	_watching = true
+	var done: Callable = func(_id: int) -> void: AudioDirector.voice_finished(null)
+	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_ENDED, done)
+	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_CANCELED, done)

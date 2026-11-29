@@ -128,6 +128,7 @@ func submit() -> void:
 	if result.ok:
 		model.mark_done()
 		_card.show_code(auth.registration.recovery_code, auth.registration.code_redacted)
+		EventBus.audio_requested.emit(&"ui_success")
 		_render()
 		return
 	model.apply_refusal(result)
@@ -561,7 +562,11 @@ func _render() -> void:
 		if not model.retry_after.is_empty():
 			message = message.format({"date": _date_of(model.retry_after)})
 	_error.text = message
-	_error_row.visible = not message.is_empty() and step != RegistrationFormModel.STEP_CODE
+	var shown: bool = not message.is_empty() and step != RegistrationFormModel.STEP_CODE
+	# F137-AC-18: the soft error sound once when a refusal appears (with its icon + words).
+	if shown and not _error_row.visible:
+		EventBus.audio_requested.emit(&"ui_error")
+	_error_row.visible = shown
 	var form_step: bool = not model.done
 	(_ui["close"] as Button).disabled = model.busy
 	_back.visible = form_step and model.step_index > 0

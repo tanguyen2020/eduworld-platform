@@ -358,6 +358,9 @@ func _on_next_step_pressed() -> void:
 ## F123-AC-16/17: the text of the notification in the current language (message code + params, else title/body).
 func _on_toast_requested(item: NotificationModel) -> void:
 	_toasts.call("push", item.display_text(), item)
+	# F137-AC-20: one soft chime with the toast (the service already left out exams, quiet screens and popups off;
+	# AudioDirector also keeps quiet in an exam and in the background). Chat messages never reach this toast.
+	AudioDirector.play_ui(&"ui_notify")
 
 
 func _on_toast_pressed(tag: Object) -> void:

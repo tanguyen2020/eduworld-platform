@@ -94,8 +94,11 @@ func _fit_value() -> void:
 func _on_step(steps: int) -> void:
 	_settings.call("nudge_volume", bus_key, steps)
 	render()
+	AudioDirector.play_sample(bus_key)
 
 
 func _on_slider_changed(value: float) -> void:
 	_settings.call("set_volume", bus_key, value)
 	render()
+	# F137-AC-31: a sample of the bus at its new level (S15).
+	AudioDirector.play_sample(bus_key)
