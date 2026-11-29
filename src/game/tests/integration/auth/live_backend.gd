@@ -9,6 +9,12 @@ extends RefCounted
 ## `EW_GAME_MIN_CLIENT_VERSION` (0.1.0), which the server refuses with `426` before checking the password. Defaults to
 ## `Config.client_version`. EDUWORLD_IT_STUDENT_USERNAME (optional) is the seeded student of the media flows (F065 T030,
 ## F066 T040), default `hs.binh.3a` — spreads the logins over the seeded students instead of always `hs.an.3a`.
+## EDUWORLD_IT_SESSION_DIR (optional, a folder outside the repository): `sign_in`/`sign_out` keep one stored session per
+## account there (`<username>.json`: device id, refresh token, tenant — what SessionStore keeps on a personal device,
+## ADR-0086), so several live suites and runs resume with the refresh token (`refreshGameToken mode=resume`) instead of
+## sending the password again — the seeded accounts have a small login budget (rate limit, Keycloak brute-force lockout).
+## Without the variable `sign_in` is a plain password login and `sign_out` a logout. The folder holds live tokens: it
+## stays outside the repository and is deleted after the run (AGENTS R4).
 
 
 const ENV_BASE: String = "EDUWORLD_IT_API_BASE_URL"
@@ -16,6 +22,7 @@ const ENV_STUDENT_PASSWORD: String = "EDUWORLD_IT_STUDENT_PASSWORD"
 const ENV_STAFF_PASSWORD: String = "EDUWORLD_IT_STAFF_PASSWORD"
 const ENV_CLIENT_VERSION: String = "EDUWORLD_IT_CLIENT_VERSION"
 const ENV_STUDENT_USERNAME: String = "EDUWORLD_IT_STUDENT_USERNAME"
+const ENV_SESSION_DIR: String = "EDUWORLD_IT_SESSION_DIR"
 const DEFAULT_MEDIA_STUDENT: String = "hs.binh.3a"
 
 var api: RestApiClient = null
@@ -23,6 +30,9 @@ var auth: GameAuthService = null
 var transport: RecordingTransport = RecordingTransport.new()
 var storage: SecureStorage = null
 var states: Array[int] = []
+## Account signed in by `sign_in` (empty for `create` + `auth.login`) and the device id of this client.
+var account_name: String = ""
+var device_uuid: String = ""
 
 
 ## Records every request (method, path, header names/values) and forwards it to the real HTTP pool.
@@ -82,7 +92,83 @@ static func create(host: Node, device_id: String, secure_storage: SecureStorage 
 			RestApiClient.client_platform(), false)
 	live.auth.navigator = func(s: int) -> void: live.states.append(s)
 	live.auth.quitter = func() -> void: pass
+	live.device_uuid = device_id
 	return live
+
+
+## Coroutine: signs `username` in. With EDUWORLD_IT_SESSION_DIR and a stored session of that account: resume with its
+## refresh token on its device (VersionCheck → ResumeConfirm → "Tiếp tục" → game session; a session left active on
+## another device is taken over). Otherwise, or when the stored session is no longer valid (the form shows): a password
+## login on the stored device (or a new one). Afterwards the account is signed in (IN_WORLD, or CHARACTER_CREATION
+## while the profile needs setup).
+static func sign_in(host: Node, username: String) -> LiveBackend:
+	var record: Dictionary = _read_session(username)
+	var device: String = String(record.get("device_id", ""))
+	if not Uuid.is_valid(device):
+		device = Uuid.v4()
+	var live: LiveBackend = null
+	if not String(record.get("refresh_token", "")).is_empty():
+		var stored: FakeSecureStorage = FakeSecureStorage.new()
+		SessionStore.new(stored).save(String(record["refresh_token"]), String(record.get("tenant_id", "")))
+		live = create(host, device, stored)
+		live.account_name = username
+		await live.auth.start()
+		if live.last_state() == GameStateMachine.State.RESUME_CONFIRM:
+			await live.auth.continue_resume()
+		if live.last_state() == GameStateMachine.State.TAKEOVER_CONFIRM:
+			await live.auth.confirm_takeover()
+		if live.auth.signed_in:
+			print("LiveBackend: %s resumed with the stored session (no password)" % username)
+			live.save_session()
+			return live
+		live.dispose()
+	live = create(host, device)
+	live.account_name = username
+	print("LiveBackend: password login of %s" % username)
+	await live.auth.login(username, student_password())
+	if live.last_state() == GameStateMachine.State.TAKEOVER_CONFIRM:
+		await live.auth.confirm_takeover()
+	live.save_session()
+	return live
+
+
+## Coroutine: with EDUWORLD_IT_SESSION_DIR, closes the game like a personal device (`endGameSession` only, the stored
+## session kept) and writes the rotated refresh token back; otherwise logs out. Then frees the nodes.
+func sign_out() -> void:
+	if OS.get_environment(ENV_SESSION_DIR).is_empty() or account_name.is_empty():
+		await auth.logout()
+	else:
+		await auth.close_game()
+		save_session()
+	dispose()
+
+
+## Writes the session SessionStore holds now (rotated refresh token) to `<dir>/<username>.json`, keeping the other keys
+## of the file (another live tool may share it). No-op without EDUWORLD_IT_SESSION_DIR or a stored session.
+func save_session() -> void:
+	var dir: String = OS.get_environment(ENV_SESSION_DIR)
+	var record: Dictionary = SessionStore.new(storage).load_record()
+	if dir.is_empty() or account_name.is_empty() or record.is_empty():
+		return
+	var data: Dictionary = _read_session(account_name)
+	data["device_id"] = device_uuid
+	data["refresh_token"] = String(record["refresh_token"])
+	data["tenant_id"] = String(record["tenant_id"])
+	var f: FileAccess = FileAccess.open(dir.path_join("%s.json" % account_name), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(data))
+		f.close()
+
+
+static func _read_session(username: String) -> Dictionary:
+	var dir: String = OS.get_environment(ENV_SESSION_DIR)
+	if dir.is_empty():
+		return {}
+	var path: String = dir.path_join("%s.json" % username)
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed as Dictionary if parsed is Dictionary else {}
 
 
 func dispose() -> void:

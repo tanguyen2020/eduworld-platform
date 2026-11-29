@@ -68,3 +68,27 @@ make web-lint && make web-test
 | `name_reset` | mọi khối | Chỉ bước "Tên", dải "Tên của em chưa phù hợp, em chọn tên mới nhé" trên cùng; không lỗi |
 | `profile_*` | g1_3, g6_7, g8_9 | Tab "Hồ sơ của em" mất icon khi đang chọn (icon bút nét xanh trên nền xanh) → icon tab trắng `tab_team`; "Đổi tên" nằm dưới nếp gập trên điện thoại (ma trận báo) → đặt cạnh ô gõ |
 | mẫu `en` | g1_3 | Không cắt chữ; "Don't use your real name" một dòng |
+
+### 5.1. Kịch bản §2 với stack thật (T042, 2026-11-29)
+
+Stack compose local từ `main` (gateway `http://localhost:9080/api/v1`, gateway nội bộ `:9180`); học sinh `hs.an.3a` (A), `hs.binh.3a` (B) — TH Demo A, `hs.dung.7a` (D) — `pgd-demo`; nhân sự `ad.truong.a`, `sm.antoan`, `sa.admin`. Mỗi học sinh đăng nhập bằng mật khẩu **một lần** (A, B, D); mọi lượt sau (API, Godot) dùng refresh token của phiên đó (`refreshGameToken`; Godot: `LiveBackend.sign_in` với `EDUWORLD_IT_SESSION_DIR`, không gửi lại mật khẩu). Bằng chứng thô (status/code, không token) nằm ngoài repo.
+
+| # | Kết quả với stack thật | Đạt |
+|---|---|---|
+| 3 | A `PATCH /game/profile {nickname: "Siêu Nhân Sao Băng"}` → `200`, `nickname` mới, `setup_required = false`; B thấy tên mới trên thẻ bạn bè (`listFriends`) | ✓ |
+| 4 | Cả `nickname` và `nickname_option_id` → `422 VALIDATION_FAILED` (`body`); `nickname: null` → `422 VALIDATION_FAILED` (`nickname`); hai lần này không bị đếm vào `nickname_attempt_rate` | ✓ |
+| 6 | "Minh 0912 345 678", "mail a còng gmail chấm com", "zalo minhxinh", "@minh_123", họ tên thật của A, tên trường của A → cả 6 lần `422 NICKNAME_NOT_ALLOWED`, cùng một `detail` "Tên này chưa dùng được, em thử tên khác hoặc chọn tên gợi ý nhé." (`Content-Language: vi`), không echo chuỗi, không lý do. Mục "placeholder danh mục" **không chạy**: danh mục platform của stack chưa có term nào (chỉ category, R15) và thêm term là đổi dữ liệu platform — đã có test integration với placeholder (T013–T020) | ✓ (5/6 dạng + họ tên/trường) |
+| 7 | B gửi "siêu nhân sao băng" (chữ thường) → `409 NICKNAME_UNAVAILABLE` (câu "Tên này đã có bạn dùng rồi" do client hiển thị theo mã — `test_character_creation_nickname`) | ✓ |
+| 8 | **Không chạy**: kiểm duyệt chat chạy trong cùng `core-api` (modular monolith), không dừng riêng được; `503` fail-closed có test integration (T013–T020) | — |
+| 9 | Lần gửi thứ 11 trong 10 phút (10 lần tự gõ trước: 6 từ chối, 1 thành công, 3 `NICKNAME_CHANGE_LIMIT`) → `429 RATE_LIMITED` + `Retry-After: 581`; `listSanctions` của A sau đó chỉ có sanction `nickname_reset` của bước 13 (giới hạn lần thử không tự phạt) | ✓ |
+| 10 | Đổi lần 2 trong tháng → `409 NICKNAME_CHANGE_LIMIT`, `retry_after = 2026-11-30T17:00:00Z` (00:00 ICT ngày 1/12); `getGameProfile`: `nickname_changes_left = 0`, `nickname_change_available_at` cùng mốc | ✓ |
+| 11 | Một phần: tên mới / "Bạn mới" lan tới thẻ của B qua `listFriends` (projection chat); nhãn Hub giữa hai client Godot chưa chạy | ◐ |
+| 12 | B `createReport {target_type: user, reason: inappropriate_content, context.reported_field: nickname}` → `201` + lời cảm ơn; case `inappropriate_content` mở với `evidence[].reported_nickname = "Siêu Nhân Sao Băng"` (chụp phía server) | ✓ |
+| 13 | **`sm.antoan` bị chặn**: `assignModerationCase`/`actOnModerationCase` gửi `X-Tenant-Id` của case → `403 TENANT_MISMATCH` (identity chỉ resolve tenant đích cho System Admin — **F012 T058** chưa làm); đọc chi tiết case (không `X-Tenant-Id`) được sau khi được giao. Chuỗi sanction chạy bằng `sa.admin` (trưởng ca): giao case cho `sm.antoan` → `nickname_reset` → `200`, `actions[]` có `sanction_id`; A: `nickname = null`, `nickname_reset_pending = true`, `setup_required = true`; B thấy A với nickname rỗng (client hiện "Bạn mới"); Godot `tests/integration/character/test_nickname_reset_live.gd` (A, resume không mật khẩu): S02 chỉ bước Tên + câu "Tên của em chưa phù hợp, em chọn tên mới nhé", chạm gợi ý → `PATCH` một lần, không gọi avatar → server `nickname = "Gấu Trúc Tốt Bụng 90"`, `nickname_reset_pending = false` — 1/1 pass | ◐ (thiếu vai `safety_moderator`) |
+| 14 | Playwright `apps/portal/tests/e2e/school-lms/student-nickname-reset.spec.ts` (`ad.truong.a`, B): hộp thoại hiện nickname hiện tại (`listTenantStudentNicknames` `200`), lý do → `resetStudentNickname` `200` có `Idempotency-Key`, `nickname: null`, thông báo thành công — 1/1 pass; sau đó B `nickname_reset_pending = true`, B tự gọi API → `403 PORTAL_ACCESS_STAFF_ONLY`; `ad.truong.a` đặt lại D (tenant khác) → `404`; gửi lại cùng key → `200` + `Idempotent-Replayed: true`; B chọn gợi ý mới → `200` (không tính giới hạn tháng) | ✓ |
+| 18 | D (`pgd-demo`) đặt "Siêu Nhân Sao Băng" khi A đang giữ tên đó → `200`; A gửi `X-Tenant-Id` của `pgd-demo` (GET và PATCH) → `403 TENANT_MISMATCH`; token portal của `ad.truong.a` gọi `updateGameProfile` → `403 GAME_ACCESS_STUDENT_ONLY` | ✓ |
+| 19 | Log `core-api`, `worker`, `realtime`, APISIX 3 giờ gần nhất: 0 dòng chứa chuỗi bị từ chối; log use case `UpdateGameProfile` chỉ có mã (`NICKNAME_NOT_ALLOWED` 6, `NICKNAME_CHANGE_LIMIT` 3, `RATE_LIMITED` 2, `NICKNAME_UNAVAILABLE` 1, `ok` 5) | ✓ |
+| 20 | **Không chạy** trên stack dùng chung (ẩn danh hóa không hoàn tác được); test integration T040 | — |
+| 1, 2, 5, 15–17 | Phía client, chạy bằng fake + fixture trong GdUnit4 toàn bộ (§5) | ✓ (fake) |
+
+Trạng thái học sinh sau lượt chạy (dữ liệu người dùng, không phải seed): A `nickname` = "Gấu Trúc Tốt Bụng 90" (đã dùng lượt đổi tháng 11), B "Chim Sẻ Ngộ Nghĩnh 38", D "Siêu Nhân Sao Băng"; A và B là bạn bè (điều kiện của F102/F119, trước đó chưa có).
