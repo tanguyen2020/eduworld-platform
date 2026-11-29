@@ -1,6 +1,6 @@
 # Character System
 
-> Trạng thái: Draft · Phiên bản: 0.5 · Owner: Game Director + Senior Godot Developer · Cập nhật: 2026-11-29 (§5.3: `nickname_reset_pending` trong GameProfile, ngưỡng nickname trong client-config — F136) · 2026-11-28 (ADR-0105: nickname tự gõ qua kiểm duyệt server, giữ gợi ý, báo cáo và đặt lại — §5.3, F136) · 2026-11-25 (ADR-0103: chibi anime cartoon 3D — rig `kid_base`, clip, biểu cảm, tỉ lệ, F068) · 2026-11-21 (ADR-0095: bỏ lớp, theo khối) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.5 · Owner: Game Director + Senior Godot Developer · Cập nhật: 2026-11-29 (ADR-0107 / F138: §4.2 nhân vật có texture — pack CC0 dựng bằng Blender, rig `kid_base` giữ tên xương, slot, 3 material + atlas, LOD, clip mới, `chr_anim_blend_time`, asset sinh bằng code làm dự phòng) · 2026-11-29 (§5.3: `nickname_reset_pending` trong GameProfile, ngưỡng nickname trong client-config — F136) · 2026-11-28 (ADR-0105: nickname tự gõ qua kiểm duyệt server, giữ gợi ý, báo cáo và đặt lại — §5.3, F136) · 2026-11-25 (ADR-0103: chibi anime cartoon 3D — rig `kid_base`, clip, biểu cảm, tỉ lệ, F068) · 2026-11-21 (ADR-0095: bỏ lớp, theo khối) · 2026-11-15
 > Liên quan: [DOMAIN_MODEL §5](../06-architecture/DOMAIN_MODEL.md) · [WORLD_RENDERING](../08-game-client/WORLD_RENDERING.md) · [WORLD_DESIGN](WORLD_DESIGN.md) · [GAME_NETWORKING](../08-game-client/GAME_NETWORKING.md) · [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) · [INVENTORY_ECONOMY](INVENTORY_ECONOMY.md) · [PROGRESSION_SYSTEM](PROGRESSION_SYSTEM.md)
 
 ## 1. Mục đích và phạm vi
@@ -78,6 +78,7 @@ stateDiagram-v2
 
 - Clip dùng chung một skeleton humanoid (retarget từ `AnimationLibrary` `kid_base`). Tất cả body type share skeleton để cosmetic tương thích.
 - `anim_driver.gd` nhận **trạng thái logic** (speed, on_floor, action) chứ không đọc input — cùng driver dùng cho `Player` và `RemotePlayer` (remote nhận trạng thái từ snapshot).
+- Chuyển giữa các clip (locomotion ↔ emote, đi ↔ chạy, nhảy → rơi → tiếp đất) dùng crossfade `chr_anim_blend_time` ([CONFIG_DEFAULTS](../00-overview/CONFIG_DEFAULTS.md)) để không giật; mọi clip key cùng tập track (§4.1) nên blend không rơi về tư thế nghỉ.
 - Emote/celebrate là one-shot; emote không có clip nào gợi ý chế giễu/xúc phạm (review an toàn nội dung).
 
 ### 4.1. Rig `kid_base`, clip và biểu cảm
@@ -93,6 +94,22 @@ Nguồn quy tắc của nhân vật theo art direction "Chibi anime cartoon 3D" 
 | Rig | Skeleton `kid_base` 8 xương: `root` (squash & stretch, nảy), `hips`, `chest` (thở), `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r` (định nghĩa `scripts/player/kid_skeleton.gd`); thân và trang phục skinned (tối đa 2 xương/đỉnh ở eo), tóc và phụ kiện gắn `BoneAttachment3D` (đầu, ngực, tay phải); mọi body type dùng chung skeleton (`body_scale`) | [Confirmed] |
 | Clip (3D Animated Cartoon) | Locomotion lặp: `idle` (thở 2,4 s), `walk` (0,8 s), `run` (chạy nhún 0,5 s, nghiêng người, squash khi chạm đất, stretch khi bay), `jump` (stretch khi bật, co chân, giơ tay); emote một lần: `wave`, `celebrate` (hai lần nhảy), `clap`, `dance`, `thank` (cúi chào), `apologize` (cúi sâu). Squash & stretch giữ thể tích (x·y·z = 1) | [Confirmed] · độ dài clip [Proposed] |
 | NPC | Mesh tĩnh cùng tỉ lệ và khuôn mặt `neutral`, thở nhẹ (scale 2,4 s, lệch pha theo `npc_id`) | [Proposed] |
+
+### 4.2. Nhân vật có texture (F138)
+
+Nguồn quy tắc của **model nhân vật có texture** dựng từ pack CC0 bằng script Blender headless ([ADR-0107](../adr/ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit-dung-bang-blender-headless.md); triển khai [F138](../../specs/138-textured-characters/spec.md); pipeline và lint ở [WORLD_RENDERING §8.5](../08-game-client/WORLD_RENDERING.md#85-asset-đồ-họa-nhập-có-texture-dựng-bằng-blender-f138-f140)). Tỉ lệ, khuôn mặt, biểu cảm, bộ clip của §4.1 giữ nguyên; mục này chỉ thêm cách dựng.
+
+| Khía cạnh | Quy tắc | Nhãn |
+|---|---|---|
+| Nguồn hình khối | Pack nhân vật chibi CC0 trong [research F138](../../specs/138-textured-characters/research.md) (lượt đầu: Kenney "Mini Characters"), chỉ nhân vật trẻ em, không vũ khí/trang phục người lớn; hình khối được bo tròn, mượt (Stylized 3D Cartoon), **tô lại màu** từ token (`avatar.*`, `art.palette.*`), mặt gốc thay bằng mặt anime của §4.1 | [Confirmed — owner 2026-11-29] nguồn CC0 · chọn pack [Proposed] |
+| Rig | Giữ skeleton `kid_base` **8 xương cùng tên** (`root`, `hips`, `chest`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`), rest rotation đơn vị (trục glTF: Y-up, nhìn −Z), vị trí rest theo model mới (cao 1,2 m, đáy chân y = 0); ≤ 2 ảnh hưởng xương/đỉnh (dải eo giữa `hips` và `chest`); vì cùng tên xương và quy ước trục, clip của F068 chạy được trên model mới và ngược lại | [Confirmed] tên xương (giữ tương thích) · vị trí rest [Proposed] |
+| Slot (file `.glb`) | Thân `chr_body_kid_a` (đầu + tay — phần da); tóc `chr_hair_<kiểu>_a` (6 kiểu của catalog); trang phục `chr_outfit_<tên>_a` (6 bộ của catalog), mỗi bộ gồm ba mesh con có tên `top`, `bottom`, `shoes` để sau này tách slot nếu catalog thêm (không thêm slot ở F138 — slot chuẩn do [INVENTORY_ECONOMY §2](INVENTORY_ECONOMY.md) sở hữu); phụ kiện `chr_acc_<tên>_a` (4 món của catalog, gắn theo điểm neo §5.2); mặt `chr_face_<biểu cảm>_a` (`neutral`, `blink`, `happy`, `surprised`, `trying`); clip `anim_kid_a` (một file, mọi clip). Dáng người `kid_a`–`kid_d` vẫn là `body_scale`. Không có hình học ẩn chồng nhau (thân không có phần bị trang phục che) | [Proposed] |
+| Material và texture | Tối đa **3 material** mỗi avatar: `chr_skin` (atlas × màu da `avatar.skin_tone`), `chr_hair` (atlas × màu tóc `avatar.hair_color`), `chr_cloth` (atlas, không tô thêm). Một atlas chung `chr_kit_a_albedo.png` (512², lũy thừa 2) cho mọi slot; kênh alpha của atlas là **mặt nạ tô** (1 = nhân màu da/tóc, 0 = giữ màu atlas: mắt, điểm sáng, má hồng, miệng). File `.glb` không nhúng ảnh; client gán material dùng chung theo tên (cel shading + viền mực của [DESIGN_SYSTEM §5.3](../05-ux/DESIGN_SYSTEM.md#53-token-3dart-art3djson)) | [Proposed] |
+| LOD | Mỗi mesh có `_LOD0` (bo tròn, mượt), `_LOD1` (hình khối gốc), `_LOD2` (giản lược); tổng một avatar nặng nhất ≤ `character_asset_budget` theo từng mức; impostor > 30 m như §5.2 | [Confirmed] ngân sách · cách chia [Proposed] |
+| Clip | Mười clip của §4.1 dựng lại bằng Blender theo **cùng công thức** (góc, thời lượng, squash & stretch giữ thể tích, nội suy mượt) và thêm clip lấy từ pack (retarget về `kid_base`, chỉ clip phù hợp trẻ em): `fall` (rơi), `land` (tiếp đất), `sit` (ngồi), `interact` (với tay tương tác), `pick_up` (nhặt đồ), `nod` (gật đầu), `shake_head` (lắc đầu) cho các trạng thái Fall/Land/Sit/Interact của §4 (`nod`/`shake_head` chưa là emote catalog). Không clip đánh, ngã chết, vũ khí | [Proposed] |
+| Dự phòng | Mesh/clip sinh bằng code (`tools/art/`, F068) **giữ nguyên** làm dự phòng: client dùng model có texture khi có và qua ngân sách, ngược lại dùng asset sinh bằng code — mọi item, dáng người, màu, biểu cảm, emote, luồng tạo nhân vật, Tủ đồ, RemotePlayer, NPC vẫn hoạt động | [Confirmed — owner 2026-11-29] |
+| NPC | NPC chính dùng tổ hợp cố định của cùng bộ (thân + tóc + trang phục) xuất `chr_npc_<tên>_a`; tới khi có, giữ mesh NPC sinh bằng code | [Proposed] |
+| Duyệt | Ảnh xem trước EEVEE (contact sheet mọi biến thể, mọi clip, turntable/MP4) trong `specs/138-textured-characters/screenshots/`; owner duyệt trước khi F138 Done | [Confirmed — owner 2026-11-29] |
 
 ## 5. Customization
 

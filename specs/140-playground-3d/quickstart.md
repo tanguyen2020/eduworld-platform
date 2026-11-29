@@ -1,0 +1,40 @@
+# Quickstart: F140 — Sân Chơi Bạn Bè 3D dựng bằng Blender trong Vườn Bạn Bè: model mô-đun CC0, bố cục đi lại được, ánh sáng bake
+
+**Spec**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md)
+
+## 1. Chuẩn bị
+
+- Phụ thuộc: F138 (pipeline Blender, manifest, `lint_models.mjs`, clip `sit`), F094 (Vườn Bạn Bè), F071 (điểm neo), F133 (export, size-check).
+- Máy dựng asset: Blender 4.5 LTS; Node 20+ (`npm ci --prefix scripts` trong worktree). Pack CC0 tải theo [research.md](research.md) vào thư mục tạm mới ngoài repo; không mở `.blend` của Quaternius.
+- Tích hợp: Godot editor 4.x của repo (bake `LightmapGI` cần GPU); backend local (`make up`, `make seed`, `make up-app`), tài khoản `hs.an.3a` + một bạn trong party.
+
+## 2. Kịch bản kiểm tra
+
+| # | Bước | Kết quả mong đợi | Tiêu chí |
+|---|---|---|---|
+| 1 | `make godot-models-build SRC=<thư mục pack> TARGET=playground` | Đủ `.glb` theo công thức, log số tam giác/LOD/collision | F140-AC-08, F140-AC-09 |
+| 2 | `node --test src/game/tools/blender/tests/` + `lint_models.mjs` | Pass; mô-đun hàng rào/lối đi khớp lưới ± 1 mm | F140-AC-08, F140-AC-10, F140-AC-11 |
+| 3 | `make godot-models-previews TARGET=playground` | Contact sheet từng model + ảnh/MP4 toàn cảnh bố cục | F140-AC-02, F140-AC-14 |
+| 4 | (Tích hợp) Vào Vườn Bạn Bè, đi qua cổng vòm vào sân chơi | Đủ các khu; không vật chắn spawn/cổng gió/Chú Ong/hạt giống | F140-AC-01, F140-AC-02 |
+| 5 | (Tích hợp) Chạy vòng quanh mọi thiết bị, tap-to-move vào góc sân | Không kẹt, không góc chết, camera không bị hàng rào chắn | F140-AC-03, F140-AC-04 |
+| 6 | (Tích hợp) Ngồi lên ghế, ghế picnic, xích đu | Ngồi cục bộ bằng clip `sit`, không lời gọi server | F140-AC-06 |
+| 7 | (Tích hợp) `test_playground_walkable.gd` (lưới 1 m, bot 10 phút, 40 nhân vật) | Pass | F140-AC-03, F140-AC-05 |
+| 8 | (Tích hợp) Bake `LightmapGI`, mở trên Android (Mobile) và Web (Compatibility) | Bóng tĩnh mềm, bóng nhân vật (Android) / blob shadow (Web), sương nhẹ, parity đạt | F140-AC-12 |
+| 9 | (Tích hợp) Preset Thấp → Cao | Mật độ cây/hoa và tầm nhìn theo preset, MultiMesh cho vật lặp | F140-AC-13 |
+| 10 | (Tích hợp) `ZoneBenchmark --area=social_zone` Mobile + Compatibility; thiết bị lab | ≤ `scene_budget_zone`, ≥ 30 FPS | F140-AC-15 |
+| 11 | (Tích hợp) Export, `check-build-size.mjs` gói `social_zone` | ≤ 40 MB nén | F140-AC-16 |
+| 12 | `gen_greybox_zones.mjs --check`, `zone_lint.gd` | Sạch | F140-AC-01, F140-AC-07 |
+
+## 3. Lệnh test tự động
+
+```bash
+node --test src/game/tools/blender/tests/          # lint, mô-đun, asset thật
+node src/game/tools/blender/lint_models.mjs        # lint repo (CI)
+node src/game/tools/gen_greybox_zones.mjs --check  # điểm neo F071
+make godot-test                                     # GdUnit4 (tích hợp): đi lại, seat, parity
+make godot-export-check                             # export + ngân sách gói vùng
+```
+
+## 4. Bằng chứng cần nộp
+
+- Log dựng, `node --test`, `lint_models.mjs`; ảnh/MP4 trong `screenshots/` (agent đã xem, owner duyệt); khi tích hợp: GdUnit4 (đi lại, seat), ảnh hai renderer, bảng benchmark, size-check gói vùng.

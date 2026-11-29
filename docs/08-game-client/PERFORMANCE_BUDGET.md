@@ -1,6 +1,6 @@
 # Performance Budget — Ngân sách hiệu năng client (máy tầm trung)
 
-> Trạng thái: Draft · Phiên bản: 0.3 · Owner: Senior Godot Developer + Technical Artist · Cập nhật: 2026-11-29 (F137: số đo âm thanh §11) · 2026-11-28 (F137: §8 âm thanh Ogg Vorbis + stream, §11 phần âm thanh của tải đầu Web và gói vùng — ADR-0106) · 2026-11-25 (ADR-0103/F068: ngân sách giữ nguyên với art direction mới, blob shadow trên Web) · 2026-11-24 (ADR-0101: bỏ Windows, client chỉ Web/Android/iOS) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.3 · Owner: Senior Godot Developer + Technical Artist · Cập nhật: 2026-11-29 (ADR-0107 / F138, F140: §8 asset nhập có texture — ngân sách không đổi, lint đọc `.glb`; §11 `chr_textured_core_budget`) · 2026-11-29 (F137: số đo âm thanh §11) · 2026-11-28 (F137: §8 âm thanh Ogg Vorbis + stream, §11 phần âm thanh của tải đầu Web và gói vùng — ADR-0106) · 2026-11-25 (ADR-0103/F068: ngân sách giữ nguyên với art direction mới, blob shadow trên Web) · 2026-11-24 (ADR-0101: bỏ Windows, client chỉ Web/Android/iOS) · 2026-11-15
 > Liên quan: [ADR-0057](../adr/ADR-0057-chay-tren-may-tam-trung-hang-thiet-bi-va-ngan-sach-hieu-nang.md) · [ADR-0013](../adr/ADR-0013-nen-tang-client-release-1-0-gom-windows-android-ios-web.md) · [ADR-0101](../adr/ADR-0101-bo-windows-khoi-nen-tang-client-release-1-0.md) · [ADR-0047](../adr/ADR-0047-hai-he-thong-giao-dien-game-godot-3d-va-admin-ops-cms-lms.md) · [ADR-0055](../adr/ADR-0055-cong-thuc-toan-vat-ly-hoa-hoc-mathjax-4-hien-thi-mathlive-nh.md) · [GODOT_ARCHITECTURE](GODOT_ARCHITECTURE.md) · [WORLD_RENDERING](WORLD_RENDERING.md) · [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) · [DESIGN_SYSTEM](../05-ux/DESIGN_SYSTEM.md) · [TEST_STRATEGY](../12-project/TEST_STRATEGY.md)
 
 **Mục lục:** 1. Mục đích và phạm vi · 2. Hạng thiết bị tham chiếu · 3. Mục tiêu khung hình · 4. Renderer theo nền tảng · 5. Preset chất lượng · 6. Tự phát hiện và độ phân giải động · 7. Ngân sách theo cảnh · 8. Ngân sách asset · 9. Ngân sách UI 2D · 10. Ngân sách mạng (10.1 phòng máy) · 11. Thời gian tải và dung lượng · 12. Pin và nhiệt · 13. Kỹ thuật tối ưu bắt buộc · 14. Web export · 15. Quy trình kiểm soát · 16. Tiêu chí nghiệm thu
@@ -131,6 +131,7 @@ Học sinh đổi preset và từng thiết lập trong Cài đặt; lựa chọ
 - **Video bài học:** Ogg Theora, 480p/720p theo preset (§5), bitrate ≤ 1,5 Mbps ở 720p.
 - **Atlas và material:** mỗi zone ưu tiên một material toon dùng palette texture chung; số material duy nhất trong cảnh Hub ≤ 40.
 - Asset vượt ngân sách bị **chặn ở bước import CI** (script kiểm tra số tam giác, kích thước texture, số xương) trừ khi có ngoại lệ ghi rõ.
+- **Asset nhập có texture** ([ADR-0107](../adr/ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit-dung-bang-blender-headless.md), F138/F140) dùng **cùng** ngân sách bảng trên (không có ngưỡng riêng): nhân vật tính theo tổ hợp avatar nặng nhất (thân + mặt + tóc + trang phục + một phụ kiện mỗi slot) ở từng LOD, ≤ 3 material và một atlas 512² dùng chung; môi trường dùng atlas zone. `lint_models.mjs` đọc số tam giác/xương/ảnh hưởng/material/ảnh trực tiếp từ `.glb` và kích thước PNG ([WORLD_RENDERING §8.5](WORLD_RENDERING.md#85-asset-đồ-họa-nhập-có-texture-dựng-bằng-blender-f138-f140)); mesh sinh bằng code giữ làm dự phòng không tính vào cảnh khi asset nhập được dùng.
 
 ## 9. Ngân sách UI 2D
 
@@ -186,7 +187,7 @@ Tham số `classroom_reference_bandwidth` (đường truyền tham chiếu), `of
 | Mở activity player | ≤ 2 giây (media đã preload) |
 | Bản cài Android (APK/AAB base) | ≤ 300 MB |
 | Bản cài iOS | ≤ 300 MB |
-| Web tải đầu (wasm + pck lõi, đã nén) | ≤ 40 MB; phần còn lại tải theo vùng. Âm thanh trong lõi (UI, phản hồi học tập, stinger, nhạc `menu` + `hub`) ≤ `audio_core_budget` |
+| Web tải đầu (wasm + pck lõi, đã nén) | ≤ 40 MB; phần còn lại tải theo vùng. Âm thanh trong lõi (UI, phản hồi học tập, stinger, nhạc `menu` + `hub`) ≤ `audio_core_budget`; nhân vật có texture trong lõi (F138: `.glb` sau import + atlas, mọi item hiện có) ≤ `chr_textured_core_budget` |
 | Gói nội dung mỗi vùng (PCK) | ≤ 40 MB nén; trong đó nhạc + ambience của vùng ≤ `audio_zone_budget` |
 | Bộ nhớ cache nội dung trên thiết bị | ≤ 1,5 GB, xóa LRU theo vùng ít dùng |
 

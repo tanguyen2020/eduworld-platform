@@ -1,6 +1,9 @@
 # ADR-0103 — Art direction "Chibi anime cartoon 3D" thay stylized low-poly
 
-> **Trạng thái:** Accepted · thay phần "phong cách stylized low-poly" của OQ-16, dòng "Phong cách" của [WORLD_DESIGN §11](../01-game-design/WORLD_DESIGN.md#11-art-direction) và câu "phong cách stylized low-poly giữ nguyên" ở mục 7 của [ADR-0102](ADR-0102-nguon-asset-do-hoa-theo-license-mit-hoac-de-dai-hon.md) · **Ngày:** 2026-11-25 · **OQ:** OQ-16 · **Tài liệu:** [WORLD_DESIGN](../01-game-design/WORLD_DESIGN.md) · [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) · [DESIGN_SYSTEM](../05-ux/DESIGN_SYSTEM.md) · [WORLD_RENDERING](../08-game-client/WORLD_RENDERING.md) · [PERFORMANCE_BUDGET](../08-game-client/PERFORMANCE_BUDGET.md) · [Chỉ mục ADR](README.md)
+> **Trạng thái:** Accepted · Superseded một phần bởi [ADR-0107](ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit-dung-bang-blender-headless.md) (câu "asset của hướng mới vẫn tự làm bằng code; pack ngoài chỉ liệt kê URL" ở mục 4) · thay phần "phong cách stylized low-poly" của OQ-16, dòng "Phong cách" của [WORLD_DESIGN §11](../01-game-design/WORLD_DESIGN.md#11-art-direction) và câu "phong cách stylized low-poly giữ nguyên" ở mục 7 của [ADR-0102](ADR-0102-nguon-asset-do-hoa-theo-license-mit-hoac-de-dai-hon.md) · **Ngày:** 2026-11-25 · **OQ:** OQ-16 · **Tài liệu:** [WORLD_DESIGN](../01-game-design/WORLD_DESIGN.md) · [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) · [DESIGN_SYSTEM](../05-ux/DESIGN_SYSTEM.md) · [WORLD_RENDERING](../08-game-client/WORLD_RENDERING.md) · [PERFORMANCE_BUDGET](../08-game-client/PERFORMANCE_BUDGET.md) · [Chỉ mục ADR](README.md)
+
+> [!WARNING]
+> **Đã được thay một phần bởi ADR-0107 (2026-11-29).** Không còn hiệu lực: câu "Asset của hướng mới vẫn tự làm bằng code (công thức `src/game/tools/art/`); pack ngoài (nếu cần) chỉ liệt kê URL để owner tự tải" ở mục 4 — asset nhập có texture (`CC0-1.0`/`MIT`, dựng bằng script Blender headless) được dùng cạnh asset tự làm bằng code, agent được tải từ nguồn đã liệt kê ([ADR-0107](ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit-dung-bang-blender-headless.md)). **Còn hiệu lực:** toàn bộ art direction (mục 1–3, 5) và quy tắc license của mục 4.
 
 ## Bối cảnh
 
@@ -50,3 +53,4 @@ Ngày 2026-11-25 owner hỏi có áp dụng chung được bốn phong cách sau
 | Ngày | Thay đổi | Nguồn |
 |---|---|---|
 | 2026-11-25 | Tạo ADR (Accepted) | Owner 2026-11-25: "Chibi anime cartoon 3D" |
+| 2026-11-29 | Superseded một phần bởi ADR-0107: câu "asset hướng mới vẫn tự làm bằng code; pack ngoài chỉ liệt kê URL" ở mục 4 — asset nhập có texture CC0/MIT dựng bằng Blender dùng cạnh asset tự làm; art direction không đổi | Owner 2026-11-29; F138, F140 |
