@@ -38,3 +38,11 @@ make godot-export-check                             # export + ngân sách gói 
 ## 4. Bằng chứng cần nộp
 
 - Log dựng, `node --test`, `lint_models.mjs`; ảnh/MP4 trong `screenshots/` (agent đã xem, owner duyệt); khi tích hợp: GdUnit4 (đi lại, seat), ảnh hai renderer, bảng benchmark, size-check gói vùng.
+
+## 5. Bằng chứng tích hợp Godot (2026-12-03, T019–T028)
+
+- Lệnh dựng lại scene/dữ liệu: `node src/game/tools/gen_playground.mjs` (sinh `Playground.tscn`; `--check` trong cổng), `godot --headless --path src/game -s res://tools/world/bake_navmesh.gd` (navmesh; `-- --check`), lightmap: mở `social_zone/Zone.tscn` trong editor → chọn `LightmapGI` → Bake Lightmaps (Godot 4.7 không có API bake headless; bake lại khi đổi `Playground.tscn`, `zone_social_art.gd` hay ánh sáng zone).
+- GdUnit4: `test_playground_walkable.gd` 8/8, `test_renderer_parity_social.gd` 5/5 (SSIM 0,903), `test_zone_art_pass_4.gd` 8/8, `test_zone_benchmark.gd` pass; node: `tools/blender/tests/` 54/54, `scripts/godot/tests/` 58/58.
+- Benchmark và dung lượng: [PERFORMANCE_BUDGET §8](../../docs/08-game-client/PERFORMANCE_BUDGET.md#8-ngân-sách-asset) ("Số đo sân chơi trong Godot").
+- Ảnh trong game: `screenshots/pg_{overview,gate,child_eye}-ingame-*`, `pg_parity-ingame-*`, trước F140 `pg_overview-ingame-before-f094-*`; chụp lại bằng `godot --path src/game --rendering-method mobile -s res://tools/capture_zone.gd -- --area=social_zone --out=<dir> --shots=pg_overview,pg_gate,pg_child_eye --kids=8 --kit=code --size=1280x720` (`--playground=off` cho ảnh trước).
+- Còn mở: bot đi ngẫu nhiên 10 phút + tap-to-move và FPS thiết bị lab (T029), owner duyệt (T018, T030).

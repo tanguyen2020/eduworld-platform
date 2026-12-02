@@ -186,6 +186,11 @@ func _on_interacted(interactable_id: String, item: Interactable) -> void:
 		"quest_object":
 			quest_object_requested.emit(interactable_id)
 			return
+		"seat":
+			# F140-AC-06: a playground seat is local display only (no service, no server call).
+			if player != null and player.has_method("sit_at"):
+				player.call("sit_at", item)
+			return
 	var screen: StringName = KIND_SCREENS.get(item.kind, &"") as StringName
 	if screen.is_empty():
 		Log.debug("interactable_without_screen", {"interactable_id": interactable_id})

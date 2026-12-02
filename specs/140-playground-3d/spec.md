@@ -22,6 +22,14 @@
 - Q: Atlas và material? → A: một atlas zone `env_playground_a_albedo.png` 512² (ô 32 px phẳng hoặc dải màu giữa hai token / trộn token), một material `env_playground_a` cho mọi model sân chơi, `.glb` không nhúng ảnh (Godot gán material theo tên, như nhân vật F138); điểm ngồi là nút rỗng `seat_<i>` trong `.glb`.
 - Q: Có thêm thú nhún không? → A: có — thú nhún hình ong (bạn của Chú Ong Kết Nối) và bọ rùa, là cảnh trang trí có điểm `seat`, như các thiết bị khác (không vật lý, câu hỏi mở F140-1 giữ nguyên).
 
+### Session 2026-12-03 (job tích hợp Godot T019–T030) [Confirmed — owner "chốt hết": phương án an toàn nhất]
+
+- Q: Bản phát hành có dùng sân chơi khi owner chưa duyệt ảnh (T018)? → A: Cùng quy tắc manifest của F138: client chỉ vẽ bộ sân chơi khi **mọi** file của `social_zone` trong manifest có `review.agent_checked` và (bản release) `review.owner_approved` (`TexturedKit.zone_kit_approved`); ngược lại vẽ góc sân chơi F094 (mesh `prop_social_playground_a` + va chạm) làm dự phòng như ADR-0107 mục 1 — không xóa asset sinh bằng code. Bản debug/editor (ảnh, benchmark, test) vẽ bộ sân chơi. Góc F094 bỏ khỏi `LAYOUT`/`BLOCKED` của `zone_social_art.gd` (vùng x 3,6…24,4, z −3,5…23,5 không rải cây/hoa ngẫu nhiên), cát dưới góc F094 chuyển vào mesh dự phòng.
+- Q: Dựng scene thế nào? → A: `tools/gen_playground.mjs` sinh `Playground.tscn` từ `playground_layout.json` + `.glb` (một nguồn với ảnh Blender và test bố cục; `--check` trong cổng): phần tử duy nhất là instance `.glb` (importer chuyển `-colonly` thành va chạm, giữ `seat_<i>`), hàng rào/cây/bụi/hoa là `MultiMeshInstance3D` (`PlaygroundMultiMesh`) với va chạm lồi đọc từ nút `-colonly`; `PlaygroundRoot` (@tool) đặt LOD theo `env_lod_distances` [Proposed 10 / 25 m], material dùng chung `env_playground_a` (atlas, nén VRAM + mipmap) và bản không viền `env_playground_a_flat` cho mặt sân/lối đi/hoa.
+- Q: Mật độ hoa theo preset? → A: Dùng cơ chế `decor` hiện có (ZoneArtQuality `decor_density` 25/60/100 %) trên tập rải ở mật độ `high` đã xáo trộn, thay vì mật độ riêng từng vùng của bố cục (tỉ lệ thấp/cao của bố cục 0,21–0,33 / 0,57–0,67 ≈ 0,25 / 0,6) — một quy tắc mật độ cho mọi vùng.
+- Q: Hàng rào vẽ bằng MultiMesh có bake lightmap được không? → A: Không (MultiMesh nhận ánh sáng động + probe, WORLD_RENDERING §7); theo chỉ đạo coordinator hàng rào/cây/hoa là MultiMesh; chỉ LOD0 của mặt sân, thiết bị, ghế, đèn, cổng được bake.
+- Q: Ngồi trên ghế? → A: `seat` là Interactable cục bộ (prompt "Ngồi"); dùng nó thì avatar (chỉ hình) dời lên điểm `seat_<i>` và chạy clip `sit`, thân nhân vật đứng yên tại chỗ; di chuyển/nhảy thì đứng dậy; không gọi server, không quy tắc nghiệp vụ.
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Sân chơi đẹp, đi lại được, an toàn (Priority: P1) 🎯 MVP

@@ -28,6 +28,8 @@ godot/.godot/
 godot/export/
 godot/build/
 src/game/.godot/
+# F140: UV2 unwrap cache written next to a .glb imported with "Static Lightmaps" (regenerated on import)
+*.unwrap_cache
 src/game/build/
 src/game/reports/
 src/game/android/

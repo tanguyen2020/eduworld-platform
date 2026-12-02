@@ -26,10 +26,11 @@ const SET_PIECES: Dictionary = {
 		"StudyDesks": ["", 0.0, ["roof", "wood", "wall_yellow"]],
 		"BookArch": ["", 0.0, ["cloth_red", "cloth_blue", "flower_white"]],
 	},
+	# F140: the F094 playground corner gave way to the Friendship Playground (test_playground_walkable.gd); its mesh is
+	# only the display fallback of an unapproved kit (PlaygroundFallback).
 	"social_zone": {
 		"SeedPlanter": ["collectible.social.flower_seed", 4.5, ["roof", "lantern_glow", "leaf_dark", "cloth_blue", "flower_white"]],
 		"HeartArch": ["", 0.0, ["flower_pink", "cloth_red", "leaf"]],
-		"Playground": ["", 0.0, ["cloth_red", "cloth_blue", "wood"]],
 		"PicnicSpot": ["", 0.0, ["cloth_red", "cloth_blue", "basket"]],
 		"ClubCorner": ["", 0.0, ["cloth_blue", "cloth_green", "cloth_violet"]],
 	},
@@ -117,10 +118,12 @@ static func _slots(mesh: Mesh) -> Dictionary:
 	return out
 
 
+## World anchors of the seed (F071); the local playground seats of F140 (kind `seat`, display only) are not anchors.
 static func _interactables(zone: Node) -> Dictionary:
 	var out: Dictionary = {}
 	for node: Node in zone.find_children("*", "Interactable", true, false):
-		out[(node as Interactable).interactable_id] = node
+		if (node as Interactable).kind != "seat":
+			out[(node as Interactable).interactable_id] = node
 	return out
 
 
@@ -250,7 +253,11 @@ func test_every_mesh_uses_a_generated_toon_preset() -> void:
 			assert_str(material.resource_path).override_failure_message(where).starts_with(GENERATED)
 			var decor: bool = node.is_in_group(ZoneArtQuality.DECOR_GROUP) and material.next_pass == null
 			var far: bool = node.name == &"Far" and geo.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if not (decor or far):
+			# F140: the playground draws its flat kit preset (no outline pass) on the ground pieces, the small props and every
+			# LOD1+ (PlaygroundRoot; test_playground_walkable.gd) — a generated preset too.
+			var flat_kit: bool = String(node.get_path()).contains("/Playground/") \
+					and material.resource_path == String(Art3dTokens.MATERIAL_PATHS["env_playground_a_flat"])
+			if not (decor or far or flat_kit):
 				assert_object(material.next_pass).override_failure_message(where).is_not_null()
 			checked += 1
 		assert_int(checked).is_greater(10)

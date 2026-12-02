@@ -106,7 +106,9 @@ export function lintModels(opts = {}) {
   for (const f of assetsFiles) {
     if (FORBIDDEN_EXT.includes(path.extname(f).toLowerCase())) add(f, 'source/pack file in the repo (ADR-0107: final .glb/.png only)');
   }
-  const textured = assetsFiles.filter((f) => /^assets\/models\/[^/]+\/textured\//.test(f) && !f.endsWith('.import'));
+  // Godot import side files: `.import` and the UV2 `.unwrap_cache` of "Static Lightmaps" (F140, git-ignored).
+  const textured = assetsFiles.filter((f) => /^assets\/models\/[^/]+\/textured\//.test(f) && !f.endsWith('.import')
+    && !f.endsWith('.unwrap_cache'));
   for (const f of textured) if (!/\.(glb|png)$/.test(f)) add(f, 'only .glb and .png belong in a textured/ folder');
   const manifestFile = path.join(root, MANIFEST_PATH);
   if (!fs.existsSync(manifestFile)) {

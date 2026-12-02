@@ -188,7 +188,7 @@ test('F138-AC-26: textured character kit of the Web PCK is measured from its fil
   // CLI: the limit comes from CONFIG_DEFAULTS (--defaults), blocking like the other rows.
   const doc = path.join(d, 'defaults.md');
   fs.writeFileSync(doc, '| `chr_textured_core_budget` | 0,03 (test) | MB nén | code | x | y |\n');
-  fs.writeFileSync(path.join(d, 'budget.md'), tiny.replace('≤ 0,02 MB', '≤ 1 MB'));
+  fs.writeFileSync(path.join(d, 'budget.md'), tiny.replace('≤ 0,02 MB', '≤ 1 MB').replace('≤ 0,01 MB nén', '≤ 1 MB nén'));
   const run = (...a) => spawnSync(process.execPath, [path.join(here, '..', 'check-build-size.mjs'), `--budget=${path.join(d, 'budget.md')}`, ...a], { encoding: 'utf8' });
   const over = run(`--web=${path.join(d, 'web')}`, `--defaults=${doc}`);
   assert.equal(over.status, 1, over.stdout + over.stderr);
@@ -196,5 +196,33 @@ test('F138-AC-26: textured character kit of the Web PCK is measured from its fil
   fs.writeFileSync(doc, '| `chr_textured_core_budget` | 4 (test) | MB nén | code | x | y |\n');
   const ok = run(`--web=${path.join(d, 'web')}`, `--defaults=${doc}`);
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('F140-AC-16: the social_zone playground content of the Web PCK is measured against the zone package limit (build_size)', async () => {
+  const { zoneKitBytes } = await import('../check-build-size.mjs');
+  const files = {
+    '.godot/imported/prop_playground_slide_a.glb-0123456789abcdef0123456789abcdef.scn': rand(30_000),
+    '.godot/imported/env_playground_a_albedo.png-0123456789abcdef0123456789abcdef.s3tc.ctex': rand(10_000),
+    '.godot/imported/veg_tree_oak_a.glb-0123456789abcdef0123456789abcdef.scn': rand(5_000),
+    'scenes/world/zones/social_zone/Playground.tscn.remap': Buffer.from('[remap]\n'),
+    '.godot/exported/133200997/export-0123456789abcdef0123456789abcdef-Playground.scn': rand(8_000),
+    'scenes/world/zones/social_zone/navmesh_social_zone.res': rand(4_000),
+    '.godot/imported/chr_body_kid_a.glb-0123456789abcdef0123456789abcdef.scn': rand(20_000),
+    'assets/models/env/env_social_terrain_a.res': rand(9_000),
+  };
+  const pck = fakePck(files);
+  const counted = zoneKitBytes(pck, 'social_zone');
+  assert.equal(counted.files, 6);
+  assert.ok(counted.bytes > 57_000 && counted.bytes < 60_000, `${counted.bytes}`);
+  const budget = parseBudget(tiny);
+  const d = tmp();
+  fs.mkdirSync(path.join(d, 'web'));
+  fs.writeFileSync(path.join(d, 'web', 'index.pck'), pck);
+  const row = measure({ web: path.join(d, 'web') }, budget).find((r) => r.name === 'zone social_zone playground');
+  assert.ok(row, 'row of the playground package');
+  assert.equal(row.kind, 'bundle');
+  assert.equal(row.limit, budget.bundle);
+  assert.equal(row.ok, row.bytes <= budget.bundle);
   fs.rmSync(d, { recursive: true, force: true });
 });

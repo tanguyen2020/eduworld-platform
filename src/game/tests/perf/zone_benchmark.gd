@@ -57,6 +57,9 @@ func _ready() -> void:
 			area = arg.trim_prefix("--area=")
 		elif arg.begins_with("--avatars="):
 			avatars = clampi(arg.trim_prefix("--avatars=").to_int(), 0, 60)
+		elif arg == "--playground=off":
+			# F140: the zone with the F094 fallback instead of the imported playground (before/after numbers).
+			TexturedKit.unavailable.append("prop_playground_slide_a")
 		elif arg == "--kit=code":
 			TexturedKit.enabled = false  # F138: the same crowd with the F068 code avatars (before/after)
 		elif arg.begins_with("--preset=") and arg.trim_prefix("--preset=") in QualityPolicy.PRESET_NAMES:

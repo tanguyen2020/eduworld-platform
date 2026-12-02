@@ -82,7 +82,8 @@ static func scene_stats(root: Node) -> Dictionary:
 			triangles += mi.mesh.get_faces().size() / 3
 			for s: int in mi.mesh.get_surface_count():
 				draw_calls += material_passes(mi.material_override if mi.material_override != null else mi.get_active_material(s))
-		elif node is MultiMeshInstance3D and (node as MultiMeshInstance3D).is_visible_in_tree():
+		elif node is MultiMeshInstance3D and (node as MultiMeshInstance3D).is_visible_in_tree() \
+				and (node as MultiMeshInstance3D).visibility_range_begin <= 0.0:
 			var mmi: MultiMeshInstance3D = node as MultiMeshInstance3D
 			if mmi.multimesh != null and mmi.multimesh.mesh != null:
 				var count: int = mmi.multimesh.visible_instance_count

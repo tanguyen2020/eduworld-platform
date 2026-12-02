@@ -5277,6 +5277,9 @@ msgstr ""
 msgid "ui.world.action.interact"
 msgstr ""
 
+msgid "ui.world.action.sit"
+msgstr ""
+
 msgid "ui.world.area_locked"
 msgstr ""
 

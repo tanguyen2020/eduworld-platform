@@ -5498,6 +5498,9 @@ msgstr "[!! Ĺööķ çĺöšëŕ ~~~~~ !!]"
 msgid "ui.world.action.interact"
 msgstr "[!! Üšë ~~ !!]"
 
+msgid "ui.world.action.sit"
+msgstr "[!! Šïţ ~~ !!]"
+
 msgid "ui.world.area_locked"
 msgstr "[!! Ţĥïš áŕëá ïš ñöţ öþëñ ýëţ: {requirements} ~~~~~~~~~~~~~~~~~ !!]"
 

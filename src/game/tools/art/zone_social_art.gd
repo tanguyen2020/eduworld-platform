@@ -5,9 +5,12 @@ extends RefCounted
 ## A cheerful flower garden for friends and clubs: Buzzy's beehive pavilion (a honey-yellow hive dome with a round
 ## door, a heart on top and flower trellises) behind the wind gate; the seed planter beside
 ## `collectible.social.flower_seed` (a big pot with a young sunflower, a watering can, a little fence); a heart-shaped
-## flower arch over the lane; a playground (swings, seesaw); a picnic spot; the club corner of three canopies with
-## pennants; heart flower beds, bunting and balloons. No text (R2); colours are art palette slots only (R32);
-## collision lives in the zone scene.
+## flower arch over the lane; a picnic spot; the club corner of three canopies with pennants; heart flower beds,
+## bunting and balloons. No text (R2); colours are art palette slots only (R32); collision lives in the zone scene.
+## F140: the east part (x 8…22, z 0…20 and its tree rows / west rock garden) is the Friendship Playground built in
+## Blender (scenes/world/zones/social_zone/Playground.tscn); the F094 playground corner (swings, seesaw on sand) is
+## no longer part of the layout or of the scatter — `playground()` stays as the display fallback shown only while the
+## imported playground is not approved for the build (ADR-0107 §1, PlaygroundRoot).
 
 const LowPoly := preload("res://tools/art/lowpoly_mesh.gd")
 const HubArt := preload("res://tools/art/hub_art.gd")
@@ -19,7 +22,11 @@ const PLAZA: Vector3 = Vector3(0, 0, 4)
 const PLAZA_RADIUS: float = 6.5
 const SEED_PAD: Vector3 = Vector3(8, 0, -4)
 const PLANTER: Vector3 = Vector3(11.2, 0, -6.4)
+## F094 fallback corner (PlaygroundRoot fallback) and the F140 playground area kept clear of the scatter: fence
+## 14 × 20 m at (15, 0, 10), tree rows 2 m outside it, the rock garden west of the gate (playground_layout.json).
 const PLAYGROUND: Vector3 = Vector3(13.5, 0, 11.0)
+const PLAYGROUND_AREA: Vector3 = Vector3(14.0, 0, 10.0)
+const PLAYGROUND_AREA_HALF: Vector2 = Vector2(10.4, 13.5)
 const PICNIC: Vector3 = Vector3(-13.0, 0, -9.5)
 const CLUBS: Vector3 = Vector3(-13.5, 0, 11.5)
 const ARCH_Z: float = -12.0
@@ -31,7 +38,7 @@ const LAYOUT: Dictionary = {
 }
 const BLOCKED: Array = [
 	[PLANTER, Vector2(1.8, 1.8)],
-	[PLAYGROUND, Vector2(3.6, 3.0)],
+	[PLAYGROUND_AREA, PLAYGROUND_AREA_HALF],
 	[PICNIC, Vector2(3.4, 2.8)],
 	[CLUBS, Vector2(4.6, 3.4)],
 	[Vector3(0, 0, ARCH_Z), Vector2(4.0, 1.2)],
@@ -67,11 +74,11 @@ static func terrain() -> ArrayMesh:
 	ZoneKit.pad(m, th, Vector3(0, 0, -20))
 	ZoneKit.glow_ring(m, Vector3(0, 0, -20), 3.0)
 	ZoneKit.glow_ring(m, SEED_PAD, 3.0)
-	# a heart mosaic in the middle of the plaza and soft sand under the playground and the picnic
+	# a heart mosaic in the middle of the plaza and paving under the club corner (the F094 playground sand is part of
+	# the fallback mesh `playground()`, F140)
 	m.push(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3(1.3, 1.3, 1.0)), PLAZA + Vector3(0, 0.09, 0)))
 	m.extrude(HubArt._icon_points("social_zone"), 0.01, "flower_pink")
 	m.pop()
-	HubArt._disk(m, PLAYGROUND + Vector3.UP * 0.05, 3.4, 20, "path")
 	HubArt._disk(m, CLUBS + Vector3.UP * 0.05, 3.8, 20, "paving")
 	ZoneKit.boundary(m, th)
 	return m.build()
@@ -218,9 +225,11 @@ static func heart_arch() -> ArrayMesh:
 
 
 ## Playground: an A-frame swing set with two swings and a seesaw (front along +Z).
+## F094 playground corner (swings, seesaw on soft sand): F140 display fallback only (PlaygroundRoot).
 static func playground() -> ArrayMesh:
 	var m: LowPoly = ZoneKit.builder()
 	m.blob_detail = 0
+	HubArt._disk(m, Vector3.UP * 0.05, 3.4, 20, "path")
 	for x: float in [-1.8, 1.8]:
 		for z: float in [-0.7, 0.7]:
 			HubArt._limb(m, Vector3(x, 0, z * 1.3), Vector3(x, 2.7, 0), 0.07, 0.06, "cloth_red")

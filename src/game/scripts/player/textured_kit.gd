@@ -126,6 +126,23 @@ static func _ensure_manifest() -> void:
 					_manifest[String((raw as Dictionary).get("path", ""))] = raw
 
 
+## F140: true when every manifest file of the imported environment kit of `zone` is on this client and passes the
+## manifest gate (agent-checked; release builds also owner-approved) — PlaygroundRoot shows the kit, else the F094
+## fallback. False when the zone has no imported file.
+static func zone_kit_approved(zone: String) -> bool:
+	_ensure_manifest()
+	var found: bool = false
+	for path: String in _manifest:
+		var record: Dictionary = _manifest[path] as Dictionary
+		if String(record.get("zone", "")) != zone:
+			continue
+		found = true
+		var usable_file: bool = not path.get_file().get_basename() in unavailable and ResourceLoader.exists("res://" + path)
+		if not usable_file or not record_approved(record, OS.is_debug_build()):
+			return false
+	return found
+
+
 ## The textured avatar needs the body, every face and the clip-free rest: without them the avatar stays F068.
 static func avatar_ready() -> bool:
 	if not usable(BODY):

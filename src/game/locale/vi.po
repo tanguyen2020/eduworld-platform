@@ -1623,6 +1623,9 @@ msgstr "Xem kỹ"
 msgid "ui.world.action.interact"
 msgstr "Dùng"
 
+msgid "ui.world.action.sit"
+msgstr "Ngồi"
+
 msgid "ui.world.area_locked"
 msgstr "Khu này chưa mở: {requirements}"
 

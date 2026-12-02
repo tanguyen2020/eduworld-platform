@@ -15,16 +15,25 @@ extends CharacterBody3D
 @export var tap_to_move: TapToMove = null
 @export var avatar: Node3D = null
 
+## F140: the sit clip puts the hips this far below the avatar pivot on a seat empty (`seat_<i>` of the playground kit,
+## same offset as the Blender previews `pg_previews.py`), for the clip-set rest; the F068 rig scales it by its hips.
+const SEAT_PIVOT_DROP: float = 0.42
+
 ## Analog move input from the HUD joystick (x = right, y = forward), length ≤ 1.
 var move_input: Vector2 = Vector2.ZERO
 ## Off while a panel owns the input (journal, dialogs).
 var input_enabled: bool = true
 var _jump_requested: bool = false
 var _gravity: float = 9.8
+## F140: true while the avatar sits on a playground seat (display only).
+var seated: bool = false
+var _avatar_home: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
 	add_to_group(Interactable.PLAYER_GROUP)
+	if avatar != null:
+		_avatar_home = avatar.position
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	if tap_to_move != null:
 		tap_to_move.set_band(AppState.grade_band)
@@ -57,6 +66,29 @@ func face(yaw: float) -> void:
 		avatar.rotation.y = yaw
 	if camera_rig != null:
 		camera_rig.set_yaw(yaw)
+
+
+## F140-AC-06: sits the avatar on a playground seat — local display only, no server call, no rule: the avatar moves
+## onto the seat empty facing its front and plays `sit` (AnimDriver); the body stays where the student stood. Moving or
+## jumping stands up again (`stand_up`).
+func sit_at(seat: Node3D) -> void:
+	if avatar == null or seat == null:
+		return
+	var builder: AvatarBuilder = avatar as AvatarBuilder
+	var ratio: float = 1.0 if builder == null or builder.textured else TexturedKit.rig_ratio(KidSkeleton.BONE_REST)
+	seated = true
+	avatar.global_position = seat.global_position - Vector3(0.0, SEAT_PIVOT_DROP * ratio, 0.0)
+	avatar.rotation.y = seat.global_rotation.y
+	if anim_driver != null:
+		anim_driver.set_locomotion("sit")
+
+
+func stand_up() -> void:
+	if not seated:
+		return
+	seated = false
+	if avatar != null:
+		avatar.position = _avatar_home
 
 
 ## Keyboard (actions) + joystick input as a 2D vector (x right, y forward).
@@ -98,6 +130,8 @@ func step(delta: float) -> void:
 		horizontal = tap_to_move.direction_from(global_position) * walk_speed
 	elif not input.is_zero_approx() and tap_to_move != null:
 		tap_to_move.clear()
+	if seated and (not horizontal.is_zero_approx() or _jump_requested):
+		stand_up()
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if is_on_floor():

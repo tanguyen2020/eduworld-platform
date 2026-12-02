@@ -7,6 +7,8 @@
 //   - textured characters (F138 T035, F138-AC-26): the Brotli size of the kit's entries inside the Web core PCK
 //     (imported `.glb` scenes + atlas of assets/models/chr/textured, read from the PCK file table) against
 //     `chr_textured_core_budget` of CONFIG_DEFAULTS (--defaults, R33);
+//   - imported zone kits (F140 T022, F140-AC-16): the Brotli size of the social_zone playground entries (kit `.glb`
+//     scenes + atlas, Playground scene, navmesh, lightmap) inside the Web PCK against the zone package limit;
 //   - audio (F137 T038, F137-AC-29): with --audio=<report of `lint_audio.mjs --budget --json`>, one row per catalog
 //     bundle (core ≤ audio_core_budget, each zone ≤ audio_zone_budget). The limits are the ones the lint read from
 //     CONFIG_DEFAULTS (R33), copied from the report, so the release report blocks on them next to the Web download.
@@ -97,6 +99,29 @@ export function pckEntries(buf) {
   return out;
 }
 
+/** Entries of the imported environment kit of a zone inside a PCK (F140 T022, F140-AC-16): the playground `.glb`
+ * scenes / atlas (`prop_playground_*`, `env_playground_*`, `veg_*` of assets/models/{prop,env,veg}/textured), the
+ * generated scene, its navmesh and lightmap. */
+const ZONE_KITS = {
+  social_zone: [
+    /(^|\/)(?:prop_playground_|env_playground_|veg_)[a-z0-9_]+(?:\.glb|_albedo\.png)(?:-[0-9a-f]{32}\.[a-z0-9.]+|\.import)$/,
+    /(^|\/)scenes\/world\/zones\/social_zone\/(?:Playground\.tscn|navmesh_social_zone\.res|Zone\.lmbake|Zone\.exr)/,
+    /-Playground\.scn$/,
+  ],
+};
+
+/** Brotli bytes and count of the entries of the imported kit of `zone` in a PCK buffer. */
+export function zoneKitBytes(buf, zone) {
+  let bytes = 0;
+  let files = 0;
+  for (const e of pckEntries(buf)) {
+    if (!(ZONE_KITS[zone] || []).some((re) => re.test(e.path))) continue;
+    bytes += brotli(buf.subarray(e.offset, e.offset + e.size));
+    files += 1;
+  }
+  return { bytes, files };
+}
+
 /** Brotli bytes and count of the textured character entries of a PCK buffer. */
 export function chrTexturedBytes(buf) {
   let bytes = 0;
@@ -130,6 +155,12 @@ export function measure({ android = [], ios = [], web = '', bundles = '', audio 
     if (chr > 0 && pck) {
       const kit = chrTexturedBytes(fs.readFileSync(pck));
       row('chr textured core', 'chr', kit.bytes, `Brotli, ${kit.files} files of ${path.basename(pck)}`, chr);
+    }
+    if (pck) {
+      for (const zone of Object.keys(ZONE_KITS)) {
+        const kit = zoneKitBytes(fs.readFileSync(pck), zone);
+        if (kit.files) row(`zone ${zone} playground`, 'bundle', kit.bytes, `Brotli, ${kit.files} files of ${path.basename(pck)}`);
+      }
     }
   }
   if (bundles) {

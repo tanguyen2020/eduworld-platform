@@ -909,9 +909,9 @@
    "seed": 1401,
    "min_spacing": 0.5,
    "density": {
-    "low": 0.4,
-    "medium": 0.9,
-    "high": 1.4
+    "low": 0.3,
+    "medium": 0.6,
+    "high": 0.9
    }
   },
   {
@@ -929,9 +929,9 @@
    "seed": 1402,
    "min_spacing": 0.5,
    "density": {
-    "low": 0.4,
-    "medium": 0.9,
-    "high": 1.4
+    "low": 0.3,
+    "medium": 0.6,
+    "high": 0.9
    }
   },
   {
@@ -950,9 +950,9 @@
    "seed": 1403,
    "min_spacing": 0.6,
    "density": {
-    "low": 0.15,
-    "medium": 0.4,
-    "high": 0.7
+    "low": 0.12,
+    "medium": 0.28,
+    "high": 0.45
    }
   },
   {
@@ -971,9 +971,9 @@
    "seed": 1404,
    "min_spacing": 0.6,
    "density": {
-    "low": 0.15,
-    "medium": 0.4,
-    "high": 0.7
+    "low": 0.12,
+    "medium": 0.28,
+    "high": 0.45
    }
   },
   {
@@ -993,9 +993,9 @@
    "seed": 1405,
    "min_spacing": 0.45,
    "density": {
-    "low": 0.6,
-    "medium": 1.2,
-    "high": 1.8
+    "low": 0.4,
+    "medium": 0.8,
+    "high": 1.2
    }
   }
  ]

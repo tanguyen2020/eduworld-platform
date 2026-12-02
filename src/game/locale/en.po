@@ -1623,6 +1623,9 @@ msgstr "Look closer"
 msgid "ui.world.action.interact"
 msgstr "Use"
 
+msgid "ui.world.action.sit"
+msgstr "Sit"
+
 msgid "ui.world.area_locked"
 msgstr "This area is not open yet: {requirements}"
 

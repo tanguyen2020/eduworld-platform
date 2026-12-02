@@ -10,7 +10,7 @@ import { formatCssVars } from '../sd/formats/css-vars.mjs';
 import { formatGameShellCss } from '../sd/formats/game-shell-css.mjs';
 import { formatGodotJson } from '../sd/formats/godot-json.mjs';
 import { formatUiTokens, formatArt3dTokens, themeFile, compactThemeFile, HIGH_CONTRAST_THEME } from '../sd/formats/gdscript-tokens.mjs';
-import { formatTheme, compactMap, formatEnvironment, formatGradient, formatIcon, godotFontFiles, artPaletteSlots, formatToonMaterial, formatTexturedMaterial } from '../sd/formats/godot-tres.mjs';
+import { formatTheme, compactMap, formatEnvironment, formatGradient, formatIcon, godotFontFiles, artPaletteSlots, formatToonMaterial, formatTexturedMaterial, formatAtlasMaterial, ENV_ATLASES } from '../sd/formats/godot-tres.mjs';
 
 /** Toon material presets (F067, DESIGN_SYSTEM §5.3): with the outline pass, without it for small dense decor, and for skinned characters (F068: the outline follows the skinned NORMAL, not the rest-pose COLOR normal). */
 export const TOON_MATERIALS = { toon: { outline: true }, toon_no_outline: { outline: false }, toon_skinned: { outline: true, smoothNormals: false } };
@@ -67,7 +67,8 @@ export async function generate({ designDir = DESIGN_DIR, loaded = loadContexts(d
   const slots = artPaletteSlots(game, loaded.contexts.game.tokens);
   for (const [name, opts] of Object.entries(TOON_MATERIALS)) files.set(`${OUTPUTS.artDir}/mat_${name}.tres`, formatToonMaterial(game, version, { label: name, slots, ...opts }));
   for (const [name, opts] of Object.entries(TEXTURED_MATERIALS)) files.set(`${OUTPUTS.artDir}/mat_${name}.tres`, formatTexturedMaterial(game, version, { label: name, ...opts }));
-  files.set(`${OUTPUTS.artDir}/art3d_tokens.gd`, formatArt3dTokens(game, zones, kinds, version, slots, [...Object.keys(TOON_MATERIALS), ...Object.keys(TEXTURED_MATERIALS)]));
+  for (const [name, opts] of Object.entries(ENV_ATLASES)) files.set(`${OUTPUTS.artDir}/mat_${name}.tres`, formatAtlasMaterial(game, version, { label: name, ...opts }));
+  files.set(`${OUTPUTS.artDir}/art3d_tokens.gd`, formatArt3dTokens(game, zones, kinds, version, slots, [...Object.keys(TOON_MATERIALS), ...Object.keys(TEXTURED_MATERIALS), ...Object.keys(ENV_ATLASES)]));
 
   for (const f of Object.values(godotFontFiles())) {
     files.set(f.dest, fs.readFileSync(path.join(designDir, f.src)));
