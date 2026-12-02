@@ -13,16 +13,23 @@ const ZONE_NODES: PackedStringArray = [
 var _services: ServiceLocator = null
 
 
+## F141: the flags before the test (school work is shown in the game for these F062/F064/F123 tests).
+var _f141_flags: Dictionary = {}
+
+
 func before_test() -> void:
+	_f141_flags = AppState.feature_flags
 	_services = AppState.services
 	AppState.spawn_point_id = ""
 	Log.clear()
+	AssignmentFixtures.show_in_game()
 
 
 func after_test() -> void:
 	AppState.services = _services
 	AppState.spawn_point_id = ""
 	AppState.player = {}
+	AppState.feature_flags = _f141_flags
 
 
 func _spawn(id: String) -> Array:
@@ -93,6 +100,7 @@ func test_return_home_puts_the_player_back_on_the_default_spawn() -> void:
 func test_entering_and_returning_to_the_hub_refreshes_assignments() -> void:
 	var h: AuthHarness = AuthHarness.create()
 	await h.sign_in()
+	AssignmentFixtures.show_in_game()
 	AppState.services = ServiceLocator.new(h.api, AppState, h.clock)
 	h.http.reply(ROUTE, 200, AssignmentFixtures.two())
 	var r: Array = await _spawn("")

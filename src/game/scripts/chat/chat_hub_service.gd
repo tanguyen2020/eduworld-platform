@@ -82,6 +82,7 @@ func refresh() -> void:
 ## Rebuilds the tabs from the last listed channels (clubs / friends / instance changed).
 func rebuild() -> void:
 	state.dm_allowed = dm_policy_allows()
+	state.common_tenant = app_state != null and app_state.get("player") is Dictionary 			and TenantWording.is_common(app_state.get("player") as Dictionary)
 	var out: Dictionary = state.rebuild(_listed, chat.store if chat != null else null, _clubs(), _friends(), in_hub())
 	for id: String in out["leave"] as PackedStringArray:
 		# F112-AC-03: the old area channel is left and its messages leave the RAM.

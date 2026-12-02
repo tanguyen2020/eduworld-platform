@@ -164,6 +164,9 @@ msgstr "[!! Šëñđ áğáïñ ~~~~ !!]"
 msgid "ui.activity_player.results_later"
 msgstr "[!! Šüƀɱïţţëđ! Ŕëšüĺţš ŵïĺĺ áþþëáŕ ŵĥëñ ýöüŕ šçĥööĺ ŕëĺëášëš ţĥëɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.activity_player.results_later.common"
+msgstr "[!! Šüƀɱïţţëđ! Ŕëšüĺţš ŵïĺĺ áþþëáŕ öñçë ţĥëý áŕë ŕëĺëášëđ. ~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.activity_player.tap_again"
 msgstr "[!! Ţáþ ïţ áğáïñ ţö ƀë šüŕë! ~~~~~~~~~~ !!]"
 
@@ -403,6 +406,9 @@ msgstr "[!! Ţöüŕñáɱëñţ ~~~~ !!]"
 
 msgid "ui.arena.mode.tournament.hint"
 msgstr "[!! Öñ ţĥë šçĥööĺ šçĥëđüĺë ~~~~~~~~~ !!]"
+
+msgid "ui.arena.mode.tournament.hint.common"
+msgstr "[!! Öñ ţĥë ţöüŕñáɱëñţ šçĥëđüĺë ~~~~~~~~~~~ !!]"
 
 msgid "ui.arena.mode.unranked"
 msgstr "[!! Pŕáçţïçë, ñöţ ŕáñķëđ ~~~~~~~~ !!]"
@@ -974,6 +980,9 @@ msgstr "[!! Fïñïšĥ ţĥë ĺëvëĺ ƀëƒöŕë ţö üñĺöçķ ~~~~~~~~
 msgid "ui.challenge.locked.school_disabled"
 msgstr "[!! Ýöüŕ šçĥööĺ ĥáš ñöţ öþëñëđ ţĥïš ĺëvëĺ ~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.challenge.locked.school_disabled.common"
+msgstr "[!! Ţĥïš ĺëvëĺ ïš ñöţ öþëñ ýëţ ~~~~~~~~~~~ !!]"
+
 msgid "ui.challenge.minutes"
 msgstr "[!! {m} ɱïñ ~~~ !!]"
 
@@ -1277,6 +1286,9 @@ msgstr "[!! Ýöüŕ ɱëššáğë ïš ƀëïñğ çĥëçķëđ ƒöŕ šáƒ
 msgid "ui.chat.feedback.kind_not_allowed"
 msgstr "[!! Ýöüŕ šçĥööĺ üšëš öñĺý qüïçķ ɱëššáğëš áñđ ëɱöĵï þïçţüŕëš ĥëŕë. ~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.chat.feedback.kind_not_allowed.common"
+msgstr "[!! Öñĺý qüïçķ ɱëššáğëš áñđ ëɱöĵï þïçţüŕëš áŕë üšëđ ĥëŕë. ~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.chat.feedback.masked"
 msgstr "[!! Šöɱë ŵöŕđš ŵëŕë ĥïđđëñ. Ĺëţ'š üšë ķïñđ ŵöŕđš! ~~~~~~~~~~~~~~~~~~ !!]"
 
@@ -1360,6 +1372,9 @@ msgstr "[!! Ñöţïƒïçáţïöñš öƒƒ ~~~~~~~ !!]"
 
 msgid "ui.chat.hub.tab.area"
 msgstr "[!! Ţĥïš áŕëá ~~~~ !!]"
+
+msgid "ui.chat.hub.tab.community"
+msgstr "[!! Çöɱɱüñïţý ~~~~ !!]"
 
 msgid "ui.chat.hub.tab.friends"
 msgstr "[!! Fŕïëñđš ~~~ !!]"
@@ -1685,6 +1700,9 @@ msgstr "[!! Çŕëáţë á çĺüƀ ~~~~~~ !!]"
 msgid "ui.club.created_pending"
 msgstr "[!! Ýöüŕ çĺüƀ ïš ŵáïţïñğ ƒöŕ ţĥë šçĥööĺ ţö áþþŕövë ïţ ~~~~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.club.created_pending.common"
+msgstr "[!! Ýöüŕ çĺüƀ ïš ŵáïţïñğ ƒöŕ áþþŕöváĺ ~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.club.decline"
 msgstr "[!! Đëçĺïñë ~~~ !!]"
 
@@ -1702,6 +1720,9 @@ msgstr "[!! Ñöţĥïñğ öñ ţĥë çáĺëñđáŕ ýëţ. ~~~~~~~~~~~~ !!]
 
 msgid "ui.club.form.approval_note"
 msgstr "[!! Ţĥë šçĥööĺ áþþŕövëš ţĥë çĺüƀ ƀëƒöŕë ïţ öþëñš. ~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.club.form.approval_note.common"
+msgstr "[!! Ţĥë çĺüƀ ïš áþþŕövëđ ƀëƒöŕë ïţ öþëñš. ~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.club.form.blocked"
 msgstr "[!! Ţĥë ñáɱë öŕ ţĥë ţëxţ ïš ñöţ öķáý. Pĺëášë çĥáñğë ïţ. ~~~~~~~~~~~~~~~~~~~~~ !!]"
@@ -1922,6 +1943,9 @@ msgstr "[!! Qüëšţš ƒïñïšĥëđ ~~~~~~ !!]"
 msgid "ui.club.manage.not_approved"
 msgstr "[!! Ţĥë çĺüƀ ïš ŵáïţïñğ ƒöŕ ţĥë šçĥööĺ ţö áþþŕövë ïţ ~~~~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.club.manage.not_approved.common"
+msgstr "[!! Ţĥë çĺüƀ ïš ŵáïţïñğ ƒöŕ áþþŕöváĺ ~~~~~~~~~~~~~ !!]"
+
 msgid "ui.club.manage.officer.ask_make"
 msgstr "[!! Máķë {nickname} á çö-ĺëáđëŕ? ~~~~~~~~~~~~ !!]"
 
@@ -1991,11 +2015,17 @@ msgstr "[!! Ýöü áŕë ñöţ ïñ á çĺüƀ ýëţ. ~~~~~~~~~~~ !!]"
 msgid "ui.club.not_enabled"
 msgstr "[!! Ýöüŕ šçĥööĺ ĥáš ñöţ öþëñëđ çĺüƀ çŕëáţïöñ ~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.club.not_enabled.common"
+msgstr "[!! Çĺüƀ çŕëáţïöñ ïš ñöţ öþëñ ýëţ ~~~~~~~~~~~~ !!]"
+
 msgid "ui.club.open"
 msgstr "[!! Öþëñ ~~ !!]"
 
 msgid "ui.club.pending_approval"
 msgstr "[!! Ŵáïţïñğ ƒöŕ ţĥë šçĥööĺ ţö áþþŕövë ~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.club.pending_approval.common"
+msgstr "[!! Ŵáïţïñğ ƒöŕ áþþŕöváĺ ~~~~~~~~ !!]"
 
 msgid "ui.club.read_only"
 msgstr "[!! Ţĥïš çĺüƀ ïš ĺöçķëđ ƒöŕ ñöŵ. Ýöü çáñ šţïĺĺ ĺööķ áţ ïţ. ~~~~~~~~~~~~~~~~~~~~~~ !!]"
@@ -2051,6 +2081,9 @@ msgstr "[!! Ĺöçķëđ, vïëŵ öñĺý ~~~~~~~ !!]"
 msgid "ui.club.status.pending_approval"
 msgstr "[!! Ŵáïţïñğ ƒöŕ ţĥë šçĥööĺ ţö áþþŕövë ~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.club.status.pending_approval.common"
+msgstr "[!! Ŵáïţïñğ ƒöŕ áþþŕöváĺ ~~~~~~~~ !!]"
+
 msgid "ui.club.type.competition_team"
 msgstr "[!! Çöɱþëţïţïöñ ţëáɱ ~~~~~~~ !!]"
 
@@ -2059,6 +2092,9 @@ msgstr "[!! Ïñţëŕëšţ ğŕöüþ ~~~~~~ !!]"
 
 msgid "ui.club.type.school_club"
 msgstr "[!! Šçĥööĺ çĺüƀ ~~~~~ !!]"
+
+msgid "ui.club.type.school_club.common"
+msgstr "[!! Çöɱɱüñïţý çĺüƀ ~~~~~~ !!]"
 
 msgid "ui.club.type.subject_club"
 msgstr "[!! Šüƀĵëçţ çĺüƀ ~~~~~ !!]"
@@ -2240,6 +2276,9 @@ msgstr "[!! Ýöü áŕë áĺŕëáđý ïñ áš ɱáñý çĺüƀš áš ýö
 msgid "ui.error.CLUB_NOT_APPROVED"
 msgstr "[!! Ţĥïš çĺüƀ ïš ñöţ áþþŕövëđ ýëţ. ~~~~~~~~~~~~ !!]"
 
+msgid "ui.error.CLUB_NOT_APPROVED.common"
+msgstr "[!! Ţĥïš çĺüƀ ïš ñöţ áþþŕövëđ ýëţ. ~~~~~~~~~~~~ !!]"
+
 msgid "ui.error.CONFLICT"
 msgstr "[!! Šöɱëţĥïñğ çĥáñğëđ, þĺëášë ţŕý áğáïñ. ~~~~~~~~~~~~~~~ !!]"
 
@@ -2275,6 +2314,9 @@ msgstr "[!! Ţĥïš ţëšţ ïš ñöţ öþëñ ýëţ. ~~~~~~~~~~~ !!]"
 
 msgid "ui.error.EXAM_RESULTS_NOT_RELEASED"
 msgstr "[!! Ýöüŕ šçĥööĺ ĥáš ñöţ ŕëĺëášëđ ţĥë ŕëšüĺţš ýëţ. ~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.error.EXAM_RESULTS_NOT_RELEASED.common"
+msgstr "[!! Ţĥë ŕëšüĺţš ĥávë ñöţ ƀëëñ ŕëĺëášëđ ýëţ. ~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.error.EXAM_TIME_OVER"
 msgstr "[!! Ţïɱë ïš üþ. ~~~~~ !!]"
@@ -2390,6 +2432,9 @@ msgstr "[!! Ţĥïš ïţëɱ ŵïĺĺ ƀë ƀáçķ ñëxţ šëášöñ. ~~~~~
 msgid "ui.error.SOCIAL_SCOPE_VIOLATION"
 msgstr "[!! Ýöü çáñ öñĺý áđđ ƒŕïëñđš ƒŕöɱ ýöüŕ šçĥööĺ ~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.error.SOCIAL_SCOPE_VIOLATION.common"
+msgstr "[!! Ýöü çáññöţ áđđ ţĥïš ƒŕïëñđ ŕïğĥţ ñöŵ ~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.error.TENANT_ACCESS_DISABLED"
 msgstr "[!! Ýöüŕ šçĥööĺ ĥáš ñöţ öþëñëđ ẸđüŴöŕĺđ ýëţ. ~~~~~~~~~~~~~~~~ !!]"
 
@@ -2452,6 +2497,9 @@ msgstr "[!! Ẹvëŕýöñë'š ğöáĺ ~~~~~~ !!]"
 
 msgid "ui.events.community_goal.school"
 msgstr "[!! Ŵĥöĺë-šçĥööĺ ğöáĺ ~~~~~~~ !!]"
+
+msgid "ui.events.community_goal.school.common"
+msgstr "[!! Çöɱɱüñïţý ğöáĺ ~~~~~~ !!]"
 
 msgid "ui.events.community_goal.tenant"
 msgstr "[!! Šĥáŕëđ ğöáĺ ~~~~~ !!]"
@@ -2672,6 +2720,9 @@ msgstr "[!! Qüëšţïöñ {n} ~~~~~ !!]"
 msgid "ui.exam.results_pending"
 msgstr "[!! Ýöüŕ šçĥööĺ ŵïĺĺ ŕëĺëášë ţĥë ŕëšüĺţ ĺáţëŕ. ~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.exam.results_pending.common"
+msgstr "[!! Ýöüŕ ŕëšüĺţ ŵïĺĺ ƀë ŕëĺëášëđ ĺáţëŕ. ~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.exam.retry"
 msgstr "[!! Ţŕý áğáïñ ~~~~ !!]"
 
@@ -2701,6 +2752,9 @@ msgstr "[!! Ýöü šëë ýöüŕ ŕëšüĺţ ŕïğĥţ áƒţëŕ ýöü š�
 
 msgid "ui.exam.rules_release_manual"
 msgstr "[!! Ýöü šëë ýöüŕ ŕëšüĺţ ŵĥëñ ýöüŕ šçĥööĺ ŕëĺëášëš ïţ. ~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.exam.rules_release_manual.common"
+msgstr "[!! Ýöü šëë ýöüŕ ŕëšüĺţ öñçë ïţ ïš ŕëĺëášëđ. ~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.exam.rules_start"
 msgstr "[!! Šţáŕţ ~~ !!]"
@@ -3167,8 +3221,14 @@ msgstr "[!! Ţĥïš áŕëá ïšñ'ţ öþëñ ýëţ. Šţáý ĥëŕë ƒö�
 msgid "ui.hub.assignments"
 msgstr "[!! Fŕöɱ šçĥööĺ ~~~~~ !!]"
 
+msgid "ui.hub.assignments.common"
+msgstr "[!! Mý ţášķš ~~~~ !!]"
+
 msgid "ui.hub.assignments_count"
 msgstr "[!! Fŕöɱ šçĥööĺ ({count}) ~~~~~~~~~ !!]"
+
+msgid "ui.hub.assignments_count.common"
+msgstr "[!! Mý ţášķš ({count}) ~~~~~~~~ !!]"
 
 msgid "ui.hub.board.events"
 msgstr "[!! Ẹvëñţ ƀöáŕđ ~~~~~ !!]"
@@ -3178,6 +3238,9 @@ msgstr "[!! Ẹxáɱ Ŕööɱ ~~~~ !!]"
 
 msgid "ui.hub.board.school_assignments"
 msgstr "[!! Šçĥööĺ Åššïğñɱëñţš Ɓöáŕđ ~~~~~~~~~~ !!]"
+
+msgid "ui.hub.board.school_assignments.common"
+msgstr "[!! Ţášķš Ɓöáŕđ ~~~~~ !!]"
 
 msgid "ui.hub.daily_cap_reached"
 msgstr "[!! Ýöü ĥávë ëáŕñëđ áĺĺ öƒ ţöđáý'š XP; ýöüŕ ĺëáŕñïñğ ïš šţïĺĺ ŕëçöŕđëđ ~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
@@ -3326,6 +3389,9 @@ msgstr "[!! Üñçöɱɱöñ ~~~~ !!]"
 msgid "ui.inventory.reason.adjustment"
 msgstr "[!! Åđĵüšţɱëñţ ~~~~ !!]"
 
+msgid "ui.inventory.reason.adjustment.common"
+msgstr "[!! Åđĵüšţɱëñţ ~~~~ !!]"
+
 msgid "ui.inventory.reason.collection"
 msgstr "[!! Çöĺĺëçţïöñ ~~~~ !!]"
 
@@ -3370,6 +3436,9 @@ msgstr "[!! Šĥöŵ ɱöŕë ~~~~ !!]"
 
 msgid "ui.journey.not_a_grade"
 msgstr "[!! Ýöüŕ ğáɱë ĺëvëĺ šĥöŵš ĥöŵ ĥáŕđ ýöü ĥávë ŵöŕķëđ; ïţ ïš ñöţ á šçĥööĺ ɱáŕķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.journey.not_a_grade.common"
+msgstr "[!! Ýöüŕ ğáɱë ĺëvëĺ šĥöŵš ĥöŵ ĥáŕđ ýöü ĥávë ŵöŕķëđ; ïţ ïš ñöţ á ţëšţ ɱáŕķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.journey.recent"
 msgstr "[!! XP ýöü ëáŕñëđ ~~~~~~ !!]"
@@ -3788,6 +3857,9 @@ msgstr "[!! Ţïɱë ïš üþ! ~~~~~ !!]"
 msgid "ui.next_step.assignments"
 msgstr "[!! Đö ýöüŕ šçĥööĺ ŵöŕķ ({count}) ~~~~~~~~~~~~ !!]"
 
+msgid "ui.next_step.assignments.common"
+msgstr "[!! Đö ýöüŕ ţášķš ({count}) ~~~~~~~~~~ !!]"
+
 msgid "ui.next_step.explore"
 msgstr "[!! Öþëñ ţĥë Máþ ţö ëxþĺöŕë ~~~~~~~~~~ !!]"
 
@@ -3800,6 +3872,9 @@ msgstr "[!! Ýöü üñĺöçķëđ á ñëŵ áçĥïëvëɱëñţ! ~~~~~~~~~~~
 msgid "ui.notification.assignment.new"
 msgstr "[!! Ýöüŕ šçĥööĺ ğávë ýöü á ñëŵ ţášķ: {title} ~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.notification.assignment.new.common"
+msgstr "[!! Ýöü ĥávë á ñëŵ ţášķ: {title} ~~~~~~~~~~~~ !!]"
+
 msgid "ui.notification.assignment.results_released"
 msgstr "[!! Ŕëšüĺţš áŕë ŕëáđý: {title} ~~~~~~~~~~~ !!]"
 
@@ -3809,8 +3884,14 @@ msgstr "[!! Ñëŵ ŵöŕķ: {title} ~~~~~~~ !!]"
 msgid "ui.notification.assignments_new_count"
 msgstr "[!! Ýöü ĥávë {count} ñëŵ šçĥööĺ ţášķš ~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.notification.assignments_new_count.common"
+msgstr "[!! Ýöü ĥávë {count} ñëŵ ţášķš ~~~~~~~~~~~ !!]"
+
 msgid "ui.notification.assignments_pending"
 msgstr "[!! Šçĥööĺ ţášķš ŵáïţïñğ ƒöŕ ýöü: {count} ~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.notification.assignments_pending.common"
+msgstr "[!! Ţášķš ŵáïţïñğ ƒöŕ ýöü: {count} ~~~~~~~~~~~~ !!]"
 
 msgid "ui.notification.bell_count"
 msgstr "[!! {count} ~~~ !!]"
@@ -3823,6 +3904,9 @@ msgstr "[!! Ýöü ĥávë {count} ñëŵ ñöţïƒïçáţïöñš ~~~~~~~~~~~
 
 msgid "ui.notification.club.approved"
 msgstr "[!! Ýöüŕ çĺüƀ ŵáš áþþŕövëđ ƀý ţĥë šçĥööĺ! ~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.notification.club.approved.common"
+msgstr "[!! Ýöüŕ çĺüƀ ŵáš áþþŕövëđ! ~~~~~~~~~~ !!]"
 
 msgid "ui.notification.club.invitation_received"
 msgstr "[!! {nickname} ïñvïţëđ ýöü ţö á çĺüƀ ~~~~~~~~~~~~~ !!]"
@@ -3838,6 +3922,9 @@ msgstr "[!! Ýöü ĥávë á ñëŵ ñöţïƒïçáţïöñ ~~~~~~~~~~~ !!]"
 
 msgid "ui.notification.inbox.empty"
 msgstr "[!! Ñö ñöţïƒïçáţïöñš ýëţ. Ŵĥëñ á ƒŕïëñđ ïñvïţëš ýöü öŕ ýöüŕ šçĥööĺ ğïvëš ýöü á ţášķ, ïţ ŵïĺĺ šĥöŵ üþ ĥëŕë. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.notification.inbox.empty.common"
+msgstr "[!! Ñö ñöţïƒïçáţïöñš ýëţ. Ŵĥëñ á ƒŕïëñđ ïñvïţëš ýöü öŕ ýöü ğëţ á ñëŵ ţášķ, ïţ ŵïĺĺ šĥöŵ üþ ĥëŕë. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.notification.inbox.load_failed"
 msgstr "[!! Çöüĺđñ'ţ ĺöáđ ýöüŕ ñöţïƒïçáţïöñš. Ţáþ Ţŕý áğáïñ. ~~~~~~~~~~~~~~~~~~~~ !!]"
@@ -3886,6 +3973,9 @@ msgstr "[!! Ĺëţ'š þĺáý ~~~~ !!]"
 
 msgid "ui.onboarding.step_assignments"
 msgstr "[!! Ýöüŕ šçĥööĺ ŵöŕķ ïš ĥëŕë. Ţáþ ïţ ţö šţáŕţ! ~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.onboarding.step_assignments.common"
+msgstr "[!! Ýöüŕ ţášķš áŕë ĥëŕë. Ţáþ ïţ ţö šţáŕţ! ~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.onboarding.step_explore"
 msgstr "[!! Öþëñ ţĥë Máþ öŕ ŵáĺķ ţĥŕöüğĥ á ŵïñđ ğáţë ţö ëxþĺöŕë ñëŵ ĺáñđš. ~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
@@ -4472,8 +4562,14 @@ msgstr "[!! Đüë: {date} {time} ~~~~~~~~ !!]"
 msgid "ui.quest.empty"
 msgstr "[!! Ýöüŕ šçĥööĺ ĥáš ñöţ áššïğñëđ áñýţĥïñğ ýëţ. ~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.quest.empty.common"
+msgstr "[!! Ñöţĥïñğ ĥáš ƀëëñ áššïğñëđ ýëţ. ~~~~~~~~~~~~ !!]"
+
 msgid "ui.quest.empty_explore"
 msgstr "[!! Ñö šçĥööĺ ŵöŕķ ƒöŕ ýöü ýëţ. Ĺëţ üš ëxþĺöŕë ţĥë ŵöŕĺđ ţöğëţĥëŕ! ~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.quest.empty_explore.common"
+msgstr "[!! Ñö ţášķš ƒöŕ ýöü ýëţ. Ĺëţ üš ëxþĺöŕë ţĥë ŵöŕĺđ ţöğëţĥëŕ! ~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.quest.late_allowed"
 msgstr "[!! ýöü çáñ šţïĺĺ đö ïţ ïƒ ĺáţë ŵöŕķ ïš áĺĺöŵëđ ~~~~~~~~~~~~~~~~~~ !!]"
@@ -4564,6 +4660,9 @@ msgstr "[!! Ïñ þŕöğŕëšš ~~~~~ !!]"
 
 msgid "ui.quest.tab.assigned"
 msgstr "[!! Fŕöɱ šçĥööĺ ~~~~~ !!]"
+
+msgid "ui.quest.tab.assigned.common"
+msgstr "[!! Mý ţášķš ~~~~ !!]"
 
 msgid "ui.quest.tab.available"
 msgstr "[!! Åváïĺáƀĺë ~~~~ !!]"

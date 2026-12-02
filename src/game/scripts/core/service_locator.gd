@@ -111,6 +111,10 @@ func _init(rest: RestApiClient = null, app_state: Node = null, clock: ClientCloc
 	notifications.access_denied.connect(_on_access_denied)
 	# F123-AC-16: badge only (no toast) during a timed exam or a solo challenge.
 	notifications.quiet_check = func() -> bool: return exam.in_progress() or challenge.is_running() or boss_running()
+	# F141-AC-04: school-work notifications only while the tenant shows "Nhà trường giao" (bootstrap flag).
+	if app_state != null:
+		notifications.school_assignments_check = func() -> bool:
+			return SchoolAssignmentsGate.enabled(app_state.get("feature_flags"))
 	# F102: the party invitation popup is the InvitationToast (accept / decline in place); the inbox keeps the row.
 	notifications.delegated_popup_kinds = PackedStringArray(["party_invitation"])
 	party = PartyService.new(rest, realtime, app_state, _autoload("Settings"), telemetry)

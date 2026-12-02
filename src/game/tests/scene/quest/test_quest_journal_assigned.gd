@@ -15,7 +15,12 @@ var _locale: String = ""
 var _intents: Array[Array] = []
 
 
+## F141: the flags before the test (school work is shown in the game for these F062/F064/F123 tests).
+var _f141_flags: Dictionary = {}
+
+
 func before_test() -> void:
+	_f141_flags = AppState.feature_flags
 	_locale = String(Settings.locale)
 	Settings.set_locale("vi-VN", false)
 	_services = AppState.services
@@ -24,6 +29,7 @@ func before_test() -> void:
 	AppState.services = ServiceLocator.new(h.api, AppState, h.clock)
 	_intents.clear()
 	EventBus.ui_requested.connect(_on_ui_requested)
+	AssignmentFixtures.show_in_game()
 
 
 func after_test() -> void:
@@ -31,6 +37,7 @@ func after_test() -> void:
 	h.dispose()
 	AppState.services = _services
 	Settings.set_locale(_locale, false)
+	AppState.feature_flags = _f141_flags
 
 
 func _on_ui_requested(screen_id: StringName, args: Dictionary) -> void:

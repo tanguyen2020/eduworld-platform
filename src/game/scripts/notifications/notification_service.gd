@@ -20,6 +20,11 @@ extends GameApiService
 ## the number of `not_started` assignments (no badge: the badge is the server unread count). The per-assignment toasts
 ## of F064-AC-20 are now the server `assignment_new` notifications. The client never creates, scores or rewards
 ## anything (R5/R6); params (nicknames, titles) are never logged (R14).
+## F141-AC-04: while the tenant does not show "Nhà trường giao" in the game (`school_assignments_check` false,
+## SchoolAssignmentsGate of the bootstrap) the school-work notifications (`assignment_new`,
+## `assignment_results_released`, the local `assignments_pending`) never toast, are not listed (`visible_items`) and
+## are not counted by the bell (`badge` = server `unread_count` minus the unread hidden items this client holds). They
+## stay untouched on the server (never marked read by the inbox — F141-AC-09) and show again once the flag is on.
 
 signal toast_requested(item: NotificationModel)
 signal badge_changed(count: int)
@@ -39,6 +44,9 @@ const PAGE_SIZE: int = 20
 const MARK_READ_MAX: int = 100
 ## The badge text caps at "99+" (HUD).
 const BADGE_CAP: int = 99
+## F141: kinds and actions of school work (hidden while "Nhà trường giao" is off for the tenant).
+const SCHOOL_WORK_KINDS: PackedStringArray = ["assignment_new", "assignment_results_released"]
+const SCHOOL_WORK_ACTIONS: PackedStringArray = ["open_assignment", "open_assignment_result"]
 ## Kinds that pop a short toast (F123-AC-16); the others go to the inbox + badge only (SOCIAL_SYSTEM §8).
 ## F109-AC-26: `tournament_update` too (the toast opens the tournament tab of the arena).
 const POPUP_KINDS: PackedStringArray = [
@@ -75,6 +83,8 @@ var realtime: GameRealtimeClient = null
 var settings: Object = null
 ## `() -> bool`: true while the student is in a timed exam or a solo challenge (ServiceLocator) — badge only.
 var quiet_check: Callable = Callable()
+## F141: `() -> bool`, SchoolAssignmentsGate of the session (ServiceLocator); unset = school work shown (unit tests).
+var school_assignments_check: Callable = Callable()
 ## Kinds whose popup another screen shows (F102: `party_invitation` → the InvitationToast with accept / decline): the
 ## badge and the inbox row stay, only the generic toast is skipped.
 var delegated_popup_kinds: PackedStringArray = []
@@ -82,10 +92,10 @@ var delegated_popup_kinds: PackedStringArray = []
 var items: Array[NotificationModel] = []
 ## Server `unread_count` (all pages), kept in step with local reads and realtime items.
 var unread_count: int = 0
-## Bell badge value (the HUD reads it when it binds).
+## Bell badge value (the HUD reads it when it binds); F141: without the hidden school work.
 var badge: int:
 	get:
-		return unread_count
+		return maxi(0, unread_count - _hidden_unread())
 var page_cursor: String = ""
 ## True once the full inbox list was loaded (the entry load holds unread items only).
 var inbox_loaded: bool = false
@@ -192,8 +202,18 @@ func mark_seen(targets: Array[NotificationModel]) -> int:
 	return ids.size()
 
 
-## Coroutine: marks every unread item of the student read (`markAllNotificationsRead`, F123-AC-10).
+## Coroutine: marks every unread item of the student read (`markAllNotificationsRead`, F123-AC-10). F141-AC-09: while
+## school work is hidden only the visible rows are marked (`mark_seen`) so the hidden ones stay unread on the server.
 func mark_all_read() -> ApiResult:
+	if not school_assignments_shown():
+		var seen: Array[NotificationModel] = []
+		for m: NotificationModel in visible_items():
+			if not m.read:
+				seen.append(m)
+		await mark_seen(seen)
+		var done: ApiResult = ApiResult.new()
+		done.ok = true
+		return done
 	var result: ApiResult = await send_request(ApiRequest.make_post(PATH_READ_ALL), "markAllNotificationsRead")
 	if result.ok:
 		for m: NotificationModel in items:
@@ -261,7 +281,30 @@ func handle_message(type: String, payload: Dictionary, _envelope: Variant = null
 
 ## F123-AC-16: a toast only for invitation / school-work kinds, with popups on and outside an exam or a challenge.
 func should_popup(item: NotificationModel) -> bool:
-	return item.kind in POPUP_KINDS and not item.kind in delegated_popup_kinds and popups_enabled() and not is_quiet()
+	return not is_hidden(item) and item.kind in POPUP_KINDS and not item.kind in delegated_popup_kinds and popups_enabled() and not is_quiet()
+
+
+## F141: "Nhà trường giao" is shown in the game for this session.
+func school_assignments_shown() -> bool:
+	return not school_assignments_check.is_valid() or bool(school_assignments_check.call())
+
+
+## F141-AC-04: a school-work notification while "Nhà trường giao" is hidden.
+func is_hidden(item: NotificationModel) -> bool:
+	if item == null or school_assignments_shown():
+		return false
+	return item.kind in SCHOOL_WORK_KINDS or item.action_kind in SCHOOL_WORK_ACTIONS or item.message_code == CODE_PENDING
+
+
+## The inbox rows: every item but the hidden school work (F141-AC-04).
+func visible_items() -> Array[NotificationModel]:
+	if school_assignments_shown():
+		return items
+	var out: Array[NotificationModel] = []
+	for m: NotificationModel in items:
+		if not is_hidden(m):
+			out.append(m)
+	return out
 
 
 func popups_enabled() -> bool:
@@ -296,7 +339,7 @@ func reset() -> void:
 # ---------- F064-AC-21: grouped "pending school work" notice of the first refresh ----------
 
 func on_assignments_refreshed(list: Array[MyAssignmentModel]) -> void:
-	if not _first_assignments:
+	if not _first_assignments or not school_assignments_shown():
 		return
 	_first_assignments = false
 	var pending: int = 0
@@ -349,7 +392,18 @@ func _local_unread() -> int:
 
 func _set_unread(count: int) -> void:
 	unread_count = maxi(0, count)
-	badge_changed.emit(unread_count)
+	badge_changed.emit(badge)
+
+
+## Unread school-work items this client holds while they are hidden (not counted by the bell, F141-AC-04).
+func _hidden_unread() -> int:
+	if school_assignments_shown():
+		return 0
+	var n: int = 0
+	for m: NotificationModel in items:
+		if not m.read and is_hidden(m):
+			n += 1
+	return n
 
 
 static func _emit_ui(screen: StringName, args: Dictionary) -> void:

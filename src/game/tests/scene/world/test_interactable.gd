@@ -12,14 +12,21 @@ const WALK_OFF: Vector3 = Vector3(0.0, 0.2, 18.0)
 var _intents: Array[Array] = []
 
 
+## F141: the flags before the test (school work is shown in the game for these F062/F064/F123 tests).
+var _f141_flags: Dictionary = {}
+
+
 func before_test() -> void:
+	_f141_flags = AppState.feature_flags
 	_intents.clear()
 	AppState.spawn_point_id = ""
 	EventBus.ui_requested.connect(_on_ui_requested)
+	AssignmentFixtures.show_in_game()
 
 
 func after_test() -> void:
 	EventBus.ui_requested.disconnect(_on_ui_requested)
+	AppState.feature_flags = _f141_flags
 
 
 func _on_ui_requested(screen_id: StringName, args: Dictionary) -> void:

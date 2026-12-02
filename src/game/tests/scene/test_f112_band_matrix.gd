@@ -55,6 +55,21 @@ func test_club_manage_fits_every_band() -> void:
 	await _assert_views(PackedStringArray(["manage_edit", "manage_officers", "manage_goal", "manage_event"]))
 
 
+## F141-AC-18: a student of the tenant `common` — the world tab reads "Cộng đồng" (neutral wording on) and still fits.
+func test_common_tenant_world_tab_fits_every_band() -> void:
+	var player: Dictionary = AppState.player
+	var common: Dictionary = player.duplicate(true)
+	common["is_common_tenant"] = true
+	AppState.player = common
+	TenantWording.apply(true)
+	var failures: PackedStringArray = await F112Matrix.run(self, s, "hub_world")
+	assert_str(s.services.chat_hub.state.tab("world").title_key).is_equal("ui.chat.hub.tab.community")
+	TenantWording.apply(false)
+	AppState.player = player
+	assert_array(failures).override_failure_message("
+".join(failures)).is_empty()
+
+
 func test_english_and_pseudo_locale_fit() -> void:
 	var failures: PackedStringArray = []
 	for locale: String in ["en-US", L10n.pseudo_locale()]:

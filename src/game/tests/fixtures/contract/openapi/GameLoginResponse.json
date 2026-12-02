@@ -114,7 +114,10 @@
         }
       }
     },
-    "feature_flags": {},
+    "feature_flags": {
+      "social.friends_enabled": true,
+      "learning.school_assignments_in_game": false
+    },
     "content_manifest_version": "sample",
     "server_time": "2026-11-15T07:30:00Z",
     "preferred_language": "vi-VN",

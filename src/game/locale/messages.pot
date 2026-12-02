@@ -162,6 +162,9 @@ msgstr ""
 msgid "ui.activity_player.results_later"
 msgstr ""
 
+msgid "ui.activity_player.results_later.common"
+msgstr ""
+
 msgid "ui.activity_player.tap_again"
 msgstr ""
 
@@ -397,6 +400,9 @@ msgid "ui.arena.mode.tournament"
 msgstr ""
 
 msgid "ui.arena.mode.tournament.hint"
+msgstr ""
+
+msgid "ui.arena.mode.tournament.hint.common"
 msgstr ""
 
 msgid "ui.arena.mode.unranked"
@@ -960,6 +966,9 @@ msgstr ""
 msgid "ui.challenge.locked.school_disabled"
 msgstr ""
 
+msgid "ui.challenge.locked.school_disabled.common"
+msgstr ""
+
 msgid "ui.challenge.minutes"
 msgstr ""
 
@@ -1263,6 +1272,9 @@ msgstr ""
 msgid "ui.chat.feedback.kind_not_allowed"
 msgstr ""
 
+msgid "ui.chat.feedback.kind_not_allowed.common"
+msgstr ""
+
 msgid "ui.chat.feedback.masked"
 msgstr ""
 
@@ -1345,6 +1357,9 @@ msgid "ui.chat.hub.muted"
 msgstr ""
 
 msgid "ui.chat.hub.tab.area"
+msgstr ""
+
+msgid "ui.chat.hub.tab.community"
 msgstr ""
 
 msgid "ui.chat.hub.tab.friends"
@@ -1671,6 +1686,9 @@ msgstr ""
 msgid "ui.club.created_pending"
 msgstr ""
 
+msgid "ui.club.created_pending.common"
+msgstr ""
+
 msgid "ui.club.decline"
 msgstr ""
 
@@ -1687,6 +1705,9 @@ msgid "ui.club.events_none"
 msgstr ""
 
 msgid "ui.club.form.approval_note"
+msgstr ""
+
+msgid "ui.club.form.approval_note.common"
 msgstr ""
 
 msgid "ui.club.form.blocked"
@@ -1893,6 +1914,9 @@ msgstr ""
 msgid "ui.club.manage.not_approved"
 msgstr ""
 
+msgid "ui.club.manage.not_approved.common"
+msgstr ""
+
 msgid "ui.club.manage.officer.ask_make"
 msgstr ""
 
@@ -1950,7 +1974,16 @@ msgstr ""
 msgid "ui.club.not_enabled"
 msgstr ""
 
+msgid "ui.club.not_enabled.common"
+msgstr ""
+
 msgid "ui.club.open"
+msgstr ""
+
+msgid "ui.club.pending_approval"
+msgstr ""
+
+msgid "ui.club.pending_approval.common"
 msgstr ""
 
 msgid "ui.club.read_only"
@@ -1987,6 +2020,15 @@ msgid "ui.club.section.members"
 msgstr ""
 
 msgid "ui.club.status.pending_approval"
+msgstr ""
+
+msgid "ui.club.status.pending_approval.common"
+msgstr ""
+
+msgid "ui.club.type.school_club"
+msgstr ""
+
+msgid "ui.club.type.school_club.common"
 msgstr ""
 
 msgid "ui.collection.back"
@@ -2151,6 +2193,12 @@ msgstr ""
 msgid "ui.error.CLIENT_VERSION_UNSUPPORTED"
 msgstr ""
 
+msgid "ui.error.CLUB_NOT_APPROVED"
+msgstr ""
+
+msgid "ui.error.CLUB_NOT_APPROVED.common"
+msgstr ""
+
 msgid "ui.error.CONFLICT"
 msgstr ""
 
@@ -2179,6 +2227,9 @@ msgid "ui.error.EXAM_NOT_OPEN"
 msgstr ""
 
 msgid "ui.error.EXAM_RESULTS_NOT_RELEASED"
+msgstr ""
+
+msgid "ui.error.EXAM_RESULTS_NOT_RELEASED.common"
 msgstr ""
 
 msgid "ui.error.EXAM_TIME_OVER"
@@ -2277,6 +2328,9 @@ msgstr ""
 msgid "ui.error.SOCIAL_SCOPE_VIOLATION"
 msgstr ""
 
+msgid "ui.error.SOCIAL_SCOPE_VIOLATION.common"
+msgstr ""
+
 msgid "ui.error.TENANT_ACCESS_DISABLED"
 msgstr ""
 
@@ -2326,6 +2380,12 @@ msgid "ui.events.claim_until"
 msgstr ""
 
 msgid "ui.events.claimed"
+msgstr ""
+
+msgid "ui.events.community_goal.school"
+msgstr ""
+
+msgid "ui.events.community_goal.school.common"
 msgstr ""
 
 msgid "ui.events.contributed"
@@ -2532,6 +2592,9 @@ msgstr ""
 msgid "ui.exam.results_pending"
 msgstr ""
 
+msgid "ui.exam.results_pending.common"
+msgstr ""
+
 msgid "ui.exam.retry"
 msgstr ""
 
@@ -2560,6 +2623,9 @@ msgid "ui.exam.rules_release_immediate"
 msgstr ""
 
 msgid "ui.exam.rules_release_manual"
+msgstr ""
+
+msgid "ui.exam.rules_release_manual.common"
 msgstr ""
 
 msgid "ui.exam.rules_start"
@@ -3006,7 +3072,13 @@ msgstr ""
 msgid "ui.hub.assignments"
 msgstr ""
 
+msgid "ui.hub.assignments.common"
+msgstr ""
+
 msgid "ui.hub.assignments_count"
+msgstr ""
+
+msgid "ui.hub.assignments_count.common"
 msgstr ""
 
 msgid "ui.hub.board.events"
@@ -3016,6 +3088,9 @@ msgid "ui.hub.board.exam_sessions"
 msgstr ""
 
 msgid "ui.hub.board.school_assignments"
+msgstr ""
+
+msgid "ui.hub.board.school_assignments.common"
 msgstr ""
 
 msgid "ui.hub.daily_cap_reached"
@@ -3165,6 +3240,9 @@ msgstr ""
 msgid "ui.inventory.reason.adjustment"
 msgstr ""
 
+msgid "ui.inventory.reason.adjustment.common"
+msgstr ""
+
 msgid "ui.inventory.reason.collection"
 msgstr ""
 
@@ -3208,6 +3286,9 @@ msgid "ui.journey.more"
 msgstr ""
 
 msgid "ui.journey.not_a_grade"
+msgstr ""
+
+msgid "ui.journey.not_a_grade.common"
 msgstr ""
 
 msgid "ui.journey.recent"
@@ -3627,6 +3708,9 @@ msgstr ""
 msgid "ui.next_step.assignments"
 msgstr ""
 
+msgid "ui.next_step.assignments.common"
+msgstr ""
+
 msgid "ui.next_step.explore"
 msgstr ""
 
@@ -3639,16 +3723,34 @@ msgstr ""
 msgid "ui.notification.assignment.new"
 msgstr ""
 
+msgid "ui.notification.assignment.new.common"
+msgstr ""
+
 msgid "ui.notification.assignment.results_released"
 msgstr ""
 
+msgid "ui.notification.assignments_new_count"
+msgstr ""
+
+msgid "ui.notification.assignments_new_count.common"
+msgstr ""
+
 msgid "ui.notification.assignments_pending"
+msgstr ""
+
+msgid "ui.notification.assignments_pending.common"
 msgstr ""
 
 msgid "ui.notification.bell_tooltip"
 msgstr ""
 
 msgid "ui.notification.bell_unread"
+msgstr ""
+
+msgid "ui.notification.club.approved"
+msgstr ""
+
+msgid "ui.notification.club.approved.common"
 msgstr ""
 
 msgid "ui.notification.friend.request_received"
@@ -3658,6 +3760,9 @@ msgid "ui.notification.generic"
 msgstr ""
 
 msgid "ui.notification.inbox.empty"
+msgstr ""
+
+msgid "ui.notification.inbox.empty.common"
 msgstr ""
 
 msgid "ui.notification.inbox.load_failed"
@@ -3706,6 +3811,9 @@ msgid "ui.onboarding.start"
 msgstr ""
 
 msgid "ui.onboarding.step_assignments"
+msgstr ""
+
+msgid "ui.onboarding.step_assignments.common"
 msgstr ""
 
 msgid "ui.onboarding.step_explore"
@@ -4290,7 +4398,16 @@ msgstr ""
 msgid "ui.quest.due"
 msgstr ""
 
+msgid "ui.quest.empty"
+msgstr ""
+
+msgid "ui.quest.empty.common"
+msgstr ""
+
 msgid "ui.quest.empty_explore"
+msgstr ""
+
+msgid "ui.quest.empty_explore.common"
 msgstr ""
 
 msgid "ui.quest.late_allowed"
@@ -4366,6 +4483,9 @@ msgid "ui.quest.tab.active"
 msgstr ""
 
 msgid "ui.quest.tab.assigned"
+msgstr ""
+
+msgid "ui.quest.tab.assigned.common"
 msgstr ""
 
 msgid "ui.quest.tab.available"

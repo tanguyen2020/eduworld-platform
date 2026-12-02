@@ -8,6 +8,16 @@ extends RefCounted
 const FIXTURES: String = "res://tests/fixtures/contract/openapi"
 
 
+## F141: the tenant shows "Nhà trường giao" in the game (bootstrap flag on) — the F062/F064/F123 school-work tests run
+## with it on; the contract bootstrap has it off (the default of every tenant). Returns the previous flags to restore.
+static func show_in_game(on: bool = true) -> Dictionary:
+	var before: Dictionary = AppState.feature_flags
+	var flags: Dictionary = before.duplicate()
+	flags[SchoolAssignmentsGate.FLAG] = on
+	AppState.feature_flags = flags
+	return before
+
+
 static func _json(name: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [FIXTURES, name])) as Dictionary
 

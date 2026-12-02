@@ -5,6 +5,9 @@ extends Control
 ## (F062-AC-08/11) in a virtualised list (≤ 12 row nodes, S05 §13); "Bắt đầu" asks the service for the intent
 ## (F062-AC-09) and shows `ui.activity_player.update_required` when this client has no screen for it (F062-AC-10).
 ## Loading / empty / error (+ "Thử lại", previous list kept, F062-AC-12) states. UI only: no network, no rules.
+## F141-AC-06: while the tenant does not show "Nhà trường giao" in the game (SchoolAssignmentsGate of the bootstrap) the
+## tab is hidden, the journal opens on "Đang làm" and every request for the `assigned` tab (old notification, board,
+## shortcut) opens "Đang làm"; AssignmentService then sends no `listMyAssignments` (F141-AC-07).
 
 signal closed()
 
@@ -73,10 +76,19 @@ func _exit_tree() -> void:
 		service.state_changed.disconnect(_on_service_state_changed)
 
 
-## WorldRoot: `ui_requested("quest_journal", {"tab": "assigned"})`.
+## WorldRoot: `ui_requested("quest_journal", {"tab": "assigned"})`. No tab asked → "Nhà trường giao" when shown, else
+## "Đang làm"; `assigned` while it is hidden → "Đang làm" (F141-AC-06).
 func open(args: Dictionary = {}) -> void:
 	show()
-	_select_tab(String(args.get("tab", TAB_ASSIGNED)))
+	_select_tab(tab_for(String(args.get("tab", ""))))
+
+
+## F141: the tab the journal opens for a requested `wanted` tab ("" = default).
+static func tab_for(wanted: String) -> String:
+	var school_work: bool = SchoolAssignmentsGate.enabled(AppState.feature_flags)
+	if wanted.is_empty() or (wanted == TAB_ASSIGNED and not school_work):
+		return TAB_ASSIGNED if school_work else TAB_ACTIVE
+	return wanted
 
 
 func close() -> void:
@@ -200,6 +212,7 @@ func _build_empty_coach() -> void:
 
 func _select_tab(next: String) -> void:
 	tab = next
+	_tab_assigned.visible = SchoolAssignmentsGate.enabled(AppState.feature_flags)
 	_tab_assigned.button_pressed = tab == TAB_ASSIGNED
 	_tab_active.button_pressed = tab == TAB_ACTIVE
 	_tab_available.button_pressed = tab == TAB_AVAILABLE

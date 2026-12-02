@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Main Hub HUD (STUDENT_GAME_UX_CORE S03, F062 US1/US2; spec Clarifications 2026-11-16): only components with real
-## data in M-C2 — PlayerBadge (nickname + grade band from the bootstrap), the "Nhà trường giao (n)" chip, quest
+## data in M-C2 — PlayerBadge (nickname + grade band from the bootstrap), the "Nhà trường giao (n)" chip (F141:
+## only while the bootstrap flag `learning.school_assignments_in_game` is on, SchoolAssignmentsGate), quest
 ## journal, settings, "Về Quảng trường", the system banner, the ContextActionButton and the touch joystick. The slots
 ## XpBar, CurrencyChip, QuestTracker, Minimap and ChatDock exist in the layout but stay hidden until their
 ## owning features (F102: PartyChip = PartyHud "Nhóm" + members, InvitationToast). Reads AppState only and emits
@@ -304,9 +305,13 @@ func _render() -> void:
 	UiBuild.fit_words(_grade_band)
 	_fit_badge.call_deferred()
 	var count: int = AppState.assignments.size()
+	# F141-AC-03: the "Nhà trường giao" button only while the tenant shows school work in the game; the TopBar row
+	# closes up around it (no empty slot, the other buttons keep their touch target and text floor; the badge refits).
+	var school_work: bool = SchoolAssignmentsGate.enabled(AppState.feature_flags)
+	_assignments_chip.visible = school_work
 	_assignments_chip.text = tr("ui.hub.assignments_count").format({"count": count}) if count > 0 \
 			else tr("ui.hub.assignments")
-	next_step = NextStepHint.for_assignments(count)
+	next_step = NextStepHint.for_assignments(count, school_work)
 	_next_step_button.text = tr(String(next_step["label_key"])).format(next_step["args"] as Dictionary)
 	_next_step_button.icon = load(String(next_step["icon"])) as Texture2D
 	_banner.visible = not banner_key.is_empty()

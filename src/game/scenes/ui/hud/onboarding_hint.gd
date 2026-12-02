@@ -39,8 +39,9 @@ func _exit_tree() -> void:
 		EventBus.locale_changed.disconnect(_on_locale_changed)
 
 
-## Opens the guide at its first step.
+## Opens the guide at its first step (F141-AC-05: without the school-work step while "Nhà trường giao" is hidden).
 func start() -> void:
+	guide.include_assignments = SchoolAssignmentsGate.enabled(AppState.feature_flags)
 	guide.restart()
 	show()
 	_render()

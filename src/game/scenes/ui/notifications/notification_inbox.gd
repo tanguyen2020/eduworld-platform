@@ -8,7 +8,8 @@ extends Control
 ## the rows read through NotificationService (WS `notification.item.mark_read`); "Xem thêm" follows the cursor;
 ## "Đã xem hết" (when more unread rows wait on later pages) marks everything read. Empty: Mây says where notifications
 ## come from. Loading / error (+ "Thử lại") states. Only nicknames and content names appear (AGENTS R16). UI only: the
-## service does the work (AGENTS R1).
+## service does the work (AGENTS R1). F141-AC-04: the rows are NotificationService.visible_items — no school work while
+## "Nhà trường giao" is hidden for the tenant (those are never marked read here).
 
 signal closed()
 
@@ -147,7 +148,7 @@ func _unbind() -> void:
 ## Every unread row now on screen is remembered as "Mới" and marked read (F123-AC-18).
 func _mark_shown() -> void:
 	var targets: Array[NotificationModel] = []
-	for m: NotificationModel in service.items:
+	for m: NotificationModel in service.visible_items():
 		if not m.read and not m.is_local():
 			fresh[m.notification_id] = true
 			targets.append(m)
@@ -161,7 +162,7 @@ func _on_items_changed() -> void:
 		return
 	# A notification arriving while the window is open is seen at once.
 	var arrived: bool = false
-	for m: NotificationModel in service.items:
+	for m: NotificationModel in service.visible_items():
 		if not m.read and not m.is_local() and not fresh.has(m.notification_id) and not service.is_loading():
 			arrived = true
 	if arrived:
@@ -180,13 +181,13 @@ func _render() -> void:
 	if _rows == null:
 		return
 	UiBuild.clear(_rows)
-	var list: Array[NotificationModel] = service.items if service != null else [] as Array[NotificationModel]
+	var list: Array[NotificationModel] = service.visible_items() if service != null else [] as Array[NotificationModel]
 	for i: int in list.size():
 		_rows.add_child(_row(list[i], i))
 	var loading: bool = service != null and service.is_loading()
 	_empty.visible = list.is_empty() and not loading and not _retry.visible
 	_more.visible = service != null and not service.page_cursor.is_empty()
-	_read_all.visible = service != null and service.unread_count > 0 and service.inbox_loaded
+	_read_all.visible = service != null and service.badge > 0 and service.inbox_loaded
 	UiBuild.size_buttons(self)
 
 

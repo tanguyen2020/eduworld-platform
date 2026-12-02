@@ -23,7 +23,12 @@ var _path: String = ""
 var _locale: String = ""
 
 
+## F141: the flags before the test (school work is shown in the game for these F062/F064/F123 tests).
+var _f141_flags: Dictionary = {}
+
+
 func before_test() -> void:
+	_f141_flags = AppState.feature_flags
 	h = AuthHarness.create()
 	await h.sign_in()
 	services = ServiceLocator.new(h.api, AppState, h.clock)
@@ -34,6 +39,7 @@ func before_test() -> void:
 	Settings.path = SETTINGS_PATH
 	Settings.notification_popups = true
 	Settings.set_locale("vi-VN", false)
+	AssignmentFixtures.show_in_game()
 
 
 func after_test() -> void:
@@ -45,6 +51,7 @@ func after_test() -> void:
 	Settings.path = _path
 	DirAccess.remove_absolute(SETTINGS_PATH)
 	h.dispose()
+	AppState.feature_flags = _f141_flags
 
 
 static func _created(name: String) -> Dictionary:

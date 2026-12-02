@@ -72,10 +72,13 @@ func start_ui(window: Window) -> void:
 		show_mock_badge()
 
 
-## Stores the bootstrap from F061 and switches density to the student's grade band.
+## Stores the bootstrap from F061 and switches density to the student's grade band. F141: a student of the tenant
+## `common` reads the neutral wording (TenantWording, never "Trường"); the flags (`learning.school_assignments_in_game`)
+## are read by SchoolAssignmentsGate.
 func set_player(value: Dictionary) -> void:
 	player = value
 	feature_flags = value.get("feature_flags", feature_flags) as Dictionary
+	TenantWording.apply(TenantWording.is_common(value))
 	school_policies = value.get("policies", school_policies) as Dictionary
 	social_policy = SocialPolicyModel.from_policies(school_policies)
 	get_services().start_session(value)
@@ -119,6 +122,7 @@ func clear_player() -> void:
 	school_policies = {}
 	social_policy = SocialPolicyModel.from_policies({})
 	feature_flags = {}
+	TenantWording.apply(false)
 	spawn_point_id = ""
 	if services != null:
 		services.end_session()

@@ -5558,3 +5558,103 @@ msgstr "Sounds"
 
 msgid "ui.settings.licenses.graphics"
 msgstr "Graphics"
+
+# F141 (MULTITENANCY §8.3, FR-ORG-019): neutral wording of a student of the tenant `common` (never "Trường").
+msgid "ui.activity_player.results_later.common"
+msgstr "Submitted! Results will appear once they are released."
+
+msgid "ui.arena.mode.tournament.hint.common"
+msgstr "On the tournament schedule"
+
+msgid "ui.challenge.locked.school_disabled.common"
+msgstr "This level is not open yet"
+
+msgid "ui.chat.feedback.kind_not_allowed.common"
+msgstr "Only quick messages and emoji pictures are used here."
+
+msgid "ui.chat.hub.tab.community"
+msgstr "Community"
+
+msgid "ui.club.created_pending.common"
+msgstr "Your club is waiting for approval"
+
+msgid "ui.club.form.approval_note.common"
+msgstr "The club is approved before it opens."
+
+msgid "ui.club.manage.not_approved.common"
+msgstr "The club is waiting for approval"
+
+msgid "ui.club.not_enabled.common"
+msgstr "Club creation is not open yet"
+
+msgid "ui.club.pending_approval.common"
+msgstr "Waiting for approval"
+
+msgid "ui.club.status.pending_approval.common"
+msgstr "Waiting for approval"
+
+msgid "ui.club.type.school_club.common"
+msgstr "Community club"
+
+msgid "ui.error.CLUB_NOT_APPROVED.common"
+msgstr "This club is not approved yet."
+
+msgid "ui.error.EXAM_RESULTS_NOT_RELEASED.common"
+msgstr "The results have not been released yet."
+
+msgid "ui.error.SOCIAL_SCOPE_VIOLATION.common"
+msgstr "You cannot add this friend right now"
+
+msgid "ui.events.community_goal.school.common"
+msgstr "Community goal"
+
+msgid "ui.exam.results_pending.common"
+msgstr "Your result will be released later."
+
+msgid "ui.exam.rules_release_manual.common"
+msgstr "You see your result once it is released."
+
+msgid "ui.hub.assignments.common"
+msgstr "My tasks"
+
+msgid "ui.hub.assignments_count.common"
+msgstr "My tasks ({count})"
+
+msgid "ui.hub.board.school_assignments.common"
+msgstr "Tasks Board"
+
+msgid "ui.inventory.reason.adjustment.common"
+msgstr "Adjustment"
+
+msgid "ui.journey.not_a_grade.common"
+msgstr "Your game level shows how hard you have worked; it is not a test mark."
+
+msgid "ui.next_step.assignments.common"
+msgstr "Do your tasks ({count})"
+
+msgid "ui.notification.assignment.new.common"
+msgstr "You have a new task: {title}"
+
+msgid "ui.notification.assignments_new_count.common"
+msgstr "You have {count} new tasks"
+
+msgid "ui.notification.assignments_pending.common"
+msgstr "Tasks waiting for you: {count}"
+
+msgid "ui.notification.club.approved.common"
+msgstr "Your club was approved!"
+
+msgid "ui.notification.inbox.empty.common"
+msgstr "No notifications yet. When a friend invites you or you get a new task, it will show up here."
+
+msgid "ui.onboarding.step_assignments.common"
+msgstr "Your tasks are here. Tap it to start!"
+
+msgid "ui.quest.empty.common"
+msgstr "Nothing has been assigned yet."
+
+msgid "ui.quest.empty_explore.common"
+msgstr "No tasks for you yet. Let us explore the world together!"
+
+msgid "ui.quest.tab.assigned.common"
+msgstr "My tasks"

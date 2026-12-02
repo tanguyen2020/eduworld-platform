@@ -448,6 +448,64 @@ func test_notification_inbox_empty_fits_every_band() -> void:
 		return await _inbox(vp, true)))
 
 
+# ---------- F141: "Nhà trường giao" off / on, tenant `common` wording ----------
+
+## F141-AC-03/05: the HUD with school work shown (the contract bootstrap — every other HUD row of this matrix — has it
+## hidden, the TopBar closed up around the missing button).
+func test_hub_hud_with_school_work_on_fits_every_band() -> void:
+	await s.services.progression.refresh()
+	await s.services.inventory.load_wallet()
+	var before: Dictionary = AssignmentFixtures.show_in_game()
+	AppState.set_assignments(MyAssignmentModel.list_from(AssignmentFixtures.two()["data"] as Array))
+	_assert_none(await _matrix("hud_school_work_on", func(vp: SubViewport, _band: String) -> Node:
+		return _mount(vp, _scene("res://scenes/ui/hud/MainHud.tscn"))))
+	AppState.feature_flags = before
+	AppState.set_assignments([] as Array[MyAssignmentModel])
+
+
+## F141-AC-06: the quest journal without the "Nhà trường giao" tab (opens "Đang làm") and with it (school work shown).
+func _journal(vp: SubViewport, args: Dictionary) -> Node:
+	s.h.http.reply("GET /game/quests", 200, {"data": [], "page": {"has_more": false}})
+	s.h.http.reply("GET /learning/my-assignments", 200, AssignmentFixtures.two())
+	var journal: Control = _mount(vp, _scene("res://scenes/quest/QuestJournal.tscn")) as Control
+	for i: int in 2:
+		await await_idle_frame()
+	journal.call("open", args)
+	for i: int in 6:
+		await await_idle_frame()
+	return journal
+
+
+func test_quest_journal_without_school_tab_fits_every_band() -> void:
+	_assert_none(await _matrix("journal_school_work_off", func(vp: SubViewport, _band: String) -> Node:
+		return await _journal(vp, {"tab": "assigned"})))
+
+
+func test_quest_journal_with_school_tab_fits_every_band() -> void:
+	var before: Dictionary = AssignmentFixtures.show_in_game()
+	_assert_none(await _matrix("journal_school_work_on", func(vp: SubViewport, _band: String) -> Node:
+		return await _journal(vp, {"tab": "assigned"})))
+	AppState.feature_flags = before
+	AppState.set_assignments([] as Array[MyAssignmentModel])
+
+
+## F141-AC-20: a student of the tenant `common` (neutral wording) — the HUD and the inbox with school work shown.
+func test_common_tenant_wording_fits_every_band() -> void:
+	await s.services.progression.refresh()
+	await s.services.inventory.load_wallet()
+	var before: Dictionary = AssignmentFixtures.show_in_game()
+	TenantWording.apply(true)
+	AppState.set_assignments(MyAssignmentModel.list_from(AssignmentFixtures.two()["data"] as Array))
+	var failures: PackedStringArray = await _matrix("hud_common", func(vp: SubViewport, _band: String) -> Node:
+		return _mount(vp, _scene("res://scenes/ui/hud/MainHud.tscn")))
+	failures.append_array(await _matrix("journal_common", func(vp: SubViewport, _band: String) -> Node:
+		return await _journal(vp, {"tab": "assigned"})))
+	TenantWording.apply(false)
+	AppState.feature_flags = before
+	AppState.set_assignments([] as Array[MyAssignmentModel])
+	_assert_none(failures)
+
+
 ## F102 (F102-AC-17, AC-18): the Party screen — in the sample party as its leader (cards, activity, Ready / Start), alone
 ## with a pending invitation, the invite picker, the activity choice (cards g1_3/g4_5, dropdown g6_7/g8_9), the leave
 ## confirmation and the 3-2-1 countdown — and the HUD with the party strip and the invitation popup.

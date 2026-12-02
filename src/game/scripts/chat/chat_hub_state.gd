@@ -11,7 +11,9 @@ extends RefCounted
 ## - World / Area have no unread count (CHAT_SYSTEM §7.1) — only the "@" badge; club and DM counts come from the store
 ##   (`listMyChannels`, `chat.unread.updated` replaces, never adds); a DM whose friend is unknown only adds to the badge
 ##   of "Bạn bè" (F112-AC-10, R16);
-## - the HUD badge is the sum of the unread counts the server sent, and the "@" badge the sum of the mentions.
+## - the HUD badge is the sum of the unread counts the server sent, and the "@" badge the sum of the mentions;
+## - F141-AC-18: for a student of the tenant `common` (`common_tenant`) the `world` tab reads "Cộng đồng" / "Community"
+##   (`ui.chat.hub.tab.community`) — never "Cả trường" (MULTITENANCY §8.3).
 
 var tabs: Array[PersistentChannelTab] = []
 var peers: DirectPeerMap = DirectPeerMap.new()
@@ -21,6 +23,8 @@ var area_channel_id: String = ""
 ## Friends whose DM tab was opened this session (order of opening).
 var dm_users: PackedStringArray = []
 var dm_allowed: bool = true
+## F141: the session is the tenant `common` (bootstrap `is_common_tenant` / virtual school, TenantWording.is_common).
+var common_tenant: bool = false
 
 
 ## Rebuilds the tabs. `listed`: the channels of `listMyChannels`; `store`: live unread / mentions / status (may be
@@ -55,7 +59,8 @@ func rebuild(listed: Array[ChatChannelModel], store: ChatStore, clubs: Array[Dic
 		next.append(_channel_tab(PersistentChannelTab.KIND_AREA, "area", area, store, "ui.chat.hub.tab.area"))
 	if by_type.has(ChatChannelModel.TYPE_WORLD):
 		next.append(_channel_tab(PersistentChannelTab.KIND_WORLD, "world",
-				(by_type[ChatChannelModel.TYPE_WORLD] as Array).front() as ChatChannelModel, store, "ui.chat.hub.tab.world"))
+				(by_type[ChatChannelModel.TYPE_WORLD] as Array).front() as ChatChannelModel, store,
+				"ui.chat.hub.tab.community" if common_tenant else "ui.chat.hub.tab.world"))
 	var teams: Dictionary = {}
 	for c: Variant in by_type.get(ChatChannelModel.TYPE_TEAM, []) as Array:
 		teams[(c as ChatChannelModel).channel_id] = c

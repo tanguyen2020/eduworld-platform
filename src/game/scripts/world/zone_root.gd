@@ -5,6 +5,9 @@ extends Node3D
 ## the player stands in and turns `interacted` into a UI intent (`EventBus.ui_requested`) — no learning logic here
 ## (AGENTS R1, G-4). Entering the zone and closing a panel refresh the school assignments through the service layer
 ## (F062-AC-07); the zone registers itself with QualityManager (dynamic resolution, suspend, shadows, art quality — F067).
+## F141-AC-07: while the tenant does not show "Nhà trường giao" in the game (SchoolAssignmentsGate of the bootstrap) the
+## "Bảng Nhà trường giao" board is hidden and taken out of physics (not visible, not usable, no invisible wall) and no
+## refresh is asked (AssignmentService sends nothing either). The exam board stays (spec Ngoài phạm vi).
 
 signal interaction_focus_changed(interactable_id: String, prompt_key: String)
 signal player_spawned(spawn_point_id: String)
@@ -28,6 +31,8 @@ const KIND_ACTIONS: Dictionary = {
 ## Arguments per interactable id (the school assignments board opens the "Nhà trường giao" tab).
 const INTERACTABLE_ARGS: Dictionary = {"board.school_assignments": {"tab": "assigned"}, "board.events": {"tab": "events"}}
 const SCREEN_QUEST_JOURNAL: StringName = &"quest_journal"
+## F141: interactables shown only while "Nhà trường giao" is on for the tenant.
+const SCHOOL_WORK_INTERACTABLES: PackedStringArray = ["board.school_assignments"]
 ## Falling off the greybox below this height puts the player back on the default spawn.
 const KILL_Y: float = -30.0
 
@@ -54,8 +59,12 @@ func _ready() -> void:
 			player = player_scene.instantiate() as CharacterBody3D
 			get_node("Players").add_child(player)
 			place_player(AppState.spawn_point_id)
+		var school_work: bool = SchoolAssignmentsGate.enabled(AppState.feature_flags)
 		for node: Node in find_children("*", "Area3D", true, false):
 			if node is Interactable:
+				if not school_work and (node as Interactable).interactable_id in SCHOOL_WORK_INTERACTABLES:
+					hide_interactable(node as Interactable)
+					continue
 				_connect_interactable(node as Interactable)
 		EventBus.ui_closed.connect(_on_ui_closed)
 		EventBus.zone_changed.emit(area_id)
@@ -124,9 +133,18 @@ func request_screen(screen_id: StringName, args: Dictionary = {}) -> void:
 	EventBus.ui_requested.emit(screen_id, args)
 
 
-## F062-AC-07: entering/returning to the Hub reloads "Nhà trường giao" (signed-in sessions only).
+## F141-AC-07: an interactable that must not show — hidden and out of physics (Area3D and its board body).
+static func hide_interactable(item: Interactable) -> void:
+	item.visible = false
+	item.monitoring = false
+	item.monitorable = false
+	item.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## F062-AC-07: entering/returning to the Hub reloads "Nhà trường giao" (signed-in sessions only; F141-AC-07: never while
+## it is hidden for the tenant).
 func refresh_assignments() -> void:
-	if AppState.player.is_empty():
+	if AppState.player.is_empty() or not SchoolAssignmentsGate.enabled(AppState.feature_flags):
 		return
 	AppState.get_services().assignments.refresh()
 
@@ -142,6 +160,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and interact_focused():
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("open_journal"):
+		# The journal opens "Đang làm" instead while school work is hidden (F141-AC-06).
 		request_screen(SCREEN_QUEST_JOURNAL, {"tab": "assigned"})
 		get_viewport().set_input_as_handled()
 

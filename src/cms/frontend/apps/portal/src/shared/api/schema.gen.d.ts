@@ -16031,7 +16031,13 @@ export interface components {
          */
         PlayerBootstrap: {
             content_manifest_version?: string;
-            /** @description Cờ `feature` hiệu lực của tenant. Luôn có `social.friends_enabled`: mặc định `true` ở mọi tenant, kể cả tenant `common` (owner 2026-11-28, ADR-0104 mục 10, F095-AC-23); cờ cùng tên do System Admin đặt (nếu có) quyết định, `false` thì client ẩn nút. Công tắc sự cố kết bạn của tenant `common` ở module chat (server từ chối `SOCIAL_SCOPE_VIOLATION`). Luôn có `learning.school_assignments_in_game` (F141, FR-LMS-014): mặc định `false` ở mọi tenant (dòng seed `default_enabled = false`), System Admin ghi đè theo tenant; `false` hoặc vắng → client ẩn mọi lối vào "Nhà trường giao" (nút HUD, toast/thông báo bài giao, Việc tiếp theo, tab Nhật ký nhiệm vụ, bảng ở Quảng trường). */
+            /**
+             * @description Cờ `feature` hiệu lực của tenant. Luôn có `social.friends_enabled`: mặc định `true` ở mọi tenant, kể cả tenant `common` (owner 2026-11-28, ADR-0104 mục 10, F095-AC-23); cờ cùng tên do System Admin đặt (nếu có) quyết định, `false` thì client ẩn nút. Công tắc sự cố kết bạn của tenant `common` ở module chat (server từ chối `SOCIAL_SCOPE_VIOLATION`). Luôn có `learning.school_assignments_in_game` (F141, FR-LMS-014): mặc định `false` ở mọi tenant (dòng seed `default_enabled = false`), System Admin ghi đè theo tenant; `false` hoặc vắng → client ẩn mọi lối vào "Nhà trường giao" (nút HUD, toast/thông báo bài giao, Việc tiếp theo, tab Nhật ký nhiệm vụ, bảng ở Quảng trường).
+             * @example {
+             *       "social.friends_enabled": true,
+             *       "learning.school_assignments_in_game": false
+             *     }
+             */
             feature_flags: {
                 [key: string]: boolean;
             };

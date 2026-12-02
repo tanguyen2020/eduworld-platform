@@ -13,18 +13,25 @@ var services: ServiceLocator = null
 var denied: Array[String] = []
 
 
+## F141: the flags before the test (school work is shown in the game for these F062/F064/F123 tests).
+var _f141_flags: Dictionary = {}
+
+
 func before_test() -> void:
+	_f141_flags = AppState.feature_flags
 	h = AuthHarness.create()
 	await h.sign_in()
 	services = ServiceLocator.new(h.api, AppState, h.clock)
 	denied.clear()
 	services.access_denied_handler = _on_denied
+	AssignmentFixtures.show_in_game()
 
 
 func after_test() -> void:
 	h.dispose()
 	var none: Array[MyAssignmentModel] = []
 	AppState.set_assignments(none)
+	AppState.feature_flags = _f141_flags
 
 
 func _on_denied(code: String) -> void:

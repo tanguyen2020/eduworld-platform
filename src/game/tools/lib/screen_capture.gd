@@ -56,6 +56,11 @@ const SCREENS: PackedStringArray = [
 	# F138: textured characters in game — the Wardrobe studio preview, the hub with other students around, an emote
 	# played from the open emote wheel.
 	"wardrobe_studio", "hub_crowd", "hub_emote", "hub_emote_play",
+	# F141: "Nhà trường giao" off (the default of every tenant: no HUD button, journal on "Đang làm", Mây's 2nd and last
+	# step, the inbox without school work) and on; a student of the tenant `common` (chat tab "Cộng đồng", neutral
+	# wording with school work on).
+	"f141_hub_off", "f141_hub_on", "f141_journal_off", "f141_journal_on", "f141_onboarding_off",
+	"f141_notifications_off", "f141_common_chat", "f141_common_journal_on",
 ]
 ## F138: TEST-ONLY looks of the students around the player in `hub_crowd` (catalog codes; display only).
 const CROWD: Array = [
@@ -185,6 +190,8 @@ func _reset() -> void:
 		_harness.dispose()
 		_harness = null
 	AppState.player = {}
+	AppState.feature_flags = {}
+	TenantWording.apply(false)
 	AuthService.form.reset_for_new_user()
 	await get_tree().process_frame
 
@@ -277,8 +284,10 @@ func _screen_character() -> Node:
 	return node
 
 
-func _world(onboarding: bool = false) -> Node:
+func _world(onboarding: bool = false, prepare: Callable = Callable()) -> Node:
 	await _sign_in()
+	if prepare.is_valid():
+		prepare.call()
 	# Device flag of Mây's guide in RAM only (never saved by the capture).
 	Settings.onboarding_hub_seen = not onboarding
 	var world: Node = _add("res://scenes/world/WorldRoot.tscn")
@@ -1114,3 +1123,62 @@ func _screen_activity_simulation() -> Node:
 ## size by itself; capture with --sizes=390x844).
 func _screen_rotate_prompt() -> Node:
 	return await _world()
+
+
+# ---------- F141 ----------
+
+## F141: the session flags before the world is built — school work shown or not, the tenant `common` or a school.
+func _f141_world(school_work: bool, common: bool, onboarding: bool = false) -> Node:
+	return await _world(onboarding, func() -> void:
+		AssignmentFixtures.show_in_game(school_work)
+		if common:
+			var p: Dictionary = AppState.player.duplicate(true)
+			p["is_common_tenant"] = true
+			if p.get("school") is Dictionary:
+				(p["school"] as Dictionary)["is_virtual"] = true
+			AppState.player = p
+			TenantWording.apply(true))
+
+
+func _screen_f141_hub_off() -> Node:
+	return await _f141_world(false, false)
+
+
+func _screen_f141_hub_on() -> Node:
+	return await _f141_world(true, false)
+
+
+func _screen_f141_journal_off() -> Node:
+	var world: Node = await _f141_world(false, false)
+	await _open_panel(world, &"quest_journal", {"tab": "assigned"})
+	return world
+
+
+func _screen_f141_journal_on() -> Node:
+	var world: Node = await _f141_world(true, false)
+	await _open_panel(world, &"quest_journal", {"tab": "assigned"})
+	return world
+
+
+func _screen_f141_onboarding_off() -> Node:
+	var world: Node = await _f141_world(false, false, true)
+	var hud: CanvasLayer = world.find_child("MainHud", true, false) as CanvasLayer
+	(hud.call("onboarding") as OnboardingHint).next()
+	return world
+
+
+func _screen_f141_notifications_off() -> Node:
+	var world: Node = await _f141_world(false, false)
+	await _open_panel(world, &"notification_inbox")
+	return world
+
+
+func _screen_f141_common_chat() -> Node:
+	var world: Node = await _f141_world(false, true)
+	return await F112Screens.capture(world, "hub_world", _harness.http)
+
+
+func _screen_f141_common_journal_on() -> Node:
+	var world: Node = await _f141_world(true, true)
+	await _open_panel(world, &"quest_journal", {"tab": "assigned"})
+	return world

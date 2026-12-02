@@ -5558,3 +5558,103 @@ msgstr "Âm thanh"
 
 msgid "ui.settings.licenses.graphics"
 msgstr "Đồ họa"
+
+# F141 (MULTITENANCY §8.3, FR-ORG-019): neutral wording of a student of the tenant `common` (never "Trường").
+msgid "ui.activity_player.results_later.common"
+msgstr "Bài đã nộp! Kết quả sẽ hiện khi được công bố."
+
+msgid "ui.arena.mode.tournament.hint.common"
+msgstr "Theo lịch giải đấu"
+
+msgid "ui.challenge.locked.school_disabled.common"
+msgstr "Mức này chưa mở"
+
+msgid "ui.chat.feedback.kind_not_allowed.common"
+msgstr "Kênh này chỉ dùng tin nhắn nhanh và hình cảm xúc."
+
+msgid "ui.chat.hub.tab.community"
+msgstr "Cộng đồng"
+
+msgid "ui.club.created_pending.common"
+msgstr "Club đang chờ duyệt"
+
+msgid "ui.club.form.approval_note.common"
+msgstr "Club sẽ chờ duyệt trước khi mở."
+
+msgid "ui.club.manage.not_approved.common"
+msgstr "Club đang chờ duyệt"
+
+msgid "ui.club.not_enabled.common"
+msgstr "Hiện chưa mở tạo club"
+
+msgid "ui.club.pending_approval.common"
+msgstr "Đang chờ duyệt"
+
+msgid "ui.club.status.pending_approval.common"
+msgstr "Đang chờ duyệt"
+
+msgid "ui.club.type.school_club.common"
+msgstr "Club cộng đồng"
+
+msgid "ui.error.CLUB_NOT_APPROVED.common"
+msgstr "Club này chưa được duyệt."
+
+msgid "ui.error.EXAM_RESULTS_NOT_RELEASED.common"
+msgstr "Kết quả chưa được công bố."
+
+msgid "ui.error.SOCIAL_SCOPE_VIOLATION.common"
+msgstr "Hiện em chưa kết bạn được với bạn này"
+
+msgid "ui.events.community_goal.school.common"
+msgstr "Mục tiêu cộng đồng"
+
+msgid "ui.exam.results_pending.common"
+msgstr "Kết quả sẽ được công bố sau."
+
+msgid "ui.exam.rules_release_manual.common"
+msgstr "Em xem kết quả khi kết quả được công bố."
+
+msgid "ui.hub.assignments.common"
+msgstr "Bài được giao"
+
+msgid "ui.hub.assignments_count.common"
+msgstr "Bài được giao ({count})"
+
+msgid "ui.hub.board.school_assignments.common"
+msgstr "Bảng Bài được giao"
+
+msgid "ui.inventory.reason.adjustment.common"
+msgstr "Điều chỉnh"
+
+msgid "ui.journey.not_a_grade.common"
+msgstr "Cấp độ trò chơi cho biết em đã chăm chỉ thế nào, không phải điểm học tập."
+
+msgid "ui.next_step.assignments.common"
+msgstr "Làm bài được giao ({count})"
+
+msgid "ui.notification.assignment.new.common"
+msgstr "Em vừa được giao bài mới: {title}"
+
+msgid "ui.notification.assignments_new_count.common"
+msgstr "Em có {count} bài mới được giao"
+
+msgid "ui.notification.assignments_pending.common"
+msgstr "Em có {count} bài được giao chưa làm"
+
+msgid "ui.notification.club.approved.common"
+msgstr "Club của em đã được duyệt!"
+
+msgid "ui.notification.inbox.empty.common"
+msgstr "Chưa có thông báo nào. Khi bạn bè mời em hoặc em được giao bài, thông báo sẽ hiện ở đây."
+
+msgid "ui.onboarding.step_assignments.common"
+msgstr "Bài được giao ở đây. Chạm vào để làm bài nhé!"
+
+msgid "ui.quest.empty.common"
+msgstr "Hiện chưa có bài nào được giao."
+
+msgid "ui.quest.empty_explore.common"
+msgstr "Em chưa có bài được giao. Mình cùng khám phá thế giới nhé!"
+
+msgid "ui.quest.tab.assigned.common"
+msgstr "Bài được giao"

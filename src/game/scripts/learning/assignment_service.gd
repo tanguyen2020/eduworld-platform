@@ -7,6 +7,9 @@ extends RefCounted
 ## entering/returning to the Hub and when the quest journal opens; no polling (spec Clarifications).
 ## `start()` turns "Bắt đầu" into a UI intent (`EventBus.ui_requested`); it never decides whether the work is open —
 ## the server answers that (e.g. `ASSIGNMENT_NOT_OPEN`, ADR-0016).
+## F141-AC-07: while the tenant does not show "Nhà trường giao" in the game (bootstrap flag
+## `learning.school_assignments_in_game` not `true` in `store.feature_flags`, SchoolAssignmentsGate) `refresh()` sends
+## nothing — no network call for data that would not be shown.
 
 signal assignments_updated(count: int)
 signal state_changed(state: int)
@@ -50,8 +53,11 @@ func _init(rest: RestApiClient = null, app_state: Node = null, telemetry_service
 
 
 ## Coroutine: reloads every page of `listMyAssignments` (single-flight). On a network/5xx error the previous list is
-## kept and `state` is ERROR (the journal shows "Thử lại", F062-AC-12). Returns true on success.
+## kept and `state` is ERROR (the journal shows "Thử lại", F062-AC-12). Returns true on success; false without a call
+## while school work is hidden for the tenant (F141-AC-07).
 func refresh() -> bool:
+	if not shown():
+		return false
 	if _refreshing:
 		await refresh_finished
 		return state == State.READY
@@ -85,6 +91,11 @@ func refresh() -> bool:
 	_refreshing = false
 	refresh_finished.emit(ok)
 	return ok
+
+
+## F141: "Nhà trường giao" is shown for the session (the store's bootstrap flag; no store = unit tests, shown).
+func shown() -> bool:
+	return store == null or SchoolAssignmentsGate.enabled(store.get("feature_flags"))
 
 
 ## F062-AC-09/10: "Bắt đầu". `activity` → `activity_host {activity_id}`, `question_set` → `activity_host
