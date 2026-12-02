@@ -57,3 +57,17 @@ make web-test
 ## 4. Bằng chứng cần nộp
 
 - Kết quả Vitest/Playwright; network log kịch bản 3, 13, 24; ảnh màn hình sáng/tối kịch bản 1, 7, 10, 18, 21; `trace_id` kịch bản 3, 11, 19.
+
+## 5. Kết quả chạy thật (T050)
+
+Bước 3, 4, 15, 16 chạy bằng `sm.antoan` ngày 2026-11-29 (portal dev từ worktree, Playwright `apps/portal/tests/e2e/chat-safety/safety-team-live.spec.ts` 3/3, stack image `6b499803`); chi tiết ở [tasks.md](tasks.md) T050. Lượt 2026-12-03 **không chạy được**: mọi container `eduworld-*` của stack compose đã dừng (`Exited (255)`, không cổng 9080/9180/8180 nào mở) và lượt này không được khởi động lại container — các bước còn lại giữ "chưa chạy".
+
+| # | Kết quả | Đạt |
+|---|---|---|
+| 1, 2 | Chưa chạy với stack thật (Playwright `chat-safety.spec.ts` chỉ đọc — chưa chạy lại trên stack) | — |
+| 3 | Nhận case ở hàng chờ (T067) `200`, `restrict_text` 1 phút `200`, đóng case `200`; mọi lệnh ghi có `Idempotency-Key`, `If-Match`, `X-Tenant-Id` = tenant case. "Ẩn tin" không chạy (case báo cáo nickname, không có tin trong bằng chứng) | ✓ (trừ ẩn tin) |
+| 4 | Tab thứ hai với ETag cũ → `412` + "Case đã được người khác thay đổi — đã tải lại"; `account_lock` → `403` + "Bạn không có quyền thực hiện thao tác này. Mã truy vết: …" | ✓ |
+| 5–14 | Chưa chạy (stack dừng 2026-12-03) | — |
+| 15 | Trên `th-demo-a`: thêm từ placeholder `2xx`; publish thiếu mã yêu cầu bị chặn; có `YC-E2E-015` → `2xx` | ✓ |
+| 16 | "Chính trị, tôn giáo" tắt rồi bật lại có lý do (`2xx`, trạng thái khôi phục); "Từ thô tục" khóa | ✓ |
+| 17–29 | Chưa chạy (stack dừng 2026-12-03) | — |

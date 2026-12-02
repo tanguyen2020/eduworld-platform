@@ -1,6 +1,6 @@
 # Feature Specification: F136 — Nickname tự gõ qua kiểm duyệt (giữ "Gợi ý"), báo cáo và đặt lại nickname
 
-**Feature Branch**: `136-free-text-nickname` · **Created**: 2026-11-28 · **Status**: Ready · **Module**: module `game` (+ module `chat`, module `identity`, `src/game/`, `src/cms/frontend/apps/portal`) · **Mốc**: M5 · **Phụ thuộc**: F070, F116, F121 (và F052 màn học sinh của portal, F122 portal kiểm duyệt, F125 chế độ `compact`, F114 phong cách tầng)
+**Feature Branch**: `136-free-text-nickname` · **Created**: 2026-11-28 · **Status**: Done · **Module**: module `game` (+ module `chat`, module `identity`, `src/game/`, `src/cms/frontend/apps/portal`) · **Mốc**: M5 · **Phụ thuộc**: F070, F116, F121 (và F052 màn học sinh của portal, F122 portal kiểm duyệt, F125 chế độ `compact`, F114 phong cách tầng)
 **Input**: Học sinh lớp 1–9 không thích nickname sinh tự động; owner (2026-11-28) cho học sinh **tự gõ** nickname ở màn tạo nhân vật (S02) và màn đổi tên, **giữ** nút "Gợi ý" (gợi ý sinh từ bộ từ đã duyệt) làm trợ giúp tùy chọn. Nickname tự gõ phải qua kiểm duyệt phía server cùng chuẩn hóa và danh mục từ nhạy cảm của chat (F116), bước PII luôn chạy, chặn tên thật/tên trường của chính học sinh; người chơi báo cáo được nickname; `school_admin` và `safety_moderator` đặt lại được. Quyết định: [ADR-0105](../../docs/adr/ADR-0105-nickname-tu-go-qua-kiem-duyet.md). Quy tắc sở hữu: [CHARACTER_SYSTEM §5.3](../../docs/01-game-design/CHARACTER_SYSTEM.md#53-nickname). FR nguồn: FR-GAME-005, FR-GAME-019, FR-MOD-002.
 
 ## Clarifications
