@@ -2,6 +2,7 @@
 // one entry per schema field, each with the pointer it comes from; `limits.test.ts` reads the spec and fails when a
 // value drifts. Also the display threshold `inactive_student_cleanup_low_days_warning` of CONFIG_DEFAULTS (checked by
 // the same test against docs/00-overview/CONFIG_DEFAULTS.md).
+import { ASSIGN_TENANT_IDS_LIMIT } from '../../shared/assignments/limits';
 
 export interface FieldLimit {
   /** `components.schemas.<Schema>.properties.<field>` or `paths.<path>.<method>.parameters.<name>`. */
@@ -21,7 +22,8 @@ export const LIMITS = {
   tenantAlias: { source: 'components.schemas.TenantCreate.properties.keycloak_org_alias', maxLength: 63, pattern: '^[a-z0-9-]{3,63}$' },
   tenantCreateReason: { source: 'components.schemas.TenantCreate.properties.reason', maxLength: 500 },
   tenantUpdateReason: { source: 'components.schemas.TenantUpdate.properties.reason', minLength: 3, maxLength: 500 },
-  assignTenantIds: { source: 'components.schemas.TenantAssignmentRequest.properties.tenant_ids', maxItems: 100 },
+  // declared next to the shared AssignToTenantsDialog (also opened from workspace A); checked against the spec here
+  assignTenantIds: ASSIGN_TENANT_IDS_LIMIT,
   unassignReason: { source: 'paths./admin/tenant-assignments.delete.requestBody.reason', maxLength: 500 },
   cloneResourceIds: { source: 'components.schemas.TenantCloneRequest.properties.resource_ids', maxItems: 500 },
   restoreReason: { source: 'components.schemas.RestoreRequest.properties.reason', minLength: 3, maxLength: 1000 },

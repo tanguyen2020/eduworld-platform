@@ -11,9 +11,9 @@ import tailwindConfig from './tailwind.config';
 import { DEV_INTERNAL_ENV, DEV_INTERNAL_PREFIX, devInternalProxy } from './scripts/dev-internal-proxy.mjs';
 import { portalCsp } from './scripts/csp.mjs';
 import { stripEvalFallbacksPlugin } from './scripts/strip-eval-fallbacks.mjs';
+import { workspaceChunkFileName, workspaceChunksPlugin } from './scripts/workspace-chunks.mjs';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../../..');
-const WORKSPACES = ['game-ops', 'content-studio', 'school-lms', 'platform-admin', 'live-ops'];
 
 /** public/config.json if present (git-ignored, the environment's own), else the local defaults of public/config.example.json. */
 const runtimeConfigFile = () => {
@@ -51,8 +51,9 @@ export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, __dirname, 'EW_'), ...process.env };
   const internalProxy = devInternalProxy(env);
   return {
-    // stripEvalFallbacksPlugin: no dead `new Function` fallback of a dependency in the bundle (CSP without 'unsafe-eval')
-    plugins: [forbidGameImports() as Plugin, react(), devRuntimeConfig(internalProxy !== null), stripEvalFallbacksPlugin()],
+    // stripEvalFallbacksPlugin: no dead `new Function` fallback of a dependency in the bundle (CSP without 'unsafe-eval');
+    // workspaceChunksPlugin: dist/.vite/workspace-chunks.json, which chunk holds each workspace index (check-chunks.mjs)
+    plugins: [forbidGameImports() as Plugin, react(), devRuntimeConfig(internalProxy !== null), stripEvalFallbacksPlugin(), workspaceChunksPlugin()],
     // Tailwind CSS utility layer (ADR-0098): PostCSS plugin configured inline, theme = admin token variables
     css: { postcss: { plugins: [tailwindcss(tailwindConfig)] } },
     server: {
@@ -81,10 +82,8 @@ export default defineConfig(({ mode }) => {
             const p = id.split('\\').join('/');
             return /\/(@mathjax|mhchemparser|speech-rule-engine)\//.test(p) && !p.includes('/svg/dynamic/') ? 'vendor-mathjax' : undefined;
           },
-          chunkFileNames: (chunk) => {
-            const ws = WORKSPACES.find((w) => chunk.facadeModuleId?.includes(`/workspaces/${w}/`));
-            return ws ? `assets/workspace-${ws}-[hash].js` : 'assets/[name]-[hash].js';
-          },
+          // workspace-<name>-[hash].js for workspace code, including a workspace chunk whose index is not its facade
+          chunkFileNames: workspaceChunkFileName,
         },
       },
     },

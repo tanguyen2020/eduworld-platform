@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import type { ItemRef } from '../release/useRelease';
 import { useContentAccess } from '../shared/access';
-import { RegradeDialog } from './RegradeDialog';
-import { useCorrectedVersions, useRegradeHistory, type RegradeScope } from './useRegrade';
+import { RegradeDialog } from '../../../shared/regrade/RegradeDialog';
+import { useCorrectedVersions, useRegradeHistory, type RegradeScope } from '../../../shared/regrade/useRegrade';
 
 /** item = the question of a question version: its other published versions are the choices of use_new_key. */
 export function RegradeEntryButton({ scope, versionId, item }: { scope: RegradeScope; versionId?: string; item?: ItemRef }) {

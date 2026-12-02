@@ -12,7 +12,7 @@ import { CatalogPage } from './catalog/CatalogPage';
 import { CatalogScreen as ChatSafetyCatalogScreen } from './chat-safety/CatalogScreen';
 import { SwitchesScreen } from './chat-safety/SwitchesScreen';
 import { FeatureFlagListPage } from './feature-flags/FeatureFlagListPage';
-import { registerPlatformI18n } from './i18n';
+import { registerPlatformI18n } from '../../i18n/platform';
 import { IntegrationsPage } from './integrations/IntegrationsPage';
 import { LoginEventsPage } from './login-events/LoginEventsPage';
 import { PlatformReportsPage } from './reports/PlatformReportsPage';

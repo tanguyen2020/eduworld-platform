@@ -14,7 +14,7 @@ import { earliestPublishAt, formatIct, isScheduleAllowed } from '../../../shared
 import { useConfigWrites, type ItemRef } from '../api/gameConfigs';
 import { pickedUtcIso } from '../builders/fields';
 import { CONFIG_TYPES } from '../registry/configTypes';
-import { GameOpsError, fieldErrorsOf } from '../shared/errors';
+import { GameOpsError, fieldErrorsOf } from '../../../shared/errors/gameOpsErrors';
 
 /** PublishRequest.change_note maxLength (OpenAPI). */
 export const CHANGE_NOTE_MAX = 500;

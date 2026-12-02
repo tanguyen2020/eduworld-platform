@@ -11,7 +11,7 @@ import { useSession } from '../../../session/SessionProvider';
 import type { components } from '../../../shared/api/schema.gen';
 import { formatIct } from '../../../shared/release/ict';
 import { useCursorPages } from '../../../shared/api/useCursorPages';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 type TenantAssignment = components['schemas']['TenantAssignment'];
 type PageInfo = components['schemas']['PageInfo'];

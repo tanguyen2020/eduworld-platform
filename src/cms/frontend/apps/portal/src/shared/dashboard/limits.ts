@@ -1,6 +1,6 @@
-// Dashboard parameters used by the F056 screens (AGENTS R33): code-scope values of CONFIG_DEFAULTS mirrored here under
-// their registered names; `limits.test.ts` fails when docs/00-overview/CONFIG_DEFAULTS.md and this file disagree, so the
-// owner table stays the single source. The server enforces every limit anyway (422 DASHBOARD_RANGE_TOO_LARGE, page
+// Dashboard parameters used by the F056 screens of workspace C and the platform reports of workspace D (AGENTS R33):
+// code-scope values of CONFIG_DEFAULTS mirrored here under their registered names; `limits.test.ts` fails when
+// docs/00-overview/CONFIG_DEFAULTS.md and this file disagree, so the owner table stays the single source. The server enforces every limit anyway (422 DASHBOARD_RANGE_TOO_LARGE, page
 // size capped, 429 DASHBOARD_BUSY / EXPORT_LIMIT_REACHED): a drift only changes which choices the UI offers.
 import type { DashboardRangeLimits } from '@eduworld/ops-ui/dashboard';
 

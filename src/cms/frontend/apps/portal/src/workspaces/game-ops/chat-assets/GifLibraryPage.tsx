@@ -12,7 +12,7 @@ import { ActionGate } from '../../../permissions/ActionGate';
 import { useMe } from '../../../shared/api/hooks/useMe';
 import { useConfigPages, type ContentStatus, type GameConfigVersion } from '../api/gameConfigs';
 import { actionOf, CONFIG_TYPES, typesOfMenu } from '../registry/configTypes';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 import { GifTile } from './GifTile';
 import { tagRules, type GifPayload } from './gif';
 import { GifUploadDialog } from './GifUploadDialog';

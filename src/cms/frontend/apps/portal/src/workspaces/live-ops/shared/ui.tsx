@@ -1,5 +1,5 @@
 // Small shared pieces of the F080 screens of workspace E: page title (h1), action status from the catalog (ADR-0090),
-// localized names, the API error of a whole screen (reuses GameOpsError of workspace A: 403 → the 403 page with the
+// localized names, the API error of a whole screen (reuses GameOpsError of shared/errors: 403 → the 403 page with the
 // trace_id, internal gateway down → "Cần kết nối mạng quản trị (VPN)", 403 FEATURE_DISABLED → "Tính năng đang tạm tắt"
 // while the shell reloads getMyPermissions — F080-AC-25, AC-33) and the error of one dashboard widget. No data logic.
 import type { DashboardWidgetError } from '@eduworld/ops-ui/dashboard';
@@ -10,7 +10,7 @@ import type { ActionKey, MenuKey } from '../../../generated/menu-catalog';
 import { actionStatus, menuStatus } from '../../../permissions/menuRegistry';
 import { usePermissions } from '../../../permissions/usePermissions';
 import { ApiError } from '../../../shared/api/middleware/problem';
-import { GameOpsError } from '../../game-ops/shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 export function PageTitle({ title, extra }: { title: string; extra?: ReactNode }) {
   return (

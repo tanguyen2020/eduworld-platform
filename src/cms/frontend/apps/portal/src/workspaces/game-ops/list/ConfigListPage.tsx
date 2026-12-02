@@ -16,7 +16,7 @@ import { formatIct } from '../../../shared/release/ict';
 import { useConfigPages, type ContentStatus, type GameConfigVersion, type TranslationStatus } from '../api/gameConfigs';
 import { unlockKindOf, type StickerPack } from '../chat-assets/stickerPack';
 import { actionOf, codeOf, COMPETITION_GROUPS, CONFIG_TYPES, isConfigType, nameOf, typesOfGroup, typesOfMenu, type GameOpsMenu } from '../registry/configTypes';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 const STATUSES: ContentStatus[] = ['draft', 'in_review', 'approved', 'published', 'archived', 'rejected'];
 const TRANSLATION_FILTERS: TranslationStatus[] = ['partial', 'outdated', 'complete'];

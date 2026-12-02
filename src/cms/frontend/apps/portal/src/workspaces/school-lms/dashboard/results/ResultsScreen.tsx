@@ -18,7 +18,7 @@ import { AssignmentFilterBar } from '../../lms/assignments/AssignmentFilterBar';
 import { LmsTag, TargetsText } from '../../lms/LmsUi';
 import { ItemAnalysisPage } from '../analysis/ItemAnalysisPage';
 import { DashboardPageError, RESULTS_BASE } from '../DashboardUi';
-import { DASHBOARD_CONFIG } from '../model/limits';
+import { DASHBOARD_CONFIG } from '../../../../shared/dashboard/limits';
 
 function AssignmentResultsList() {
   const { t, i18n } = useTranslation();

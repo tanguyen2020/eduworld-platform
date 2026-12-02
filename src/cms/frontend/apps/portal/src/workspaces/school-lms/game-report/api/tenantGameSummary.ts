@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAllPages } from '../../../../shared/api/fetchAllPages';
 import { useApi, type Schemas } from '../../common/api';
 import { dashKey, useDashboardContext } from '../../dashboard/api/dashboardApi';
-import { DASHBOARD_QUERY_TIMING } from '../../dashboard/model/limits';
+import { DASHBOARD_QUERY_TIMING } from '../../../../shared/dashboard/limits';
 import { useSchoolLmsScope } from '../../common/scope';
 
 export type TenantGameSummary = Schemas['TenantGameSummary'];

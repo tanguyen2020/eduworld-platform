@@ -6,19 +6,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useIdempotentMutation } from '../../../../shared/api/useIdempotentMutation';
-import type { Schemas } from '../../common/api';
-import { REPORT_POLL_MS, DASHBOARD_QUERY_TIMING } from '../model/limits';
+import { DASHBOARD_QUERY_TIMING } from '../../../../shared/dashboard/limits';
+import { isRunningJob, pollWhileRunning, type LearningSummary, type LmsReportRequest, type ReportJob, type ReportRequest } from '../../../../shared/dashboard/reports';
 import { dashKey, useDashboardContext } from './dashboardApi';
-
-export type ReportJob = Schemas['ReportJob'];
-export type LmsReportRequest = Schemas['LmsReportRequest'];
-export type ReportRequest = Schemas['ReportRequest'];
-export type LearningSummary = Schemas['LearningSummary'];
-
-const running = (j: ReportJob | undefined) => j?.status === 'queued' || j?.status === 'running';
-
-/** Polling cadence of a job query: every REPORT_POLL_MS while queued/running, then stop. */
-export const pollWhileRunning = (q: { state: { data?: ReportJob } }) => (running(q.state.data) ? REPORT_POLL_MS : false);
 
 type Kind = 'lms' | 'tenant';
 
@@ -44,7 +34,7 @@ export function useReportExport<Req extends LmsReportRequest | ReportRequest>(ki
           ? api.client.GET('/lms/reports/{report_id}', { params: { path: { report_id: current!.report_id } }, headers: scope.headers } as never)
           : api.client.GET('/tenant/reports/{report_id}', { params: { path: { report_id: current!.report_id } }, headers: scope.headers } as never),
       ),
-    enabled: scope.ready && !!current && running(current),
+    enabled: scope.ready && !!current && isRunningJob(current),
     refetchInterval: pollWhileRunning,
   });
   return {

@@ -19,7 +19,7 @@ import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { useConfigWrites, useDiff, useVersionPages, type ItemRef, type VersionSummary } from '../api/gameConfigs';
 import { actionOf, CONFIG_TYPES } from '../registry/configTypes';
 import { useGameAccess } from '../shared/access';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 import { PublishDialog } from './PublishDialog';
 
 /** RollbackRequest.reason / ReasonRequest.reason maxLength (OpenAPI). */

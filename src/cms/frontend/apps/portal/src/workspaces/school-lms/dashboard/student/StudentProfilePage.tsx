@@ -12,7 +12,8 @@ import { useActionEnabled } from '../../lms/LmsUi';
 import { formatDate, formatDateTime } from '../../common/format';
 import { StudentLoginActivityPanel } from '../../students/StudentLoginActivityPanel';
 import { useStudentProfile, useSubjects, type StudentLearningProfile } from '../api/dashboardApi';
-import { DashboardPageError, DASHBOARD_BASE, useWidgetError } from '../DashboardUi';
+import { DashboardPageError, DASHBOARD_BASE } from '../DashboardUi';
+import { useWidgetError } from '../../../../shared/dashboard/errors';
 import { useDashboardFilters } from '../DashboardFilterBar';
 import { filtersToSearch, subjectLabel } from '../model/filters';
 

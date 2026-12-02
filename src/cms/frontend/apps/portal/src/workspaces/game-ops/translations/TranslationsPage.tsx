@@ -16,7 +16,7 @@ import { fetchAllPages } from '../../../shared/api/fetchAllPages';
 import { formatIct } from '../../../shared/release/ict';
 import type { ConfigPage, GameConfigVersion } from '../api/gameConfigs';
 import { CONFIG_TYPES, codeOf, menuPathOf, nameOf, translatableTypes, type ConfigType } from '../registry/configTypes';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 import { EXPORT_LIMITS, formatOf, useDocumentUpload, useTranslationJob, useTranslationWrites } from './api/gameTranslations';
 
 const ACTION = 'action.game_ops.translations.translate' as const;

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useContentAccess } from '../shared/access';
-import { useRegradeHistory, useRegradeStatus, type RegradeScope } from './useRegrade';
+import { useRegradeHistory, useRegradeStatus, type RegradeScope } from '../../../shared/regrade/useRegrade';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -17,9 +17,9 @@ import { useMediaQuery } from '../../../shell/useMediaQuery';
 import { useTenantFilter } from '../../../shell/tenantFilterStore';
 import { localizedName } from '../common/format';
 import { SingleTenantGate } from '../common/scope';
-import { useWidgetError } from '../dashboard/DashboardUi';
-import { defaultRange, todayIso } from '../dashboard/model/filters';
-import { DASHBOARD_CONFIG, RANGE_LIMITS } from '../dashboard/model/limits';
+import { useWidgetError } from '../../../shared/dashboard/errors';
+import { defaultRange, todayIso } from '../../../shared/dashboard/range';
+import { DASHBOARD_CONFIG, RANGE_LIMITS } from '../../../shared/dashboard/limits';
 import { GRADE_BANDS, useScopeSchools, useTenantGameSummary, type GradeBand } from './api/tenantGameSummary';
 import { DeviceWidget, OverviewWidget, ProgressionWidget, SocialWidget, WellbeingWidget } from './widgets/widgets';
 

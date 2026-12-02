@@ -7,7 +7,7 @@ import { useDashboardQueue } from '@eduworld/ops-ui/dashboard';
 import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
 import { useApi, type Schemas } from '../../common/api';
 import { useSchoolLmsScope, type SchoolLmsScope } from '../../common/scope';
-import { DASHBOARD_CONFIG, DASHBOARD_QUERY_TIMING } from '../model/limits';
+import { DASHBOARD_CONFIG, DASHBOARD_QUERY_TIMING } from '../../../../shared/dashboard/limits';
 import type { DashboardFilters } from '../model/filters';
 
 export type SchoolDashboard = Schemas['SchoolDashboard'];

@@ -5,15 +5,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { usePermissions } from '../../../permissions/usePermissions';
-import { AssignToTenantsDialog } from '../../platform-admin/assignments/AssignToTenantsDialog';
-import { registerPlatformI18n } from '../../platform-admin/i18n';
-import type { ResourceType } from '../../platform-admin/api/common';
+import { AssignToTenantsDialog } from '../../../shared/assignments/AssignToTenantsDialog';
+import type { ResourceType } from '../../../shared/assignments/useAssign';
 
 export const ASSIGN_PERMISSION = 'platform.tenant_data.assign';
 
 export function AssignTenantButton({ resourceType, resourceId }: { resourceType: string; resourceId: string }) {
-  const { t, i18n } = useTranslation();
-  registerPlatformI18n(i18n); // the shared dialog speaks the platform.* keys of workspace D
+  const { t } = useTranslation();
   const { view } = usePermissions();
   const [open, setOpen] = useState(false);
   if (!view?.permissions.includes(ASSIGN_PERMISSION)) return null;

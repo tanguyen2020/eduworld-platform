@@ -14,7 +14,8 @@ import { ActionGate } from '../../../../permissions/ActionGate';
 import { useAssignment } from '../../lms/api/assignments';
 import { TargetsText } from '../../lms/LmsUi';
 import { useExamSessionReport, type ExamItemQuality } from '../api/resultsApi';
-import { DashboardPageError, practiceWizardHref, RESULTS_BASE, useWidgetError } from '../DashboardUi';
+import { DashboardPageError, practiceWizardHref, RESULTS_BASE } from '../DashboardUi';
+import { useWidgetError } from '../../../../shared/dashboard/errors';
 import { LmsReportExport } from '../reports/ReportExport';
 
 const BUCKET = 0.5;

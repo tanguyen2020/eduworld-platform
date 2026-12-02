@@ -3,12 +3,12 @@
 // retry), status polled until completed / failed (getRegradeRequest), history of the version (listRegradeRequests).
 // There is no manual grading anywhere (ADR-0072).
 import { useQuery } from '@tanstack/react-query';
-import { usePortalRuntime } from '../../../app/runtime';
-import { useSession } from '../../../session/SessionProvider';
-import type { components } from '../../../shared/api/schema.gen';
-import { fetchAllAsPage } from '../../../shared/api/fetchAllPages';
-import { useCursorPages } from '../../../shared/api/useCursorPages';
-import { useIdempotentMutation } from '../../../shared/api/useIdempotentMutation';
+import { usePortalRuntime } from '../../app/runtime';
+import { useSession } from '../../session/SessionProvider';
+import type { components } from '../api/schema.gen';
+import { fetchAllAsPage } from '../api/fetchAllPages';
+import { useCursorPages } from '../api/useCursorPages';
+import { useIdempotentMutation } from '../api/useIdempotentMutation';
 
 export type RegradeRequest = components['schemas']['RegradeRequest'];
 export type RegradeCreate = components['schemas']['RegradeRequestCreate'];

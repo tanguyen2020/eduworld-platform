@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DASHBOARD_CONFIG } from './limits';
 
-const REPO = path.resolve(__dirname, '../../../../../../../../../..');
+const REPO = path.resolve(__dirname, '../../../../../../../..');
 const table = fs.readFileSync(path.join(REPO, 'docs/00-overview/CONFIG_DEFAULTS.md'), 'utf8');
 
 /** First number of the value column of `| \`name\` | value | …`. */

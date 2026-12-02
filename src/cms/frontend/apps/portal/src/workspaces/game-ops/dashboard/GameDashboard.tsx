@@ -5,7 +5,7 @@ import { Alert, Card, Flex, Skeleton, Table, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useConfigCounts } from '../api/console';
 import type { ContentStatus } from '../api/gameConfigs';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 const STATUSES: ContentStatus[] = ['draft', 'in_review', 'approved', 'published', 'rejected', 'archived'];
 const HEADLINE: ContentStatus[] = ['in_review', 'approved', 'draft'];

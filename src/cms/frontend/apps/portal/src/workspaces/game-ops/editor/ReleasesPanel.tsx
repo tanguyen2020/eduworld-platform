@@ -8,7 +8,7 @@ import { ReleaseTimelineView } from '../../../shared/release/ReleaseTimelineView
 import { useConfigWrites, useReleasePages, type ItemRef } from '../api/gameConfigs';
 import { actionOf, CONFIG_TYPES } from '../registry/configTypes';
 import { useGameAccess } from '../shared/access';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 export function ReleasesPanel({ item }: { item: ItemRef }) {
   const { t } = useTranslation();

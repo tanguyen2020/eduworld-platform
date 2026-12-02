@@ -9,7 +9,7 @@ import { usePortalRuntime } from '../../../app/runtime';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { usePreview } from '../api/console';
 import type { ConfigType } from '../registry/configTypes';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 export function PreviewPanel({ configType, configId, version }: { configType: ConfigType; configId: string; version: number }) {
   const { t } = useTranslation();

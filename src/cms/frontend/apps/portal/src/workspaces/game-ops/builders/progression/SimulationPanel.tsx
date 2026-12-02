@@ -6,7 +6,7 @@ import { DashboardChart } from '@eduworld/ops-ui/dashboard';
 import { Alert, Button, Card, Flex, Form, InputNumber, Table, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GameOpsError } from '../../shared/errors';
+import { GameOpsError } from '../../../../shared/errors/gameOpsErrors';
 import { useSimulation, type Simulation } from '../../api/console';
 import type { SavedVersion } from '../types';
 

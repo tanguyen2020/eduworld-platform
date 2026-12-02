@@ -4,9 +4,12 @@
 // subject list of a subject-scoped academic manager only holds the subjects of their scope (display filter: the server
 // answers 403 for any other subject).
 import { presetRange, type DashboardRange, type RangePreset } from '@eduworld/ops-ui/dashboard';
-import dayjs from 'dayjs';
+import { defaultRange, type Subject } from '../../../../shared/dashboard/range';
 import { readItem, writeItem } from '../../../../shared/storage';
 import type { Schemas } from '../../common/api';
+
+// range/subject helpers shared with workspace D (platform reports), re-exported for the screens of this workspace
+export { defaultRange, subjectLabel, todayIso } from '../../../../shared/dashboard/range';
 
 export interface DashboardFilters {
   schoolId?: string;
@@ -20,13 +23,6 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const GRAINS = ['day', 'week', 'month'] as const;
 /** Grades of the system (ADR-0095: khối 1–9). */
 export const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
-
-export const todayIso = () => dayjs().format('YYYY-MM-DD');
-
-/** Default range: the last 7 days ("Tuần này" of the quickstart). */
-export function defaultRange(today: string): DashboardRange {
-  return { preset: '7d', ...presetRange('7d', today)! };
-}
 
 export function filtersFromSearch(p: URLSearchParams, today: string): DashboardFilters {
   const preset = PRESETS.includes(p.get('preset') as RangePreset) ? (p.get('preset') as RangePreset) : undefined;
@@ -88,12 +84,6 @@ export function recalledSearch(userKey: string | null, tenant: string, today: st
   }
 }
 
-type Subject = Schemas['Subject'];
-
-/** Display name of a subject (LearningName: vi/en optional) in the UI language, else its code. */
-export function subjectLabel(s: Pick<Subject, 'name' | 'code'>, locale: string): string {
-  return (locale.startsWith('en') ? s.name.en || s.name.vi : s.name.vi || s.name.en) || s.code;
-}
 type EffectiveRole = Schemas['EffectiveRole'];
 
 /**

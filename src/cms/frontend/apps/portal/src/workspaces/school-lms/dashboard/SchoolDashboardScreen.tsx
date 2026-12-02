@@ -9,7 +9,7 @@ import { Route, Routes } from 'react-router-dom';
 import { SingleTenantGate } from '../common/scope';
 import { PageTitle } from '../common/ui';
 import { GradeDashboardPage } from './grade/GradeDashboardPage';
-import { DASHBOARD_CONFIG } from './model/limits';
+import { DASHBOARD_CONFIG } from '../../../shared/dashboard/limits';
 import { OverviewPage } from './overview/OverviewPage';
 import { ReferenceLevelsPage } from './reports/ReferenceLevelsPage';
 import { StudentProfilePage } from './student/StudentProfilePage';

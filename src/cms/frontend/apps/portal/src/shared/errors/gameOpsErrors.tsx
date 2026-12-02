@@ -1,13 +1,14 @@
-// Errors of workspace A (F079-AC-19, AC-20, AC-21, ADMIN_PORTAL §1.2, §10.1): `403 PERMISSION_DENIED` → the 403 page
+// Errors of the internal-gateway screens of workspace A, also used by workspace E (F079-AC-19, AC-20, AC-21,
+// ADMIN_PORTAL §1.2, §10.1; shared so no workspace imports another): `403 PERMISSION_DENIED` → the 403 page
 // with the `trace_id` (no MFA step-up — ADR-0094); internal gateway not reachable (`VPN_REQUIRED`) → "Cần kết nối mạng
 // quản trị (VPN)"; `403 FEATURE_DISABLED` → "tính năng tạm tắt" (the shell also reloads getMyPermissions); anything
 // else → the translated Problem by `code` + `trace_id`. `422` field errors (`errors[].field`) → a map by field path.
 import { Result, Typography } from 'antd';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '../../../shared/api/middleware/problem';
-import { ProblemMessage } from '../../../shell/ProblemMessage';
-import { VpnRequiredNotice } from '../../../shell/StatusPages';
+import { ApiError } from '../api/middleware/problem';
+import { ProblemMessage } from '../../shell/ProblemMessage';
+import { VpnRequiredNotice } from '../../shell/StatusPages';
 
 export function GameOpsError({ error }: { error: unknown }) {
   const { t } = useTranslation();

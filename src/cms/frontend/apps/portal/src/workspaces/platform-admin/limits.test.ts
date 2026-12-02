@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { CLONABLE_TYPES } from './api/clones';
 import { ASSIGNABLE_TYPES } from './api/assignments';
 import { TRASH_TYPES } from './api/trash';
-import en from './i18n/en.json';
-import vi from './i18n/vi.json';
+import en from '../../i18n/platform/en.json';
+import vi from '../../i18n/platform/vi.json';
 import { AUDIT_MAX_RANGE_DAYS, CLEANUP_LOW_DAYS_WARNING, LIMITS, PAGE_SIZE, PRINCIPAL_CACHE_TTL_SECONDS } from './limits';
 
 const REPO = path.resolve(__dirname, '../../../../../../../..');

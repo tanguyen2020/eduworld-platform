@@ -5,7 +5,7 @@ import { Button } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../../permissions/ActionGate';
-import { RegradeDialog } from '../../../content-studio/regrade/RegradeDialog';
+import { RegradeDialog } from '../../../../shared/regrade/RegradeDialog';
 import { useExamPapers } from '../api/exams';
 import { useHasPermission } from '../LmsUi';
 

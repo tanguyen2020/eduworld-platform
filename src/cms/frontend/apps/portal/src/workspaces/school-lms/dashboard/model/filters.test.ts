@@ -41,7 +41,7 @@ describe('dashboard filters', () => {
     const files = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [path.join(dir, e.name)] : []));
     const missing: string[] = [];
-    for (const f of [...files(path.resolve(__dirname, '..')), path.resolve(__dirname, '../../../platform-admin/reports/PlatformReportsPage.tsx')]) {
+    for (const f of [...files(path.resolve(__dirname, '..')), ...files(path.resolve(__dirname, '../../../../shared/dashboard')), path.resolve(__dirname, '../../../platform-admin/reports/PlatformReportsPage.tsx')]) {
       for (const m of fs.readFileSync(f, 'utf8').matchAll(/t\(['`](dashboard\.[A-Za-z0-9_.]+)(\$\{)?/g)) {
         const key = m[1]!;
         const dynamic = !!m[2];

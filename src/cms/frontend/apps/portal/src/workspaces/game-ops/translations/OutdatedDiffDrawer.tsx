@@ -6,7 +6,7 @@ import { Alert, Drawer, Flex, Skeleton, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { DiffTable } from '../../../shared/release/DiffTable';
 import { useDiff, type ItemRef } from '../api/gameConfigs';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 export interface OutdatedField {
   pointer: string;

@@ -7,7 +7,7 @@
 import { Alert, Descriptions, Flex, Input, Modal, Radio, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ProblemMessage } from '../../../shell/ProblemMessage';
+import { ProblemMessage } from '../../shell/ProblemMessage';
 import { useCreateRegrade, useRegradePreview, useRegradeStatus, type RegradeCreate, type RegradeScope } from './useRegrade';
 import { SearchSelect } from '@eduworld/ops-ui';
 

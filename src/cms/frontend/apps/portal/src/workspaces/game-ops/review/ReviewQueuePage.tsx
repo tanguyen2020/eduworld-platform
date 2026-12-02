@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatIct } from '../../../shared/release/ict';
 import { useConfigPages, type GameConfigVersion } from '../api/gameConfigs';
 import { codeOf, CONFIG_TYPES, editorPathOf, nameOf, type ConfigType } from '../registry/configTypes';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 
 export function ReviewQueuePage({ title }: { title: string }) {

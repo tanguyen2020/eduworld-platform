@@ -21,7 +21,8 @@ import { menuStatus } from '../../../../permissions/menuRegistry';
 import { usePermissions } from '../../../../permissions/usePermissions';
 import { formatDateTime } from '../../common/format';
 import { useSchoolDashboard, type SchoolDashboard } from '../api/dashboardApi';
-import { DASHBOARD_BASE, practiceWizardHref, ReasonTag, SAFETY_BASE, useWidgetError, ASSIGNMENTS_BASE } from '../DashboardUi';
+import { DASHBOARD_BASE, practiceWizardHref, ReasonTag, SAFETY_BASE, ASSIGNMENTS_BASE } from '../DashboardUi';
+import { useWidgetError } from '../../../../shared/dashboard/errors';
 import { DashboardFilterBar, useDashboardFilters } from '../DashboardFilterBar';
 import { filtersToSearch, type DashboardFilters } from '../model/filters';
 

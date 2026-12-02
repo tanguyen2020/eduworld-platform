@@ -14,7 +14,7 @@ import { useAssignments, useUnassign, type TenantAssignment } from '../api/assig
 import type { ResourceType } from '../api/common';
 import { LIMITS } from '../limits';
 import { formatTime, useLargeScreen } from '../ui';
-import { AssignToTenantsDialog } from './AssignToTenantsDialog';
+import { AssignToTenantsDialog } from '../../../shared/assignments/AssignToTenantsDialog';
 
 export function AssignedTenantsTab({ resourceType, resourceId }: { resourceType: ResourceType; resourceId: string }) {
   const { t } = useTranslation();

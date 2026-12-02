@@ -1,7 +1,8 @@
-// Translations of workspace D (F057 T003, AGENTS §7): `platform.*` keys of the `portal` namespace, shipped inside the
-// lazy chunk of the workspace and added to the i18n instance when the workspace mounts (vi-VN default, en-US).
+// Translations of workspace D (F057 T003, AGENTS §7): `platform.*` keys of the `portal` namespace, imported only by lazy
+// workspace code (never the entry chunk) and added to the i18n instance when workspace D mounts or the shared
+// AssignToTenantsDialog renders (also opened from workspace A) — vi-VN default, en-US.
 import type { i18n as I18n } from 'i18next';
-import { PORTAL_NS } from '../../../i18n';
+import { PORTAL_NS } from '../index';
 import en from './en.json';
 import vi from './vi.json';
 

@@ -14,7 +14,7 @@ import { useMediaQuery } from '../../../shell/useMediaQuery';
 import { useConfigWrites } from '../api/gameConfigs';
 import { ConfigBuilder } from '../builders/ConfigBuilder';
 import { actionOf, CONFIG_TYPES, isConfigType, type ConfigTypeDef } from '../registry/configTypes';
-import { fieldErrorsOf, GameOpsError } from '../shared/errors';
+import { fieldErrorsOf, GameOpsError } from '../../../shared/errors/gameOpsErrors';
 import { TITLE_MAX } from './ConfigEditorPage';
 import { EventCreatePage } from './EventCreatePage';
 

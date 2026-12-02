@@ -27,7 +27,7 @@ import { missingBlockers, TranslationState, type TranslationInfo } from '../tran
 import { OutdatedDiffDrawer, type OutdatedField } from '../translations/OutdatedDiffDrawer';
 import { actionOf, CONFIG_TYPES, isConfigType, nameOf, type ChatAssetType, type ConfigTypeDef } from '../registry/configTypes';
 import { useGameAccess } from '../shared/access';
-import { fieldErrorsOf, GameOpsError, hasFieldErrors } from '../shared/errors';
+import { fieldErrorsOf, GameOpsError, hasFieldErrors } from '../../../shared/errors/gameOpsErrors';
 import { AssignmentsPanel } from './AssignmentsPanel';
 import { PreviewPanel } from './PreviewPanel';
 import { PublishDialog } from './PublishDialog';

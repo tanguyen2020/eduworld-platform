@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { ictDate, utcToIct } from '../../../../shared/release/ict';
 import { useEventWindow, type GameConfigVersion } from '../../api/gameConfigs';
 import { CONFIG_TYPES, editorPathOf, nameOf } from '../../registry/configTypes';
-import { GameOpsError } from '../../shared/errors';
+import { GameOpsError } from '../../../../shared/errors/gameOpsErrors';
 
 type Schedule = { start_at?: string; end_at?: string };
 type Token = ReturnType<typeof theme.useToken>['token'];

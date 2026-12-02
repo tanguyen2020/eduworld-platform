@@ -15,7 +15,7 @@ import { useSchoolLmsScope } from '../common/scope';
 import { useSchoolAcademicYears, useSubjects } from './api/dashboardApi';
 import { schoolCalendar } from './model/calendar';
 import { filtersFromSearch, filtersToSearch, GRADES, recalledSearch, rememberFilters, subjectLabel, subjectsInScope, todayIso, type DashboardFilters } from './model/filters';
-import { RANGE_LIMITS } from './model/limits';
+import { RANGE_LIMITS } from '../../../shared/dashboard/limits';
 import { SearchSelect } from '@eduworld/ops-ui';
 
 /** Filters of the URL + setter (replace, so Back leaves the dashboard instead of undoing a filter). */

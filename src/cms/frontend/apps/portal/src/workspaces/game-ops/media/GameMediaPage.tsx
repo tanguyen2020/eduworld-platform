@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { sha256OfFile } from '../../../shared/files/sha256';
 import { useMediaAsset, useMediaPresign, type MediaPresignRequest } from '../api/console';
-import { GameOpsError } from '../shared/errors';
+import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
 /** MediaPresignRequest limits (OpenAPI). */
 const LIMITS = { license: 255, altText: 500, filename: 255, mime: 127, assetId: 36 };

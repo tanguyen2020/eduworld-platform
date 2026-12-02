@@ -1,12 +1,10 @@
-// Shared pieces of the F056 screens: dashboard base path from the catalog (ADR-0090), errors of dashboard reads
-// (403 PERMISSION_DENIED → "Ngoài phạm vi quyền" without any data — F056-AC-19; 404 → "Không tìm thấy" without telling
-// whether the resource exists — F056-AC-21; DASHBOARD_* → the widget hints of ops-ui — F056-AC-04), the attention
-// reason tags (neutral wording, F056-AC-05) and links to the F055 wizard with prefilled parameters (F056-AC-10).
-import type { DashboardWidgetError } from '@eduworld/ops-ui/dashboard';
-import { Result, Tag, Typography } from 'antd';
+// Shared pieces of the F056 screens: dashboard base path from the catalog (ADR-0090), the whole-page error of a
+// drill-down (the widget errors live in shared/dashboard/errors, also used by workspace D), the attention reason tags
+// (neutral wording, F056-AC-05) and links to the F055 wizard with prefilled parameters (F056-AC-10).
+import { Result, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { menuByKey } from '../../../permissions/menuRegistry';
-import { ApiError } from '../../../shared/api/middleware/problem';
+import { isNotFound, isOutOfScope } from '../../../shared/dashboard/errors';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { NotFoundResult } from '../common/errors';
 import type { AttentionReason } from './api/dashboardApi';
@@ -16,32 +14,6 @@ export const DASHBOARD_BASE = menuByKey('menu.school_lms.school_dashboard')!.pat
 export const RESULTS_BASE = menuByKey('menu.school_lms.results')!.path;
 export const ASSIGNMENTS_BASE = menuByKey('menu.school_lms.assignments')!.path;
 export const SAFETY_BASE = menuByKey('menu.school_lms.safety_notifications')!.path;
-
-export const isOutOfScope = (e: unknown) => e instanceof ApiError && e.status === 403 && e.code !== 'FEATURE_DISABLED';
-export const isNotFound = (e: unknown) => e instanceof ApiError && e.status === 404;
-
-/** Widget error of a dashboard read (ops-ui shows the hint of DASHBOARD_* codes itself). */
-export function useWidgetError(error: unknown): DashboardWidgetError | null {
-  const { t } = useTranslation();
-  if (!error) return null;
-  if (!(error instanceof ApiError)) return { code: 'UNKNOWN', message: t('error.generic') };
-  if (isOutOfScope(error)) return { code: error.code, message: t('dashboard.outOfScope') };
-  if (isNotFound(error)) return { code: error.code, message: t('dashboard.notFound') };
-  return {
-    code: error.code,
-    message: (
-      <>
-        {t(error.i18nKey)}
-        {error.traceId ? (
-          <Typography.Text type="secondary" copyable={{ text: error.traceId }}>
-            {' '}
-            {t('shell.problem.traceId', { traceId: error.traceId })}
-          </Typography.Text>
-        ) : null}
-      </>
-    ),
-  };
-}
 
 /** Whole-page error of a drill-down (class, student): out of scope / not found never show data. */
 export function DashboardPageError({ error }: { error: unknown }) {
