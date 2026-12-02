@@ -220,6 +220,21 @@ services:
     environment:
       NATS_URL: nats://nats:4222
 
+  # Local network-fault testing (WP-10, LOCAL_DEVELOPMENT §6.6): opt-in profile `chaos`, never part of `make up`.
+  # Proxies (deploy/toxiproxy/toxiproxy.json): ew-gateway 127.0.0.1:19080 -> apisix:9080 (REST /api/v1) and
+  # ew-realtime 127.0.0.1:19081 -> apisix:9080 (WebSocket /realtime/v1). Same image tag as tests/chaos/run-chaos.sh.
+  # The admin API (:8474) has no auth, so every port is bound to loopback only. Toxics: scripts/dev/toxiproxy.mjs.
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    profiles: [chaos]
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    ports: ["127.0.0.1:8474:8474", "127.0.0.1:19080:19080", "127.0.0.1:19081:19081"]
+    volumes:
+      - ../toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    healthcheck:
+      <<: *hc
+      test: ["CMD", "/toxiproxy-cli", "list"]
+
 volumes:
   postgres-data:
   nats-data:

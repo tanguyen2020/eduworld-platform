@@ -54,17 +54,17 @@ env: ## Copy every .env.example to .env (root, backend modules) if missing
 	@for f in .env.example $(BACKEND)/modules/*/.env.example; do [ -f "$$f" ] || continue; t="$${f%.example}"; [ -f "$$t" ] || cp "$$f" "$$t"; done
 
 # ---------- infrastructure ----------
-.PHONY: up down reset up-obs up-mock
+.PHONY: up down reset up-obs up-mock up-chaos down-chaos
 up: ## Start infrastructure (postgres valkey nats keycloak apisix apisix-internal mailpit floci s3-init cdn sis-mock)
 	bash scripts/dev/check-docker.sh
 	$(DC) up -d --wait postgres valkey nats keycloak apisix apisix-internal mailpit floci cdn sis-mock
 	$(DC) up s3-init
 
 down: ## Stop every container
-	$(DC) --profile app --profile obs --profile media --profile tools --profile migrate --profile mock down
+	$(DC) --profile app --profile obs --profile media --profile tools --profile migrate --profile mock --profile chaos down
 
 reset: ## Stop and delete volumes and ./data (local only)
-	$(DC) --profile app --profile obs --profile media --profile tools --profile migrate --profile mock down -v
+	$(DC) --profile app --profile obs --profile media --profile tools --profile migrate --profile mock --profile chaos down -v
 	rm -rf data/floci data/backups
 
 up-mock: ## Start the labelled Prism MOCK API for the game client on :4011 (profile mock, F060-AC-20; not a backend)
@@ -72,6 +72,12 @@ up-mock: ## Start the labelled Prism MOCK API for the game client on :4011 (prof
 
 up-obs: ## Start observability (otel-collector, Prometheus, Grafana, Loki, Tempo)
 	$(DC) --profile obs up -d --wait
+
+up-chaos: ## Start Toxiproxy only (profile chaos; 127.0.0.1:19080/19081 -> apisix, admin :8474) — toxics: node scripts/dev/toxiproxy.mjs
+	$(DC) --profile chaos up -d --wait --no-deps toxiproxy
+
+down-chaos: ## Stop and remove the Toxiproxy container only (the rest of the stack keeps running)
+	$(DC) --profile chaos rm -s -f toxiproxy
 
 # ---------- binaries ----------
 .PHONY: up-app dev-secrets run-core-api run-realtime run-worker dev build

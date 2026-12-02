@@ -1,6 +1,6 @@
 # Local Development
 
-> Trạng thái: Draft · Phiên bản: 0.6 · Owner: DevOps Engineer · Cập nhật: 2026-11-29 (§5.4: `make seed-republish-world` — phát lại vùng thế giới mà competition chưa chiếu vì `content.published` đã quá `event_stream_retention`; `devtool world-areas` của module competition) · 2026-11-29 (§5.3: `devtool open-channel`, bot tải chat `localbots` + loadbot `reset-local`; compose đặt `EW_REALTIME_PUBLIC_URL` — F115 T036/T038) · 2026-11-29 (§8: APISIX `502` sau khi tạo lại container app — restart hai APISIX) · 2026-11-28 (§3.1: `cdn` đọc `ew-media-public`/`ew-game-bundles` nhờ bucket policy của `s3-init`, `ew-media-private` qua origin ký SigV4; §5.2: media platform gán được, phát media thật ở local) · 2026-11-28 (§5.2: `make seed-media`, `make seed-attempts` — media qua pipeline thật, golden dataset) · 2026-11-28 (§5: seed-content thêm kho câu mini-game và gán `common`; seed-game-content đổi id môn/LO giữ chỗ theo mã; migration identity phát event của tenant `common`) · 2026-11-24 (ADR-0101: bỏ Windows, client chỉ Web/Android/iOS) · 2026-11-17 (ADR-0092: mã nguồn trong `src/`, lệnh Go `go -C src/backend`; floci local chỉ nhận credential `test`/`test`, `sis-mock` ghim prism 4, Atlas chạy bằng image ghim, `make tools` cài vào `./bin`) · 2026-11-17 (modular monolith theo ADR-0074: compose 3 binary, `make dev`, biến DB theo module, bỏ URL/token gọi giữa service; floci chỉ local/CI — ADR-0075; CI GitHub Actions; bảng biến môi trường duy nhất, cổng internal/admin, tài khoản demo bổ sung, tenant QA)
+> Trạng thái: Draft · Phiên bản: 0.6 · Owner: DevOps Engineer · Cập nhật: 2026-12-03 (§3.1, §6.6, §6.7, §7: Toxiproxy profile `chaos` cho test lỗi mạng local, fixture TLS TEST-ONLY + echo server cho F092 T030 — WP-10) · 2026-11-29 (§5.4: `make seed-republish-world` — phát lại vùng thế giới mà competition chưa chiếu vì `content.published` đã quá `event_stream_retention`; `devtool world-areas` của module competition) · 2026-11-29 (§5.3: `devtool open-channel`, bot tải chat `localbots` + loadbot `reset-local`; compose đặt `EW_REALTIME_PUBLIC_URL` — F115 T036/T038) · 2026-11-29 (§8: APISIX `502` sau khi tạo lại container app — restart hai APISIX) · 2026-11-28 (§3.1: `cdn` đọc `ew-media-public`/`ew-game-bundles` nhờ bucket policy của `s3-init`, `ew-media-private` qua origin ký SigV4; §5.2: media platform gán được, phát media thật ở local) · 2026-11-28 (§5.2: `make seed-media`, `make seed-attempts` — media qua pipeline thật, golden dataset) · 2026-11-28 (§5: seed-content thêm kho câu mini-game và gán `common`; seed-game-content đổi id môn/LO giữ chỗ theo mã; migration identity phát event của tenant `common`) · 2026-11-24 (ADR-0101: bỏ Windows, client chỉ Web/Android/iOS) · 2026-11-17 (ADR-0092: mã nguồn trong `src/`, lệnh Go `go -C src/backend`; floci local chỉ nhận credential `test`/`test`, `sis-mock` ghim prism 4, Atlas chạy bằng image ghim, `make tools` cài vào `./bin`) · 2026-11-17 (modular monolith theo ADR-0074: compose 3 binary, `make dev`, biến DB theo module, bỏ URL/token gọi giữa service; floci chỉ local/CI — ADR-0075; CI GitHub Actions; bảng biến môi trường duy nhất, cổng internal/admin, tài khoản demo bổ sung, tenant QA)
 > Liên quan: [DEPLOYMENT](DEPLOYMENT.md) · [ADR-0074](../adr/ADR-0074-modular-monolith-co-ranh-gioi-cuong-che.md) · [ADR-0088](../adr/ADR-0088-ci-cd-bang-github-actions.md) · [ADR-0024, ADR-0037…0042, ADR-0089](../adr/README.md) · [CONTRIBUTING](../../CONTRIBUTING.md) · [KEYCLOAK_SSO](../09-identity/KEYCLOAK_SSO.md)
 
 **Mục đích & phạm vi.** Nguồn duy nhất về môi trường local: Docker Compose, biến môi trường local, seed, Makefile, troubleshooting. Topology/sizing môi trường thật → [DEPLOYMENT](DEPLOYMENT.md).
@@ -68,6 +68,7 @@ File: `deploy/compose/docker-compose.yml` (hạ tầng), `docker-compose.app.yml
 | `clamav` | `clamav/clamav:stable` | 3310 | Quét virus cho media worker; tắt được bằng `EW_MEDIA_SCAN=disabled` để khởi động nhanh (CI và staging luôn bật) | `media` |
 | `sis-mock` | `stoplight/prism:4` (mock `specs/sis/eduworld-sis-contract.v1.yaml`; không dùng prism 5: lỗi khởi động `Cannot read properties of undefined (reading 'isPrimary')`) | 4010 | SIS giả lập cho provider `contract_v1` | default |
 | `api-mock` | `stoplight/prism:4` (`--dynamic=false`, mock `specs/openapi/eduworld-api.v1.yaml`, chỉ trả `examples`; khởi động ~1 phút do spec lớn) | 4011 | **MOCK** API cho game client khi backend chưa sẵn sàng (F060, R17): game dùng `res://config/env/mock.json` (`is_mock: true`) và hiện nhãn "MOCK" trên mọi màn; bản phát hành không chứa cấu hình này. `make up-mock` | `mock` |
+| `toxiproxy` | `ghcr.io/shopify/toxiproxy:2.9.0` (cùng tag với `tests/chaos/run-chaos.sh`) | 127.0.0.1:19080, 127.0.0.1:19081, 127.0.0.1:8474 (admin) | Giả lập lỗi mạng giữa client test và APISIX (WP-10): proxy `ew-gateway` (`:19080` → `apisix:9080`, REST) và `ew-realtime` (`:19081` → `apisix:9080`, WebSocket) khai báo ở `deploy/toxiproxy/toxiproxy.json`; mọi cổng chỉ bind loopback vì admin API không xác thực. **Không** chạy trong `make up`; `make up-chaos` / `make down-chaos` ([§6.6](#66-giả-lập-lỗi-mạng-bằng-toxiproxy-profile-chaos)) | `chaos` |
 
 ### 3.2. Service ứng dụng (profile `app`)
 
@@ -484,12 +485,62 @@ postman collection run specs/postman/video-lesson/video-lesson.postman_collectio
   --env-var "access_token=<token học sinh>" --env-var "tenant_id=<tenant>" --env-var "activity_id=<activity>"
 ```
 
+### 6.6. Giả lập lỗi mạng bằng Toxiproxy (profile `chaos`)
+
+Dùng cho test client cần mạng xấu thật trên stack compose (F064 T019 mất mạng/resume bài thi, F092 kịch bản 3 chặn WebSocket 10 s, F061 kịch bản 17/30, F090 kịch bản 8). Chaos trên staging là việc khác: `make chaos` của F132 ([TEST_STRATEGY §3](../12-project/TEST_STRATEGY.md#3-tooling)).
+
+| Proxy | Cổng host | Upstream (trong network compose) | Đường đi qua |
+|---|---|---|---|
+| `ew-gateway` | `127.0.0.1:19080` | `apisix:9080` | REST `/api/v1/*` |
+| `ew-realtime` | `127.0.0.1:19081` | `apisix:9080` | WebSocket `/realtime/v1` |
+| admin API | `127.0.0.1:8474` | — | thêm/gỡ toxic (không xác thực, chỉ loopback) |
+
+```bash
+make up && make up-app                       # stack như §6.1 (Toxiproxy không bật theo)
+make up-chaos                                # chỉ container toxiproxy (--no-deps, không tạo lại container khác)
+node scripts/dev/toxiproxy.mjs list          # proxy, trạng thái, toxic đang gắn
+node scripts/dev/toxiproxy.mjs down all --for=120            # cắt mạng 2 phút rồi tự nối lại (F064 T019)
+node scripts/dev/toxiproxy.mjs down ew-realtime --for=10     # chỉ chặn WebSocket 10 s (F092 kịch bản 3)
+node scripts/dev/toxiproxy.mjs latency all <ms> [jitter_ms]  # trễ chiều về client; bandwidth all <KB/s>; timeout all 0 (hố đen)
+node scripts/dev/toxiproxy.mjs remove all ew_latency         # gỡ một toxic (ew_latency, ew_bandwidth, ew_timeout)
+node scripts/dev/toxiproxy.mjs reset                         # bật lại mọi proxy, gỡ mọi toxic — chạy sau mỗi test
+make down-chaos                              # gỡ riêng toxiproxy; make down cũng dừng nó
+```
+
+- Con số trễ/băng thông của mạng tối thiểu lấy từ [PERFORMANCE_BUDGET §10](../08-game-client/PERFORMANCE_BUDGET.md#10-ngân-sách-mạng), không đặt số riêng trong test. Toxiproxy không giả lập mất gói theo tỷ lệ; `down` đóng mọi kết nối đang mở và từ chối kết nối mới, `timeout 0` giữ kết nối nhưng không chuyển dữ liệu.
+- **Godot integration qua proxy:** `EDUWORLD_IT_API_BASE_URL=http://127.0.0.1:19080/api/v1` (dùng `127.0.0.1`, cổng chỉ bind IPv4 loopback), `EDUWORLD_IT_TOXIPROXY_URL=http://127.0.0.1:8474`; test gọi thẳng admin API (`POST /proxies/ew-gateway` body `{"enabled":false}`, `POST /proxies/<proxy>/toxics`, `POST /reset` ở teardown) hoặc chạy `node scripts/dev/toxiproxy.mjs …` (script đọc `EW_TOXIPROXY_URL`, rồi `EDUWORLD_IT_TOXIPROXY_URL`, mặc định `http://127.0.0.1:8474`). Test tự skip khi thiếu `EDUWORLD_IT_TOXIPROXY_URL`, như các biến `EDUWORLD_IT_*` khác.
+- **WebSocket qua proxy:** URL WebSocket do server trả kèm ticket (`EW_REALTIME_PUBLIC_URL`), không do client chọn. Muốn WebSocket đi qua `ew-realtime` thì tạo lại `core-api` với `EW_REALTIME_PUBLIC_URL=ws://127.0.0.1:19081/realtime/v1 make up-app`; trong thời gian đó **mọi** client của stack đi qua proxy (client không qua proxy vẫn kết nối được vì upstream là cùng APISIX). Xong thì `make up-app` không có biến để trả về `ws://localhost:9080/realtime/v1`, rồi restart hai APISIX nếu gặp `502` (§8).
+- Đi qua proxy không đổi giới hạn đăng nhập/rate limit: APISIX thấy IP của container toxiproxy thay vì gateway Docker; vẫn giữ ngân sách đăng nhập của tài khoản seed (`EDUWORLD_IT_SESSION_DIR`, §5.2).
+- Test: `node --test scripts/dev/tests/` (CI: job `compose` của `deploy-config.yml`).
+
+### 6.7. Fixture TLS TEST-ONLY cho test từ chối chứng chỉ (F092 T030)
+
+`RealtimeClient` dùng `TLSOptions.client(<CA bundle>)` ([spec F092](../../specs/092-realtime-client-hub-multiplayer/spec.md) Clarifications 2026-11-20); test "chứng chỉ ngoài bundle bị từ chối" cần một server TLS thật. Chứng chỉ **sinh lúc chạy test, ngoài repository**, sống 1 ngày; không commit, không chép vào `src/game/config/tls/` hay bất kỳ bundle phát hành nào (F133).
+
+```bash
+node scripts/dev/tls-fixture.mjs [--out=<dir>]     # mặc định <thư mục tạm của OS>/eduworld-tls-fixture; từ chối ghi vào trong repo
+node scripts/dev/tls-echo-server.mjs [--dir=<dir>] [--port=18443] [--generate]
+# → {"ready":true,"test_only":true,"bundle":"<dir>/ca-bundle.pem","urls":{"trusted":"wss://localhost:18443/","rogue":"wss://localhost:18444/","selfsigned":"wss://localhost:18445/"}}
+```
+
+| File (trong `<dir>`) | Nội dung | Client có `ca-bundle.pem` phải |
+|---|---|---|
+| `ca-bundle.pem` | CA "EduWorld TEST-ONLY trusted CA" — bundle client tin | — |
+| `server-trusted.pem` | leaf `localhost` / `127.0.0.1` ký bởi CA trên (cổng `--port`) | kết nối được, WebSocket mở, nhận lại frame đã gửi |
+| `server-rogue.pem` | cùng tên, ký bởi "EduWorld TEST-ONLY rogue CA" (cổng `--port`+1) | handshake TLS thất bại, không bao giờ `STATE_OPEN` |
+| `server-selfsigned.pem` | cùng tên, tự ký (cổng `--port`+2) | như trên |
+| `server.key`, `ca-*.key`, `fixture.json` | khóa test và mô tả bộ fixture | — |
+
+- Server chỉ nghe loopback (`127.0.0.1` và `::1` nếu có), trả `ok` cho GET, echo frame WebSocket và nhận sub-protocol đầu tiên client đề nghị; cần `openssl` trong PATH (Git Bash có sẵn; biến `OPENSSL` để chỉ binary khác).
+- **Godot test (chạy sau, slot Godot):** `EDUWORLD_IT_TLS_CA_BUNDLE=<dir>/ca-bundle.pem`, `EDUWORLD_IT_TLS_TRUSTED_URL`, `EDUWORLD_IT_TLS_ROGUE_URL`, `EDUWORLD_IT_TLS_SELFSIGNED_URL` (= `urls` ở dòng `ready`); test dựng `GameRealtimeClient.load_tls_options(<bundle>)` rồi `WsPeer.connect_to_url(<url>, …, tls)`, skip khi thiếu biến. Host phải là `localhost` (SAN của leaf).
+- Xóa `<dir>` sau khi chạy. Test của script (`node --test scripts/dev/tests/`) sinh fixture vào thư mục tạm và tự xóa.
+
 ## 7. Makefile targets đề xuất
 
 | Target | Mô tả |
 |---|---|
 | `make tools` | Cài công cụ Go ghim version trong `tools/versions.mk` (ent, oapi-codegen, golangci-lint, go-arch-lint, govulncheck) vào `./bin` và kéo image Atlas `arigaio/atlas:0.38.0` |
-| `make up` / `make down` / `make reset` | Khởi động / dừng / xóa volume hạ tầng |
+| `make up` / `make down` / `make reset` | Khởi động / dừng / xóa volume hạ tầng (`down`/`reset` gồm cả profile `mock`, `chaos`) |
 | `make keycloak-import` / `make keycloak-check` / `make keycloak-test` | Áp realm `eduworld` bằng `keycloak-config-cli` + post-apply (local thêm user/organization dev) / kiểm tĩnh realm as code / kiểm hành vi realm trên Keycloak đang chạy (F004) |
 | `make apisix-render [ENV=local]` / `make apisix-check` / `make apisix-smoke` | Render file standalone hai gateway từ `routes.yaml` / kiểm file render mới, route ↔ spec gộp, không log body, không hardcode / smoke trên stack đang chạy (F004) |
 | `make up-app [EXCEPT=<binary>]` | Chạy 3 binary `core-api`, `realtime`, `worker` trong container (trừ binary chỉ định) |
@@ -522,6 +573,7 @@ postman collection run specs/postman/video-lesson/video-lesson.postman_collectio
 | `make godot-lint` / `make godot-test` / `make godot-smoke` / `make godot-screenshots` / `make godot-export-check` / `make godot-export-android` (biến `GODOT=<binary>`; không có target Windows — ADR-0101) | Godot headless: lint, GdUnit4, smoke boot, ảnh UiGallery so baseline, export + quét artifact (F060) |
 | `make godot-export-web` / `make godot-web-preview` / `make godot-web-test` / `make godot-export-ios` | Bản Web (export + kiểm + quét, phục vụ ở `:8060`, test shell jsdom/Playwright) và project Xcode iOS (F133, §6.3) |
 | `make up-mock` | Prism MOCK API cho game (profile `mock`, cổng 4011) |
+| `make up-chaos` / `make down-chaos` | Toxiproxy (profile `chaos`, `127.0.0.1:19080`/`19081` → APISIX, admin `:8474`) bật/gỡ riêng, không đụng container khác; toxic bằng `node scripts/dev/toxiproxy.mjs` ([§6.6](#66-giả-lập-lỗi-mạng-bằng-toxiproxy-profile-chaos)) |
 | `make design-tokens` / `make design-tokens-check` | Style Dictionary sinh Theme Godot, `UiTokens.gd`, resource 3D, theme Ant Design + CSS variables từ `design/`; bản `-check` báo lỗi nếu file sinh lệch nguồn (ADR-0047) |
 | `make storybook` | Chạy Storybook của `src/cms/frontend/packages/ops-ui` |
 | `make web-lint` / `make web-test` / `make web-build` | `src/cms/frontend`: ESLint + stylelint + typecheck + `gen:check` / Vitest 1 worker / build portal + kiểm 5 chunk workspace (F050) |

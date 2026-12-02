@@ -1,0 +1,14 @@
+[
+  {
+    "name": "ew-gateway",
+    "listen": "0.0.0.0:19080",
+    "upstream": "apisix:9080",
+    "enabled": true
+  },
+  {
+    "name": "ew-realtime",
+    "listen": "0.0.0.0:19081",
+    "upstream": "apisix:9080",
+    "enabled": true
+  }
+]

@@ -1,4 +1,4 @@
-# Deploy-config lane (F001 T041): validate every compose file and the admin-port rule (F001-AC-06).
+# Deploy-config lane (F001 T041): validate every compose file (incl. the opt-in `chaos` profile, WP-10) and the admin-port rule (F001-AC-06).
 # F004 adds APISIX/Keycloak checks; F130 adds the Swarm stacks (policy, secrets, scale schedule), the unit tests of the
 # deploy/backup/runbook scripts and the backup/PITR/restore integration test against throwaway containers; T052 the ADC
 # output (lint + sync against throwaway gateways) and apisix:sync (diff) of pull requests; T053 the datastore ACL
@@ -17,6 +17,9 @@ on:
       - "src/backend/tools/ops-scheduler/**"
       - "src/backend/tools/swarm-exporter/**"
       - "src/backend/tools/glitchtip-bridge/**"
+      - "scripts/dev/toxiproxy.mjs"
+      - "scripts/dev/tls-*.mjs"
+      - "scripts/dev/tests/**"
       - ".github/workflows/deploy-config.yml"
   push:
     branches: [main]
@@ -30,6 +33,9 @@ on:
       - "src/backend/tools/ops-scheduler/**"
       - "src/backend/tools/swarm-exporter/**"
       - "src/backend/tools/glitchtip-bridge/**"
+      - "scripts/dev/toxiproxy.mjs"
+      - "scripts/dev/tls-*.mjs"
+      - "scripts/dev/tests/**"
       - ".github/workflows/deploy-config.yml"
 
 permissions:
@@ -48,9 +54,11 @@ jobs:
           docker compose -f deploy/compose/docker-compose.yml \
             -f deploy/compose/docker-compose.app.yml \
             -f deploy/compose/docker-compose.observability.yml \
-            --profile app --profile obs --profile media --profile tools --profile migrate config --quiet
+            --profile app --profile obs --profile media --profile tools --profile migrate --profile chaos config --quiet
       - run: npm ci --prefix scripts --silent
       - run: bash scripts/ci/check-admin-ports.sh
+      # WP-10: Toxiproxy toxic helper + TEST-ONLY TLS fixture/echo server (F092 T030 prep), LOCAL_DEVELOPMENT §6.6–6.7.
+      - run: node --test scripts/dev/tests/
 
   # F004 T034: gateway configuration (F004-AC-09..AC-22, AC-28). Static checks, then each rendered
   # standalone file is booted in the APISIX image and probed; PRs get the staging route diff in the job summary.
