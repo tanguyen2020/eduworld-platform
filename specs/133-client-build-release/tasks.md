@@ -83,7 +83,7 @@
   - Playwright trên bản export: Chromium (headless shell) 2/2 pass. Có tải, không `AudioContext` trước khi bấm, Godot 4.7 khởi động sau "Chơi", không lỗi trang; khi tắt WebGL thì có thông báo và không request `.wasm`/`.pck`.
   - WebKit bỏ qua: bản WebKit mà Playwright 1.64.1 cần chưa cài, tải bị chặn. Firefox không có trong bộ trình duyệt của repo; Gecko được kiểm bằng test UA của jsdom.
   - CI `godot.yml` job `export` chạy `make godot-export-web` + `node --test src/game/web/tests/` (phần trình duyệt tự bỏ qua khi thiếu Playwright).
-- [ ] T027 [P] [US3] Checklist lab F133-AC-13 (TC-PERF-009, TC-PERF-019…024) và F133-AC-15 (TC-AUTH-001) + mẫu báo cáo — file: `docs/12-project/perf-reports/client-template.md` — ⏳ **pending: lab thiết bị** (PERFORMANCE_BUDGET §2.1).
+- [x] T027 [P] [US3] Checklist lab F133-AC-13 (TC-PERF-009, TC-PERF-019…024) và F133-AC-15 (TC-AUTH-001) + mẫu báo cáo — file: `docs/12-project/perf-reports/client-template.md` — ✅ **2026-12-03:** [client-template.md](../../docs/12-project/perf-reports/client-template.md): thông tin lần chạy, 8 thiết bị lab §2.1 (phạm vi bắt buộc F133-AC-13), 3 hồ sơ mạng (link §10/§10.1, không chép số), cách đo từng chỉ số theo nền tảng (FPS p10/frame time, RAM, thời gian tải, nhiệt, pin, băng thông), checklist TC-PERF-009/019…024 → AC-PERF (ngưỡng chỉ link PERFORMANCE_BUDGET, R33), bảng thiết bị × cảnh × chỉ số, checklist F133-AC-15 (TC-AUTH-001/082/084, pinning), kết luận cho phát hành/chặn; chạy lab thật vẫn là T030 (pending lab thiết bị)
 
 ### Implementation cho User Story 3
 

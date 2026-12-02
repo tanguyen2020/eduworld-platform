@@ -1,9 +1,11 @@
 # Báo cáo tải (perf reports)
 
-> Trạng thái: Draft · Owner: Tech Lead · Cập nhật: 2026-11-27 (F132)
+> Trạng thái: Draft · Owner: Tech Lead · Cập nhật: 2026-12-03 (F133 T027: mẫu báo cáo lab client) · 2026-11-27 (F132)
 > Liên quan: [TEST_STRATEGY §8](../TEST_STRATEGY.md#8-performance--load-test-plan) · [DEPLOYMENT §4.2](../../11-operations/DEPLOYMENT.md) · [F132](../../../specs/132-load-chaos-pentest-anticheat/spec.md)
 
 **Mục đích.** Thư mục chứa báo cáo của từng lần chạy tải trên **staging** (F132-AC-06), tên `<YYYY-MM-DD>-<run>.md`. Báo cáo do [`scripts/perf/render-report.mjs`](../../../scripts/perf/render-report.mjs) sinh; không viết tay số liệu.
+
+**Báo cáo lab hiệu năng client** (F133-AC-13/AC-15, mỗi release candidate) là loại khác: điền tay từ thiết bị lab [PERFORMANCE_BUDGET §2.1](../../08-game-client/PERFORMANCE_BUDGET.md#21-thiết-bị-kiểm-thử-tham-chiếu-lab-confirmed), tên `client-<YYYY-MM-DD>.md`, chép từ mẫu [client-template.md](client-template.md). Mục 1–3 dưới đây chỉ áp dụng cho báo cáo tải server.
 
 **Chưa có lần chạy nào trên staging.** Staging tương đương production (F130) chưa tồn tại, nên chưa có báo cáo và **chưa có năng lực nào được công bố** (ADR-0045 §7). Lần chạy `local`/`dev` chỉ là smoke, báo cáo nằm ở `tmp/perf/<run_id>/report.md` (bị `.gitignore`) và không bao giờ được chép vào đây.
 
