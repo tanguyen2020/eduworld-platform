@@ -878,7 +878,7 @@ export interface paths {
          * Danh sách feature flag và cờ bật/tắt menu/action của portal (mặc định platform + ghi đè theo tenant) — F015, ADR-0090
          * @description Chỉ System Admin (`platform.feature_flag.write`, gateway nội bộ). `flag_kind` lọc theo loại (`feature` — tính năng game/portal
          *     trả trong bootstrap; `menu`/`action` — mục trong danh mục `specs/portal/menu-catalog.yaml`). `tenant_id` có giá trị → mỗi dòng có thêm
-         *     `tenant_override` và `effective_enabled` của tenant đó; vắng mặt → `effective_enabled` theo mặc định platform. Không có dòng flag nghĩa là **bật**.
+         *     `tenant_override` và `effective_enabled` của tenant đó; vắng mặt → `effective_enabled` theo mặc định platform. Không có dòng flag nghĩa là **bật**; flag `learning.school_assignments_in_game` (F141) có dòng seed `default_enabled = false` nên luôn được liệt kê với mặc định **tắt**.
          */
         get: operations["listFeatureFlags"];
         put?: never;
@@ -12195,6 +12195,10 @@ export interface components {
                 until?: components["schemas"]["Timestamp"];
             };
             min_client_version: string;
+            /** @description `nickname_max_digits` hiệu lực của server (CONFIG_DEFAULTS, CHARACTER_SYSTEM §5.3) — chỉ để gợi ý ở client; server luôn kiểm lại (R5, F136-AC-34) */
+            nickname_max_digits?: number;
+            /** @description `nickname_min_length` hiệu lực của server (CONFIG_DEFAULTS, CHARACTER_SYSTEM §5.3; tối đa cố định 32 điểm mã) — client chỉ dùng để gợi ý và làm mờ nút "Tiếp"; server luôn kiểm lại và quyết định (R5, F136-AC-34) */
+            nickname_min_length?: number;
             /** @description false = client không gửi `screen_view`/`tutorial_step` (analytics_product_telemetry_enabled của platform, và của tenant khi có `tenant_id`); perf/crash/`break_reminder_shown` vẫn gửi — GAME_ANALYTICS §3.2, F080-AC-03. Server vẫn tự bỏ hai loại này khi tắt. */
             product_telemetry_enabled?: boolean;
             /** Format: uri */
@@ -14138,6 +14142,8 @@ export interface components {
             nickname_change_available_at?: string | null;
             /** @description Số lần học sinh còn được đổi nickname trong tháng dương lịch (nickname_change_monthly_limit, trường chỉ siết thêm); lần đặt đầu và lần chọn lại sau khi bị đặt lại không tính (F136-AC-07, AC-08) */
             nickname_changes_left?: number;
+            /** @description true khi nickname = null vì bị đặt lại (sanction `nickname_reset` hoặc `resetStudentNickname`, F136 US5) và học sinh chưa chọn tên mới; false khi chưa đặt lần đầu hoặc đã có nickname. Client mở bước Tên với câu "Tên của em chưa phù hợp, em chọn tên mới nhé" khi true, không đoán theo avatar; không nêu ai đặt lại (F136-AC-23, AC-33). getGameProfile và updateGameProfile luôn trả trường này. */
+            nickname_reset_pending?: boolean;
             preferred_language?: components["schemas"]["Locale"];
             settings?: {
                 [key: string]: unknown;
@@ -15962,6 +15968,15 @@ export interface components {
             disabled_actions?: string[];
             /** @description Khóa menu (`menu.<workspace>.<menu>`) đang tắt hiệu lực với phạm vi phiên; portal ẩn menu này (ADR-0090) */
             disabled_menus?: string[];
+            /**
+             * @description Giá trị hiệu lực của các flag `feature` cho phạm vi phiên (tenant của `X-Tenant-Id`; System Admin không gửi header → mặc định platform),
+             *     cùng quy tắc và cache `feature_toggle_cache_ttl` với `disabled_menus`. Luôn có `social.friends_enabled` (vắng dòng → `true`) và
+             *     `learning.school_assignments_in_game` (vắng dòng → `false`; F141, FR-LMS-014 — portal hiện "Học sinh chưa thấy bài trong game vì
+             *     tính năng đang tắt" ở trình tạo/chi tiết bài giao). Chỉ để hiển thị, không phải nguồn quyết định quyền.
+             */
+            feature_flags?: {
+                [key: string]: boolean;
+            };
             /** @description Ví dụ: lms.assignment.write, learning_content.publish, game.quest.write (chỉ role platform) */
             permissions: string[];
             roles: components["schemas"]["EffectiveRole"][];
@@ -16016,7 +16031,7 @@ export interface components {
          */
         PlayerBootstrap: {
             content_manifest_version?: string;
-            /** @description Cờ `feature` hiệu lực của tenant. Luôn có `social.friends_enabled`: mặc định `true` ở mọi tenant, kể cả tenant `common` (owner 2026-11-28, ADR-0104 mục 10, F095-AC-23); cờ cùng tên do System Admin đặt (nếu có) quyết định, `false` thì client ẩn nút. Công tắc sự cố kết bạn của tenant `common` ở module chat (server từ chối `SOCIAL_SCOPE_VIOLATION`). */
+            /** @description Cờ `feature` hiệu lực của tenant. Luôn có `social.friends_enabled`: mặc định `true` ở mọi tenant, kể cả tenant `common` (owner 2026-11-28, ADR-0104 mục 10, F095-AC-23); cờ cùng tên do System Admin đặt (nếu có) quyết định, `false` thì client ẩn nút. Công tắc sự cố kết bạn của tenant `common` ở module chat (server từ chối `SOCIAL_SCOPE_VIOLATION`). Luôn có `learning.school_assignments_in_game` (F141, FR-LMS-014): mặc định `false` ở mọi tenant (dòng seed `default_enabled = false`), System Admin ghi đè theo tenant; `false` hoặc vắng → client ẩn mọi lối vào "Nhà trường giao" (nút HUD, toast/thông báo bài giao, Việc tiếp theo, tab Nhật ký nhiệm vụ, bảng ở Quảng trường). */
             feature_flags: {
                 [key: string]: boolean;
             };

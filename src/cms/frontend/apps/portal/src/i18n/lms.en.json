@@ -1,5 +1,9 @@
 {
   "lms": {
+    "gameVisibility": {
+      "title": "Students do not see this work in the game because the feature is off",
+      "body": "The work is still saved and published as usual. When a System Admin turns on \"School-assigned work in the game\" for the tenant of the school, students see the assigned work at their next sign-in."
+    },
     "errors": {
       "CONTENT_NOT_PUBLISHED": "The selected content is not published or was just withdrawn. Choose the content again.",
       "RESOURCE_NOT_ASSIGNED": "The selected content is no longer assigned to your school. Choose the content again.",

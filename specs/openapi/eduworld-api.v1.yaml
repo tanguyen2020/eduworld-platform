@@ -13239,7 +13239,7 @@ paths:
       description: |
         Chỉ System Admin (`platform.feature_flag.write`, gateway nội bộ). `flag_kind` lọc theo loại (`feature` — tính năng game/portal
         trả trong bootstrap; `menu`/`action` — mục trong danh mục `specs/portal/menu-catalog.yaml`). `tenant_id` có giá trị → mỗi dòng có thêm
-        `tenant_override` và `effective_enabled` của tenant đó; vắng mặt → `effective_enabled` theo mặc định platform. Không có dòng flag nghĩa là **bật**.
+        `tenant_override` và `effective_enabled` của tenant đó; vắng mặt → `effective_enabled` theo mặc định platform. Không có dòng flag nghĩa là **bật**; flag `learning.school_assignments_in_game` (F141) có dòng seed `default_enabled = false` nên luôn được liệt kê với mặc định **tắt**.
       x-internal: true
       security:
         - keycloakAdminBearer: []
@@ -22134,7 +22134,7 @@ components:
                     warning_minutes: { type: integer, minimum: 0, description: curfew_warning_minutes (CONFIG_DEFAULTS) }
         feature_flags:
           type: object
-          description: 'Cờ `feature` hiệu lực của tenant. Luôn có `social.friends_enabled`: mặc định `true` ở mọi tenant, kể cả tenant `common` (owner 2026-11-28, ADR-0104 mục 10, F095-AC-23); cờ cùng tên do System Admin đặt (nếu có) quyết định, `false` thì client ẩn nút. Công tắc sự cố kết bạn của tenant `common` ở module chat (server từ chối `SOCIAL_SCOPE_VIOLATION`).'
+          description: 'Cờ `feature` hiệu lực của tenant. Luôn có `social.friends_enabled`: mặc định `true` ở mọi tenant, kể cả tenant `common` (owner 2026-11-28, ADR-0104 mục 10, F095-AC-23); cờ cùng tên do System Admin đặt (nếu có) quyết định, `false` thì client ẩn nút. Công tắc sự cố kết bạn của tenant `common` ở module chat (server từ chối `SOCIAL_SCOPE_VIOLATION`). Luôn có `learning.school_assignments_in_game` (F141, FR-LMS-014): mặc định `false` ở mọi tenant (dòng seed `default_enabled = false`), System Admin ghi đè theo tenant; `false` hoặc vắng → client ẩn mọi lối vào "Nhà trường giao" (nút HUD, toast/thông báo bài giao, Việc tiếp theo, tab Nhật ký nhiệm vụ, bảng ở Quảng trường).'
           additionalProperties: { type: boolean }
         content_manifest_version: { type: string, maxLength: 64 }
         server_time: { $ref: '#/components/schemas/Timestamp' }
@@ -25624,6 +25624,16 @@ components:
           maxItems: 2000
           description: Khóa action đang tắt hiệu lực (gồm action có menu cha đang tắt); portal ẩn/khóa nút, API trả `403 FEATURE_DISABLED`
           items: { type: string, maxLength: 128, pattern: '^action\.[a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+$' }
+        feature_flags:
+          type: object
+          maxProperties: 200
+          description: |
+            Giá trị hiệu lực của các flag `feature` cho phạm vi phiên (tenant của `X-Tenant-Id`; System Admin không gửi header → mặc định platform),
+            cùng quy tắc và cache `feature_toggle_cache_ttl` với `disabled_menus`. Luôn có `social.friends_enabled` (vắng dòng → `true`) và
+            `learning.school_assignments_in_game` (vắng dòng → `false`; F141, FR-LMS-014 — portal hiện "Học sinh chưa thấy bài trong game vì
+            tính năng đang tắt" ở trình tạo/chi tiết bài giao). Chỉ để hiển thị, không phải nguồn quyết định quyền.
+          propertyNames: { type: string, maxLength: 128, pattern: '^[a-z0-9_.]{3,128}$' }
+          additionalProperties: { type: boolean }
     TenantType:
       type: string
       enum: [school, unit, common]

@@ -19,6 +19,13 @@ type FeatureToggles interface {
 	Disabled(ctx context.Context, tenantID *uuid.UUID) (menus, actions []string, err error)
 }
 
+// FeatureValues returns the effective value of the feature flags (kind feature) for a session scope (tenant, or
+// platform when nil): tenant override, else platform default (F141-AC-15, getMyPermissions.feature_flags). The
+// caller adds the code defaults of the keys without a row (settings.ApplyFeatureDefaults).
+type FeatureValues interface {
+	Features(ctx context.Context, tenantID *uuid.UUID) (map[string]bool, error)
+}
+
 // FeatureToggleCache drops the cached disabled menus/actions of a scope (nil tenant = every scope).
 type FeatureToggleCache interface {
 	Invalidate(ctx context.Context, tenantID *uuid.UUID) error

@@ -8,6 +8,7 @@ import (
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/read"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/settings"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
@@ -19,6 +20,7 @@ type Me struct {
 	Model      read.MeReadModel
 	Workspaces port.WorkspaceCatalog
 	Toggles    port.FeatureToggles // nil until F015 provides featuregate.Source: no menu is disabled
+	Features   port.FeatureValues  // nil: feature_flags carries the code defaults only (F141-AC-15)
 }
 
 // MyTenant is one item of MyTenantsResponse.
@@ -53,6 +55,7 @@ type PermissionSet struct {
 	Workspaces      []string        `json:"workspaces"`
 	DisabledMenus   []string        `json:"disabled_menus"`
 	DisabledActions []string        `json:"disabled_actions"`
+	FeatureFlags    map[string]bool `json:"feature_flags"`
 }
 
 // MeView is the Principal schema of getMe (no PII beyond the display name).
@@ -99,7 +102,8 @@ func (q Me) ListMyTenants(ctx context.Context) (out MyTenants, err error) {
 }
 
 // GetMyPermissions is getMyPermissions (F012-AC-10, AC-39): roles, permissions and workspaces of the session
-// scope (tenant of X-Tenant-Id; a System Admin without header = platform), plus the disabled menus/actions.
+// scope (tenant of X-Tenant-Id; a System Admin without header = platform), plus the disabled menus/actions and the
+// effective feature flags (F141-AC-15).
 func (q Me) GetMyPermissions(ctx context.Context) (out PermissionSet, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.query.GetMyPermissions")
 	defer func() { done(err) }()
@@ -117,7 +121,7 @@ func (q Me) GetMyPermissions(ctx context.Context) (out PermissionSet, err error)
 	}
 	sort.Strings(perms)
 	out = PermissionSet{TenantID: p.TenantID, Roles: effectiveRoles(p), Permissions: perms, Workspaces: []string{},
-		DisabledMenus: []string{}, DisabledActions: []string{}}
+		DisabledMenus: []string{}, DisabledActions: []string{}, FeatureFlags: settings.FeatureDefaults()}
 	if q.Workspaces != nil {
 		out.Workspaces = q.Workspaces.Workspaces(perms)
 	}
@@ -127,6 +131,14 @@ func (q Me) GetMyPermissions(ctx context.Context) (out PermissionSet, err error)
 			return PermissionSet{}, problem.New(problem.Unavailable, "feature toggles unavailable").Retry().Wrap(err)
 		}
 		out.DisabledMenus, out.DisabledActions = nonNilStrings(menus), nonNilStrings(actions)
+	}
+	// F141-AC-15: the effective feature flags of the scope (display only), always with the defaulted keys.
+	if q.Features != nil {
+		values, err := q.Features.Features(ctx, p.TenantID)
+		if err != nil {
+			return PermissionSet{}, problem.New(problem.Unavailable, "feature flags unavailable").Retry().Wrap(err)
+		}
+		out.FeatureFlags = settings.ApplyFeatureDefaults(values)
 	}
 	return out, nil
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/read"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/settings"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 )
@@ -25,8 +26,13 @@ type BootstrapReader struct {
 
 var _ read.BootstrapReader = BootstrapReader{}
 
-// FriendsEnabledFlag is the bootstrap feature flag of the friend features (module chat, F095-AC-23).
-const FriendsEnabledFlag = "social.friends_enabled"
+// Bootstrap feature flags with a code default (settings.FeatureDefaults).
+const (
+	// FriendsEnabledFlag is the feature flag of the friend features (module chat, F095-AC-23).
+	FriendsEnabledFlag = settings.FeatureFriendsEnabled
+	// SchoolAssignmentsFlag is the feature flag of the in-game school-assigned work (F141, SCHOOL_LMS §4.6).
+	SchoolAssignmentsFlag = settings.FeatureSchoolAssignmentsInGame
+)
 
 // Bootstrap implements read.BootstrapReader.
 func (r BootstrapReader) Bootstrap(ctx context.Context, userID uuid.UUID) (out dto.PlayerBootstrap, err error) {
@@ -58,13 +64,12 @@ func (r BootstrapReader) Bootstrap(ctx context.Context, userID uuid.UUID) (out d
 		if err := r.featureFlags(ctx, tx, &out); err != nil {
 			return err
 		}
-		// F095-AC-23 (CHILD_SAFETY §3.6): friends and friend codes are on by default in every tenant, a common tenant
-		// included since the owner decision 2026-11-28 (ADR-0104 mục 10); a feature flag row of the same key (System Admin,
-		// tenant override) decides when present. The incident switch of a common tenant lives in module chat
+		// The defaulted keys are always present; a feature flag row of the same key (System Admin, tenant override)
+		// decides when present. F095-AC-23 (CHILD_SAFETY §3.6): friends on by default in every tenant, a common tenant
+		// included (ADR-0104 mục 10); the incident switch of a common tenant lives in module chat
 		// (chat.common_tenant_social_overrides.friends_enabled), which refuses the requests (server decides).
-		if _, set := out.FeatureFlags[FriendsEnabledFlag]; !set {
-			out.FeatureFlags[FriendsEnabledFlag] = true
-		}
+		// F141-AC-01: learning.school_assignments_in_game off unless turned on (the game hides the school work).
+		out.FeatureFlags = settings.ApplyFeatureDefaults(out.FeatureFlags)
 		return r.student(ctx, tx, userID, &out)
 	})
 	return out, err

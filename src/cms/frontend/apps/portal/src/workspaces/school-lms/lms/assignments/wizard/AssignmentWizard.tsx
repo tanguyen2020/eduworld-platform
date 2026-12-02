@@ -5,7 +5,8 @@
 // back to the content step; others → translated message + trace id. A System Admin works on the one tenant picked in
 // the topbar (SingleTenantGate) which is also sent as `tenant_id` (F055-AC-07). Prefill from F056 shortcuts:
 // `?objective_id=&school_id=&subject_id=&grade=&student_ids=&mode=` (ADR-0095: grade of a school, no class). Wizard is
-// desktop/tablet only (ADMIN_PORTAL §1.5).
+// desktop/tablet only (ADMIN_PORTAL §1.5). While learning.school_assignments_in_game is off for the tenant the wizard says
+// that students do not see the work in the game yet (F141-AC-16; display only).
 import { Alert, Button, Descriptions, Flex, Form, Grid, Steps } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,7 @@ import { EMPTY_FORM, formFieldOf, stepOf, toCreatePayload, validateAssignment, t
 import { LMS_LIMITS } from '../../model/fieldSchemas';
 import { isContentError } from '../../model/problemMessages';
 import { LmsProblem } from '../../LmsUi';
+import { GameVisibilityNotice } from '../GameVisibilityNotice';
 import { StepContent } from './StepContent';
 import { StepPolicy, StepSchedule } from './StepDetails';
 import { StepTargets } from './StepTargets';
@@ -116,6 +118,7 @@ export function AssignmentWizard() {
     <Form layout="vertical" component="div" data-testid="assignment-wizard">
       <Steps current={step} items={STEPS.map((s) => ({ title: t(`lms.wizard.steps.${s}`) }))} />
       <Flex vertical gap="middle">
+        <GameVisibilityNotice />
         {step === 4 || isContentError(create.error) ? <LmsProblem error={create.error} testId="wizard-error" /> : null}
         {step === 0 && <StepContent value={v.content} onChange={(content) => set({ content })} objectiveId={params.get('objective_id') ?? undefined} error={contentError} />}
         {step === 1 && <StepTargets v={v} set={set} errors={errors} />}

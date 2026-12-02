@@ -26,7 +26,8 @@ const (
 )
 
 // Source computes the disabled menus/actions of a scope: no row = enabled; tenant override else default;
-// action = action AND parent menu; feature flags are not part of it (F015-AC-27, AC-29).
+// action = action AND parent menu (F015-AC-27, AC-29). It also serves the effective feature flags of the scope for
+// getMyPermissions.feature_flags (F141-AC-15) from the same cache entry; feature flags never disable a menu.
 type Source struct {
 	Reader read.FeatureFlagReader
 	C      valkey.Client // nil: no shared cache (featuregate keeps its own short in-process cache)
@@ -37,11 +38,13 @@ var (
 	_ featuregate.Source      = Source{}
 	_ port.FeatureToggles     = Source{}
 	_ port.FeatureToggleCache = Source{}
+	_ port.FeatureValues      = Source{}
 )
 
 type cached struct {
-	Menus   []string `json:"m"`
-	Actions []string `json:"a"`
+	Menus    []string        `json:"m"`
+	Actions  []string        `json:"a"`
+	Features map[string]bool `json:"f"` // effective feature flags (F141); an entry written before F141 has none → miss
 }
 
 func scope(tenant *uuid.UUID) string {
@@ -64,43 +67,66 @@ func (s Source) generation(ctx context.Context) string {
 
 // Disabled implements port.FeatureToggles.
 func (s Source) Disabled(ctx context.Context, tenant *uuid.UUID) (menus, actions []string, err error) {
+	c, err := s.load(ctx, tenant)
+	if err != nil {
+		return nil, nil, err
+	}
+	return c.Menus, c.Actions, nil
+}
+
+// Features implements port.FeatureValues: the effective feature flags of the scope (rows only; the caller adds the
+// code defaults).
+func (s Source) Features(ctx context.Context, tenant *uuid.UUID) (map[string]bool, error) {
+	c, err := s.load(ctx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	return c.Features, nil
+}
+
+// load reads the cache entry of the scope, else computes it from the catalog and the flag rows and caches it.
+func (s Source) load(ctx context.Context, tenant *uuid.UUID) (cached, error) {
 	key := keyPrefix + s.generation(ctx) + ":" + scope(tenant)
 	if s.C != nil {
 		if raw, err := s.C.Do(ctx, s.C.B().Get().Key(key).Build()).AsBytes(); err == nil {
 			var c cached
-			if json.Unmarshal(raw, &c) == nil {
-				return c.Menus, c.Actions, nil
+			if json.Unmarshal(raw, &c) == nil && c.Features != nil {
+				return c, nil
 			}
 		}
 	}
 	_, items, err := s.Reader.Catalog(ctx)
 	if err != nil {
-		return nil, nil, fmt.Errorf("feature toggles: %w", err)
+		return cached{}, fmt.Errorf("feature toggles: %w", err)
 	}
 	rows, err := s.Reader.Flags(ctx)
 	if err != nil {
-		return nil, nil, fmt.Errorf("feature toggles: %w", err)
+		return cached{}, fmt.Errorf("feature toggles: %w", err)
 	}
 	flags := map[string]settings.Flag{}
+	features := map[string]bool{}
 	for _, f := range rows {
 		if f.Kind != "feature" {
 			flags[f.Key] = f
+		} else {
+			features[f.Key] = f.ValueFor(tenant)
 		}
 	}
-	menus, actions = settings.Disabled(items, flags, tenant)
-	if menus == nil {
-		menus = []string{}
+	c := cached{Features: features}
+	c.Menus, c.Actions = settings.Disabled(items, flags, tenant)
+	if c.Menus == nil {
+		c.Menus = []string{}
 	}
-	if actions == nil {
-		actions = []string{}
+	if c.Actions == nil {
+		c.Actions = []string{}
 	}
 	if s.C != nil && s.TTL > 0 {
-		raw, _ := json.Marshal(cached{Menus: menus, Actions: actions})
+		raw, _ := json.Marshal(c)
 		if err := s.C.Do(ctx, s.C.B().Set().Key(key).Value(valkey.BinaryString(raw)).Px(s.TTL).Build()).Error(); err != nil {
 			slog.WarnContext(ctx, "feature toggle cache write failed", "error", err)
 		}
 	}
-	return menus, actions, nil
+	return c, nil
 }
 
 // DisabledFor implements featuregate.Source.

@@ -303,7 +303,21 @@
     "selfRegHint": "Tắt khi có đăng ký bất thường: nút \"Tạo tài khoản\" trong game ẩn đi, khôi phục mật khẩu vẫn dùng được.",
     "selfRegConfirmTitle": "Đổi công tắc tự đăng ký?",
     "selfRegConfirmOn": "Học sinh sẽ tạo được tài khoản trong game (tenant chung).",
-    "selfRegConfirmOff": "Học sinh sẽ không tạo được tài khoản mới trong game cho tới khi bật lại."
+    "selfRegConfirmOff": "Học sinh sẽ không tạo được tài khoản mới trong game cho tới khi bật lại.",
+    "schoolTasksTitle": "Nhà trường giao trong game",
+    "schoolTasksHint": "Tắt: học sinh không thấy mục \"Nhà trường giao\" trong game; nhà trường vẫn giao bài trên portal. Chỉ bật cho tenant đã tích hợp SIS — học sinh thấy các bài đã giao ở lần đăng nhập kế tiếp.",
+    "schoolTasksPlatformDefault": "Mặc định platform",
+    "schoolTasksEffective": "Hiệu lực cho tenant đã chọn",
+    "schoolTasksTenant": "Tenant",
+    "schoolTasksTenantHint": "Để trống để sửa mặc định platform; chọn tenant để xem hoặc ghi đè cho tenant đó.",
+    "schoolTasksState": "Trạng thái",
+    "schoolTasksOn": "Bật",
+    "schoolTasksOff": "Tắt",
+    "schoolTasksInherit": "Theo mặc định platform",
+    "schoolTasksConfirmTitle": "Đổi cấu hình \"Nhà trường giao\" trong game?",
+    "schoolTasksConfirmOn": "Học sinh trong phạm vi này sẽ thấy mục \"Nhà trường giao\" (kể cả bài đã giao) ở lần đăng nhập kế tiếp.",
+    "schoolTasksConfirmOff": "Học sinh trong phạm vi này sẽ không thấy mục \"Nhà trường giao\" trong game; bài giao vẫn được lưu.",
+    "schoolTasksMissing": "Chưa có cấu hình này trên server (cần migration F141)."
   },
   "access": {
     "tabUsers": "Người dùng",

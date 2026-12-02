@@ -391,7 +391,7 @@ func build(r *module.Registry, m *Module, in Imports) error {
 		SisImports:      query.SisImports{Model: read.SisImportModel{Session: core.ReadSession}},
 		SisAdmin:        query.SisAdmin{Model: read.SisAdminModel{Session: core.ReadSession}, Cursors: cursors},
 		SisConnections:  command.SisConnections{UoW: core.UoW, Connections: write.SisConnectionRepo{}, Audit: auditor, Contract: &sisContract, Cursors: cursors},
-		Me:              query.Me{Model: principals, Workspaces: workspaces, Toggles: toggles},
+		Me:              query.Me{Model: principals, Workspaces: workspaces, Toggles: toggles, Features: toggles},
 		UserRoles:       userRoles, UserRoleList: query.UserRoles{Model: principals, Cursors: cursors},
 		Staff: command.Staff{UoW: core.UoW, Repo: write.StaffRepo{}, Roles: userRoles, KC: kc, Events: events, Audit: auditor,
 			LocalIssuer: localIssuer},

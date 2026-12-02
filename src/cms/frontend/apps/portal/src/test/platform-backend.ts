@@ -2,7 +2,7 @@
 // (identity module, F010/F016/F045) plugged into MockPortalBackend as overrides — tenants (cursor, `version` on list rows,
 // create/update with ETag/If-Match), tenant assignments, clone jobs, trash, catalog (countries/provinces with `version`,
 // listCatalogSchools with X-Tenant-Id or `tenant_ids[]` + `status`), school imports, platform settings, cleanup runs
-// (approve, cancel with reason + Idempotency-Key replay).
+// (approve, cancel with reason + Idempotency-Key replay), feature flags with per-tenant overrides (F141 card).
 // It records requests only; it is NOT a backend, enforces no authorization and is never imported by application code.
 import { cursorPage, MockPortalBackend, problem, TENANTS, type RecordedRequest } from './mock-backend';
 
@@ -81,6 +81,19 @@ export interface PlatformState {
   /** Catalog rows served as cursor pages (keyset lists in the backend, owner rule 2026-11-23). */
   countries: Record<string, unknown>[];
   provinces: Record<string, unknown>[];
+  /** Feature flags (listFeatureFlags / putFeatureFlag) with per-tenant overrides — F141 seeds learning.school_assignments_in_game off. */
+  featureFlags: MockFlag[];
+}
+
+/** MOCK feature flag row: `overrides` maps a tenant id to its override (absent = inherits the platform default). */
+export interface MockFlag {
+  flag_key: string;
+  flag_kind: 'feature' | 'menu' | 'action';
+  description?: string;
+  default_enabled: boolean;
+  overrides: Record<string, boolean>;
+  can_disable: boolean;
+  version: number;
 }
 
 export function platformState(): PlatformState {
@@ -100,6 +113,10 @@ export function platformState(): PlatformState {
     chat: { gameplay_chat_retention_days: 7, minimum_days: 3, ephemeral_retention_hours: 24, allow_tenant_override: true },
     curfew: { start: '22:00', end: '06:00', timezone: 'Asia/Ho_Chi_Minh', warning_minutes: 10, is_default: true, updated_at: null },
     selfRegistration: { enabled: true, is_default: true, updated_at: null },
+    featureFlags: [
+      { flag_key: 'learning.school_assignments_in_game', flag_kind: 'feature', description: 'Hiện mục "Nhà trường giao" trong game (F141).', default_enabled: false, overrides: {}, can_disable: true, version: 1 },
+      { flag_key: 'preview_game_frame', flag_kind: 'feature', default_enabled: true, overrides: {}, can_disable: true, version: 3 },
+    ],
     runs: [
       { run_id: IDS.runAwaiting, tenant_id: TENANTS.thDemoA.tenant_id, status: 'awaiting_approval', candidates: 42, cleaned: 0, excluded: 3, skipped_active: 1, started_at: '2026-11-19T02:00:00Z', finished_at: null },
       { run_id: IDS.runDone, tenant_id: TENANTS.pgdDemo.tenant_id, status: 'completed', candidates: 5, cleaned: 5, excluded: 0, skipped_active: 0, started_at: '2026-11-18T02:00:00Z', finished_at: '2026-11-18T02:05:00Z' },
@@ -287,6 +304,38 @@ export function withPlatformMock(backend: MockPortalBackend, state: PlatformStat
         errors: [{ row: 3, field: 'province_code', code: 'PROVINCE_INACTIVE', message: 'province vn.old.ha-tay' }],
         created_at: '2026-11-19T08:00:00Z',
       });
+    }
+    // feature flags (F015 listFeatureFlags / putFeatureFlag; F141 card): tenant_id → that tenant's override, If-Match = row version
+    const flagView = (f: MockFlag, tenant: string | null) => {
+      const override = tenant && tenant in f.overrides ? f.overrides[tenant]! : null;
+      const { overrides: _o, ...row } = f;
+      void _o;
+      return { ...row, parent_key: null, tenant_override: tenant ? override : null, effective_enabled: override ?? f.default_enabled, updated_at: null, updated_by: null };
+    };
+    if (route === 'GET /admin/feature-flags') {
+      const kind = q.get('flag_kind');
+      const tenant = q.get('tenant_id');
+      return json(200, cursorPage(s.featureFlags.filter((f) => !kind || f.flag_kind === kind).map((f) => flagView(f, tenant)), q, 'data'));
+    }
+    const flagPath = /^\/admin\/feature-flags\/([^/]+)$/.exec(rec.path);
+    if (rec.method === 'PUT' && flagPath) {
+      const f = s.featureFlags.find((x) => x.flag_key === flagPath[1]);
+      if (!f) return problem(404, 'NOT_FOUND');
+      const v = rec.headers['if-match'];
+      if (!v) return problem(428, 'PRECONDITION_REQUIRED');
+      if (v !== `W/"${f.version}"`) return problem(412, 'VERSION_MISMATCH');
+      if (String(body.reason ?? '').trim().length < 3) return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'reason', code: 'REQUIRED' }] });
+      const tenant = rec.headers['x-tenant-id'] ?? null;
+      if (body.scope === 'platform') {
+        if (body.state === 'inherit') return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'state', code: 'INVALID' }] });
+        f.default_enabled = body.state === 'enabled';
+      } else {
+        if (!tenant) return problem(400, 'TENANT_HEADER_REQUIRED');
+        if (body.state === 'inherit') delete f.overrides[tenant];
+        else f.overrides[tenant] = body.state === 'enabled';
+      }
+      f.version += 1;
+      return json(200, flagView(f, body.scope === 'tenant' ? tenant : null), { ETag: `W/"${f.version}"` });
     }
     // settings (GET → ETag, PUT needs If-Match)
     const settings: Record<string, keyof PlatformState> = { '/admin/settings/student-cleanup': 'cleanup', '/admin/settings/chat-retention': 'chat', '/admin/settings/curfew': 'curfew', '/admin/settings/self-registration': 'selfRegistration' };

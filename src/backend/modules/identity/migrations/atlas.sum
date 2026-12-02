@@ -1,4 +1,4 @@
-h1:JXwrvpeeOcQYRGnFzw6Crq9AdtsJY94LBLtXv3gjL5o=
+h1:QYeds6kPo4hYoxk4YvhkykUGywFAFCljh79rf13n2KY=
 00000000000001_baseline.sql h1:mL8cMl2vAGJa3QB6izUDIwZBpoiEr+YbpjQDl/fA6AM=
 20261118000001_infra.sql h1:V50K9lGOLvlg6QWneL/iztcTu/2epvp54pF/M+7Jym4=
 20261119000001_f010_org.sql h1:Tr5cc7N3NPEZRb0GCj1T6gb7+g8D1I7DcNZjRVdmgAk=
@@ -24,3 +24,4 @@ h1:JXwrvpeeOcQYRGnFzw6Crq9AdtsJY94LBLtXv3gjL5o=
 20270202000001_f112_chat_direct_policy.sql h1:04zAMlRW0xkdVD5IRYsGQ6TLSDh96Jh9yaD/8TnWk5I=
 20270203000001_f010_system_rows_events.sql h1:4KmZ8DphgxIEIunh/+9gpoS24jSKoWkGKTMrJPPZJcQ=
 20270204000101_f135_self_registration.sql h1:oyn/RFt6AKzaSN98ubkV4RRYUFZdS3Hc/28vNpdSKT0=
+20270205000141_f141_school_assignments_flag.sql h1:QCOQ2q8d/AQ9pumpSs5PcCMUooJlrEfjVxnS3YZkjuM=

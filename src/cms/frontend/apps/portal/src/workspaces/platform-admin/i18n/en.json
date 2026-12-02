@@ -303,7 +303,21 @@
     "selfRegHint": "Turn off during abuse: the \"Create account\" button disappears in the game; password recovery keeps working.",
     "selfRegConfirmTitle": "Change the self-registration switch?",
     "selfRegConfirmOn": "Students will be able to create an account in the game (common tenant).",
-    "selfRegConfirmOff": "Students will not be able to create a new account in the game until it is turned on again."
+    "selfRegConfirmOff": "Students will not be able to create a new account in the game until it is turned on again.",
+    "schoolTasksTitle": "School-assigned work in the game",
+    "schoolTasksHint": "Off: students do not see \"School-assigned work\" in the game; schools can still assign work in the portal. Turn it on only for a tenant integrated through SIS — students see the assigned work at their next sign-in.",
+    "schoolTasksPlatformDefault": "Platform default",
+    "schoolTasksEffective": "Effective for the selected tenant",
+    "schoolTasksTenant": "Tenant",
+    "schoolTasksTenantHint": "Leave empty to edit the platform default; pick a tenant to see or override its value.",
+    "schoolTasksState": "State",
+    "schoolTasksOn": "On",
+    "schoolTasksOff": "Off",
+    "schoolTasksInherit": "Platform default",
+    "schoolTasksConfirmTitle": "Change \"School-assigned work\" in the game?",
+    "schoolTasksConfirmOn": "Students in this scope will see \"School-assigned work\" (already assigned work included) at their next sign-in.",
+    "schoolTasksConfirmOff": "Students in this scope will not see \"School-assigned work\" in the game; the assigned work is kept.",
+    "schoolTasksMissing": "This setting is missing on the server (the F141 migration is needed)."
   },
   "access": {
     "tabUsers": "Users",

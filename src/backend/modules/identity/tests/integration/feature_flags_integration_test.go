@@ -141,6 +141,16 @@ func TestFeatureFlagsAndMenuCatalog(t *testing.T) {
 	if _, _, err := flags.Put(saCtx, "preview_game_frame", command.FeatureFlagWrite{Scope: "tenant", State: "enabled", Reason: "Thử ở A", TenantID: &tA}, 1); err != nil {
 		t.Fatal(err)
 	}
+	// F141-AC-13, F141-AC-15: the effective feature flags of getMyPermissions come from the same cache entry (Valkey),
+	// recomputed after the invalidation of the write; menu flags never appear there.
+	for i := 0; i < 2; i++ { // second read = cache hit
+		if fv, err := src.Features(ctx, &tA); err != nil || fv["preview_game_frame"] != true || fv[menu] {
+			t.Fatalf("features A (read %d): %v %v", i, fv, err)
+		}
+	}
+	if fv, _ := src.Features(ctx, &tB); fv["preview_game_frame"] != false {
+		t.Fatalf("features B: %v", fv)
+	}
 	st := enrolled(ctx, t, e.platform, a, "hs.ff")
 	stB := enrolled(ctx, t, e.platform, b, "hs.ff.b")
 	boot := func(tenant uuid.UUID, user uuid.UUID) map[string]bool {
@@ -151,9 +161,10 @@ func TestFeatureFlagsAndMenuCatalog(t *testing.T) {
 		}
 		return bs.FeatureFlags
 	}
-	// F095-AC-23: social.friends_enabled is on outside a common tenant (the common tenant case is in game_login).
-	if fa, fb := boot(tA, st), boot(tB, stB); fa["preview_game_frame"] != true || fb["preview_game_frame"] != false || len(fa) != 2 ||
-		fa[read.FriendsEnabledFlag] != true || fb[read.FriendsEnabledFlag] != true {
+	// F095-AC-23: social.friends_enabled is on outside a common tenant (the common tenant case is in game_login);
+	// F141-AC-01: learning.school_assignments_in_game is always present and off.
+	if fa, fb := boot(tA, st), boot(tB, stB); fa["preview_game_frame"] != true || fb["preview_game_frame"] != false || len(fa) != 3 ||
+		fa[read.FriendsEnabledFlag] != true || fb[read.FriendsEnabledFlag] != true || fa[read.SchoolAssignmentsFlag] || fb[read.SchoolAssignmentsFlag] {
 		t.Fatalf("bootstrap flags A=%v B=%v", fa, fb)
 	}
 

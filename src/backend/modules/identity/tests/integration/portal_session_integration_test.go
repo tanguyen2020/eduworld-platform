@@ -190,7 +190,8 @@ func realAuthHTTP(ctx context.Context, t *testing.T, e *env) (*httpEnv, *httpxte
 		t.Fatal(err)
 	}
 	codec, _ := page.NewCodec([]byte(strings.Repeat("k", 32)))
-	h := identityhttp.Handlers{Me: query.Me{Model: model, Workspaces: ws, Toggles: featuretoggle.Source{Reader: read.FeatureFlagModel{Session: e.read}}},
+	toggles := featuretoggle.Source{Reader: read.FeatureFlagModel{Session: e.read}}
+	h := identityhttp.Handlers{Me: query.Me{Model: model, Workspaces: ws, Toggles: toggles, Features: toggles},
 		UserRoles:    command.UserRoles{UoW: e.uow, Repo: write.UserRoleRepo{}, Events: e.deps.Events, Audit: e.deps.Audit},
 		UserRoleList: query.UserRoles{Model: model, Cursors: codec},
 		Roles:        command.Roles{UoW: e.uow, Repo: write.RoleRepo{}, Events: e.deps.Events, Audit: e.deps.Audit},

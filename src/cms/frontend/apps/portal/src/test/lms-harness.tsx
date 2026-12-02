@@ -21,6 +21,8 @@ export interface RenderLmsOptions {
   account?: MockAccount | null;
   disabledMenus?: string[];
   disabledActions?: string[];
+  /** getMyPermissions.feature_flags merged over the MOCK defaults (F141). */
+  featureFlags?: Record<string, boolean>;
   width?: number;
   loaders?: WorkspaceLoaders;
   setup?: (s: LmsMockState) => void;
@@ -33,6 +35,7 @@ export async function renderLms(url: string, opts: RenderLmsOptions = {}) {
   if (opts.account !== null) backend.user = opts.account ?? adTruongA();
   backend.disabledMenus = opts.disabledMenus ?? [];
   backend.disabledActions = opts.disabledActions ?? [];
+  backend.featureFlags = { ...backend.featureFlags, ...opts.featureFlags };
   installSchoolLmsMock(backend);
   const lms = installLmsMock(backend);
   opts.setup?.(lms);

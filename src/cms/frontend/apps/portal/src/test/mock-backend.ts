@@ -168,6 +168,8 @@ export class MockPortalBackend {
   user: MockAccount | null = null;
   disabledMenus: string[] = [];
   disabledActions: string[] = [];
+  /** getMyPermissions.feature_flags (F141-AC-15): the code defaults of the backend unless a test changes them. */
+  featureFlags: Record<string, boolean> = { 'social.friends_enabled': true, 'learning.school_assignments_in_game': false };
   /** Tokens the backend now answers with `401 TOKEN_EXPIRED`. */
   readonly expiredTokens = new Set<string>();
   /** First matching override answers (per-test behaviours: errors, network failures…). */
@@ -287,7 +289,7 @@ export class MockPortalBackend {
         const tenant = rec.headers['x-tenant-id'];
         if (tenant && !a.tenants.some((t) => t.tenant_id === tenant)) return problem(403, 'TENANT_MISMATCH');
         const fx = a.perms[tenant ?? 'platform'] ?? { workspaces: [], permissions: [] };
-        return json(200, { roles: [], permissions: fx.permissions, workspaces: fx.workspaces, tenant_id: tenant ?? null, disabled_menus: this.disabledMenus, disabled_actions: this.disabledActions });
+        return json(200, { roles: [], permissions: fx.permissions, workspaces: fx.workspaces, tenant_id: tenant ?? null, disabled_menus: this.disabledMenus, disabled_actions: this.disabledActions, feature_flags: this.featureFlags });
       }
       case 'GET /auth/me': {
         const a = this.authorized(rec);

@@ -1,5 +1,9 @@
 {
   "lms": {
+    "gameVisibility": {
+      "title": "Học sinh chưa thấy bài trong game vì tính năng đang tắt",
+      "body": "Bài vẫn được lưu và công bố bình thường. Khi System Admin bật \"Nhà trường giao trong game\" cho tenant của trường, học sinh sẽ thấy các bài đã giao ở lần đăng nhập kế tiếp."
+    },
     "errors": {
       "CONTENT_NOT_PUBLISHED": "Nội dung đã chọn chưa được xuất bản hoặc vừa bị gỡ. Hãy chọn lại nội dung.",
       "RESOURCE_NOT_ASSIGNED": "Nội dung đã chọn không còn được gán cho trường của bạn. Hãy chọn lại nội dung.",

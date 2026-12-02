@@ -274,7 +274,8 @@ func TestGameLogin(t *testing.T) {
 		t.Fatalf("tokens: %v", tok)
 	}
 	b := r.body["bootstrap"].(map[string]any)
-	if ff, _ := b["feature_flags"].(map[string]any); ff["social.friends_enabled"] != true {
+	// F141-AC-01, F141-AC-02: learning.school_assignments_in_game is always present, off in every tenant by default.
+	if ff, _ := b["feature_flags"].(map[string]any); ff["social.friends_enabled"] != true || ff["learning.school_assignments_in_game"] != false {
 		t.Fatalf("bootstrap feature flags: %v", b["feature_flags"])
 	}
 	school, _ := b["school"].(map[string]any)
@@ -400,7 +401,8 @@ func TestGameLogin(t *testing.T) {
 	cb := r.body["bootstrap"].(map[string]any)
 	// F095-AC-23 as changed by the owner 2026-11-28: friends are on by default in the common tenant too (the System Admin
 	// incident switch lives in module chat, which refuses the requests; a feature flag row still decides the buttons).
-	if ff, _ := cb["feature_flags"].(map[string]any); ff["social.friends_enabled"] != true {
+	// F141-AC-02, F141-AC-21: the common tenant too has the school work off; its bootstrap stays a virtual school.
+	if ff, _ := cb["feature_flags"].(map[string]any); ff["social.friends_enabled"] != true || ff["learning.school_assignments_in_game"] != false {
 		t.Fatalf("common bootstrap feature flags: %v", cb["feature_flags"])
 	}
 	if cb["is_common_tenant"] != true || cb["tenant_type"] != "common" || cb["grade_band"] != "g4_5" ||

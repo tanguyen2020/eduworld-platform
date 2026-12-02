@@ -2,7 +2,8 @@
 // (catalog ActionGate) — Sửa (updateAssignment, If-Match; open → due_at/instructions/late_policy only; stale → reload),
 // Nhắc (remindAssignment; 429 → "đã nhắc hôm nay", locked until Retry-After), Công bố kết quả (manual + closed,
 // lms.result.release), Hủy (reason; 409 / 422 shown), Lưu trữ; tabs Nộp bài, Hỗ trợ thời gian (exam session),
-// Chấm lại đề (learning_content.re_evaluate). Every decision stays on the server.
+// Chấm lại đề (learning_content.re_evaluate). Every decision stays on the server. F141-AC-16: notice while the school work
+// is hidden in the game for the tenant.
 import { Button, Descriptions, Flex, Modal, Space, Tabs, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ import { ExamRegradeButton } from '../exams/ExamRegradeButton';
 import { LMS_FIELDS } from '../model/fieldSchemas';
 import { LmsProblem, LmsTag, useHasPermission } from '../LmsUi';
 import { AssignmentEditDialog } from './AssignmentEditDialog';
+import { GameVisibilityNotice } from './GameVisibilityNotice';
 import { SubmissionTable } from './SubmissionTable';
 
 /** Remind once a day (assignment_remind_limit): a 429 locks the button until Retry-After (F055-AC-10). */
@@ -152,6 +154,7 @@ export function AssignmentDetailPage() {
     <Flex vertical gap="middle" data-testid="assignment-detail">
       <Link to="..">{t('portal.school_lms.common.back')}</Link>
       <Typography.Title level={2}>{a.title}</Typography.Title>
+      <GameVisibilityNotice />
       <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
         <Descriptions.Item label={t('lms.assignment.status')}>
           <LmsTag group="assignmentStatus" value={a.status} />
