@@ -188,7 +188,8 @@ describe('Nhập câu hỏi (F054-AC-27)', () => {
     expect(runs).toHaveLength(2);
     expect(runs[1]!.body).toMatchObject({ dry_run: false });
     expect(runs[0]!.headers['idempotency-key']).not.toBe(runs[1]!.headers['idempotency-key']);
-    expect(screen.getByRole('button', { name: 'Chạy thật (tạo bản nháp)' })).toBeDisabled();
+    // Ant Design clears the button loading state in a passive effect after the "done" render: wait for it (no race)
+    expect(await screen.findByRole('button', { name: 'Chạy thật (tạo bản nháp)' })).toBeDisabled();
   });
 
   it('import needs ≥ 1024 px (AC-30)', async () => {

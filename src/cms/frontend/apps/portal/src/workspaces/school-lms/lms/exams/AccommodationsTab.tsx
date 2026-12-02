@@ -1,6 +1,6 @@
 // "Hỗ trợ thời gian" of an assignment with an exam session (F055 T037, F055-AC-18, FR-EXM-009): personal extra time
-// per student of the assignment's audience (students from listAssignmentSubmissions), percent within the
-// ExamAccommodation limits, saved with putExamAccommodations (delta F055-D2: reason, Idempotency-Key, If-Match).
+// per student of the assignment's audience (students from listAssignmentSubmissions; names joined from
+// listTenantGradeStudents like the submissions table, Clarifications 2026-11-28), percent within the ExamAccommodation limits, saved with putExamAccommodations (delta F055-D2: reason, Idempotency-Key, If-Match).
 // The server recomputes the deadline of each attempt; nothing is computed here.
 import { Button, Flex, InputNumber, Table, Typography } from 'antd';
 import { useEffect, useState } from 'react';
@@ -9,6 +9,7 @@ import { ActionGate } from '../../../../permissions/ActionGate';
 import { ReasonModal } from '../../common/ReasonModal';
 import { useSubmissions, type Assignment } from '../api/assignments';
 import { useExamSession, usePutAccommodations, type ExamAccommodation } from '../api/exams';
+import { useAssignmentStudentNames } from '../api/targets';
 import { LMS_FIELDS, LMS_LIMITS } from '../model/fieldSchemas';
 import { LmsProblem } from '../LmsUi';
 import { SearchSelect } from '@eduworld/ops-ui';
@@ -23,8 +24,16 @@ export function AccommodationsTab({ assignment }: { assignment: Assignment }) {
   const [student, setStudent] = useState<string | undefined>();
   const [percent, setPercent] = useState<number | null>(25);
   const [confirm, setConfirm] = useState(false);
+  const names = useAssignmentStudentNames(assignment);
   useEffect(() => setRows(session.data?.data.accommodations ?? []), [session.data]);
-  const nameOf = (sid: string) => students.items.find((s) => s.student_id === sid)?.display_name ?? sid;
+  // same label as the submissions table: joined name, else "Học sinh n" by the submissions order; a saved row whose student
+  // is no longer listed is numbered after them — never an id (R16)
+  const nameOf = (sid: string) => {
+    const at = students.items.findIndex((s) => s.student_id === sid);
+    const unlisted = rows.filter((r) => !students.items.some((s) => s.student_id === r.student_id));
+    const n = at >= 0 ? at + 1 : students.items.length + unlisted.findIndex((r) => r.student_id === sid) + 1;
+    return names.get(sid) || (at >= 0 ? students.items[at]!.display_name : undefined) || t('lms.submissions.numbered', { n });
+  };
   const lim = LMS_LIMITS.extraTimePercent;
   const canAdd = !!student && percent != null && percent >= lim.minimum && percent <= lim.maximum && rows.length < LMS_LIMITS.accommodations.maxItems;
   return (
@@ -58,7 +67,7 @@ export function AccommodationsTab({ assignment }: { assignment: Assignment }) {
           placeholder={t('lms.submissions.student')}
           value={student}
           onChange={setStudent}
-          options={students.items.filter((s) => !rows.some((r) => r.student_id === s.student_id)).map((s) => ({ value: s.student_id, label: s.display_name ?? s.student_id }))}
+          options={students.items.filter((s) => !rows.some((r) => r.student_id === s.student_id)).map((s) => ({ value: s.student_id, label: nameOf(s.student_id) }))}
         />
         <InputNumber aria-label={t('lms.accommodations.percent')} min={lim.minimum} max={lim.maximum} precision={0} value={percent} onChange={setPercent} />
         <Button

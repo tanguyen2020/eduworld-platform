@@ -16,20 +16,12 @@ import { ReasonModal } from '../../common/ReasonModal';
 import { ResponsiveTable } from '../../common/ResponsiveTable';
 import { useFieldRules } from '../../common/ui';
 import { useStudentAction, useSubmissions, type Assignment, type AssignmentSubmission } from '../api/assignments';
-import { useSchoolGrades, useStudentNames } from '../api/targets';
+import { useAssignmentStudentNames } from '../api/targets';
 import { LMS_ENUMS, LMS_FIELDS } from '../model/fieldSchemas';
 import { LmsProblem, LmsTag } from '../LmsUi';
 import { SearchSelect } from '@eduworld/ops-ui';
 
 type SubStatus = AssignmentSubmission['status'];
-
-/** Grades whose students may hold a row: the grade targets, or every grade of the school when students were added by hand. */
-function nameGrades(assignment: Assignment, schoolGrades: readonly number[]): number[] {
-  const targets = assignment.targets ?? [];
-  const byHand = targets.some((t) => t.target_type === 'students' || (t.include_student_ids?.length ?? 0) > 0);
-  if (byHand) return [...schoolGrades];
-  return [...new Set(targets.flatMap((t) => (t.target_type === 'grade' && t.grade_level ? [t.grade_level] : [])))].sort((x, y) => x - y);
-}
 
 function ExtendDialog({ assignment, row, name, onClose }: { assignment: Assignment; row: AssignmentSubmission; name: string; onClose: () => void }) {
   const { t } = useTranslation();
@@ -86,8 +78,7 @@ export function SubmissionTable({ assignment }: { assignment: Assignment }) {
   const [status, setStatus] = useState<SubStatus | undefined>();
   const subs = useSubmissions(assignment.assignment_id, status);
   const [dialog, setDialog] = useState<{ kind: 'extend' | 'excuse'; row: AssignmentSubmission } | null>(null);
-  const school = useSchoolGrades(assignment.school_id);
-  const names = useStudentNames(assignment.school_id, nameGrades(assignment, school.grades));
+  const names = useAssignmentStudentNames(assignment);
   const nameOf = (s: AssignmentSubmission) =>
     names.get(s.student_id) || s.display_name || t('lms.submissions.numbered', { n: subs.items.findIndex((x) => x.student_id === s.student_id) + 1 });
   const live = assignment.status === 'open' || assignment.status === 'scheduled' || assignment.status === 'closed';

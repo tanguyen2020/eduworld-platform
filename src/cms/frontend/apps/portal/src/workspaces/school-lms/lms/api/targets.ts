@@ -9,6 +9,7 @@ import { PAGE_SIZE, qk, useApi, usePagedList, type Schemas } from '../../common/
 import { useSchoolLmsScope } from '../../common/scope';
 import { useSchoolList } from '../../schools/useSchools';
 import { LMS_LIMITS } from '../model/fieldSchemas';
+import type { Assignment } from './assignments';
 
 export type Subject = Schemas['Subject'];
 export type GradeStudent = Schemas['GradeStudent'];
@@ -87,4 +88,22 @@ export function useStudentNames(schoolId: string | undefined, grades: readonly n
     })),
   });
   return new Map(results.flatMap((r) => r.data?.items ?? []).map((s) => [s.student_id, s.display_name || s.username || '']));
+}
+
+/** Grades whose students may be in an assignment: the grade targets, or every grade of the school when students were added by hand. */
+export function assignmentNameGrades(assignment: Pick<Assignment, 'targets'>, schoolGrades: readonly number[]): number[] {
+  const targets = assignment.targets ?? [];
+  const byHand = targets.some((t) => t.target_type === 'students' || (t.include_student_ids?.length ?? 0) > 0);
+  if (byHand) return [...schoolGrades];
+  return [...new Set(targets.flatMap((t) => (t.target_type === 'grade' && t.grade_level ? [t.grade_level] : [])))].sort((x, y) => x - y);
+}
+
+/**
+ * Names of the students of one assignment (submissions table, "Hỗ trợ thời gian" of its exam session): useStudentNames over
+ * the grades of assignmentNameGrades in the assignment school (F055 Clarifications 2026-11-28). An empty map means the
+ * names cannot be read: callers show the numbered label "Học sinh n", never an id (R16).
+ */
+export function useAssignmentStudentNames(assignment: Pick<Assignment, 'school_id' | 'targets'>): Map<string, string> {
+  const school = useSchoolGrades(assignment.school_id);
+  return useStudentNames(assignment.school_id, assignmentNameGrades(assignment, school.grades));
 }

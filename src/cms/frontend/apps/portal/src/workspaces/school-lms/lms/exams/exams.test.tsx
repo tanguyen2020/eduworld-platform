@@ -1,11 +1,12 @@
 // F055 T036, T047 (US5) — F055-AC-18, AC-23 (TC-LRN-015): "Hỗ trợ thời gian" only for an assignment with an exam session
 // and lms.assignment.write — students of the assignment, percent within ExamAccommodation, saved with
-// putExamAccommodations (reason, Idempotency-Key, If-Match); "Chấm lại đề" only with learning_content.re_evaluate on a
+// putExamAccommodations (reason, Idempotency-Key, If-Match); student names joined from listTenantGradeStudents like the
+// submissions table (F055 Clarifications 2026-11-28: "Học sinh n" when identity refuses, never an id); "Chấm lại đề" only with learning_content.re_evaluate on a
 // graded exam: shared RegradeDialog with scope exam_session, a question of the locked papers, reason 10–1000,
 // affected attempts from the preview, Idempotency-Key, status followed; no manual score field. Backend = MOCK.
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { adTruongA, LMS_IDS, LMS_PERMS, lmsAssignment, renderLms, stopPortals } from '../../../../test/lms-harness';
+import { adTruongA, LMS_IDS, LMS_PERMS, lmsAssignment, problem, renderLms, stopPortals } from '../../../../test/lms-harness';
 
 afterEach(() => {
   stopPortals();
@@ -28,6 +29,8 @@ describe('Hỗ trợ thời gian (F055-AC-18)', () => {
     expect((within(tab).getByRole('spinbutton', { name: 'Thời gian thêm (%)' }) as HTMLInputElement).getAttribute('aria-valuemax')).toBe('100');
     fireEvent.click(within(tab).getByRole('button', { name: 'Thêm' }));
     expect(within(tab).getByText('+25%')).toBeInTheDocument();
+    expect(within(tab).getByRole('cell', { name: 'Lê Bình' })).toBeInTheDocument();
+    expect(within(tab).queryByText(LMS_IDS.studentBinh)).toBeNull();
     fireEvent.click(within(tab).getByRole('button', { name: 'Lưu' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Học sinh cần hỗ trợ đọc' } });
@@ -38,6 +41,23 @@ describe('Hỗ trợ thời gian (F055-AC-18)', () => {
     expect(put.headers['if-match']).toBe('W/"1"');
     expect(put.body).toEqual({ accommodations: [{ student_id: LMS_IDS.studentBinh, extra_time_percent: 25 }], reason: 'Học sinh cần hỗ trợ đọc' });
     await waitFor(() => expect(lms.session.version).toBe(2));
+  });
+
+  it('without the right to read the students of the school, students keep a numbered label — never an id (R16)', async () => {
+    const { a, setup } = seed({ status: 'open' });
+    await renderLms(`/school-lms/assignments/${a.assignment_id}`, {
+      setup,
+      overrides: [(r) => (/^\/tenant\/schools\/[^/]+\/grades\/\d+\/students$/.test(r.path) ? problem(403, 'PERMISSION_DENIED') : undefined)],
+    });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Hỗ trợ thời gian' }));
+    const tab = await screen.findByTestId('accommodations');
+    fireEvent.mouseDown(within(tab).getByRole('combobox', { name: 'Học sinh' }));
+    fireEvent.click(await screen.findByTitle('Học sinh 2'));
+    fireEvent.click(within(tab).getByRole('button', { name: 'Thêm' }));
+    expect(within(tab).getByRole('cell', { name: 'Học sinh 2' })).toBeInTheDocument();
+    // option values stay ids inside rc-select's hidden a11y helper of the popup; nothing shown to the user carries one
+    expect(within(tab).queryByText(LMS_IDS.studentBinh)).toBeNull();
+    expect(screen.queryByTitle(LMS_IDS.studentBinh)).toBeNull();
   });
 
   it('no tab without an exam session or without lms.assignment.write', async () => {
