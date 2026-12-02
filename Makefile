@@ -38,7 +38,8 @@ NATIVE_ENV = EW_VALKEY_ADDR=localhost:6379 EW_NATS_URLS=nats://localhost:4222 EW
   $(foreach m,$(MODULES),EW_DB_$(shell echo $(m) | tr a-z A-Z)_DSN=$(call dsn,$(m),app))
 MIGRATOR_ENV = $(foreach m,$(MODULES),EW_DB_$(shell echo $(m) | tr a-z A-Z)_MIGRATOR_DSN=$(call dsn,$(m),migrator))
 # Atlas runs in the compose network and reaches PostgreSQL as "postgres" (no host networking on Docker Desktop).
-ATLAS_RUN = docker run --rm --network eduworld_default -v "$(CURDIR)/$(BACKEND)/modules:/modules" $(ATLAS_IMAGE)
+ATLAS_NETWORK ?= eduworld_default
+ATLAS_RUN = docker run --rm --network $(ATLAS_NETWORK) -v "$(CURDIR)/$(BACKEND)/modules:/modules" $(ATLAS_IMAGE)
 ATLAS_DEV_URL ?= postgres://postgres:$(PW)@postgres:5432/atlas_dev?sslmode=disable
 
 .PHONY: help
@@ -161,9 +162,9 @@ name ?= change
 migrate-diff: ## Generate a migration from ent schema: MOD=<module> name=<x>
 	$(ATLAS_RUN) migrate diff $(name) --dir file:///modules/$(MOD)/migrations --to ent:///modules/$(MOD)/ent/schema --dev-url "$(ATLAS_DEV_URL)"
 
-migrate-lint: ## Validate migrations of MOD (or every module): atlas.sum integrity and SQL replay on a dev database
-	@for m in $(or $(MOD),$(MODULES)); do \
-	  $(ATLAS_RUN) migrate validate --dir file:///modules/$$m/migrations --dev-url "$(ATLAS_DEV_URL)"; done
+migrate-lint: ## Validate migrations of MOD (or every module): atlas.sum integrity + full SQL replay (migrate apply) into a scratch database on the dev server
+	ATLAS_IMAGE=$(ATLAS_IMAGE) POSTGRES_IMAGE=$(POSTGRES_IMAGE) ATLAS_NETWORK=$(ATLAS_NETWORK) ATLAS_DEV_URL="$(ATLAS_DEV_URL)" \
+	  bash scripts/dev/migrate-lint.sh $(or $(MOD),$(MODULES))
 
 db-privileges: ## Fail if an app role has DELETE/TRUNCATE or cross-database CONNECT (F001-AC-11)
 	bash scripts/ci/db-privileges.sh

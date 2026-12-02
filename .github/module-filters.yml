@@ -9,6 +9,7 @@ shared:
   - "src/backend/go.sum"
   - "tools/**"
   - "Makefile"
+  - "scripts/dev/migrate-lint.sh" # make migrate-lint
   - "deploy/postgres/**"
   - "specs/events/**"
   - "specs/asyncapi/**"

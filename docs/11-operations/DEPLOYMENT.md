@@ -466,7 +466,7 @@ flowchart LR
     gen[gen-check\nent + oapi-codegen không lệch]
     svc[test matrix theo module\ngolangci-lint · unit · integration testcontainers]
     contract[arch + facade test\ngo-arch-lint · depguard x-allowed-callers · facade theo spec internal]
-    mig[migrate-lint\natlas migrate lint]
+    mig[migrate-lint\natlas.sum + migrate apply vào DB tạm]
     tok[design-tokens-check\nStyle Dictionary · tương phản WCAG]
     gd[godot lint + test\nlint theme override · renderer parity]
     web[web lint + test + build\nStorybook · visual regression]
@@ -546,7 +546,7 @@ jobs:
           echo "EW_PANDOC_CMD=docker run --rm -i --network none eduworld/media-tools:ci pandoc" >> "$GITHUB_ENV"
       - run: make test MOD=${{ matrix.mod }}             # unit
       - run: make test-integration MOD=${{ matrix.mod }} # testcontainers (PostgreSQL, NATS, Valkey)
-      - run: make migrate-lint MOD=${{ matrix.mod }}     # atlas migrate lint
+      - run: make migrate-lint MOD=${{ matrix.mod }}     # atlas.sum + migrate apply vào DB tạm (LOCAL_DEVELOPMENT §7)
   arch:
     needs: changes
     runs-on: ubuntu-latest

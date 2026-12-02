@@ -8,6 +8,7 @@ on:
       - "src/backend/**"
       - "tools/**"
       - "Makefile"
+      - "scripts/dev/migrate-lint.sh" # make migrate-lint
       - "specs/openapi/modules/**"
       - "specs/events/**"
       - "specs/asyncapi/**"
@@ -22,6 +23,7 @@ on:
       - "src/backend/**"
       - "tools/**"
       - "Makefile"
+      - "scripts/dev/migrate-lint.sh" # make migrate-lint
       - "specs/openapi/modules/**"
       - "specs/events/**"
       - "specs/asyncapi/**"
