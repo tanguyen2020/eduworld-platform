@@ -1,7 +1,7 @@
 // PreviewPanel (F054-AC-10, US-CMS-002, ADMIN_PORTAL §5): "Xem trước" of a chosen version — vi / en / side by side
 // (one server preview session per display language, created on demand) rendered with the shared web renderer
 // (ops-ui QuestionPreview, MathJax 4), and "Thử làm" (TryOutRunner) scored by the server without an attempt.
-import { QuestionPreview, type RichContent } from '@eduworld/ops-ui/content';
+import { QuestionPreview } from '@eduworld/ops-ui/content';
 import { Alert, Button, Card, Col, Flex, Row, Segmented, Skeleton, Switch, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { ActionGate } from '../../../permissions/ActionGate';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import type { ItemRef } from '../release/useRelease';
 import { TryOutRunner } from './TryOutRunner';
-import { usePreviewSession, type PreviewLang } from './usePreview';
+import { stemOf, usePreviewSession, type PreviewLang } from './usePreview';
 
 export interface PreviewPanelProps {
   item: ItemRef;
@@ -36,11 +36,11 @@ function PreviewColumn({ item, version, lang, contentLanguage, tryOut }: { item:
         <Card key={it.position} size="small" title={t('content_studio.preview.itemTitle', { n: it.position })}>
           {tryOut ? (
             <Flex vertical gap="small">
-              <QuestionPreview type={it.type} stem={(it.render_payload as { stem?: RichContent }).stem} renderPayload={{ ...it.render_payload, options: undefined, statements: undefined, items: undefined }} language={lang} contentLanguage={contentLanguage} />
+              <QuestionPreview type={it.type} stem={stemOf(it)} renderPayload={{ ...it.render_payload, options: undefined, statements: undefined, items: undefined }} language={lang} contentLanguage={contentLanguage} />
               <TryOutRunner sessionId={s.data.preview_session_id} item={it} language={lang} contentLanguage={contentLanguage} />
             </Flex>
           ) : (
-            <QuestionPreview type={it.type} stem={(it.render_payload as { stem?: RichContent }).stem} renderPayload={it.render_payload} language={lang} contentLanguage={contentLanguage} />
+            <QuestionPreview type={it.type} stem={stemOf(it)} renderPayload={it.render_payload} language={lang} contentLanguage={contentLanguage} />
           )}
         </Card>
       ))}

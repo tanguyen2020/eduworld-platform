@@ -59,6 +59,7 @@ jobs:
       - run: bash scripts/ci/check-admin-ports.sh
       # WP-10: Toxiproxy toxic helper + TEST-ONLY TLS fixture/echo server (F092 T030 prep), LOCAL_DEVELOPMENT §6.6–6.7.
       - run: node --test scripts/dev/tests/
+      - run: node --test deploy/cdn/tests/ # local CDN stand-in: CORS of the media responses (DEPLOYMENT §9, F058-HLS-1)
 
   # F004 T034: gateway configuration (F004-AC-09..AC-22, AC-28). Static checks, then each rendered
   # standalone file is booted in the APISIX image and probed; PRs get the staging route diff in the job summary.

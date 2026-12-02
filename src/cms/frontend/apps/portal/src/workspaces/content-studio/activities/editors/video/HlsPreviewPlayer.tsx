@@ -166,6 +166,9 @@ export function HlsPreviewPlayer({ variants, chapters = [], cues = [], tracks = 
       {src && (
         <video
           ref={ref}
+          // CORS mode without credentials: the VTT <track> of the CDN (another origin) loads only so; the CDN echoes
+          // the portal origin and never allows credentials (DEPLOYMENT §9, F058-HLS-1)
+          crossOrigin="anonymous"
           controls
           preload="metadata"
           src={src.kind === 'hls.js' ? undefined : src.url}

@@ -16534,6 +16534,18 @@ export interface components {
             render_payload: {
                 [key: string]: unknown;
             };
+            /**
+             * @description Đề bài — richContent (specs/schemas/question.schema.json#/$defs/richContent), trường riêng cạnh render_payload như QUESTION_BANK §2
+             *     (vị trí chuẩn). Phiên preview (LearningPreviewSession) gửi đề ở đây, văn bản đã chọn theo display_language. Item của lượt làm
+             *     (attempt) còn đặt đề trong `render_payload.stem` (client game đọc ở đó); client đọc `stem` trước, không có thì `render_payload.stem`.
+             */
+            stem?: {
+                blocks: {
+                    [key: string]: unknown;
+                }[];
+            } & {
+                [key: string]: unknown;
+            };
             type: components["schemas"]["QuestionType"];
         };
         /** @description Câu trả lời thô theo QuestionType của item; server chọn shape theo `type` của version đã ghim, sai cấu trúc → 422 INVALID_RESPONSE. Không có biểu thức toán do học sinh gõ (ADR-0055) */

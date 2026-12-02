@@ -283,7 +283,8 @@ export class MockPublishing {
       return json(201, {
         preview_session_id: id,
         expires_at: '2026-11-20T04:00:00Z',
-        items: this.previewItems.map((x, i) => ({ position: i + 1, question_version_id: P(800 + i), type: x.type, render_payload: { ...x.render_payload, stem: { blocks: [{ type: 'paragraph', text: { vi: `Câu ${i + 1} (vi)`, en: `Question ${i + 1} (en)` }[lang] }] } } })),
+        // QuestionRender as module learning sends it (command.PreviewItem): the stem next to render_payload, not inside it
+        items: this.previewItems.map((x, i) => ({ position: i + 1, question_version_id: P(800 + i), type: x.type, stem: { blocks: [{ type: 'paragraph', text: { vi: `Câu ${i + 1} (vi)`, en: `Question ${i + 1} (en)` }[lang] }] }, render_payload: { ...x.render_payload } })),
       });
     }
     if ((m = p.match(/^\/cms\/learning\/preview\/sessions\/([^/]+)\/responses$/)) && r.method === 'POST') {

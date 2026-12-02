@@ -9,9 +9,16 @@ import path from 'node:path';
 import { forbidGameImports } from '../../tooling/forbid-game-imports.mjs';
 import tailwindConfig from './tailwind.config';
 import { DEV_INTERNAL_ENV, DEV_INTERNAL_PREFIX, devInternalProxy } from './scripts/dev-internal-proxy.mjs';
+import { portalCsp } from './scripts/csp.mjs';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../../..');
 const WORKSPACES = ['game-ops', 'content-studio', 'school-lms', 'platform-admin', 'live-ops'];
+
+/** public/config.json if present (git-ignored, the environment's own), else the local defaults of public/config.example.json. */
+const runtimeConfigFile = () => {
+  const own = path.join(__dirname, 'public/config.json');
+  return fs.existsSync(own) ? own : path.join(__dirname, 'public/config.example.json');
+};
 
 /**
  * Dev only: serve public/config.json if present, else public/config.example.json (local defaults). Without a proxy
@@ -24,8 +31,7 @@ function devRuntimeConfig(internalProxy: boolean): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use('/config.json', (_req, res) => {
-        const own = path.join(__dirname, 'public/config.json');
-        const file = fs.existsSync(own) ? own : path.join(__dirname, 'public/config.example.json');
+        const file = runtimeConfigFile();
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
         res.end(fs.readFileSync(file));
@@ -41,7 +47,8 @@ function devRuntimeConfig(internalProxy: boolean): Plugin {
 export default defineConfig(({ mode }) => {
   // Dev only: same-origin prefix to the internal gateway, which serves no CORS (F004-AC-21); target from
   // EW_PORTAL_DEV_INTERNAL_GATEWAY (shell or apps/portal/.env.local), LOCAL_DEVELOPMENT §6.4.
-  const internalProxy = devInternalProxy({ ...loadEnv(mode, __dirname, 'EW_'), ...process.env });
+  const env = { ...loadEnv(mode, __dirname, 'EW_'), ...process.env };
+  const internalProxy = devInternalProxy(env);
   return {
     plugins: [forbidGameImports() as Plugin, react(), devRuntimeConfig(internalProxy !== null)],
     // Tailwind CSS utility layer (ADR-0098): PostCSS plugin configured inline, theme = admin token variables
@@ -51,6 +58,14 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       fs: { allow: [path.resolve(__dirname, '../..'), path.join(REPO_ROOT, 'design/fonts')] },
       proxy: internalProxy ?? undefined,
+    },
+    // vite preview serves the built portal with the CSP of SECURITY_ARCHITECTURE §13.3, from the same builder as the CDN of
+    // portal.<domain> (scripts/csp.mjs: origins of the runtime config + EW_CDN_BASE_URL, EW_S3_ENDPOINT). Not the dev
+    // server: its HMR client needs inline scripts.
+    preview: {
+      port: 5173,
+      strictPort: true,
+      headers: { 'Content-Security-Policy': portalCsp(JSON.parse(fs.readFileSync(runtimeConfigFile(), 'utf8')), env) },
     },
     build: {
       manifest: true,

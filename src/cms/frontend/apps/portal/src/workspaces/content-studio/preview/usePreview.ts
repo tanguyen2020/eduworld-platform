@@ -2,6 +2,7 @@
 // (createLearningPreviewSession: render payload WITHOUT answers, no attempt / learning event / XP) per display
 // language, created only when the user asks for it, and the try-out scoring (submitPreviewResponse: scored by the
 // server, nothing stored). The session lives `preview_token_ttl` (30 min, CONFIG_DEFAULTS); it is not refetched.
+import type { RichContent } from '@eduworld/ops-ui/content';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { usePortalRuntime } from '../../../app/runtime';
 import { useSession } from '../../../session/SessionProvider';
@@ -12,6 +13,14 @@ import type { QuestionResponse } from './tryOutResponse';
 export type PreviewSession = components['schemas']['LearningPreviewSession'];
 export type PreviewResult = components['schemas']['PreviewResponseResult'];
 export type QuestionRender = components['schemas']['QuestionRender'];
+
+/**
+ * The stem of a QuestionRender: `stem`, its canonical place next to render_payload (QUESTION_BANK §2, what module
+ * learning sends in a preview session), else `render_payload.stem` (where attempt items still carry it).
+ */
+export function stemOf(it: Pick<QuestionRender, 'stem' | 'render_payload'>): RichContent | undefined {
+  return (it.stem as RichContent | undefined) ?? (it.render_payload as { stem?: RichContent }).stem;
+}
 
 export type PreviewLang = 'vi' | 'en';
 export const LOCALE_OF: Record<PreviewLang, 'vi-VN' | 'en-US'> = { vi: 'vi-VN', en: 'en-US' };

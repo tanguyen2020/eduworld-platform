@@ -2,7 +2,7 @@
 // frame — metadata, exam type, duration, total points, attempts, result release and the LO × difficulty matrix with
 // the pool of each cell; "Sinh đề mẫu" draws a sample exam through createLearningPreviewSession (nothing saved, no
 // exam session); QUESTION_POOL_INSUFFICIENT refreshes the pool stats and highlights the cells lacking questions.
-import { QuestionPreview, type RichContent } from '@eduworld/ops-ui/content';
+import { QuestionPreview } from '@eduworld/ops-ui/content';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Button, Card, Flex, Form, InputNumber, List, Segmented, Typography } from 'antd';
 import { useCallback, useState } from 'react';
@@ -16,7 +16,7 @@ import { DocumentEditorPage, type BuilderArgs } from '../builders/DocumentEditor
 import { usePoolStats, type BlueprintAuthoring, type DocAuthoring } from '../builders/useDocument';
 import { useObjectives } from '../curriculum/useCurriculum';
 import { EfficacyInstrumentField } from '../questions/EfficacyInstrumentField';
-import type { PreviewSession } from '../preview/usePreview';
+import { stemOf, type PreviewSession } from '../preview/usePreview';
 import { cellPools } from './matrixModel';
 import { BlueprintMatrix } from './BlueprintMatrix';
 import { blueprintIssues, emptyBlueprint, EXAM_TYPES, fromBlueprint, toBlueprintBody, type BlueprintState, type ExamType, type ReleaseMode, type SelectionMode } from './blueprintModel';
@@ -49,7 +49,7 @@ function SampleExam({ id, version, onInsufficient }: { id: string; version: numb
             dataSource={sample.data.items ?? []}
             renderItem={(it) => (
               <List.Item key={it.position}>
-                <QuestionPreview type={it.type} stem={(it.render_payload as { stem?: RichContent }).stem} renderPayload={it.render_payload} language="vi" contentLanguage="vi" />
+                <QuestionPreview type={it.type} stem={stemOf(it)} renderPayload={it.render_payload} language="vi" contentLanguage="vi" />
               </List.Item>
             )}
           />

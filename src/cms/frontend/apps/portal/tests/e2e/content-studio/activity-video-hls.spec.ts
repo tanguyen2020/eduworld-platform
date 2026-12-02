@@ -7,9 +7,12 @@
 //      pauses at the cue (playhead 90 s), the focus is on "Tiếp tục" (keyboard), Enter resumes; the chapter list seeks
 //      (chapter 2 at 01:40 lands after the cue); subtitles on/off per language; the cue question comes from the server preview
 //      session without any answer key (R6); axe clean in light, dark and compact;
-//   2. without native HLS (canPlayType stubbed in the page — the Firefox path) hls.js loads the playlist: when the CDN
-//      answers without CORS for the portal origin (local cdn today) the fatal error falls back to the MP4 variant,
-//      otherwise hls.js plays the segments.
+//   2. without native HLS (canPlayType stubbed in the page — the Firefox path) hls.js plays the HLS variant (never the MP4
+//      fallback): the CDN answers the portal origin with CORS (DEPLOYMENT §9, F058-HLS-1 closed 2026-11-29), every
+//      playlist/segment response 200/206 carries Access-Control-Allow-Origin, playback crossing 01:30 pauses at the cue,
+//      and the cross-origin vi subtitle (a CORS <track>) loads and shows its cue text at the playhead.
+// Every test also asserts that no Content-Security-Policy violation happened (the CSP of SECURITY_ARCHITECTURE §13.3
+// is sent by `vite preview` and the CDN of portal.<domain>; the dev server sends none).
 // Nothing is written (preview sessions live in Valkey only, ADR-0031). URLs carry the CDN token: only the file names
 // and statuses are kept. Needs EW_E2E_PORTAL_URL, EW_E2E_PASSWORD; skipped otherwise (OQ F051-9). No secret is
 // written anywhere (AGENTS R4).
@@ -59,16 +62,48 @@ function answerKeysIn(v: unknown, path = ''): string[] {
 
 const modes = (video: Locator) => video.evaluate((v: HTMLVideoElement) => Object.fromEntries([...v.textTracks].map((t) => [t.language, t.mode])));
 
+/** CSP violations reported by Chromium on the console: the violated directive only (the blocked URL may carry a token). */
+function watchCsp(page: Page): string[] {
+  const found: string[] = [];
+  page.on('console', (m) => {
+    const d = /violates the following Content Security Policy directive: "([^"]+)"/.exec(m.text());
+    if (d) found.push(d[1]!);
+  });
+  return found;
+}
+
+/**
+ * The <track> of `lang`: its readyState (2 = loaded; 3 = error, e.g. a cross-origin VTT without CORS) and the text of
+ * its first cue once the playhead is inside it (what the browser draws over the video).
+ */
+async function subtitleAtFirstCue(video: Locator, lang: string): Promise<{ readyState: number; cues: number; start: number }> {
+  return video.evaluate((v: HTMLVideoElement, l) => {
+    const el = [...v.querySelectorAll('track')].find((t) => t.srclang === l)!;
+    const cues = el.track.cues;
+    return { readyState: el.readyState, cues: cues?.length ?? 0, start: cues && cues.length ? cues[0]!.startTime : -1 };
+  }, lang);
+}
+const activeCueText = (video: Locator, lang: string) =>
+  video.evaluate((v: HTMLVideoElement, l) => {
+    const t = [...v.textTracks].find((x) => x.language === l);
+    return [...(t?.activeCues ?? [])].map((c) => (c as VTTCue).text).join(' | ');
+  }, lang);
+
 test.describe('@F058 HLS preview — HLS qua CDN, dừng ở cue 01:30, phụ đề, chương (TC-VID-004)', () => {
   test.skip(!e2eReady, 'real stack not configured (EW_E2E_PORTAL_URL, EW_E2E_PASSWORD) — OQ F051-9');
   test.describe.configure({ mode: 'serial' });
 
   let s: Session;
   let videoId: string | undefined;
+  let csp: string[] = [];
 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(3 * 60_000);
     s = await openSession(browser, 'qlcm.truong.a');
+    csp = watchCsp(s.page);
+    // fetched by the page itself: the browser's own resolution of the portal origin
+    const policy = await s.page.evaluate(async () => (await fetch('/', { cache: 'no-store' })).headers.get('content-security-policy'));
+    test.info().annotations.push({ type: 'csp', description: policy ?? 'no CSP header (vite dev server)' });
     await enterTenant(s.page, /TH Demo A/);
     const list = s.page.waitForResponse((r) => /\/api\/v1\/cms\/learning\/activities(\?|$)/.test(r.url()) && r.request().method() === 'GET', { timeout: 60_000 });
     await spaGoto(s.page, '/content-studio/activities');
@@ -165,9 +200,10 @@ test.describe('@F058 HLS preview — HLS qua CDN, dừng ở cue 01:30, phụ đ
     await expect(chapters.getByRole('button', { name: 'Mở đầu · 00:00' })).toHaveAttribute('aria-current', 'true');
     await video.evaluate((v: HTMLVideoElement) => v.pause());
     expect(hls.filter((h) => !OK.has(h.status))).toEqual([]);
+    expect(csp, 'no Content-Security-Policy violation').toEqual([]);
   });
 
-  test('without native HLS: hls.js, or the MP4 fallback when the CDN gives no CORS to the portal origin', async () => {
+  test('without native HLS: hls.js plays the HLS variant through the CDN with CORS (not MP4), pause at 01:30, cross-origin subtitle cue text', async () => {
     test.setTimeout(4 * 60_000);
     test.skip(!videoId, `missing seed data: ${VIDEO} (make seed-media)`);
     const { page } = s;
@@ -183,22 +219,37 @@ test.describe('@F058 HLS preview — HLS qua CDN, dừng ở cue 01:30, phụ đ
     const { preview, video } = await openPreview(page);
     const source = preview.getByTestId('preview-source');
     await expect.poll(() => hls.length, { timeout: 30_000, message: 'hls.js asks the CDN for the playlist' }).toBeGreaterThan(0);
-    const cors = hls[0]!.cors;
+    await expect(source).toHaveAttribute('data-kind', 'hls.js');
+    await expect(source).toHaveAttribute('data-variant', 'hls_720');
+    await expect(preview.getByTestId('preview-fallback')).toHaveCount(0);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.currentSrc.startsWith('blob:')), 'hls.js feeds the <video> through a MediaSource (blob:)').toBe(true);
+
+    // playback through hls.js crossing 01:30 pauses at the cue; every playlist/segment XHR got CORS for the portal origin
+    await video.evaluate((v: HTMLVideoElement) => {
+      v.muted = true;
+      v.currentTime = 85;
+      return v.play();
+    });
+    await expect(preview.getByTestId('preview-cue')).toBeVisible({ timeout: 60_000 });
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(90, 0);
+    await expect(source).toHaveAttribute('data-kind', 'hls.js');
+    const files = hls.map((h) => h.file);
+    expect(files, 'hls.js fetched the hls_720 playlist').toContain('hls_720/index.m3u8');
+    expect(files.filter((f) => f.endsWith('.ts')).length, 'hls.js fetched segments').toBeGreaterThanOrEqual(1);
+    expect(hls.filter((h) => !OK.has(h.status) || !h.cors), 'every HLS response 200/206 with Access-Control-Allow-Origin').toEqual([]);
     test.info().annotations.push({ type: 'hls.js-files', description: JSON.stringify(hls.map((h) => `${h.file} ${h.status}${h.cors ? ' cors' : ''}`)) });
-    test.info().annotations.push({ type: 'cdn-cors', description: cors ? 'CDN sends CORS: hls.js plays' : 'CDN sends no CORS to the portal origin: MP4 fallback' });
-    if (cors) {
-      await expect(source).toHaveAttribute('data-kind', 'hls.js');
-      await video.evaluate((v: HTMLVideoElement) => {
-        v.muted = true;
-        v.currentTime = 85;
-        return v.play();
-      });
-      await expect(preview.getByTestId('preview-cue')).toBeVisible({ timeout: 60_000 });
-      expect(hls.filter((h) => !OK.has(h.status))).toEqual([]);
-    } else {
-      await expect(source).toHaveAttribute('data-kind', 'mp4', { timeout: 60_000 });
-      await expect(preview.getByTestId('preview-fallback')).toBeVisible();
-      expect(await video.evaluate((v: HTMLVideoElement) => Math.round(v.duration))).toBe(200);
-    }
+
+    // the cross-origin vi subtitle (CORS <track>, crossorigin=anonymous) is loaded and its cue text is shown at the playhead
+    await expect.poll(async () => (await subtitleAtFirstCue(video, 'vi')).readyState, { timeout: 30_000, message: 'vi track loaded (2), not error (3)' }).toBe(2);
+    const vi = await subtitleAtFirstCue(video, 'vi');
+    expect(vi.cues, 'the vi WebVTT has cues').toBeGreaterThan(0);
+    await expect.poll(() => modes(video)).toEqual({ vi: 'showing', en: 'disabled' });
+    await video.evaluate((v: HTMLVideoElement, at) => {
+      v.currentTime = at;
+    }, vi.start + 0.2);
+    await expect.poll(() => activeCueText(video, 'vi'), { timeout: 30_000, message: 'the vi cue at the playhead has text' }).not.toBe('');
+    test.info().annotations.push({ type: 'subtitle', description: `vi: ${vi.cues} cues, first at ${vi.start}s, text shown: ${await activeCueText(video, 'vi')}` });
+    await video.evaluate((v: HTMLVideoElement) => v.pause());
+    expect(csp, 'no Content-Security-Policy violation').toEqual([]);
   });
 });

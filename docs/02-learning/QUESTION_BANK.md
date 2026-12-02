@@ -1,6 +1,6 @@
 # Question Bank
 
-> Trạng thái: Draft · Phiên bản: 0.2 · Owner: EdTech Specialist + Senior Golang Developer · Cập nhật: 2026-11-16
+> Trạng thái: Draft · Phiên bản: 0.2 · Owner: EdTech Specialist + Senior Golang Developer · Cập nhật: 2026-11-29 (§2: `stem` khai báo trong `QuestionRender`) · 2026-11-16
 > Liên quan: [CONTENT_MODEL](CONTENT_MODEL.md) · [ACTIVITY_ENGINE](ACTIVITY_ENGINE.md) · [EXAM_ENGINE](EXAM_ENGINE.md) · [MINIGAME_ENGINE](../08-game-client/MINIGAME_ENGINE.md) · [ADR-0016](../adr/ADR-0016-server-authoritative-scoring-answer-key-khong-bao-gio-roi-se.md) · Schema: [`question.schema.json`](../../specs/schemas/question.schema.json), [`question-set.schema.json`](../../specs/schemas/question-set.schema.json)
 
 ## 1. Nguyên tắc
@@ -31,7 +31,7 @@ type Delivery interface {
 |---|---|---|
 | `question_version_id`, `question_id`, `version` | ✔ (`question_version_id`) | |
 | `type` | ✔ | `QuestionType`, 11 dạng §3 |
-| `stem` | ✔ | rich content (CONTENT_MODEL §9); `stem.audio_ref` bắt buộc với nhóm `g1_3` ([CONTENT_MODEL §8.1](CONTENT_MODEL.md#81-audio-đọc-đề-và-hướng-dẫn-cho-nhóm-g1_3-confirmed)) |
+| `stem` | ✔ | rich content (CONTENT_MODEL §9), gửi ở trường riêng `QuestionRender.stem` cạnh `render_payload` (item của attempt còn chép trong `render_payload.stem`; client đọc `stem` trước — OpenAPI `QuestionRender`); `stem.audio_ref` bắt buộc với nhóm `g1_3` ([CONTENT_MODEL §8.1](CONTENT_MODEL.md#81-audio-đọc-đề-và-hướng-dẫn-cho-nhóm-g1_3-confirmed)) |
 | `render_payload` | ✔ | dữ liệu hiển thị theo dạng |
 | `answer_key` | ✘ | đáp án |
 | `scoring_rule` | ✘ | cách tính điểm |

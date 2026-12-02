@@ -218,6 +218,16 @@ describe('HlsPreviewPlayer (F058-AC-21, TC-VID-004)', () => {
     expect([...video().querySelectorAll('track')].map((t) => t.getAttribute('srclang'))).toEqual(['vi', 'en']);
   });
 
+  it('CORS mode without credentials (F058-HLS-1): the media and the cross-origin VTT tracks of the CDN load as anonymous CORS requests', () => {
+    // a <track> of another origin loads only in CORS mode (crossorigin on the <video>); "anonymous": no cookie or
+    // credential ever goes to the CDN (DEPLOYMENT §9: the CDN echoes the portal origin, never with credentials)
+    for (const capabilities of [NATIVE, MSE_ONLY, NONE]) {
+      const { video, unmount } = renderPlayer({ capabilities, loadHls: () => new Promise<HlsModule>(() => undefined) });
+      expect(video().getAttribute('crossorigin'), JSON.stringify(capabilities)).toBe('anonymous');
+      unmount();
+    }
+  });
+
   it('hls.js when there is no native HLS: attach + load the playlist; a fatal error falls back to the MP4 variant', async () => {
     const hls = fakeHls();
     const { video } = renderPlayer({ capabilities: MSE_ONLY, loadHls: () => Promise.resolve(hls.module) });

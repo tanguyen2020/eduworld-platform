@@ -2,6 +2,7 @@
 // ops-ui (WCAG 2.0/2.1 A + AA); a violation of impact serious or critical fails. Only rule ids, impacts and CSS
 // targets are reported — never the text of the page (student data, AGENTS R14).
 import type { Page } from '@playwright/test';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -19,7 +20,9 @@ export interface AxeFinding {
  * from WCAG 1.4.3, but axe cannot tie the value span to the disabled input).
  */
 export async function axeViolations(page: Page, selector = 'body', exclude: string[] = []): Promise<AxeFinding[]> {
-  if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ path: AXE_PATH });
+  // evaluated by the test driver, not as a <script> tag: the portal's Content-Security-Policy (SECURITY_ARCHITECTURE §13.3,
+  // vite preview / CDN) blocks inline scripts, and the page must stay under that policy while axe runs
+  if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(fs.readFileSync(AXE_PATH, 'utf8'));
   return page.evaluate(async ([sel, ex]) => {
     const axe = (window as unknown as { axe: { run: (ctx: unknown, opts: unknown) => Promise<{ violations: { id: string; impact: string | null; nodes: { target: unknown[] }[] }[] }> } }).axe;
     const r = await axe.run(ex.length ? { include: [sel], exclude: ex } : sel, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });

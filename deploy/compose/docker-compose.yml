@@ -174,9 +174,15 @@ services:
       EW_S3_REGION: us-east-1
       EW_S3_ACCESS_KEY: ${EW_S3_ACCESS_KEY:-test}
       EW_S3_SECRET_KEY: ${EW_S3_SECRET_KEY:-test}
+      # CORS of the media responses (DEPLOYMENT §9 "CDN media/gói"): exact origins, comma-separated, never "*" — the
+      # portal (vite dev, LOCAL_DEVELOPMENT §3.2) and the game Web preview (make godot-web-preview, F133).
+      EW_CORS_ALLOWED_ORIGINS: ${EW_CDN_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      EW_CORS_GAME_ORIGINS: ${EW_CDN_CORS_GAME_ORIGINS:-http://localhost:8060}
     volumes:
       - ../cdn/nginx-main.conf:/etc/nginx/nginx.conf:ro
       - ../cdn/s3_origin.js:/etc/nginx/njs/s3_origin.js:ro
+      - ../cdn/cors.js:/etc/nginx/njs/cors.js:ro
+      - ../cdn/cors.conf:/etc/nginx/snippets/cors.conf:ro
       - ../cdn/nginx.conf:/etc/nginx/templates/default.conf.template:ro
     depends_on:
       floci: { condition: service_healthy }
