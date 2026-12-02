@@ -305,38 +305,6 @@ export function withPlatformMock(backend: MockPortalBackend, state: PlatformStat
         created_at: '2026-11-19T08:00:00Z',
       });
     }
-    // feature flags (F015 listFeatureFlags / putFeatureFlag; F141 card): tenant_id → that tenant's override, If-Match = row version
-    const flagView = (f: MockFlag, tenant: string | null) => {
-      const override = tenant && tenant in f.overrides ? f.overrides[tenant]! : null;
-      const { overrides: _o, ...row } = f;
-      void _o;
-      return { ...row, parent_key: null, tenant_override: tenant ? override : null, effective_enabled: override ?? f.default_enabled, updated_at: null, updated_by: null };
-    };
-    if (route === 'GET /admin/feature-flags') {
-      const kind = q.get('flag_kind');
-      const tenant = q.get('tenant_id');
-      return json(200, cursorPage(s.featureFlags.filter((f) => !kind || f.flag_kind === kind).map((f) => flagView(f, tenant)), q, 'data'));
-    }
-    const flagPath = /^\/admin\/feature-flags\/([^/]+)$/.exec(rec.path);
-    if (rec.method === 'PUT' && flagPath) {
-      const f = s.featureFlags.find((x) => x.flag_key === flagPath[1]);
-      if (!f) return problem(404, 'NOT_FOUND');
-      const v = rec.headers['if-match'];
-      if (!v) return problem(428, 'PRECONDITION_REQUIRED');
-      if (v !== `W/"${f.version}"`) return problem(412, 'VERSION_MISMATCH');
-      if (String(body.reason ?? '').trim().length < 3) return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'reason', code: 'REQUIRED' }] });
-      const tenant = rec.headers['x-tenant-id'] ?? null;
-      if (body.scope === 'platform') {
-        if (body.state === 'inherit') return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'state', code: 'INVALID' }] });
-        f.default_enabled = body.state === 'enabled';
-      } else {
-        if (!tenant) return problem(400, 'TENANT_HEADER_REQUIRED');
-        if (body.state === 'inherit') delete f.overrides[tenant];
-        else f.overrides[tenant] = body.state === 'enabled';
-      }
-      f.version += 1;
-      return json(200, flagView(f, body.scope === 'tenant' ? tenant : null), { ETag: `W/"${f.version}"` });
-    }
     // settings (GET → ETag, PUT needs If-Match)
     const settings: Record<string, keyof PlatformState> = { '/admin/settings/student-cleanup': 'cleanup', '/admin/settings/chat-retention': 'chat', '/admin/settings/curfew': 'curfew', '/admin/settings/self-registration': 'selfRegistration' };
     const sk = settings[rec.path];
@@ -381,6 +349,51 @@ export function withPlatformMock(backend: MockPortalBackend, state: PlatformStat
   return s;
 }
 
+/**
+ * MOCK feature flag routes (F015 listFeatureFlags / putFeatureFlag) with per-tenant overrides for the F141 card. Installed by
+ * renderPlatform only, after withPlatformMock: renderAccess keeps the F059 flag MOCK of platform-access-backend.ts.
+ */
+export function withFeatureFlagMock(backend: MockPortalBackend, s: PlatformState): void {
+  backend.overrides.push((rec) => {
+    const q = new URLSearchParams(rec.search);
+    const body = (rec.body ?? {}) as Record<string, unknown>;
+    const route = `${rec.method} ${rec.path}`;
+      // feature flags (F015 listFeatureFlags / putFeatureFlag; F141 card): tenant_id → that tenant's override, If-Match = row version
+      const flagView = (f: MockFlag, tenant: string | null) => {
+        const override = tenant && tenant in f.overrides ? f.overrides[tenant]! : null;
+        const { overrides: _o, ...row } = f;
+        void _o;
+        return { ...row, parent_key: null, tenant_override: tenant ? override : null, effective_enabled: override ?? f.default_enabled, updated_at: null, updated_by: null };
+      };
+      if (route === 'GET /admin/feature-flags') {
+        const kind = q.get('flag_kind');
+        const tenant = q.get('tenant_id');
+        return json(200, cursorPage(s.featureFlags.filter((f) => !kind || f.flag_kind === kind).map((f) => flagView(f, tenant)), q, 'data'));
+      }
+      const flagPath = /^\/admin\/feature-flags\/([^/]+)$/.exec(rec.path);
+      if (rec.method === 'PUT' && flagPath) {
+        const f = s.featureFlags.find((x) => x.flag_key === flagPath[1]);
+        if (!f) return problem(404, 'NOT_FOUND');
+        const v = rec.headers['if-match'];
+        if (!v) return problem(428, 'PRECONDITION_REQUIRED');
+        if (v !== `W/"${f.version}"`) return problem(412, 'VERSION_MISMATCH');
+        if (String(body.reason ?? '').trim().length < 3) return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'reason', code: 'REQUIRED' }] });
+        const tenant = rec.headers['x-tenant-id'] ?? null;
+        if (body.scope === 'platform') {
+          if (body.state === 'inherit') return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'state', code: 'INVALID' }] });
+          f.default_enabled = body.state === 'enabled';
+        } else {
+          if (!tenant) return problem(400, 'TENANT_HEADER_REQUIRED');
+          if (body.state === 'inherit') delete f.overrides[tenant];
+          else f.overrides[tenant] = body.state === 'enabled';
+        }
+        f.version += 1;
+        return json(200, flagView(f, body.scope === 'tenant' ? tenant : null), { ETag: `W/"${f.version}"` });
+      }
+    return undefined;
+  });
+}
+
 /** Renders the portal at `url` for `account` (default `sa.admin`) with the MOCK platform routes installed. */
 export async function renderPlatform(url: string, opts: { account?: string; state?: PlatformState; disabledActions?: string[]; disabledMenus?: string[] } = {}) {
   const { renderPortal } = await import('./portal-harness');
@@ -388,6 +401,7 @@ export async function renderPlatform(url: string, opts: { account?: string; stat
   backend.disabledActions = opts.disabledActions ?? [];
   backend.disabledMenus = opts.disabledMenus ?? [];
   const state = withPlatformMock(backend, opts.state);
+  withFeatureFlagMock(backend, state);
   const rendered = await renderPortal({ url, backend });
   return { ...rendered, state };
 }
