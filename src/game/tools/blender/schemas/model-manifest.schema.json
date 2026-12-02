@@ -78,6 +78,7 @@
             "properties": {
               "agent_checked": { "type": "boolean" },
               "owner_approved": { "type": "boolean" },
+              "release_adopted": { "type": "boolean" },
               "notes": { "type": "string", "maxLength": 500 }
             }
           }

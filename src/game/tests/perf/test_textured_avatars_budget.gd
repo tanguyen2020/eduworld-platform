@@ -44,7 +44,8 @@ func test_forty_heaviest_avatars_stay_in_the_hub_budget() -> void:
 		full += 1 if rp.lod != RemotePlayer.Lod.IMPOSTOR else 0
 		for mi: MeshInstance3D in rp.avatar.textured_lods() + rp.avatar.face_lods():
 			for s: int in mi.mesh.get_surface_count():
-				materials[mi.get_active_material(s)] = true
+				var m: Material = mi.get_active_material(s)
+				materials[m.get_meta(&"outline_of", m)] = true  # F138-4: the no-outline copy of LOD1+ is the same preset
 			assert_int(mi.mesh.get_surface_count()).is_less_equal(3)
 	prints("F138 hub40 static:", JSON.stringify(hub_stats), "avatars triangles", triangles, "passes", passes, "full", full)
 	assert_int(full).is_equal(QualityPolicy.full_characters(QualityPolicy.MEDIUM, false))

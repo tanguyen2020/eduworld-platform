@@ -53,6 +53,23 @@ for (const lic of ['CC-BY-4.0', 'Public-Domain', 'CC-BY-SA-4.0']) {
   });
 }
 
+test('release_adopted only on a first-party (MIT, no pack source) clip set (F138 hybrid 2026-12-03)', () => {
+  const r = makeRoot();
+  const body = r.manifest.files.find((f) => f.kind !== 'character_clips');
+  body.review = { ...body.review, release_adopted: true };
+  r.write();
+  assert.ok(has(lintModels({ root: r.root }), new RegExp(`${body.path.split('/').pop().replace('.', '\.')}: review\.release_adopted`)));
+  const ok = makeRoot();
+  const clips = ok.manifest.files.find((f) => f.kind === 'character_clips');
+  if (clips) {
+    clips.license = 'MIT';
+    clips.sources = [];
+    clips.review = { ...clips.review, release_adopted: true };
+    ok.write();
+    assert.ok(!has(lintModels({ root: ok.root }), /release_adopted/));
+  }
+});
+
 test('pack licence text missing', () => {
   const r = makeRoot();
   fs.unlinkSync(path.join(r.root, 'assets', 'models', 'licenses', 'test-pack.txt'));

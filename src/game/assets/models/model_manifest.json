@@ -74,7 +74,9 @@
       },
       "review": {
         "agent_checked": true,
-        "owner_approved": false
+        "owner_approved": false,
+        "release_adopted": true,
+        "notes": "Coordinator 2026-12-03 (owner giao quyết định F138): bộ 22 clip dùng cho nhân vật F068 bản phát hành; model có texture vẫn chờ owner duyệt (T043)"
       }
     },
     {

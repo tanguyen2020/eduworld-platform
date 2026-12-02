@@ -26,6 +26,18 @@ const POSES: Dictionary = {
 	"thank": 0.6, "apologize": 0.8,
 }
 
+## F138 hybrid pose sheets: clip → fraction of its length shown (the most telling moment).
+const KIT_MOVE: Dictionary = {
+	"idle": 0.4, "walk": 0.25, "run": 0.25, "jump": 0.35, "fall": 0.4, "land": 0.25, "sit": 0.5,
+}
+const KIT_EMOTES: Dictionary = {
+	"wave": 0.45, "celebrate": 0.3, "cheer": 0.45, "clap": 0.4, "dance": 0.3, "thank": 0.45, "apologize": 0.5,
+}
+const KIT_ACTIONS: Dictionary = {
+	"nod": 0.3, "shake_head": 0.3, "think": 0.55, "sad_gentle": 0.6, "interact": 0.45, "pick_up": 0.45, "open": 0.55,
+	"touch_board": 0.55,
+}
+
 var _zone: Node3D = null
 var _camera: Camera3D = null
 var _rigs: Array[AvatarBuilder] = []
@@ -74,6 +86,9 @@ func _run() -> void:
 		# F138-AC-22 (TC-UI-007): the same still lineup on every renderer, compared by SSIM (test_renderer_parity_characters).
 		"parity": _lineup,
 		"poses_textured": _textured_poses,
+		# F138 hybrid (2026-12-03): the 22 clips of anim_kid_a on the avatar of this run (F068 with --kit=code).
+		"poses_kit_move": _kit_poses.bind(KIT_MOVE), "poses_kit_emotes": _kit_poses.bind(KIT_EMOTES),
+		"poses_kit_actions": _kit_poses.bind(KIT_ACTIONS),
 	}
 	var count: int = 0
 	for shot: String in shots:
@@ -84,7 +99,10 @@ func _run() -> void:
 		for i: int in SETTLE_FRAMES:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(out_dir.path_join("avatars_%s_%s.png" % [tag, shot]))
+		if _arg("format", "png") == "jpg":
+			root.get_texture().get_image().save_jpg(out_dir.path_join("avatars_%s_%s.jpg" % [tag, shot]), 0.88)
+		else:
+			root.get_texture().get_image().save_png(out_dir.path_join("avatars_%s_%s.png" % [tag, shot]))
 		count += 1
 	print("capture_avatars: %d images (%s, %s) in %s" % [count, tag, RenderingServer.get_current_rendering_method(),
 		out_dir])
@@ -204,6 +222,37 @@ func _textured_poses() -> void:
 		player.pause()
 		var timeline: Array = TexturedKit.face_timeline(anim)
 		var face: String = String((timeline[0] as Array)[1]) if not timeline.is_empty() else "neutral"
+		if face == KidSkeleton.BLINK:
+			rig.hold_blink()
+		else:
+			rig.set_expression(face)
+	_frame(float(names.size()) * 0.95 + 0.4, 1.6)
+
+
+## F138 hybrid: one pose of each clip of `poses` (clip → fraction of its length) as the avatar plays it in game — the
+## textured kit as solved, the F068 code avatar through `TexturedKit.clips_for_rig` — with the face of its timeline at
+## that moment.
+func _kit_poses(poses: Dictionary) -> void:
+	var names: Array = poses.keys()
+	for i: int in names.size():
+		var rig: AvatarBuilder = _rig(i, names.size(), _config(i), 0.95)
+		var clips: Dictionary = TexturedKit.clips() if rig.textured \
+				else TexturedKit.clips_for_rig(KidSkeleton.BONE_REST, KidSkeleton.ARM_REST_SPREAD_DEG)
+		var anim: Animation = clips.get(StringName(names[i])) as Animation
+		if anim == null:
+			continue
+		var player: AnimationPlayer = rig.get_node("AnimationPlayer") as AnimationPlayer
+		var library: AnimationLibrary = AnimationLibrary.new()
+		library.add_animation(&"pose", anim)
+		player.add_animation_library(&"capture", library)
+		player.play(&"capture/pose")
+		var t: float = anim.length * float(poses[names[i]])
+		player.seek(t, true)
+		player.pause()
+		var face: String = "neutral"
+		for event: Array in TexturedKit.face_timeline(anim):
+			if float(event[0]) <= t:
+				face = String(event[1])
 		if face == KidSkeleton.BLINK:
 			rig.hold_blink()
 		else:

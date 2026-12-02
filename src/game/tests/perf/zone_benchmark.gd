@@ -93,6 +93,7 @@ func report() -> Dictionary:
 		"frame_ms_p95": QualityPolicy.percentile(_frames, 95.0),
 		"max_primitives": _primitives.max() if not _primitives.is_empty() else 0,
 		"max_draw_calls": _draw_calls.max() if not _draw_calls.is_empty() else 0,
+		"p50_primitives": _median(_primitives), "p50_draw_calls": _median(_draw_calls),
 		"static": HubBench.scene_stats(zone), "preset": QualityManager.preset,
 		"renderer": RenderingServer.get_current_rendering_method(),
 	}
@@ -104,7 +105,8 @@ func report() -> Dictionary:
 			for mi: MeshInstance3D in rp.avatar.textured_lods() + rp.avatar.face_lods():
 				if mi.mesh != null:
 					for s: int in mi.mesh.get_surface_count():
-						materials[mi.get_active_material(s)] = true
+						var m: Material = mi.get_active_material(s)
+						materials[m.get_meta(&"outline_of", m)] = true  # F138-4: the no-outline copy of LOD1+ is the same preset
 		out["avatars"] = crowd.size()
 		out["avatars_textured"] = textured
 		out["avatar_materials"] = materials.size()
@@ -138,15 +140,7 @@ static func spawn_avatars(parent: Node3D, count: int, center: Vector3, quality: 
 		rp.avatar.rotation.y = -angle
 		rp.anim_driver.set_locomotion("walk" if i % 3 != 0 else "idle")
 		out.append(rp)
-	var full: int = QualityPolicy.full_characters(quality, false)
-	var sorted: Array[RemotePlayer] = out.duplicate()
-	sorted.sort_custom(func(a: RemotePlayer, b: RemotePlayer) -> bool:
-		return a.position.distance_squared_to(center) < b.position.distance_squared_to(center))
-	for i: int in sorted.size():
-		var lod: RemotePlayer.Lod = RemotePlayer.Lod.IMPOSTOR if i >= full \
-				else (RemotePlayer.Lod.FAR if sorted[i].position.distance_to(center) > RemotePlayerSync.ANIM_LOD_DISTANCE
-				else RemotePlayer.Lod.FULL)
-		sorted[i].set_lod(lod)
+	RemotePlayerSync.assign_lods(out, center, QualityPolicy.full_characters(quality, false))
 	return out
 
 
@@ -175,3 +169,11 @@ static func avatar_cost(rp: RemotePlayer, viewer: Vector3) -> Dictionary:
 		for s: int in mi.mesh.get_surface_count():
 			passes += HubBench.material_passes(mi.material_override if mi.material_override != null else mi.get_active_material(s))
 	return {"triangles": triangles, "passes": passes, "distance": d}
+
+
+static func _median(values: Array[int]) -> int:
+	if values.is_empty():
+		return 0
+	var sorted: Array[int] = values.duplicate()
+	sorted.sort()
+	return sorted[sorted.size() / 2]

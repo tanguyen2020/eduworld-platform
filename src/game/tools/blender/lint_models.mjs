@@ -138,6 +138,10 @@ export function lintModels(opts = {}) {
     if (!fs.existsSync(file)) { add(rec.path, 'record without file'); continue; }
     const buf = fs.readFileSync(file);
     if (sha256(buf) !== rec.sha256) add(rec.path, `sha256 ${sha256(buf)} != manifest ${rec.sha256}`);
+    // F138 hybrid (coordinator 2026-12-03): only the first-party clip set may ship in release without owner_approved.
+    if (rec.review?.release_adopted && (rec.kind !== 'character_clips' || rec.license !== 'MIT' || (rec.sources || []).length)) {
+      add(rec.path, 'review.release_adopted is only for a first-party clip set (kind character_clips, MIT, no pack source)');
+    }
     if (!ALLOWED.includes(rec.license)) add(rec.path, `licence ${rec.license} not in ${ALLOWED.join(', ')} (ADR-0107)`);
     for (const s of rec.sources || []) {
       if (!packs[s.pack]) add(rec.path, `source pack ${s.pack} not in manifest packs`);

@@ -11,13 +11,17 @@ const PLAYER: String = "res://scenes/character/Player.tscn"
 
 
 ## F138: these are the F068 code-avatar rules, kept as the fallback of the textured kit (TexturedKit off here; the
-## textured avatar has its own suites: test_avatar_builder_textured.gd, test_anim_tree_blend.gd).
+## textured avatar has its own suites: test_avatar_builder_textured.gd, test_anim_tree_blend.gd). The F138 hybrid
+## (2026-12-03) animates the F068 avatar with the clip set `anim_kid_a` (test_f068_kit_clips.gd); the baked F068 clips
+## checked here are its fallback when the clip set is not on the client.
 func before_test() -> void:
 	TexturedKit.enabled = false
+	TexturedKit.unavailable = PackedStringArray([TexturedKit.CLIPS])
 
 
 func after_test() -> void:
 	TexturedKit.enabled = true
+	TexturedKit.unavailable = PackedStringArray()
 
 
 func _rig() -> AvatarBuilder:

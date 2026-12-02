@@ -21,6 +21,10 @@ const BONE_REST: Array[Vector3] = [
 	Vector3(0, 0, 0), Vector3(0, 0.3, 0), Vector3(0, 0.44, 0), Vector3(0, 0.62, 0),
 	Vector3(-0.17, 0.555, 0), Vector3(0.17, 0.555, 0), Vector3(-0.085, 0.3, 0), Vector3(0.085, 0.3, 0),
 ]
+## Outward roll (degrees) of both arms when this rig plays the F138 clip set (`TexturedKit.clips_for_rig`, F138
+## hybrid): the clips were solved on the textured rest, whose arms hang close to a slim body; the round F068 body and
+## outfits need the arms this far out (its own baked clips never bring them closer: idle 6–10°, walk 7°).
+const ARM_REST_SPREAD_DEG: float = 6.0
 ## Head ellipsoid (body space) — the face, hair and head items are placed on it.
 const HEAD_CENTER: Vector3 = Vector3(0, 0.91, 0)
 const HEAD_RADII: Vector3 = Vector3(0.31, 0.29, 0.285)

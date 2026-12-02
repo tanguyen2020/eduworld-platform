@@ -26,6 +26,12 @@
 - Q: Nhân vật có texture bị vằn bóng (shadow acne) trên Mobile? → A: Nhân vật không nhận bóng nắng (`shadows_disabled`), vẫn đổ bóng (blob shadow trên Web) — giống Compatibility, an toàn cho parity; mặt decal không đổ bóng, không viền. [Confirmed — owner "chốt hết" 2026-11-29]
 - Q: NPC (US6, P3)? → A: Giữ NPC sinh bằng code (F068: nón lá, áo bà ba, mũ bưu tá, khăn đóng) — bộ Kenney + catalog chưa có các món này, tổ hợp tóc/trang phục trẻ em sẽ làm mất nhận diện văn hóa của NPC; `chr_npc_*_a` cần phụ kiện NPC dựng bằng script (T037–T039 mở). [Confirmed — owner "chốt hết" 2026-11-29: phương án an toàn nhất]
 
+### Session 2026-12-03 — hybrid (quyết định coordinator, owner giao quyết định F138)
+
+- Q: So sánh trong game — nhân vật F068 sinh bằng code hay bộ có texture Kenney đẹp hơn? → A: F068 đẹp hơn (thon hơn, tay tự nhiên, gọn; bộ Kenney khối vuông, tay đưa ra trước, vỡ khối ở LOD1). **Bản phát hành giữ thân/tóc/trang phục/phụ kiện F068**; bộ có texture giữ sau cổng debug/manifest (không đặt `owner_approved`; T043 vẫn mở). [Confirmed — owner giao quyết định]
+- Q: Lấy phần nào của F138 cho nhân vật F068? → A: (a) bộ 22 clip `anim_kid_a` trên rig `kid_base` của F068 (cùng tên xương, rest rotation đơn vị): vị trí `root` và `ground_speed` nhân tỉ lệ chiều cao hông, hai tay xoay ra 6° (`KidSkeleton.ARM_REST_SPREAD_DEG`) để tay buông tự nhiên bên thân tròn, không tư thế bưng khay, time scale theo tỉ lệ nên không trượt chân; (b) dòng thời gian biểu cảm `extras.face` → `set_expression` trên mặt F068; (c) crossfade `chr_anim_blend_time`. Bộ clip phát hành bằng cờ manifest `review.release_adopted` (chỉ cho clip first-party MIT không nguồn pack). [Confirmed — owner giao quyết định]
+- Q: F138-4 (Hub 40 avatar vượt 100 draw call của `scene_budget_hub`)? → A: bỏ pass viền mực ở LOD1+ (avatar có texture: LOD1/LOD2 + mặt dùng bản sao material không viền; avatar F068: bỏ pass viền khi xa hơn 8 m) và giảm `full_characters` 10/20/40 → 6/10/20 (PERFORMANCE_BUDGET §5, CONFIG_DEFAULTS `quality_presets`); đo lại Hub trên Mobile + Compatibility (số ở PERFORMANCE_BUDGET §8): vẫn vượt ngân sách — phần còn lại (nhãn tên, impostor, mảnh avatar F068) để feature sau, F138-4 còn mở phần đó. [Confirmed — owner giao quyết định]
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Nhân vật có texture, đủ mọi item catalog (Priority: P1) 🎯 MVP
@@ -220,4 +226,4 @@ NFR: NFR-COMP-001, NFR-COMP-004, NFR-PERF-006, NFR-MAINT-007.
 
 - Blender 4.5 LTS có trên máy dựng asset (owner 2026-11-29); CI không cần Blender.
 - Godot 4.x của repo nhập được `.glb` có skin `kid_base` và cho gán material ngoài theo tên; shader cel hiện có mở rộng được cho texture + mặt nạ tô (việc tích hợp, US4).
-- Câu hỏi mở cho owner: F138-1 tách slot trang phục; F138-2 thêm item hỗ trợ (kính, máy trợ thính, xe lăn) từ pack; F138-3 duyệt bộ ảnh (SC-005); F138-4 draw call Hub 40 người (20 nhân vật đầy đủ × ≥ 8 pass vượt 100 draw call của `scene_budget_hub`, cả trước F138 — giảm `full_characters` hoặc bỏ viền ở LOD1+, quyết sau đo thiết bị lab); F138-5 NPC có texture cần phụ kiện NPC (nón lá, khăn đóng, mũ bưu tá) dựng bằng script.
+- Câu hỏi mở cho owner: F138-1 tách slot trang phục; F138-2 thêm item hỗ trợ (kính, máy trợ thính, xe lăn) từ pack; F138-3 duyệt bộ ảnh (SC-005); F138-4 draw call Hub 40 người — 2026-12-03 đã bỏ viền ở LOD1+ và giảm `full_characters` 6/10/20 (Clarifications), vẫn vượt 100 draw call do nhãn tên/impostor/mảnh avatar F068: còn mở phần gộp MultiMesh/mesh; F138-5 NPC có texture cần phụ kiện NPC (nón lá, khăn đóng, mũ bưu tá) dựng bằng script.

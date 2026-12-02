@@ -97,17 +97,31 @@ func update_lod() -> void:
 	for rp: Variant in active.values():
 		if not (rp as RemotePlayer).fading:
 			list.append(rp as RemotePlayer)
+	assign_lods(list, origin, QualityPolicy.full_characters(quality_preset, is_pc))
+
+
+## The LOD rule (also used by the Hub benchmark): the `full` closest players to `origin` are full — FAR beyond 30 m —,
+## the rest impostors; a full avatar draws its ink outline only within the first LOD distance (F138-4, `outline_at`).
+static func assign_lods(players: Array[RemotePlayer], origin: Vector3, full: int) -> void:
+	var list: Array[RemotePlayer] = players.duplicate()
 	list.sort_custom(func(a: RemotePlayer, b: RemotePlayer) -> bool:
 		return a.position.distance_squared_to(origin) < b.position.distance_squared_to(origin))
-	var full: int = QualityPolicy.full_characters(quality_preset, is_pc)
 	for i: int in list.size():
 		var rp: RemotePlayer = list[i]
+		var d: float = rp.position.distance_to(origin)
 		if i >= full:
 			rp.set_lod(RemotePlayer.Lod.IMPOSTOR)
-		elif rp.position.distance_to(origin) > ANIM_LOD_DISTANCE:
+		elif d > ANIM_LOD_DISTANCE:
 			rp.set_lod(RemotePlayer.Lod.FAR)
 		else:
 			rp.set_lod(RemotePlayer.Lod.FULL)
+		rp.avatar.set_outline(outline_at(d))
+
+
+## F138-4 (CHARACTER_SYSTEM §4.2, PERFORMANCE_BUDGET §5): the ink outline of an avatar is drawn only within the first
+## `chr_lod_distances` distance (the textured LOD0 range); beyond it the outline pass is dropped.
+static func outline_at(distance: float) -> bool:
+	return distance <= CharacterDefaults.LOD_DISTANCES[0]
 
 
 func _on_joined(eid: int, player: PublicPlayerModel, state: SnapshotSample) -> void:

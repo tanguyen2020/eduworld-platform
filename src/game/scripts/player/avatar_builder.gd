@@ -16,6 +16,10 @@ extends Node3D
 ## per-instance parameters: 40 avatars, 3 materials — PERFORMANCE_BUDGET §8), the expression face is a skinned decal
 ## without outline; three manual LODs by distance (`CharacterDefaults.LOD_DISTANCES`). A slot without its textured
 ## model draws the F068 code mesh of the same item (fallback, no signal); without the textured body every slot is F068.
+## Ink outline (F138-4, PERFORMANCE_BUDGET §5/§7): the textured LOD1 / LOD2 and the face decal draw without the outline
+## pass (`TexturedKit.without_outline`); the F068 code avatar drops the outline pass of its own materials with
+## `set_outline(false)` — RemotePlayerSync does it past the first `chr_lod_distances` distance — so a distant avatar
+## costs one draw call per part instead of two.
 ## F068 code art (ADR-0102, ADR-0103 "chibi anime cartoon 3D"): a baked chibi body skinned to the `kid_base` rig
 ## (KidSkeleton), a separate face mesh per expression (`set_expression`, with a blink of the neutral face), baked
 ## hair/accessories on BoneAttachment3D slot anchors and skinned outfits, drawn with the shared cel presets
@@ -65,7 +69,11 @@ var missing: PackedStringArray = []
 var textured: bool = false
 ## F138: slot → textured kit file drawn for it (absent = code mesh or empty slot).
 var textured_shown: Dictionary = {}
+## F138-4: true while the F068 parts draw their ink outline pass.
+var outline: bool = true
 var _skin_material: ShaderMaterial = toon_material(true)
+## Materials created for this avatar only (skin + code parts): the ones `set_outline` may change.
+var _own_materials: Array[Material] = []
 ## Expression shown (KidSkeleton.EXPRESSIONS); the blink frame is not an expression.
 var expression: String = KidSkeleton.DEFAULT_EXPRESSION
 var blinking: bool = false
@@ -127,6 +135,26 @@ func advance_blink(delta: float) -> void:
 		_show_face(KidSkeleton.BLINK)
 
 
+## F138-4: draws (true) or drops (false) the ink outline pass of the F068 code parts of this avatar; kept across
+## `apply()`. The textured avatar picks its outline by LOD (LOD0 only), so this changes nothing there.
+func set_outline(enabled: bool) -> void:
+	if enabled == outline:
+		return
+	outline = enabled
+	_apply_outline()
+
+
+func _apply_outline() -> void:
+	for mat: Material in _own_materials:
+		if mat == null:
+			continue
+		if not mat.has_meta(&"outline_pass"):
+			if mat.next_pass == null:
+				continue
+			mat.set_meta(&"outline_pass", mat.next_pass)
+		mat.next_pass = mat.get_meta(&"outline_pass") as Material if outline else null
+
+
 ## F138: the textured face file shown ("" on the code avatar).
 func face_file() -> String:
 	return _face_file
@@ -153,6 +181,7 @@ func _show_textured_face(value: String) -> void:
 	var lods: Array = face.pieces["face_" + value] as Array
 	for lod: int in _face_lods.size():
 		_face_lods[lod].mesh = lods[lod] as Mesh
+		_drop_outline(_face_lods[lod])
 	_face_file = file
 	_apply_textured_colors()
 
@@ -178,7 +207,20 @@ func apply(new_config: AvatarConfigModel, catalog: CharacterCatalogModel = null)
 		if new_config.accessories.has(slot):
 			_place(slot, String(new_config.accessories[slot]), defaults)
 	_merge_textured()
+	_own_materials = _own_materials.filter(func(m: Material) -> bool: return m == _skin_material or _in_use(m))
+	_apply_outline()
 	avatar_built.emit(new_config)
+
+
+func _in_use(mat: Material) -> bool:
+	for slot: String in ITEM_SLOTS:
+		var anchor: Node3D = slot_anchor(slot)
+		if anchor == null:
+			continue
+		for child: Node in anchor.get_children():
+			if not child.is_queued_for_deletion() and child is MeshInstance3D and (child as MeshInstance3D).material_override == mat:
+				return true
+	return false
 
 
 func slot_anchor(slot: String) -> Node3D:
@@ -264,6 +306,7 @@ func _build_part(visual: ItemVisual, slot: String) -> Node3D:
 		material = toon_material(skinned)
 	material.set_shader_parameter(&"albedo", _hair_color if slot == "hair" else visual.display_tint())
 	part.material_override = material
+	_own_materials.append(material)
 	return part
 
 
@@ -296,6 +339,7 @@ func _ensure_mode() -> void:
 	if _mode_ready:
 		return
 	_mode_ready = true
+	_own_materials.append(_skin_material)
 	if body_mesh != null:
 		body_mesh.material_override = _skin_material
 	if head_mesh != null:
@@ -350,7 +394,17 @@ func _merge_textured() -> void:
 		var mesh: ArrayMesh = TexturedKit.merged(files, lod)
 		if _lods[lod].mesh != mesh:
 			_lods[lod].mesh = mesh
+			if lod > 0:
+				_drop_outline(_lods[lod])
 	_apply_textured_colors()
+
+
+## F138-4: LOD1 / LOD2 and the face decal draw the shared materials without their outline pass.
+static func _drop_outline(mi: MeshInstance3D) -> void:
+	if mi.mesh == null:
+		return
+	for s: int in mi.mesh.get_surface_count():
+		mi.set_surface_override_material(s, TexturedKit.without_outline(mi.mesh.surface_get_material(s)))
 
 
 ## Instance parameters of every textured mesh (re-set after a mesh change so the renderer binds them to its material).

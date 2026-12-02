@@ -51,7 +51,7 @@ func test_clip_set_is_imported_with_loop_and_extras() -> void:
 func test_every_state_has_its_textured_clip() -> void:
 	var p: PlayerController = await _player()
 	var driver: AnimDriver = p.anim_driver
-	assert_bool(driver.textured_clips).is_true()
+	assert_bool(driver.kit_clips).is_true()
 	var machine: AnimationNodeStateMachine = (p.get_node("AnimationTree") as AnimationTree).tree_root as AnimationNodeStateMachine
 	var library: AnimationLibrary = _library(p)
 	for s: StringName in AnimDriver.STATES + AnimDriver.EXTRA_STATES + AnimDriver.ACTIONS:
@@ -160,7 +160,7 @@ func test_without_the_textured_clips_the_code_clips_stay() -> void:
 	TexturedKit.unavailable = PackedStringArray([TexturedKit.CLIPS])
 	var p: PlayerController = await _player()
 	var driver: AnimDriver = p.anim_driver
-	assert_bool(driver.textured_clips).is_false()
+	assert_bool(driver.kit_clips).is_false()
 	assert_bool(driver.rig_clips).is_true()
 	var library: AnimationLibrary = _library(p)
 	for s: StringName in AnimDriver.STATES:

@@ -81,6 +81,10 @@ var _settings: Node = null
 var _band: String = "g1_3"
 
 
+const JPG_QUALITY: float = 0.88
+
+## Output format of the captures (`--format=png|jpg`).
+var image_format: String = "png"
 var _args: PackedStringArray = []
 
 
@@ -100,6 +104,10 @@ func run(args: PackedStringArray) -> int:
 	var only: PackedStringArray = _arg("screens", "").split(",", false)
 	var sizes: PackedStringArray = _arg("sizes", "1280x720").split(",", false)
 	var locales: PackedStringArray = _arg("locales", "vi-VN").split(",", false)
+	# F138: --kit=code draws every avatar with the F068 code meshes (the release look, hybrid 2026-12-03);
+	# --format=jpg writes JPEG (repo screenshots) instead of PNG.
+	TexturedKit.enabled = _arg("kit", "textured") != "code"
+	image_format = "jpg" if _arg("format", "png") == "jpg" else "png"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	DirAccess.remove_absolute(SETTINGS_PATH)
 	_settings = SettingsScript.new() as Node
@@ -155,8 +163,11 @@ func run(args: PackedStringArray) -> int:
 					await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				var image: Image = get_tree().root.get_texture().get_image()
-				var file: String = "%s-%s-%s-%s-%s.png" % [screen, tag, size_name, locale.substr(0, 2), _band]
-				image.save_png(out_dir.path_join(file))
+				var file: String = "%s-%s-%s-%s-%s.%s" % [screen, tag, size_name, locale.substr(0, 2), _band, image_format]
+				if image_format == "jpg":
+					image.save_jpg(out_dir.path_join(file), JPG_QUALITY)
+				else:
+					image.save_png(out_dir.path_join(file))
 				count += 1
 				node.queue_free()
 				await _reset()

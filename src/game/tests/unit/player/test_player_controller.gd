@@ -71,8 +71,8 @@ func test_one_animation_tree_state_machine_drives_the_avatar() -> void:
 	var driver: AnimDriver = p.anim_driver
 	assert_str(String(driver.update(Vector3(0.0, 0.0, -5.0), true))).is_equal("run")
 	assert_str(String(driver.update(Vector3(0.0, 2.0, 0.0), false))).is_equal("jump")
-	# F138: a textured avatar lands first (one-shot Land), the code avatar goes straight to idle.
-	assert_str(String(driver.update(Vector3.ZERO, true))).is_equal("land" if driver.textured_clips else "idle")
+	# F138: an avatar playing the clip set lands first (one-shot Land), the baked F068 clips go straight to idle.
+	assert_str(String(driver.update(Vector3.ZERO, true))).is_equal("land" if driver.kit_clips else "idle")
 	assert_object(driver.playback()).is_not_null()
 
 

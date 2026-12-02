@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## F092-AC-21, F092-AC-22 (CI part), F092-AC-23 (CI part) — T024 (NFR-COMP-001, PERFORMANCE_BUDGET §5, §10, §13;
 ## TC-PERF-018): 40 simulated players in one hub instance (39 others + the local one). The closest `quality_presets`
-## players are drawn in full (10 / 20, PC 30 / 40), the rest as impostors; players beyond 30 m animate at a lower rate;
+## players are drawn in full (6 / 10 / 20, PC 6 / 15 / 30 — F138-4 2026-12-03), the rest as impostors; players beyond 30 m animate at a lower rate;
 ## the script time of the hub sync + interpolation per frame stays inside "game logic + script ≤ 6 ms"; the uplink of
 ## one client stays inside `hub_sync_bandwidth` (≤ 3 KB/s); players coming and going reuse the pool. FPS p10, the
 ## downlink and the 60-minute memory soak need the lab devices (lab_hub40_protocol.md).
@@ -70,7 +70,7 @@ func _snapshot(tick: int) -> void:
 func test_full_characters_follow_the_quality_preset() -> void:
 	await _fill()
 	assert_int(sync.shown_count()).is_equal(OTHERS)
-	for case: Array in [["low", false, 10], ["medium", false, 20], ["medium", true, 30], ["high", true, 39]]:
+	for case: Array in [["low", false, 6], ["medium", false, 10], ["medium", true, 15], ["high", false, 20], ["high", true, 30]]:
 		sync.quality_preset = String(case[0])
 		sync.is_pc = bool(case[1])
 		sync.update_lod()
@@ -88,7 +88,8 @@ func test_full_characters_follow_the_quality_preset() -> void:
 	sync.quality_preset = "high"
 	sync.update_lod()
 	assert_int((sync.player_for(100) as RemotePlayer).lod).is_equal(RemotePlayer.Lod.FULL)
-	assert_int((sync.player_for(100 + OTHERS - 1) as RemotePlayer).lod).is_equal(RemotePlayer.Lod.FAR)
+	# 39.5 m away and within the 30 closest of the high preset (PC): full, animated at the far rate.
+	assert_int((sync.player_for(125) as RemotePlayer).lod).is_equal(RemotePlayer.Lod.FAR)
 	sync.quality_preset = "low"
 	sync.update_lod()
 	var far_one: RemotePlayer = sync.player_for(100 + OTHERS - 1)
@@ -147,3 +148,18 @@ func test_pool_is_reused_while_players_come_and_go() -> void:
 	assert_int(sync.created).is_equal(created)
 	assert_int(sync.created).is_less_equal(RemotePlayerSync.CAPACITY)
 	assert_int(sync.shown_count()).is_equal(OTHERS)
+
+
+## R33: the characters drawn in full per preset are the `quality_presets` row of CONFIG_DEFAULTS ("nhân vật đầy đủ
+## 6/10/20", F138-4 2026-12-03), never numbers of their own.
+func test_full_characters_match_config_defaults() -> void:
+	var path: String = ProjectSettings.globalize_path("res://").path_join("../../docs/00-overview/CONFIG_DEFAULTS.md").simplify_path()
+	var row: String = ""
+	for line: String in FileAccess.get_file_as_string(path).split("\n"):
+		if line.begins_with("| `quality_presets`"):
+			row = line
+	var m: RegExMatch = RegEx.create_from_string("nhân vật đầy đủ ([0-9]+)/([0-9]+)/([0-9]+)").search(row)
+	assert_object(m).override_failure_message("quality_presets row in " + path).is_not_null()
+	for i: int in 3:
+		var preset: String = ["low", "medium", "high"][i] as String
+		assert_int(QualityPolicy.full_characters(preset, false)).override_failure_message(preset).is_equal(m.get_string(i + 1).to_int())

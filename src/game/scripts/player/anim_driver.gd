@@ -7,12 +7,15 @@ extends Node
 ## ShakeHead): a one-shot plays once, then the driver returns to Locomotion when the clip ends or the body moves.
 ## Builds the AnimationTree state machine in code; every transition cross-fades `chr_anim_blend_time`
 ## (`CharacterDefaults`: 0.15 s, 0.1 s along jump → fall → land).
-## Clips (F138, CHARACTER_SYSTEM §4.2): on a textured avatar (AvatarBuilder.textured) the 22 clips of `anim_kid_a.glb`
-## (TexturedKit.clips): walk / run play at time scale = real speed / `extras.ground_speed` so the feet do not slide,
-## one-shots follow their `extras.face` expression timeline; otherwise the F068 baked clips of the `kid_base` rig
-## (KidSkeleton.clip_path; new states borrow the closest F068 clip), and a body without that rig keeps the
-## PLACEHOLDER bob clips (AGENTS R17). Each state shows a facial expression on the AvatarBuilder (EXPRESSION_FOR_STATE;
-## an emote shows its ItemVisual.expression, default happy). Used by the Player, remote players and the previews.
+## Clips (F138, CHARACTER_SYSTEM §4.2): every `kid_base` avatar plays the 22 clips of `anim_kid_a.glb` — the textured
+## avatar (AvatarBuilder.textured) as solved (TexturedKit.clips), the F068 code avatar of the release adapted to its
+## rest (TexturedKit.clips_for_rig: F138 hybrid, coordinator decision 2026-12-03 [Confirmed — owner giao quyết định]).
+## Walk / run play at time scale = real speed / (`extras.ground_speed` × body proportion along Z) so the feet do not
+## slide; one-shots follow their `extras.face` expression timeline. Without the clip set on the client: the F068 baked
+## clips of the `kid_base` rig (KidSkeleton.clip_path; new states borrow the closest F068 clip), and a body without
+## that rig keeps the PLACEHOLDER bob clips (AGENTS R17). Each state shows a facial expression on the AvatarBuilder
+## (EXPRESSION_FOR_STATE; an emote shows its ItemVisual.expression, default happy). Used by the Player, remote players
+## and the previews.
 
 signal emote_started(emote_id: String)
 signal emote_finished(emote_id: String)
@@ -81,10 +84,12 @@ var emote_time_left: float = 0.0
 var action_time_left: float = 0.0
 ## Avatar whose face follows the state (the AnimationPlayer root when it is an AvatarBuilder).
 var face: AvatarBuilder = null
-## True when the clips are the rig clips (F068 baked or F138 textured), not the placeholders.
+## True when the clips are the rig clips (F068 baked or F138 kit clips), not the placeholders.
 var rig_clips: bool = false
-## F138: true when the clips are the textured clip set `anim_kid_a`.
-var textured_clips: bool = false
+## F138: true when the clips are the clip set `anim_kid_a` (textured or F068 code avatar).
+var kit_clips: bool = false
+## clip name → Animation of the clip set used by this avatar (as solved, or adapted to the F068 rest); empty otherwise.
+var kit: Dictionary = {}
 var _airborne_frames: int = 0
 var _face_events: Array = []
 var _clip_time: float = 0.0
@@ -97,10 +102,12 @@ func _ready() -> void:
 		var rig: Node = animation_player.get_node_or_null(animation_player.root_node)
 		var library: AnimationLibrary = null
 		if rig != null and rig.get_node_or_null(KidSkeleton.SKELETON_PATH) is Skeleton3D:
-			if face != null and face.textured:
-				library = build_textured_library(bob_track)
-				textured_clips = library != null
+			kit = TexturedKit.clips() if face != null and face.textured else TexturedKit.clips_for_rig(KidSkeleton.BONE_REST,
+					KidSkeleton.ARM_REST_SPREAD_DEG)
+			library = build_kit_library(kit, bob_track)
+			kit_clips = library != null
 			if library == null:
+				kit = {}
 				library = build_rig_library(bob_track)
 		rig_clips = library != null
 		animation_player.add_animation_library(LIBRARY, library if library != null else build_placeholder_library(bob_track))
@@ -150,7 +157,7 @@ func update(velocity: Vector3, on_floor: bool) -> StringName:
 	else:
 		_airborne_frames = 0
 		if state == JUMP or state == FALL:
-			next = LAND if ground == IDLE and textured_clips else ground
+			next = LAND if ground == IDLE and kit_clips else ground
 		elif _is_one_shot(state) or state == SIT:
 			next = state if ground == IDLE else ground
 		else:
@@ -179,18 +186,20 @@ func set_locomotion(anim_name: String) -> StringName:
 	return state
 
 
-## F070-AC-20: plays the emote `id` once — its textured clip (ItemVisual.textured_clip) on a textured avatar, else
-## `clip` (or the placeholder) — then Locomotion. False for an empty id.
+## F070-AC-20: plays the emote `id` once — its kit clip (ItemVisual.textured_clip) when the avatar plays the clip set,
+## else `clip` (or the placeholder) — then Locomotion. False for an empty id.
 func play_emote(id: String, clip: Animation = null) -> bool:
 	if id.is_empty():
 		return false
 	var visual: ItemVisual = ItemVisual.load_item(id)
 	var source: Animation = clip
-	if textured_clips and visual != null and not String(visual.textured_clip).is_empty():
-		var textured: Animation = TexturedKit.clips().get(visual.textured_clip) as Animation
-		if textured != null:
-			source = textured
+	if kit_clips and visual != null and not String(visual.textured_clip).is_empty():
+		var from_kit: Animation = kit.get(visual.textured_clip) as Animation
+		if from_kit != null:
+			source = from_kit
 	var anim: Animation = source.duplicate() as Animation if source != null else build_placeholder_emote(bob_track)
+	if source != null and source.has_meta(&"face"):
+		anim.set_meta(&"face", source.get_meta(&"face"))
 	anim.loop_mode = Animation.LOOP_NONE
 	if animation_player != null and animation_player.has_animation_library(LIBRARY):
 		var library: AnimationLibrary = animation_player.get_animation_library(LIBRARY)
@@ -280,10 +289,10 @@ func _travel(next: StringName) -> void:
 		_show_expression(String(EXPRESSION_FOR_STATE.get(next, "neutral")))
 
 
-## Starts the face of a one-shot: its `extras.face` timeline on the textured clips, else `fallback`.
+## Starts the face of a one-shot: its `extras.face` timeline on the kit clips, else `fallback`.
 func _start_face(anim: Animation, fallback: String) -> void:
 	_clip_time = 0.0
-	_face_events = TexturedKit.face_timeline(anim) if textured_clips else []
+	_face_events = TexturedKit.face_timeline(anim) if kit_clips else []
 	if _face_events.is_empty():
 		_show_expression(fallback)
 	else:
@@ -302,10 +311,12 @@ func _play_face_events() -> void:
 
 
 func _set_time_scales(speed: float) -> void:
-	if animation_tree == null or not textured_clips:
+	if animation_tree == null or not kit_clips:
 		return
+	# Body proportions (ItemVisual.body_scale on the rig's `proportions` node) stretch the stride along Z.
+	var stride: float = face.proportions.scale.z if face != null and face.proportions != null else 1.0
 	for s: StringName in [WALK, RUN]:
-		var ground: float = TexturedKit.ground_speed(_clip(s))
+		var ground: float = TexturedKit.ground_speed(_clip(s)) * stride
 		if ground > 0.0:
 			animation_tree.set(time_scale_param(s), clampf(speed / ground, TIME_SCALE_MIN, TIME_SCALE_MAX))
 
@@ -358,10 +369,9 @@ static func build_state_machine() -> AnimationNodeStateMachine:
 	return machine
 
 
-## F138: the textured clip set (TexturedKit.clips) for every state and action, plus the placeholder emote slot; null
-## when a state clip is missing (the caller then keeps the F068 clips).
-static func build_textured_library(track_path: String) -> AnimationLibrary:
-	var clips: Dictionary = TexturedKit.clips()
+## F138: the clip set `clips` (TexturedKit.clips / clips_for_rig) for every state and action, plus the placeholder
+## emote slot; null when a state clip is missing (the caller then keeps the F068 baked clips).
+static func build_kit_library(clips: Dictionary, track_path: String) -> AnimationLibrary:
 	if clips.is_empty():
 		return null
 	var library: AnimationLibrary = AnimationLibrary.new()

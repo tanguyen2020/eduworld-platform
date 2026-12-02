@@ -44,6 +44,9 @@ func _materials(mi: MeshInstance3D) -> PackedStringArray:
 	var out: PackedStringArray = []
 	for i: int in mi.mesh.get_surface_count():
 		var m: Material = mi.get_active_material(i)
+		# F138-4: LOD1 / LOD2 and the face draw the shared preset's copy without the outline pass.
+		if m != null and m.has_meta(&"outline_of"):
+			m = m.get_meta(&"outline_of") as Material
 		out.append(m.resource_path if m != null else "")
 	return out
 
@@ -148,6 +151,15 @@ func test_face_decal_has_no_ink_outline() -> void:
 		assert_float(float(mi.get_instance_shader_parameter(&"outline_scale"))).is_equal(0.0)
 	for mi: MeshInstance3D in rig.textured_lods():
 		assert_float(float(mi.get_instance_shader_parameter(&"outline_scale"))).is_equal(1.0)
+	# F138-4: the outline pass itself (one draw call per surface) exists on LOD0 only — not on LOD1 / LOD2 / the face.
+	var lods: Array[MeshInstance3D] = rig.textured_lods()
+	for lod: int in lods.size():
+		for s: int in lods[lod].mesh.get_surface_count():
+			assert_bool(lods[lod].get_active_material(s).next_pass != null).override_failure_message("LOD%d" % lod) \
+					.is_equal(lod == 0)
+	for mi: MeshInstance3D in rig.face_lods():
+		for s: int in mi.mesh.get_surface_count():
+			assert_object(mi.get_active_material(s).next_pass).is_null()
 
 
 func test_missing_textured_file_falls_back_to_the_code_mesh_of_the_same_item() -> void:

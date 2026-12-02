@@ -7,11 +7,16 @@ extends RefCounted
 ##   and LOD (`_LOD0/_LOD1/_LOD2`), with its Skin (bind poses of the textured rest);
 ## - `rest_origins()`: the textured rest of the 8 bones (rest rotation identity, positions of the new model);
 ## - `clips()`: the 22 clips retargeted to the AvatarRig skeleton path, with `loop` and the `face` / `ground_speed`
-##   extras stored at import (`tools/import/chr_clips_post_import.gd`).
+##   extras stored at import (`tools/import/chr_clips_post_import.gd`);
+## - `clips_for_rig(rest)`: the same clips for another `kid_base` rest — the F068 code avatar of the release
+##   (F138 hybrid, coordinator decision 2026-12-03 [Confirmed — owner giao quyết định]): rotations as authored (rest
+##   rotation identity on both rigs), root offsets and `ground_speed` scaled by the hip height ratio (`rig_ratio`) so
+##   the soles stay on the ground and the walk / run time scale keeps the feet from sliding.
 ## A file is used only when it is present, loads, and its manifest record (`assets/models/model_manifest.json`, shipped
 ## with the build) says `review.agent_checked`; release builds also need `review.owner_approved` (F138 edge case:
-## a variant the owner did not approve keeps the code mesh) [Confirmed — owner "chốt hết"]. Otherwise the caller
-## draws the F068 code meshes/clips (fallback), never an error.
+## a variant the owner did not approve keeps the code mesh) [Confirmed — owner "chốt hết"] — except the first-party
+## clip set marked `review.release_adopted` (hybrid decision: the clips ship on the F068 avatars, the textured models
+## stay behind the gate). Otherwise the caller draws the F068 code meshes/clips (fallback), never an error.
 
 ## A loaded `.glb` of the kit: piece name → Array[Mesh] by LOD, and the Skin shared by its meshes.
 class Part:
@@ -56,6 +61,9 @@ static var _parts: Dictionary = {}
 static var _clips: Dictionary = {}
 static var _merged: Dictionary = {}
 static var _rest: Array[Vector3] = []
+static var _clip_rest: Array[Vector3] = []
+static var _rig_clips: Dictionary = {}
+static var _no_outline: Dictionary = {}
 static var _manifest: Dictionary = {}
 static var _manifest_loaded: bool = false
 
@@ -79,13 +87,36 @@ static func face_files() -> PackedStringArray:
 
 ## True when `file` (name without `.glb`) can be drawn on this client.
 static func usable(file: String) -> bool:
-	if not enabled or file in unavailable or RegEx.create_from_string(FILE_PATTERN).search(file) == null:
+	return enabled and available(file)
+
+
+## True when `file` is on this client and passes the manifest gate, whether or not the textured avatar is switched on
+## (the clip set also animates the F068 code avatar).
+static func available(file: String) -> bool:
+	if file in unavailable or RegEx.create_from_string(FILE_PATTERN).search(file) == null:
 		return false
 	return ResourceLoader.exists(path_of(file)) and approved(file)
 
 
-## Manifest gate of `file`: agent-checked, and owner-approved in release builds.
+## Manifest gate of one record: agent-checked, and in release builds owner-approved — or, for the first-party clip set
+## only, adopted for release by the hybrid decision (`review.release_adopted`).
+static func record_approved(record: Dictionary, debug: bool) -> bool:
+	var review: Dictionary = record.get("review", {}) as Dictionary
+	if not bool(review.get("agent_checked", false)):
+		return false
+	if debug or bool(review.get("owner_approved", false)):
+		return true
+	return String(record.get("kind", "")) == "character_clips" and bool(review.get("release_adopted", false))
+
+
+## Manifest gate of `file`: agent-checked, and owner-approved (or release-adopted clips) in release builds.
 static func approved(file: String) -> bool:
+	_ensure_manifest()
+	var record: Dictionary = _manifest.get("%s/%s.glb" % [MANIFEST_DIR, file], {}) as Dictionary
+	return record_approved(record, OS.is_debug_build())
+
+
+static func _ensure_manifest() -> void:
 	if not _manifest_loaded:
 		_manifest_loaded = true
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
@@ -93,11 +124,6 @@ static func approved(file: String) -> bool:
 			for raw: Variant in (data as Dictionary)["files"] as Array:
 				if raw is Dictionary:
 					_manifest[String((raw as Dictionary).get("path", ""))] = raw
-	var record: Dictionary = _manifest.get("%s/%s.glb" % [MANIFEST_DIR, file], {}) as Dictionary
-	var review: Dictionary = record.get("review", {}) as Dictionary
-	if not bool(review.get("agent_checked", false)):
-		return false
-	return OS.is_debug_build() or bool(review.get("owner_approved", false))
 
 
 ## The textured avatar needs the body, every face and the clip-free rest: without them the avatar stays F068.
@@ -192,7 +218,7 @@ static func apply_rest(skeleton: Skeleton3D) -> void:
 
 ## clip name → Animation on the AvatarRig skeleton path (`KidSkeleton.SKELETON_PATH`); empty when unusable.
 static func clips() -> Dictionary:
-	if not usable(CLIPS):
+	if not available(CLIPS):
 		return {}
 	if not _clips.is_empty():
 		return _clips
@@ -200,6 +226,7 @@ static func clips() -> Dictionary:
 	if scene == null:
 		return {}
 	var root: Node = scene.instantiate()
+	_clip_rest = _rest_of(root.get_node_or_null(IMPORTED_SKELETON) as Skeleton3D)
 	var player: AnimationPlayer = root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if player != null:
 		for clip: StringName in player.get_animation_list():
@@ -211,6 +238,62 @@ static func clips() -> Dictionary:
 			_clips[clip] = anim
 	root.free()
 	return _clips
+
+
+## Rest of the 8 bones the clip set was solved on (the skeleton of `anim_kid_a.glb`); empty without the clip set.
+static func clip_rest_origins() -> Array[Vector3]:
+	if _clip_rest.is_empty():
+		clips()
+	return _clip_rest
+
+
+## Size of a `kid_base` rest against the clip set's: hip height ratio (legs hang from the hips, the soles are at
+## y = 0 on both rigs). 1 when either rest is unknown.
+static func rig_ratio(rest: Array[Vector3]) -> float:
+	var solved: Array[Vector3] = clip_rest_origins()
+	if solved.size() != KidSkeleton.BONE_NAMES.size() or rest.size() != KidSkeleton.BONE_NAMES.size() \
+			or solved[KidSkeleton.HIPS].y <= 0.0 or rest[KidSkeleton.HIPS].y <= 0.0:
+		return 1.0
+	return rest[KidSkeleton.HIPS].y / solved[KidSkeleton.HIPS].y
+
+
+## The clip set for a rig of rest `rest` (F138 hybrid: the F068 code avatar): copies with the root position keys and
+## `ground_speed` scaled by `rig_ratio(rest)`, and both arms rolled `arm_spread` degrees outward (the rig's arms hang
+## that far from its rest without touching the body: `KidSkeleton.ARM_REST_SPREAD_DEG` for F068, whose own clips never
+## bring the arms closer) — other rotations, scales, loop and the face timeline unchanged. Cached per ratio and spread;
+## the kit's own clips are never modified. Empty without the clip set.
+static func clips_for_rig(rest: Array[Vector3], arm_spread: float = 0.0) -> Dictionary:
+	var source: Dictionary = clips()
+	if source.is_empty():
+		return {}
+	var ratio: float = rig_ratio(rest)
+	var key: String = "%.5f|%.3f" % [ratio, arm_spread]
+	var spread: Dictionary = {
+		"arm_r": Quaternion.from_euler(Vector3(0, 0, deg_to_rad(arm_spread))),
+		"arm_l": Quaternion.from_euler(Vector3(0, 0, -deg_to_rad(arm_spread))),
+	}
+	if _rig_clips.has(key):
+		return _rig_clips[key] as Dictionary
+	var out: Dictionary = {}
+	for clip: StringName in source:
+		var src: Animation = source[clip] as Animation
+		var anim: Animation = src.duplicate(true) as Animation
+		for meta: StringName in src.get_meta_list():
+			anim.set_meta(meta, src.get_meta(meta))
+		if anim.has_meta(&"ground_speed"):
+			anim.set_meta(&"ground_speed", float(src.get_meta(&"ground_speed")) * ratio)
+		for t: int in anim.get_track_count():
+			var bone: String = String(anim.track_get_path(t).get_concatenated_subnames())
+			if anim.track_get_type(t) == Animation.TYPE_POSITION_3D and bone == "root":
+				for k: int in anim.track_get_key_count(t):
+					anim.track_set_key_value(t, k, (anim.track_get_key_value(t, k) as Vector3) * ratio)
+			elif anim.track_get_type(t) == Animation.TYPE_ROTATION_3D and spread.has(bone) and arm_spread != 0.0:
+				for k: int in anim.track_get_key_count(t):
+					anim.track_set_key_value(t, k, (spread[bone] as Quaternion) * (anim.track_get_key_value(t, k) as Quaternion))
+		anim.resource_name = src.resource_name
+		out[clip] = anim
+	_rig_clips[key] = out
+	return out
 
 
 ## Ground speed (m/s at time scale 1) the clip was solved for; 0 for clips without one.
@@ -228,6 +311,20 @@ static func face_timeline(anim: Animation) -> Array:
 		if bits.size() == 2 and KidSkeleton.is_expression(bits[1]) and bits[0].is_valid_float():
 			out.append([bits[0].to_float(), bits[1]])
 	return out
+
+
+## The shared material `mat` without its ink outline pass (F138-4: LOD1 and LOD2 draw no outline) — one copy per
+## material, shared by every avatar; `mat` itself when it has no outline pass.
+static func without_outline(mat: Material) -> Material:
+	if mat == null or mat.next_pass == null:
+		return mat
+	if not _no_outline.has(mat):
+		var copy: Material = mat.duplicate() as Material
+		copy.next_pass = null
+		copy.resource_name = "%s_no_outline" % mat.resource_name
+		copy.set_meta(&"outline_of", mat)
+		_no_outline[mat] = copy
+	return _no_outline[mat] as Material
 
 
 ## Shared material preset of a kit material name (`chr_skin`, `chr_hair`, `chr_cloth`); null for another name.
@@ -359,3 +456,5 @@ static func clear_cache() -> void:
 	_clips.clear()
 	_merged.clear()
 	_rest = []
+	_clip_rest = []
+	_rig_clips.clear()

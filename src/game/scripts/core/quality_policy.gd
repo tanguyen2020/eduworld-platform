@@ -23,18 +23,18 @@ const RENDERER_KINDS: Dictionary = {
 const PRESETS: Dictionary = {
 	"low": {
 		"render_scale": 0.75, "scale_min": 0.6, "scale_max": 0.75, "fps_cap_mobile": 30, "fps_cap_pc": 30,
-		"shadows": false, "aa": "none", "view_distance": 40.0, "lod_threshold": 4.0, "full_characters": 10,
-		"full_characters_pc": 10, "outline_distance": 12.0, "decor_density": 0.25,
+		"shadows": false, "aa": "none", "view_distance": 40.0, "lod_threshold": 4.0, "full_characters": 6,
+		"full_characters_pc": 6, "outline_distance": 12.0, "decor_density": 0.25,
 	},
 	"medium": {
 		"render_scale": 0.9, "scale_min": 0.7, "scale_max": 1.0, "fps_cap_mobile": 30, "fps_cap_pc": 60,
-		"shadows": true, "aa": "fxaa", "view_distance": 70.0, "lod_threshold": 2.0, "full_characters": 20,
-		"full_characters_pc": 30, "outline_distance": 30.0, "decor_density": 0.6,
+		"shadows": true, "aa": "fxaa", "view_distance": 70.0, "lod_threshold": 2.0, "full_characters": 10,
+		"full_characters_pc": 15, "outline_distance": 30.0, "decor_density": 0.6,
 	},
 	"high": {
 		"render_scale": 1.0, "scale_min": 1.0, "scale_max": 1.0, "fps_cap_mobile": 30, "fps_cap_pc": 60,
-		"shadows": true, "aa": "msaa2", "view_distance": 120.0, "lod_threshold": 1.0, "full_characters": 40,
-		"full_characters_pc": 40, "outline_distance": 0.0, "decor_density": 1.0,
+		"shadows": true, "aa": "msaa2", "view_distance": 120.0, "lod_threshold": 1.0, "full_characters": 20,
+		"full_characters_pc": 30, "outline_distance": 0.0, "decor_density": 1.0,
 	},
 }
 ## `battery_target`: 3D renders at 15 FPS while the screen is idle for more than 10 s (§12).
@@ -76,7 +76,7 @@ static func is_valid_preset(preset: String) -> bool:
 	return preset in PRESET_NAMES
 
 
-## Characters drawn in full at `preset` (`quality_presets`): 10 / 20 (PC 30) / 40.
+## Characters drawn in full at `preset` (`quality_presets`): 6 / 10 / 20 (PC 6 / 15 / 30) — lowered by F138-4 (2026-12-03).
 static func full_characters(preset: String, is_pc: bool) -> int:
 	return int(preset_value(preset, "full_characters_pc" if is_pc else "full_characters"))
 
