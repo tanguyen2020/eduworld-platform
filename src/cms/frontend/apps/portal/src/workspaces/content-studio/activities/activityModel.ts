@@ -1,8 +1,11 @@
 // activityModel (F058 US1, ACTIVITY_ENGINE §4, pure): the form state of the Activity Builder, its mapping to
 // ActivityDefinitionInput / from ActivityDefinition, and the client-side schema check of `config` with the generated
 // copy of specs/schemas/activities/<type>.schema.json (ajv 2020-12) — errors keyed by the JSON pointer the server uses
-// for 422 ACTIVITY_CONFIG_INVALID (`/config/content/…`). An early warning only: module learning validates again.
-import Ajv2020, { type ErrorObject, type ValidateFunction } from 'ajv/dist/2020';
+// for 422 ACTIVITY_CONFIG_INVALID (`/config/content/…`). An early warning only: module learning validates again. The
+// validators are precompiled at build time (ajv standalone, scripts/gen-validators.mjs — SECURITY_ARCHITECTURE §13.3).
+import type { ErrorObject } from 'ajv';
+import * as configValidators from '../../../shared/api/validators/activity-validators.gen.js';
+import type { GeneratedValidator } from '../../../shared/api/validators/activity-validators.gen.js';
 import type { components } from '../../../shared/api/schema.gen';
 import enumsSchema from '../../../shared/api/schemas/enums.schema.json';
 import baseSchema from '../../../shared/api/schemas/activities/activity-base.schema.json';
@@ -121,38 +124,11 @@ export function toInput(s: ActivityState): ActivityDefinitionInput {
   return out as ActivityDefinitionInput;
 }
 
-let ajv: Ajv2020 | null = null;
-const compiled = new Map<string, ValidateFunction>();
+/** Precompiled config validator of each type with a schema (the wrapper of validator-specs.mjs). */
+const VALIDATORS = configValidators as unknown as Partial<Record<ActivityType, GeneratedValidator>>;
 
-function validatorFor(type: ActivityType): ValidateFunction | null {
-  const schema = SCHEMAS[type];
-  if (!schema) return null;
-  if (!ajv) {
-    ajv = new Ajv2020({ strict: false, allErrors: true });
-    ajv.addFormat('uuid', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
-    ajv.addFormat('date-time', true);
-    ajv.addFormat('uri', true);
-    for (const s of [enumsSchema, baseSchema, ...Object.values(SCHEMAS)]) ajv.addSchema(s as object);
-  }
-  let v = compiled.get(type);
-  if (!v) {
-    const base = (baseSchema as { $id: string }).$id;
-    // The config of ActivityDefinitionInput, checked with the definitions of the type schema (same wrapper as the server).
-    v = ajv.compile({
-      type: 'object',
-      required: ['content', 'evaluation', 'feedback', 'completion_rule'],
-      properties: {
-        content: { $ref: `${schema.$id}#/properties/content` },
-        interaction: { $ref: `${schema.$id}#/properties/interaction` },
-        evaluation: { $ref: `${base}#/$defs/evaluation` },
-        feedback: { $ref: `${base}#/$defs/feedback` },
-        completion_rule: { $ref: `${base}#/$defs/completionRule` },
-      },
-      additionalProperties: false,
-    });
-    compiled.set(type, v);
-  }
-  return v;
+function validatorFor(type: ActivityType): GeneratedValidator | null {
+  return SCHEMAS[type] ? (VALIDATORS[type] ?? null) : null;
 }
 
 export interface ConfigError {

@@ -7,9 +7,10 @@
 //     (hls.js light fetches the playlist and the segments with XHR);
 //   - EW_S3_ENDPOINT (the endpoint the presigned PUT URLs are signed for, same value as core-api): connect-src.
 // Fixed parts: media-src blob: (hls.js attaches a MediaSource object URL), worker-src 'none' (hls.js runs with
-// enableWorker false, MathJax renders without a worker), script-src 'unsafe-eval' (ajv compiles the JSON Schemas of the
-// content editors at runtime — activityModel.ts, schemaValidator.ts), style-src 'unsafe-inline' (Ant Design CSS-in-JS
-// inserts <style> elements; a static CDN cannot nonce them), img-src data: (inline SVG images of the renderers),
+// enableWorker false, MathJax renders without a worker), script-src 'self' only — no 'unsafe-eval': the JSON Schema
+// validators of the content editors are precompiled at build time (gen-validators.mjs) and check-no-eval.mjs fails the
+// build when the bundle contains new Function( / eval( — style-src 'unsafe-inline' (the one accepted exception: Ant
+// Design CSS-in-JS inserts <style> elements and a static CDN cannot nonce them; styles only, never scripts), img-src data: (inline SVG images of the renderers),
 // font-src data: (the MathLive math keyboard embeds its fonts in its stylesheet), no inline
 // script, frame-ancestors 'none'.
 //   node apps/portal/scripts/csp.mjs --config <config.json>   (env EW_CDN_BASE_URL, EW_S3_ENDPOINT) → the header value
@@ -53,7 +54,7 @@ export function portalCsp(config, env) {
   const game = cspSources(config.gamePreviewUrl, 'gamePreviewUrl');
   const d = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'unsafe-eval'"],
+    'script-src': ["'self'"],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', ...cdn],
     'font-src': ["'self'", 'data:'],

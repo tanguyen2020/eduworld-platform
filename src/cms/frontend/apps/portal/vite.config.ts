@@ -10,6 +10,7 @@ import { forbidGameImports } from '../../tooling/forbid-game-imports.mjs';
 import tailwindConfig from './tailwind.config';
 import { DEV_INTERNAL_ENV, DEV_INTERNAL_PREFIX, devInternalProxy } from './scripts/dev-internal-proxy.mjs';
 import { portalCsp } from './scripts/csp.mjs';
+import { stripEvalFallbacksPlugin } from './scripts/strip-eval-fallbacks.mjs';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../../..');
 const WORKSPACES = ['game-ops', 'content-studio', 'school-lms', 'platform-admin', 'live-ops'];
@@ -50,7 +51,8 @@ export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, __dirname, 'EW_'), ...process.env };
   const internalProxy = devInternalProxy(env);
   return {
-    plugins: [forbidGameImports() as Plugin, react(), devRuntimeConfig(internalProxy !== null)],
+    // stripEvalFallbacksPlugin: no dead `new Function` fallback of a dependency in the bundle (CSP without 'unsafe-eval')
+    plugins: [forbidGameImports() as Plugin, react(), devRuntimeConfig(internalProxy !== null), stripEvalFallbacksPlugin()],
     // Tailwind CSS utility layer (ADR-0098): PostCSS plugin configured inline, theme = admin token variables
     css: { postcss: { plugins: [tailwindcss(tailwindConfig)] } },
     server: {

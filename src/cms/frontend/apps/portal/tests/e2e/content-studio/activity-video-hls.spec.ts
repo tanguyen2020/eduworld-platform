@@ -40,7 +40,9 @@ const HLS_FILE = /\/hls_(\d+)\/(index\.m3u8|seg_\d+\.ts)$/;
 
 /**
  * HLS requests to the CDN, file name + status only (the path carries the token). A request the browser blocks (CORS
- * of an XHR without Access-Control-Allow-Origin) is recorded with status 0.
+ * of an XHR without Access-Control-Allow-Origin: net::ERR_FAILED) is recorded with status 0. A load the player cancels
+ * itself (net::ERR_ABORTED: hls.js aborts a fragment on seek or load timeout on a busy machine, then loads it again and
+ * that response is recorded) is not a CDN answer and is left out.
  */
 function watchHls(page: Page): HlsHit[] {
   const hits: HlsHit[] = [];
@@ -50,7 +52,7 @@ function watchHls(page: Page): HlsHit[] {
   });
   page.on('requestfailed', (r) => {
     const m = HLS_FILE.exec(new URL(r.url()).pathname);
-    if (m) hits.push({ file: `hls_${m[1]}/${m[2]}`, status: 0, cors: false });
+    if (m && r.failure()?.errorText !== 'net::ERR_ABORTED') hits.push({ file: `hls_${m[1]}/${m[2]}`, status: 0, cors: false });
   });
   return hits;
 }

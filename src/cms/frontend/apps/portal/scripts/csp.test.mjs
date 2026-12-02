@@ -1,7 +1,7 @@
 // Content-Security-Policy of the Admin Portal (SECURITY_ARCHITECTURE §13.3, DEPLOYMENT §9): exactly the sources the
 // portal needs, built from the deploy configuration (config.json + EW_CDN_BASE_URL + EW_S3_ENDPOINT, AGENTS R3) —
 // media from the CDN and blob: (hls.js light attaches a MediaSource), no worker (hls.js runs with enableWorker false),
-// no wildcard, no inline script.
+// no wildcard, no inline script, no 'unsafe-eval' (content editor validators are precompiled, gen-validators.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ describe('portalCsp', () => {
   it('has exactly the needed directives and sources', () => {
     expect(parseCsp(portalCsp(CONFIG, ENV))).toEqual({
       'default-src': ["'self'"],
-      'script-src': ["'self'", "'unsafe-eval'"],
+      'script-src': ["'self'"],
       'style-src': ["'self'", "'unsafe-inline'"],
       'img-src': ["'self'", 'data:', CDN],
       'font-src': ["'self'", 'data:'],
@@ -54,6 +54,14 @@ describe('portalCsp', () => {
       }
     }
     expect(parseCsp(csp)['script-src']).not.toContain("'unsafe-inline'");
+  });
+
+  it("script-src is 'self' only: no 'unsafe-eval' (the editors use precompiled validators) and no 'wasm-unsafe-eval'", () => {
+    const csp = portalCsp(CONFIG, ENV);
+    expect(parseCsp(csp)['script-src']).toEqual(["'self'"]);
+    expect(csp).not.toMatch(/unsafe-eval/);
+    // style-src keeps 'unsafe-inline' only (Ant Design CSS-in-JS <style> elements), documented in §13.3
+    expect(parseCsp(csp)['style-src']).toEqual(["'self'", "'unsafe-inline'"]);
   });
 
   it.each([['*'], [origin('*.portal.test')], ['ftp://x.portal.test'], ['not a url'], ['http://u:p@x.portal.test']])('rejects the configured origin %s', (bad) => {

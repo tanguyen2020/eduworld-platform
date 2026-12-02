@@ -2,14 +2,13 @@
 // the generated copy of specs/schemas/question.schema.json (ajv 2020-12) before saving — stem, explanation, hints
 // (richContent), the type's render_payload / answer_key and the scoring rule — and maps each error to the dotted
 // field path used by the editor (`stem.blocks.0.text`, `render_payload.options.1.feedback`), like a server
-// `422 VALIDATION_FAILED` (`errors[].field`). The server validates again (F022/F023).
-import Ajv2020, { type ErrorObject, type ValidateFunction } from 'ajv/dist/2020';
+// `422 VALIDATION_FAILED` (`errors[].field`). The server validates again (F022/F023). The validators are precompiled
+// at build time (ajv standalone, scripts/gen-validators.mjs — SECURITY_ARCHITECTURE §13.3: no runtime compilation, so
+// the portal CSP has no 'unsafe-eval').
+import type { ErrorObject } from 'ajv';
 import type { QuestionDraft, QuestionType } from '@eduworld/ops-ui/content';
-import enumsSchema from '../../../shared/api/schemas/enums.schema.json';
-import questionSchema from '../../../shared/api/schemas/question.schema.json';
-
-/** `$id` of the question schema (its `$ref`s resolve against it). */
-const QUESTION_ID = (questionSchema as { $id: string }).$id;
+import * as validators from '../../../shared/api/validators/question-validators.gen.js';
+import type { GeneratedValidator } from '../../../shared/api/validators/question-validators.gen.js';
 
 /** question.schema.json `$defs` name of each type. */
 const TYPE_DEF: Record<QuestionType, string> = {
@@ -34,24 +33,8 @@ export interface SchemaFieldError {
   params: Record<string, unknown>;
 }
 
-let ajv: Ajv2020 | null = null;
-const compiled = new Map<string, ValidateFunction>();
-
-function validator(ref: string): ValidateFunction {
-  if (!ajv) {
-    ajv = new Ajv2020({ strict: false, allErrors: true });
-    ajv.addFormat('uuid', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
-    ajv.addFormat('date-time', true);
-    ajv.addSchema(enumsSchema as object);
-    ajv.addSchema(questionSchema as object);
-  }
-  let v = compiled.get(ref);
-  if (!v) {
-    v = ajv.compile({ $ref: `${QUESTION_ID}${ref}` });
-    compiled.set(ref, v);
-  }
-  return v;
-}
+/** Precompiled validator by name: richContent, scoringRule, <typeDef>RenderPayload, <typeDef>AnswerKey (validator-specs.mjs). */
+const VALIDATORS = validators as unknown as Record<string, GeneratedValidator>;
 
 /** `/blocks/0/text` under `stem` → `stem.blocks.0.text`; a missing property is reported on the property itself. */
 export function toFieldPath(prefix: string, e: ErrorObject): string {
@@ -63,23 +46,24 @@ export function toFieldPath(prefix: string, e: ErrorObject): string {
 // oneOf / if-then wrappers repeat the leaf errors: keep only the leaves
 const NOISE = new Set(['oneOf', 'anyOf', 'if', 'not', 'propertyNames']);
 
-function run(prefix: string, ref: string, value: unknown): SchemaFieldError[] {
+function run(prefix: string, name: string, value: unknown): SchemaFieldError[] {
   if (value === undefined) return [];
-  const v = validator(ref);
+  const v = VALIDATORS[name];
+  if (!v) throw new Error(`schemaValidator: no precompiled validator ${name}`);
   if (v(value)) return [];
   return (v.errors ?? []).filter((e) => !NOISE.has(e.keyword)).map((e) => ({ field: toFieldPath(prefix, e), keyword: e.keyword, params: e.params as Record<string, unknown> }));
 }
 
 /** Schema errors of the authoring parts of a question draft (empty = valid). */
 export function validateQuestionDraft(d: QuestionDraft): SchemaFieldError[] {
-  const def = `#/$defs/${TYPE_DEF[d.type]}/properties`;
+  const def = TYPE_DEF[d.type];
   const out = [
-    ...run('stem', '#/$defs/richContent', d.stem),
-    ...run('explanation', '#/$defs/richContent', d.explanation),
-    ...(d.hints ?? []).flatMap((h, i) => run(`hints.${i}`, '#/$defs/richContent', h)),
-    ...run('render_payload', `${def}/render_payload`, d.render_payload),
-    ...run('answer_key', `${def}/answer_key`, d.answer_key),
-    ...run('scoring_rule', '#/$defs/scoringRule', d.scoring_rule),
+    ...run('stem', 'richContent', d.stem),
+    ...run('explanation', 'richContent', d.explanation),
+    ...(d.hints ?? []).flatMap((h, i) => run(`hints.${i}`, 'richContent', h)),
+    ...run('render_payload', `${def}RenderPayload`, d.render_payload),
+    ...run('answer_key', `${def}AnswerKey`, d.answer_key),
+    ...run('scoring_rule', 'scoringRule', d.scoring_rule),
   ];
   if ((d.hints?.length ?? 0) > 5) out.push({ field: 'hints', keyword: 'maxItems', params: { limit: 5 } });
   // one message per field
