@@ -27,6 +27,8 @@ type kcUsers struct {
 	roles     map[string][]string
 	members   map[string]bool
 	disabled  map[string]bool
+	// setPasswordErr is returned by SetPassword when set (Keycloak realm policy, F016-AC-25 mapping).
+	setPasswordErr error
 }
 
 func newKCUsers() *kcUsers {
@@ -44,6 +46,9 @@ func (k *kcUsers) CreateUser(_ context.Context, u port.KCNewUser) (string, error
 	return id, nil
 }
 func (k *kcUsers) SetPassword(_ context.Context, id, _ string, temporary bool) error {
+	if k.setPasswordErr != nil {
+		return k.setPasswordErr
+	}
 	k.temporary[id] = temporary
 	return nil
 }

@@ -5,6 +5,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -204,5 +205,13 @@ func TestUserLifecycle(t *testing.T) {
 	}
 	if r := h.do(t, "POST", "/tenant/students/"+stB.String()+"/password:reset", tok("ad.donvi.lc"), hdr(), map[string]any{"reason": "Thử"}); r.status != 404 {
 		t.Fatalf("reset other tenant: %d", r.status)
+	}
+	// Keycloak refuses the generated password (realm policy, e.g. invalidPasswordHistoryMessage on a first attempt): 422
+	// VALIDATION_FAILED with PASSWORD_POLICY_VIOLATION, not 503; no session revoked, no password in the answer.
+	h.kc.setPasswordErr = port.ErrKCPasswordPolicy
+	r = h.do(t, "POST", "/tenant/students/"+st.String()+"/password:reset", tok("ad.truong.lc"), hdr(), map[string]any{"reason": "Quên mật khẩu"})
+	h.kc.setPasswordErr = nil
+	if r.status != 422 || !strings.Contains(r.raw, "PASSWORD_POLICY_VIOLATION") || r.body["initial_password"] != nil || len(h.revoker.calls) != 1 {
+		t.Fatalf("policy refusal: %d %s (revoked %v)", r.status, r.raw, h.revoker.calls)
 	}
 }

@@ -32,6 +32,12 @@ func TestParseAndStudents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !c.Nickname || c.ClientVersion == "" {
+		t.Fatalf("nickname step on by default (hub joins need a nickname): %+v", c)
+	}
+	if off, err := parse([]string{"-nickname=false"}); err != nil || off.Nickname {
+		t.Fatalf("-nickname=false: %+v %v", off, err)
+	}
 	s := Students(c)
 	if len(s) != 3 || s[0].Username != "lb.test.001" || s[2].Username != "lb.test.003" || s[0].GradeLevel != 3 {
 		t.Fatalf("students %+v", s)

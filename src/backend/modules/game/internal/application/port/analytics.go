@@ -240,7 +240,12 @@ type DashboardLimiter interface {
 type AnalyticsMetrics interface {
 	Telemetry(typ string, accepted bool, reason string)
 	Dropped(reason string)
-	LateEvent()
+	// LateEvent counts one late event of a closed day in eduworld_rollup_late_events_total{module="game", bucket}: "<=48h"
+	// (within analytics_late_event_window, day reclosed) or ">48h" (dropped).
+	LateEvent(bucket string)
+	// RollupLag sets eduworld_rollup_lag_seconds{module="game", rollup}: time from a server event to its entry in the analytics
+	// pipeline of a day still open (alert RollupLagHigh).
+	RollupLag(rollup string, seconds float64)
 	RawInserted(n int)
 	Rollup(step string, seconds float64)
 	Query(queryID string, seconds float64, cache string)

@@ -2,8 +2,10 @@
 // <prefix><NNN> of grade -grade in the common tenant through createCommonTenantStudents (System Admin; existing ones are
 // looked up, so a second run creates nothing), and writes bots.json (username, device_id, user_id, tenant_id — never a
 // password) for loadbot -password-source=reset-local and for the chat devtool (open-channel --members-file). It refuses
-// to run unless EW_ENV=local. The System Admin password is read from EW_SEED_PASSWORD; the gateways from EW_SEED_API_URL
-// and EW_SEED_INTERNAL_API_URL (AGENTS R3).
+// to run unless EW_ENV=local. With -nickname (default) every bot without a nickname gets one of suggestNicknames through
+// the real API (one game login per such bot; bots that already have one are skipped), so the hub scenario can join
+// (a student without nickname is refused with CONFLICT). The System Admin password is read from EW_SEED_PASSWORD; the
+// gateways from EW_SEED_API_URL and EW_SEED_INTERNAL_API_URL (AGENTS R3).
 //
 //	EW_ENV=local EW_SEED_PASSWORD=… go -C src/backend run ./tools/loadbot/cmd/localbots -count 40 -out tmp/bots.json
 package main
@@ -24,6 +26,7 @@ import (
 	"time"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/gameclient/ids"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/gameclient/login"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/localadmin"
 )
 
@@ -36,11 +39,13 @@ type Bot struct {
 }
 
 type config struct {
-	Count  int
-	Prefix string
-	Grade  int
-	Out    string
-	Admin  string
+	Count         int
+	Prefix        string
+	Grade         int
+	Out           string
+	Admin         string
+	Nickname      bool
+	ClientVersion string
 }
 
 func parse(argv []string) (config, error) {
@@ -52,6 +57,8 @@ func parse(argv []string) (config, error) {
 	fs.IntVar(&c.Grade, "grade", 3, "grade of the bots (1–5: password not temporary, ACCOUNT_PROVISIONING §3.4)")
 	fs.StringVar(&c.Out, "out", "bots.json", "bots.json to write")
 	fs.StringVar(&c.Admin, "admin", "sa.admin", "System Admin username (password in EW_SEED_PASSWORD)")
+	fs.BoolVar(&c.Nickname, "nickname", true, "give each bot without a nickname one of suggestNicknames (hub joins need a nickname)")
+	fs.StringVar(&c.ClientVersion, "client-version", "1.0.0", "client_version of the bot game logins of the nickname step")
 	if err := fs.Parse(argv); err != nil {
 		return c, err
 	}
@@ -131,6 +138,12 @@ func run(ctx context.Context, argv []string, getenv func(string) string) error {
 		}
 		bots = append(bots, Bot{Username: s.Username, DeviceID: ids.V4(), UserID: id, TenantID: tenant})
 	}
+	named := 0
+	if c.Nickname {
+		if named, err = nicknames(ctx, c, cl, tenant, bots); err != nil {
+			return err
+		}
+	}
 	b, err := json.MarshalIndent(bots, "", "  ")
 	if err != nil {
 		return err
@@ -138,6 +151,42 @@ func run(ctx context.Context, argv []string, getenv func(string) string) error {
 	if err := os.WriteFile(c.Out, append(b, '\n'), 0o600); err != nil {
 		return err
 	}
-	slog.InfoContext(ctx, "localbots: bots ready", "bots", len(bots), "created", created, "out", c.Out)
+	slog.InfoContext(ctx, "localbots: bots ready", "bots", len(bots), "created", created, "nicknamed", named, "out", c.Out)
 	return nil
+}
+
+// nicknames gives every bot without a nickname one (hub joins of a student without nickname are refused with CONFLICT):
+// the System Admin lists the current nicknames (bots with one are skipped, so a second run logs nobody in), then each
+// remaining bot gets a fresh password (resetStudentPassword, prefix-checked, in memory only), signs in like the game
+// (gameLogin → createGameSession, which creates its game profile) with its device of bots.json and picks a suggestion of
+// suggestNicknames. One bot at a time: a few logins, never a login storm. Returns how many bots got a nickname.
+func nicknames(ctx context.Context, c config, cl *localadmin.Client, tenant string, bots []Bot) (int, error) {
+	userIDs := make([]string, 0, len(bots))
+	for _, b := range bots {
+		userIDs = append(userIDs, b.UserID)
+	}
+	has, err := cl.HasNickname(ctx, tenant, userIDs)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, b := range bots {
+		if has[b.UserID] {
+			continue
+		}
+		pw, err := cl.ResetPassword(ctx, tenant, b.UserID, b.Username, c.Prefix)
+		if err != nil {
+			return n, err
+		}
+		s, err := login.Login(ctx, cl.HTTP, login.Config{BaseURL: cl.PublicURL, ClientVersion: c.ClientVersion, MaxAttempts: 5},
+			login.Credentials{Username: b.Username, Password: pw, DeviceID: b.DeviceID})
+		if err != nil {
+			return n, fmt.Errorf("%s: game login: %w", b.Username, err)
+		}
+		if _, err := localadmin.SetBotNickname(ctx, cl.HTTP, cl.PublicURL, s.TenantID, s.AccessToken, b.Username, c.Prefix); err != nil {
+			return n, fmt.Errorf("%s: %w", b.Username, err)
+		}
+		n++
+	}
+	return n, nil
 }

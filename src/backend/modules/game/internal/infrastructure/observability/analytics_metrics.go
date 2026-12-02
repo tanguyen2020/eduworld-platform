@@ -8,6 +8,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/domain/analytics"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/domain/gamesession"
+	pkgobs "github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 )
 
 // Metrics of Game Analytics (F080, GAME_ANALYTICS §10, MONITORING). Labels never carry a user id, a tenant or content
@@ -19,9 +20,6 @@ var (
 	analyticsDropped = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "eduworld_analytics_events_dropped_total", Help: "Domain events not written to analytics by reason (qa_tenant, unknown_student…).",
 	}, []string{"reason"})
-	rollupLate = prometheus.NewCounter(prometheus.CounterOpts{
-		Name: "eduworld_rollup_late_events_total", Help: "Analytics events later than analytics_late_event_window (rollups unchanged).",
-	})
 	rawRows = prometheus.NewCounter(prometheus.CounterOpts{
 		Name: "eduworld_analytics_raw_rows", Help: "Rows written to analytics.events_raw (monotonic; size alert AnalyticsRawRowsHigh).",
 	})
@@ -44,10 +42,11 @@ var (
 
 // RegisterAnalytics registers the F080 metrics.
 func RegisterAnalytics(r prometheus.Registerer) {
-	for _, c := range []prometheus.Collector{telemetryEvents, analyticsDropped, rollupLate, rawRows, rollupDuration, queryDuration, dashRejected,
+	for _, c := range []prometheus.Collector{telemetryEvents, analyticsDropped, rawRows, rollupDuration, queryDuration, dashRejected,
 		matchDuration, clientCrashes, chatSeqGaps, contentDownload} {
 		_ = r.Register(c)
 	}
+	pkgobs.RegisterRollups(r) // eduworld_rollup_lag_seconds, eduworld_rollup_late_events_total: shared with module learning
 }
 
 // AnalyticsMetrics implements port.AnalyticsMetrics.
@@ -70,8 +69,13 @@ func (AnalyticsMetrics) Telemetry(typ string, accepted bool, reason string) {
 // Dropped counts one domain event not written.
 func (AnalyticsMetrics) Dropped(reason string) { analyticsDropped.WithLabelValues(reason).Inc() }
 
-// LateEvent counts one event later than the late window.
-func (AnalyticsMetrics) LateEvent() { rollupLate.Inc() }
+// LateEvent counts one late event of a closed day (bucket <=48h reclosed, >48h dropped — DASHBOARD_DATA §13).
+func (AnalyticsMetrics) LateEvent(bucket string) { pkgobs.RollupLateEvent("game", bucket) }
+
+// RollupLag sets eduworld_rollup_lag_seconds{module="game", rollup} (alert RollupLagHigh, MONITORING §5).
+func (AnalyticsMetrics) RollupLag(rollup string, seconds float64) {
+	pkgobs.RollupLag("game", rollup, seconds)
+}
 
 // RawInserted counts the rows written.
 func (AnalyticsMetrics) RawInserted(n int) { rawRows.Add(float64(max(n, 0))) }

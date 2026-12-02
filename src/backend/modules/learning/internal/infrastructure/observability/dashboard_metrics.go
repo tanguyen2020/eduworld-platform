@@ -1,6 +1,10 @@
 package observability
 
-import "github.com/prometheus/client_golang/prometheus"
+import (
+	"github.com/prometheus/client_golang/prometheus"
+
+	pkgobs "github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
+)
 
 // Dashboard metrics of DASHBOARD_DATA §13 (F043 T039). Labels never carry ids or names (R14).
 var (
@@ -23,21 +27,14 @@ var (
 		ConstLabels: prometheus.Labels{"module": "learning"},
 		Buckets:     []float64{1, 5, 30, 60, 300, 900, 1800, 3600, 7200},
 	})
-	rollupLate = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "eduworld_rollup_late_events_total",
-		Help: "Learning events that reached the rollups after their day was closed (bucket <=48h reclosed, >48h dropped).",
-	}, []string{"module", "bucket"})
-	rollupLag = prometheus.NewGaugeVec(prometheus.GaugeOpts{
-		Name: "eduworld_rollup_lag_seconds",
-		Help: "Time from a learning event to its entry in the rollup of a day still open, by rollup.",
-	}, []string{"module", "rollup"})
 )
 
 // RegisterDashboards adds the dashboard metrics to r; already registered collectors are ignored.
 func RegisterDashboards(r prometheus.Registerer) {
-	for _, c := range []prometheus.Collector{dashQueryDuration, dashCacheRequests, dashRejected, rollupDayClose, rollupLate, rollupLag} {
+	for _, c := range []prometheus.Collector{dashQueryDuration, dashCacheRequests, dashRejected, rollupDayClose} {
 		_ = r.Register(c)
 	}
+	pkgobs.RegisterRollups(r) // eduworld_rollup_lag_seconds, eduworld_rollup_late_events_total: shared with module game
 }
 
 // DashboardCounter adapts the metrics to query.DashboardMetrics, command.RollupMetrics and command.LateMetrics.
@@ -59,16 +56,16 @@ func (DashboardCounter) DayCloseDuration(seconds float64) { rollupDayClose.Obser
 
 // LateEvent counts one late event.
 func (DashboardCounter) LateEvent(bucket string) {
-	rollupLate.WithLabelValues("learning", bucket).Inc()
+	pkgobs.RollupLateEvent("learning", bucket)
 }
 
 // LateEvents exposes the late-event counter to the tests.
-func LateEvents() *prometheus.CounterVec { return rollupLate }
+func LateEvents() *prometheus.CounterVec { return pkgobs.RollupLateEvents() }
 
 // DashboardRejected exposes the refusal counter to the tests.
 func DashboardRejected() *prometheus.CounterVec { return dashRejected }
 
 // RollupLag sets the lag of the last event entering the rollup of a day still open (alert RollupLagHigh).
 func (DashboardCounter) RollupLag(rollup string, seconds float64) {
-	rollupLag.WithLabelValues("learning", rollup).Set(seconds)
+	pkgobs.RollupLag("learning", rollup, seconds)
 }

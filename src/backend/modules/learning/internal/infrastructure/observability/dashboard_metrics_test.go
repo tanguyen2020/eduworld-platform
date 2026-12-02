@@ -16,7 +16,7 @@ func TestRollupLagGauge(t *testing.T) {
 	DashboardCounter{}.RollupLag("progress_daily", 1200)
 	DashboardCounter{}.RollupLag("progress_daily", 42)
 	want := `
-# HELP eduworld_rollup_lag_seconds Time from a learning event to its entry in the rollup of a day still open, by rollup.
+# HELP eduworld_rollup_lag_seconds Time from an event to its entry in the rollup of a day still open, by module and rollup.
 # TYPE eduworld_rollup_lag_seconds gauge
 eduworld_rollup_lag_seconds{module="learning",rollup="progress_daily"} 42
 `

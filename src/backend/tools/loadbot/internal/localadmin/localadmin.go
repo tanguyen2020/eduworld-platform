@@ -3,7 +3,7 @@
 // each a fresh password through resetStudentPassword (module identity: random password returned once, sessions
 // revoked, audit). Passwords live in memory only — never written to bots.json, a flag or a log (AGENTS R4, R14) — so
 // no shared bot password exists and no demo account is ever logged into with a guessed password. Only accounts whose
-// username starts with the bot prefix are ever reset (IsBot), whatever bots.json says.
+// username starts with the bot prefix are ever reset or given a nickname (IsBot), whatever bots.json says.
 package localadmin
 
 import (
@@ -174,6 +174,78 @@ func (c *Client) ResetPassword(ctx context.Context, tenant, userID, username, pr
 		return "", errors.New("localadmin: resetStudentPassword: no password for this bot")
 	}
 	return out.InitialPassword, nil
+}
+
+// HasNickname returns the bots of userIDs that already have a nickname (listTenantStudentNicknames as System Admin, tenant
+// header, ≤ 100 ids per request); a bot without game profile or nickname is absent.
+func (c *Client) HasNickname(ctx context.Context, tenant string, userIDs []string) (map[string]bool, error) {
+	has := map[string]bool{}
+	for start := 0; start < len(userIDs); start += 100 {
+		q := url.Values{"student_id": userIDs[start:min(start+100, len(userIDs))]}
+		var out struct {
+			Data []struct {
+				StudentID string  `json:"student_id"`
+				Nickname  *string `json:"nickname"`
+			} `json:"data"`
+		}
+		h := map[string]string{"X-Tenant-Id": tenant}
+		if err := c.do(ctx, c.InternalURL, http.MethodGet, "/tenant/students/game-nicknames?"+q.Encode(), h, nil, &out); err != nil {
+			return nil, fmt.Errorf("localadmin: listTenantStudentNicknames: %w", err)
+		}
+		for _, s := range out.Data {
+			if s.Nickname != nil && *s.Nickname != "" {
+				has[s.StudentID] = true
+			}
+		}
+	}
+	return has, nil
+}
+
+// nicknameAttempts bounds the suggestions tried when another student takes the chosen one first (409 NICKNAME_UNAVAILABLE).
+const nicknameAttempts = 3
+
+// SetBotNickname gives the bot username (signed in with its game token, tenant of its session) the first nickname of
+// suggestNicknames through updateGameProfile (nickname_option_id: no free text, no moderation call), like a student at the
+// name step of the game (F070). It refuses accounts outside the bot prefix and returns the nickname taken.
+func SetBotNickname(ctx context.Context, hc *http.Client, publicURL, tenant, token, username, prefix string) (string, error) {
+	if !IsBot(username, prefix) {
+		return "", fmt.Errorf("%w: %q", ErrNotBot, username)
+	}
+	bot := &Client{HTTP: hc, PublicURL: publicURL, Token: token}
+	h := map[string]string{"X-Tenant-Id": tenant}
+	var last error
+	for range nicknameAttempts {
+		var sug struct {
+			Data []struct {
+				OptionID string `json:"nickname_option_id"`
+				Nickname string `json:"nickname"`
+			} `json:"data"`
+		}
+		if err := bot.do(ctx, publicURL, http.MethodGet, "/game/profile/nickname-suggestions?count=1", h, nil, &sug); err != nil {
+			return "", fmt.Errorf("localadmin: suggestNicknames: %w", err)
+		}
+		if len(sug.Data) == 0 {
+			return "", errors.New("localadmin: suggestNicknames: no suggestion")
+		}
+		var prof struct {
+			Nickname string `json:"nickname"`
+		}
+		ph := map[string]string{"X-Tenant-Id": tenant, "Content-Type": "application/merge-patch+json"}
+		err := bot.do(ctx, publicURL, http.MethodPatch, "/game/profile", ph, map[string]any{"nickname_option_id": sug.Data[0].OptionID}, &prof)
+		var se *StatusError
+		if errors.As(err, &se) && se.Status == http.StatusConflict && se.Code == "NICKNAME_UNAVAILABLE" {
+			last = err
+			continue
+		}
+		if err != nil {
+			return "", fmt.Errorf("localadmin: updateGameProfile: %w", err)
+		}
+		if prof.Nickname == "" {
+			prof.Nickname = sug.Data[0].Nickname
+		}
+		return prof.Nickname, nil
+	}
+	return "", fmt.Errorf("localadmin: updateGameProfile: %w", last)
 }
 
 func (c *Client) do(ctx context.Context, base, method, path string, h map[string]string, body, out any) error {

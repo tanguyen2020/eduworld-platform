@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -91,5 +92,74 @@ func TestClient(t *testing.T) {
 	var se *StatusError
 	if _, err := c.CommonTenant(ctx); !errors.As(err, &se) || se.Status != http.StatusUnauthorized {
 		t.Fatalf("bad token %v", err)
+	}
+}
+
+// The nickname step of localbots on a stand-in of the gateways: the System Admin reads which bots already have a
+// nickname (listTenantStudentNicknames, batches of ≤ 100 ids); a bot without one picks a suggestion of suggestNicknames
+// (as itself, game token) through updateGameProfile — a suggestion taken meanwhile (409 NICKNAME_UNAVAILABLE) is replaced
+// by a fresh one; a non-bot username never reaches the server.
+func TestNicknames(t *testing.T) {
+	var suggests, patches atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/v1/tenant/students/game-nicknames" && r.Header.Get("Authorization") == "Bearer tok" &&
+			r.Header.Get("X-Tenant-Id") == "T":
+			ids := r.URL.Query()["student_id"]
+			if len(ids) == 0 || len(ids) > 100 {
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				return
+			}
+			data := []map[string]any{}
+			for _, id := range ids {
+				if id == "U1" {
+					data = append(data, map[string]any{"student_id": id, "nickname": "Mèo Xanh 12"})
+				} else {
+					data = append(data, map[string]any{"student_id": id, "nickname": nil})
+				}
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+		case r.URL.Path == "/api/v1/game/profile/nickname-suggestions" && r.Header.Get("Authorization") == "Bearer bot" &&
+			r.Header.Get("X-Tenant-Id") == "T":
+			n := suggests.Add(1)
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": []map[string]any{
+				{"nickname_option_id": "O" + strconv.Itoa(int(n)), "nickname": "Cáo Vàng " + strconv.Itoa(int(n))}}})
+		case r.URL.Path == "/api/v1/game/profile" && r.Method == http.MethodPatch && r.Header.Get("Authorization") == "Bearer bot" &&
+			r.Header.Get("Content-Type") == "application/merge-patch+json":
+			patches.Add(1)
+			var b map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&b)
+			if len(b) != 1 || b["nickname_option_id"] == nil {
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				return
+			}
+			if b["nickname_option_id"] == "O1" { // taken by another student meanwhile
+				w.Header().Set("Content-Type", "application/problem+json")
+				w.WriteHeader(http.StatusConflict)
+				_ = json.NewEncoder(w).Encode(map[string]any{"code": "NICKNAME_UNAVAILABLE"})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"nickname": "Cáo Vàng 2"})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	ctx := context.Background()
+	c := &Client{HTTP: srv.Client(), PublicURL: srv.URL + "/api/v1", InternalURL: srv.URL + "/api/v1", Token: "tok"}
+	ids := []string{"U1", "U2"}
+	for i := 3; i <= 150; i++ {
+		ids = append(ids, "X"+string(rune('0'+i%10))+string(rune('a'+i%26))+string(rune('A'+i/26)))
+	}
+	has, err := c.HasNickname(ctx, "T", ids)
+	if err != nil || !has["U1"] || has["U2"] || len(has) != 1 {
+		t.Fatalf("has nickname %v %v", has, err)
+	}
+	if _, err := SetBotNickname(ctx, srv.Client(), srv.URL+"/api/v1", "T", "bot", "hs.an.3a", "lb."); !errors.Is(err, ErrNotBot) || suggests.Load() != 0 {
+		t.Fatalf("non-bot nickname: %v (suggestions %d)", err, suggests.Load())
+	}
+	nick, err := SetBotNickname(ctx, srv.Client(), srv.URL+"/api/v1", "T", "bot", "lb.chat.002", "lb.")
+	if err != nil || nick != "Cáo Vàng 2" || suggests.Load() != 2 || patches.Load() != 2 {
+		t.Fatalf("set nickname %q %v (suggestions %d, patches %d)", nick, err, suggests.Load(), patches.Load())
 	}
 }

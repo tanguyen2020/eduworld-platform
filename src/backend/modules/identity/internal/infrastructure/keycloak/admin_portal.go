@@ -70,18 +70,7 @@ func (a *Admin) ResetPassword(ctx context.Context, userID string, password []byt
 	payload = appendJSONString(payload, password)
 	payload = append(payload, '}')
 	defer clear(payload)
-	res, err := a.callRaw(ctx, "reset_password", http.MethodPut, "/users/"+url.PathEscape(userID)+"/reset-password", payload, true)
-	if err != nil {
-		return err
-	}
-	switch {
-	case res.status < 300:
-		return nil
-	case res.status == http.StatusBadRequest:
-		return port.ErrKCPasswordPolicy
-	default:
-		return fmt.Errorf("keycloak reset_password: status %d: %w", res.status, statusErr(res.status))
-	}
+	return a.putPassword(ctx, "reset_password", userID, payload)
 }
 
 // RemoveRequiredAction implements port.PortalAccountAdmin (GET then PUT of the representation: idempotent).
@@ -125,16 +114,19 @@ func (a *Admin) callRaw(ctx context.Context, op, method, path string, payload []
 	if idempotent {
 		exec = a.retry
 	}
-	refreshed := false
+	refreshed, ambiguous := false, false
 	res, err := exec.WithContext(ctx).Get(func() (result, error) {
 		tok, err := a.accessToken(ctx, false)
 		if err != nil {
 			return result{}, err
 		}
+		prior := ambiguous
 		res, err := a.do(ctx, method, path, tok, payload, payload != nil)
 		if err != nil {
+			ambiguous = true // no answer (network error, timeout): the request may have been applied
 			return result{}, err
 		}
+		res.afterAmbiguous = prior
 		if res.status == http.StatusUnauthorized && !refreshed {
 			refreshed = true
 			if _, err := a.accessToken(ctx, true); err != nil {
@@ -143,6 +135,7 @@ func (a *Admin) callRaw(ctx context.Context, op, method, path string, payload []
 			return result{}, errTransient
 		}
 		if res.status == http.StatusTooManyRequests || res.status >= 500 {
+			ambiguous = ambiguous || res.status >= 500 // a 5xx may come after the change was stored
 			return result{}, fmt.Errorf("keycloak %s: status %d: %w", op, res.status, errTransient)
 		}
 		return res, nil

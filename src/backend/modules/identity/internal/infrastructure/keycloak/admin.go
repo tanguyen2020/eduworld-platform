@@ -72,6 +72,9 @@ type Admin struct {
 	mu     sync.Mutex
 	token  string
 	expiry time.Time
+
+	// pwLocks serialise the password updates of one Keycloak user in this process (putPassword).
+	pwLocks [64]sync.Mutex
 }
 
 var _ port.KeycloakAdmin = (*Admin)(nil)
@@ -228,6 +231,9 @@ type result struct {
 	status   int
 	location string
 	body     []byte
+	// afterAmbiguous: an earlier attempt of the same call ended without a definite answer (network error, timeout, 5xx), so
+	// Keycloak may already have applied the request (callRaw).
+	afterAmbiguous bool
 }
 
 const maxBody = 4 << 20
@@ -452,10 +458,15 @@ func (a *Admin) CreateUser(ctx context.Context, u port.KCNewUser) (string, error
 	return idFromLocation(loc)
 }
 
+// SetPassword implements port.KeycloakPasswordAdmin (resetStudentPassword, common tenant students): PUT reset-password,
+// serialised per user and retried like ResetPassword (putPassword); 400 is the realm policy (port.ErrKCPasswordPolicy).
 func (a *Admin) SetPassword(ctx context.Context, userID, password string, temporary bool) error {
-	body := map[string]any{"type": "password", "value": password, "temporary": temporary}
-	_, err := a.call(ctx, "set_password", http.MethodPut, "/users/"+url.PathEscape(userID)+"/reset-password", body, nil, true)
-	return err
+	payload, err := json.Marshal(map[string]any{"type": "password", "value": password, "temporary": temporary})
+	if err != nil {
+		return err
+	}
+	defer clear(payload)
+	return a.putPassword(ctx, "set_password", userID, payload)
 }
 
 type roleRep struct {

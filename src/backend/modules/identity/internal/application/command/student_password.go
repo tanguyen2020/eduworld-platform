@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -97,6 +98,10 @@ func (h ResetStudentPassword) Handle(ctx context.Context, studentID uuid.UUID, r
 	}
 	temporary := user.TemporaryPassword(target.GradeLevel)
 	if err := h.KC.SetPassword(ctx, sub, password, temporary); err != nil {
+		if errors.Is(err, port.ErrKCPasswordPolicy) {
+			// The realm policy refused the generated password: 422, not a transient 503 (the password is never echoed).
+			return out, problem.Invalid("password", SubPasswordPolicy, "the generated password does not meet the realm password policy")
+		}
 		return out, unavailable(err)
 	}
 	if h.Sessions != nil {

@@ -148,7 +148,7 @@ func (h AnalyticsIngest) PostTelemetry(ctx context.Context, b TelemetryBatch) (a
 			if reason := analytics.DropTelemetry(e.typ, e.at, now, product, flags.QA, h.Config); reason != analytics.Keep {
 				h.metric(func(m port.AnalyticsMetrics) { m.Telemetry(e.typ, false, string(reason)) })
 				if reason == analytics.DropLate {
-					h.metric(func(m port.AnalyticsMetrics) { m.LateEvent() })
+					h.metric(func(m port.AnalyticsMetrics) { m.LateEvent(LateBucketDropped) })
 				}
 				continue
 			}
@@ -176,7 +176,7 @@ func (h AnalyticsIngest) PostTelemetry(ctx context.Context, b TelemetryBatch) (a
 			if dims.SessionID != nil {
 				r.SessionKey = analytics.Pseudonym(key, *dims.SessionID)
 			}
-			if err := h.late(ctx, tenant, e.at, now); err != nil {
+			if _, err := h.late(ctx, tenant, e.at, now); err != nil {
 				if errors.Is(err, errLate) {
 					continue
 				}
@@ -204,22 +204,42 @@ func (h AnalyticsIngest) PostTelemetry(ctx context.Context, b TelemetryBatch) (a
 
 var errLate = errors.New("analytics: event later than analytics_late_event_window")
 
+// Buckets of eduworld_rollup_late_events_total (DASHBOARD_DATA §13, same values as module learning) and the rollup label
+// of eduworld_rollup_lag_seconds for module game.
+const (
+	LateBucketReclosed = "<=48h"
+	LateBucketDropped  = ">48h"
+	RollupGameDaily    = "game_daily"
+)
+
 // late applies DASHBOARD_DATA §5 to an event of a tenant day (F080-AC-09): a closed day within the window is marked for
-// reclose; later events are dropped (metric eduworld_rollup_late_events_total).
-func (h AnalyticsIngest) late(ctx context.Context, tenant uuid.UUID, at, now time.Time) error {
+// reclose; later events are dropped (errLate). Both count in eduworld_rollup_late_events_total{bucket}.
+func (h AnalyticsIngest) late(ctx context.Context, tenant uuid.UUID, at, now time.Time) (analytics.LateAction, error) {
 	day := analytics.DayOf(at)
 	final, err := h.Store.DayFinal(ctx, tenant, day)
 	if err != nil {
-		return err
+		return analytics.Drop, err
 	}
-	switch analytics.Late(at, now, h.Config.LateWindow, final) {
+	action := analytics.Late(at, now, h.Config.LateWindow, final)
+	switch action {
 	case analytics.Drop:
-		h.metric(func(m port.AnalyticsMetrics) { m.LateEvent() })
-		return errLate
+		h.metric(func(m port.AnalyticsMetrics) { m.LateEvent(LateBucketDropped) })
+		return action, errLate
 	case analytics.ApplyReclose:
-		return h.Store.MarkReclose(ctx, tenant, day)
+		h.metric(func(m port.AnalyticsMetrics) { m.LateEvent(LateBucketReclosed) })
+		return action, h.Store.MarkReclose(ctx, tenant, day)
 	}
-	return nil
+	return action, nil
+}
+
+// openDayLag reports eduworld_rollup_lag_seconds{module="game", rollup="game_daily"} for an event of a day still open
+// (alert RollupLagHigh, like module learning F043 T039): the time from the event to its entry in the analytics pipeline,
+// never negative. Late events of a closed day only count in eduworld_rollup_late_events_total.
+func (h AnalyticsIngest) openDayLag(action analytics.LateAction, at, now time.Time) {
+	if action != analytics.Apply {
+		return
+	}
+	h.metric(func(m port.AnalyticsMetrics) { m.RollupLag(RollupGameDaily, max(now.Sub(at).Seconds(), 0)) })
 }
 
 // DomainEvent is one verified domain event for the analytics consumer (envelope fields used).
@@ -251,6 +271,14 @@ func (h AnalyticsIngest) IngestDomainEvent(ctx context.Context, e DomainEvent) (
 		at = h.now()
 	}
 	key := h.Keys.Current()
+	// The lag of RollupLagHigh is measured on server domain events only: client telemetry carries the client clock and
+	// offline batching, which are not a pipeline delay.
+	now, open := h.now(), false
+	defer func() {
+		if err == nil && open {
+			h.openDayLag(analytics.Apply, at, now)
+		}
+	}()
 	return h.UoW.Do(ctx, func(ctx context.Context) error {
 		flags, err := h.Store.TenantFlags(ctx, e.TenantID)
 		if err != nil {
@@ -260,12 +288,14 @@ func (h AnalyticsIngest) IngestDomainEvent(ctx context.Context, e DomainEvent) (
 			h.metric(func(m port.AnalyticsMetrics) { m.Dropped("qa_tenant") })
 			return nil
 		}
-		if err := h.late(ctx, e.TenantID, at, h.now()); err != nil {
+		action, err := h.late(ctx, e.TenantID, at, now)
+		if err != nil {
 			if errors.Is(err, errLate) {
 				return nil
 			}
 			return err
 		}
+		open = action == analytics.Apply
 		rows := make([]port.RawEvent, 0, len(mapped))
 		for _, m := range mapped {
 			if m.Tenant != nil && *m.Tenant != e.TenantID {

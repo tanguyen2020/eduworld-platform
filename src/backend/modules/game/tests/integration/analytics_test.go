@@ -19,6 +19,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/infrastructure/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/presentation/consumer"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
+	pkgobs "github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/outbox"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
 )
@@ -201,6 +202,14 @@ func TestAnalyticsLateEvents(t *testing.T) {
 	late := e.newStudent(ctx, t, e.tenantA, e.schoolA, "active")
 	ectx := tenancy.WithScope(ctx, mustEventScope(t, e.tenantA))
 	end := ictAt(g.d1, "04:00") // 30 hours before 2026-11-18 10:00 ICT
+	// MONITORING §5 RollupLagHigh / LateEventsHigh: late events count in eduworld_rollup_late_events_total{module="game"} and
+	// never move eduworld_rollup_lag_seconds (sentinel -1); an event of the open day sets the lag.
+	lateN := func(b string) float64 {
+		return testutil.ToFloat64(pkgobs.RollupLateEvents().WithLabelValues("game", b))
+	}
+	lag := pkgobs.RollupLagGauge().WithLabelValues("game", command.RollupGameDaily)
+	lag.Set(-1)
+	reclosed0, dropped0 := lateN(command.LateBucketReclosed), lateN(command.LateBucketDropped)
 	ended := func(at time.Time) command.DomainEvent {
 		return command.DomainEvent{EventID: uuid.New(), EventType: "game_session.ended", OccurredAt: at, TenantID: e.tenantA,
 			Payload: map[string]any{"student_id": late.id.String(), "game_session_id": uuid.NewString(), "platform": "web", "duration_ms": 600000.0,
@@ -229,6 +238,16 @@ func TestAnalyticsLateEvents(t *testing.T) {
 	if n := count(ctx, t, e.platform, `SELECT count(*) FROM analytics.events_raw WHERE occurred_on = '2026-11-16' AND player_key = $1`,
 		analytics.Pseudonym(anaKey, late.id)); n != 0 {
 		t.Fatal("an event later than the window is not stored")
+	}
+	if lateN(command.LateBucketReclosed)-reclosed0 != 1 || lateN(command.LateBucketDropped)-dropped0 != 1 || testutil.ToFloat64(lag) != -1 {
+		t.Fatalf("late metrics: reclosed +%v dropped +%v lag %v", lateN(command.LateBucketReclosed)-reclosed0,
+			lateN(command.LateBucketDropped)-dropped0, testutil.ToFloat64(lag))
+	}
+	if err := k.ingest.IngestDomainEvent(ectx, ended(e.clock.Now().Add(-90*time.Second))); err != nil {
+		t.Fatal(err)
+	}
+	if got := testutil.ToFloat64(lag); got < 90 || got > 95 {
+		t.Fatalf("rollup lag of an open-day event = %v, want 90 s", got)
 	}
 }
 
