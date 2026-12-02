@@ -5,7 +5,9 @@ extends Node3D
 ## Only nickname and avatar are shown — no real name, school or class (R16). Position, yaw and animation come from
 ## the Interpolator (display only, R5). Pooled by RemotePlayerSync; `fade_out()` hides it in 0.3 s before reuse.
 ## Level of detail (PERFORMANCE_BUDGET §5, §13): `full` draws the avatar and animates every frame; beyond 30 m the
-## animation advances every few frames; `impostor` replaces the avatar by a light stand-in.
+## animation advances every few frames; `impostor` replaces the avatar by a light stand-in. F138: a textured avatar
+## draws its LOD0/LOD1/LOD2 by distance and gives way to the impostor past the last LOD distance by itself
+## (visibility ranges, CHARACTER_SYSTEM §4.2: impostor > 30 m).
 
 signal fade_completed(eid: int)
 
@@ -43,6 +45,9 @@ func _ready() -> void:
 	nickname_label.modulate = UiTokens.COLOR_TEXT_ON_ACCENT
 	nickname_label.outline_modulate = UiTokens.COLOR_SURFACE_HUD
 	impostor.visible = false
+	if avatar.textured:
+		avatar.set_far_cutoff(CharacterDefaults.LOD_DISTANCES[CharacterDefaults.LOD_DISTANCES.size() - 1])
+		_set_impostor(false)
 
 
 ## Shows `who` (pool reuse): avatar, nickname, visible, opaque.
@@ -88,10 +93,17 @@ func set_lod(next: Lod) -> void:
 	lod = next
 	var full_avatar: bool = next != Lod.IMPOSTOR
 	avatar.visible = full_avatar
-	impostor.visible = not full_avatar
+	_set_impostor(not full_avatar)
 	animation_tree.active = full_avatar
 	animation_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if next == Lod.FAR \
 			else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
+
+## The impostor of an IMPOSTOR player is always drawn; a textured avatar also shows it past its last LOD (F138).
+func _set_impostor(forced: bool) -> void:
+	var far: bool = avatar.textured and not forced
+	impostor.visible = forced or avatar.textured
+	impostor.visibility_range_begin = CharacterDefaults.LOD_DISTANCES[CharacterDefaults.LOD_DISTANCES.size() - 1] if far else 0.0
 
 
 func fade_out() -> void:

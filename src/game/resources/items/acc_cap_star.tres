@@ -9,3 +9,4 @@ code = "acc_cap_star"
 slot = "head"
 tint_token = "wall_yellow"
 mesh = ExtResource("2_mesh")
+textured_model = "chr_acc_cap_star_a"

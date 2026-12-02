@@ -9,8 +9,15 @@ const RIG: String = "res://scenes/character/AvatarRig.tscn"
 var catalog: CharacterCatalogModel = null
 
 
+## F138: the slot anchors and code meshes of F070 are the fallback of the textured kit (TexturedKit off here; the
+## textured slots: test_avatar_builder_textured.gd).
 func before_test() -> void:
+	TexturedKit.enabled = false
 	catalog = ProfileFixtures.catalog_model()
+
+
+func after_test() -> void:
+	TexturedKit.enabled = true
 
 
 func _rig() -> AvatarBuilder:

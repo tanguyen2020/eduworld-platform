@@ -10,6 +10,16 @@ const RIG: String = "res://scenes/character/AvatarRig.tscn"
 const PLAYER: String = "res://scenes/character/Player.tscn"
 
 
+## F138: these are the F068 code-avatar rules, kept as the fallback of the textured kit (TexturedKit off here; the
+## textured avatar has its own suites: test_avatar_builder_textured.gd, test_anim_tree_blend.gd).
+func before_test() -> void:
+	TexturedKit.enabled = false
+
+
+func after_test() -> void:
+	TexturedKit.enabled = true
+
+
 func _rig() -> AvatarBuilder:
 	var rig: AvatarBuilder = auto_free((load(RIG) as PackedScene).instantiate()) as AvatarBuilder
 	add_child(rig)

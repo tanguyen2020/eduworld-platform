@@ -1,21 +1,25 @@
 class_name AvatarBuilder
 extends Node3D
 ## Assembles an avatar from an `AvatarConfig` (CHARACTER_SYSTEM §5.2; F070-AC-06, F070-AC-18) — shared by the local
-## Player, S02 Character Creation and the Wardrobe (CustomizationStudio); RemotePlayer and the profile card reuse it
-## later (F092/F095). Display only and synchronous: no network, no ownership rule (the server decides), so every
-## change of choice redraws the preview locally.
+## Player, S02 Character Creation, the Wardrobe (CustomizationStudio), RemotePlayer and the profile card (F092/F095).
+## Display only and synchronous: no network, no ownership rule (the server decides), so every change of choice redraws
+## the preview locally.
 ## - body type → proportions (`resources/avatar/<code>.tres`), skin tone / hair colour → avatar palette tokens
 ##   (`ItemVisual.appearance_color`, T041);
-## - hair, outfit, accessories (head/face/back/hand) → visual of `resources/items/<item_id>.tres` on its slot anchor;
+## - hair, outfit, accessories (head/face/back/hand) → visual of `resources/items/<item_id>.tres` on its slot;
 ## - an equipped item without a visual on this client (cosmetic bundle not loaded) → the default item of the same slot
 ##   from the catalog, `visual_fallback_used` is emitted for the background bundle loader (F070-AC-18); unknown
 ##   appearance codes keep the neutral look. Never crashes on bad data.
-## Art (F067, F068; ADR-0102, ADR-0103 "chibi anime cartoon 3D"): a baked chibi body skinned to the `kid_base` rig
-## (KidSkeleton: head about half of the height), a separate face mesh per expression (`set_expression`, with a
-## blink of the neutral face), baked hair/accessories on BoneAttachment3D slot anchors and skinned outfits, drawn with
-## the shared cel presets (`Art3dTokens.MATERIAL_PATHS`: `toon_skinned` for skinned meshes, `toon` otherwise); skin,
-## hair colour and item tints set their `albedo` per avatar (faces flagged ALBEDO in the bake), everything else comes
-## from the art palette tokens.
+## Textured kit (F138, ADR-0107; CHARACTER_SYSTEM §4.2): when `TexturedKit.avatar_ready()` the rig takes the textured
+## rest pose, the body and every slot whose `ItemVisual.textured_model` is usable are merged per LOD into one skinned
+## mesh of ≤ 3 surfaces on the shared `chr_skin` / `chr_hair` / `chr_cloth` presets (skin tone / hair colour are
+## per-instance parameters: 40 avatars, 3 materials — PERFORMANCE_BUDGET §8), the expression face is a skinned decal
+## without outline; three manual LODs by distance (`CharacterDefaults.LOD_DISTANCES`). A slot without its textured
+## model draws the F068 code mesh of the same item (fallback, no signal); without the textured body every slot is F068.
+## F068 code art (ADR-0102, ADR-0103 "chibi anime cartoon 3D"): a baked chibi body skinned to the `kid_base` rig
+## (KidSkeleton), a separate face mesh per expression (`set_expression`, with a blink of the neutral face), baked
+## hair/accessories on BoneAttachment3D slot anchors and skinned outfits, drawn with the shared cel presets
+## (`Art3dTokens.MATERIAL_PATHS`: `toon_skinned` for skinned meshes, `toon` otherwise).
 
 signal avatar_built(config: AvatarConfigModel)
 signal visual_fallback_used(item_id: String, slot: String)
@@ -27,9 +31,17 @@ const ANCHOR_PATHS: Dictionary = {
 	"face": "Bob/Skeleton3D/HeadAttach/Face", "back": "Bob/Skeleton3D/ChestAttach/Back",
 	"hand": "Bob/Skeleton3D/HandAttach/Hand",
 }
-## Blink of the neutral face (display only): every BLINK_EVERY seconds for BLINK_TIME seconds.
-const BLINK_EVERY: float = 3.4
-const BLINK_TIME: float = 0.12
+## Blink of the neutral face (display only, CONFIG_DEFAULTS `avatar_blink`): every BLINK_EVERY s for BLINK_TIME s.
+const BLINK_EVERY: float = CharacterDefaults.BLINK_EVERY
+const BLINK_TIME: float = CharacterDefaults.BLINK_TIME
+## Instance parameters of the textured presets (toon_textured*.gdshader).
+const PARAM_SKIN: StringName = &"skin_tint"
+const PARAM_HAIR: StringName = &"hair_tint"
+const PARAM_OUTLINE: StringName = &"outline_scale"
+const PARAM_DECAL_LIFT: StringName = &"decal_lift"
+## Extra lift of the textured face decal above the head (m): the decal is built 2.5 mm above the head of its own
+## LOD; the smoothed LOD0 head and depth precision at a distance need a little more.
+const FACE_DECAL_LIFT: float = 0.004
 
 ## Face meshes loaded on this client (display data), by expression.
 static var _faces: Dictionary = {}
@@ -49,21 +61,28 @@ var config: AvatarConfigModel = null
 var shown: Dictionary = {}
 ## Equipped item codes that had no visual on this client during the last apply.
 var missing: PackedStringArray = []
+## F138: true when the avatar is drawn with the textured kit (body + faces present and usable).
+var textured: bool = false
+## F138: slot → textured kit file drawn for it (absent = code mesh or empty slot).
+var textured_shown: Dictionary = {}
 var _skin_material: ShaderMaterial = toon_material(true)
 ## Expression shown (KidSkeleton.EXPRESSIONS); the blink frame is not an expression.
 var expression: String = KidSkeleton.DEFAULT_EXPRESSION
 var blinking: bool = false
+var _blink_held: bool = false
 var _blink_clock: float = 0.0
 var _skin_color: Color = ItemVisual.UNKNOWN_APPEARANCE_COLOR
 var _hair_color: Color = ItemVisual.UNKNOWN_APPEARANCE_COLOR
+var _mode_ready: bool = false
+var _lods: Array[MeshInstance3D] = []
+var _face_lods: Array[MeshInstance3D] = []
+var _face_file: String = ""
+var _far_cutoff: float = 0.0
 
 
 func _ready() -> void:
-	if body_mesh != null:
-		body_mesh.material_override = _skin_material
-	if head_mesh != null:
-		head_mesh.material_override = _skin_material
-	set_process(face_mesh != null)
+	_ensure_mode()
+	set_process(face_mesh != null or textured)
 
 
 func _process(delta: float) -> void:
@@ -74,9 +93,10 @@ func _process(delta: float) -> void:
 func set_expression(value: String) -> bool:
 	if not value in KidSkeleton.EXPRESSIONS:
 		return false
-	var changed: bool = value != expression
+	var changed: bool = value != expression or _blink_held
 	expression = value
 	blinking = false
+	_blink_held = false
 	_blink_clock = 0.0
 	_show_face(value)
 	if changed:
@@ -84,9 +104,17 @@ func set_expression(value: String) -> bool:
 	return true
 
 
+## F138: shows the blink frame (eyes closed) until the next `set_expression` — the "blink" events of a clip's face
+## timeline (`sad_gentle`: "Ôi…"), not the automatic blink of the neutral face.
+func hold_blink() -> void:
+	blinking = true
+	_blink_held = true
+	_show_face(KidSkeleton.BLINK)
+
+
 ## Blink clock of the neutral face (called from `_process`; tests call it directly).
 func advance_blink(delta: float) -> void:
-	if expression != KidSkeleton.DEFAULT_EXPRESSION:
+	if expression != KidSkeleton.DEFAULT_EXPRESSION or _blink_held:
 		return
 	_blink_clock += delta
 	if blinking and _blink_clock >= BLINK_TIME:
@@ -99,7 +127,15 @@ func advance_blink(delta: float) -> void:
 		_show_face(KidSkeleton.BLINK)
 
 
+## F138: the textured face file shown ("" on the code avatar).
+func face_file() -> String:
+	return _face_file
+
+
 func _show_face(value: String) -> void:
+	if textured:
+		_show_textured_face(value)
+		return
 	if face_mesh == null:
 		return
 	if not _faces.has(value):
@@ -109,14 +145,29 @@ func _show_face(value: String) -> void:
 		face_mesh.mesh = _faces[value] as Mesh
 
 
+func _show_textured_face(value: String) -> void:
+	var file: String = TexturedKit.face_file(value)
+	var face: TexturedKit.Part = TexturedKit.part(file)
+	if face == null or not face.pieces.has("face_" + value):
+		return
+	var lods: Array = face.pieces["face_" + value] as Array
+	for lod: int in _face_lods.size():
+		_face_lods[lod].mesh = lods[lod] as Mesh
+	_face_file = file
+	_apply_textured_colors()
+
+
 ## Redraws the avatar for `new_config` (null clears the items). `catalog` gives the default item of each slot.
 func apply(new_config: AvatarConfigModel, catalog: CharacterCatalogModel = null) -> void:
+	_ensure_mode()
 	config = new_config
 	shown.clear()
 	missing.clear()
+	textured_shown.clear()
 	for slot: String in ITEM_SLOTS:
 		_clear_anchor(slot)
 	if new_config == null:
+		_merge_textured()
 		avatar_built.emit(new_config)
 		return
 	_apply_body(new_config)
@@ -126,6 +177,7 @@ func apply(new_config: AvatarConfigModel, catalog: CharacterCatalogModel = null)
 	for slot: String in AvatarConfigModel.ACCESSORY_SLOTS:
 		if new_config.accessories.has(slot):
 			_place(slot, String(new_config.accessories[slot]), defaults)
+	_merge_textured()
 	avatar_built.emit(new_config)
 
 
@@ -139,6 +191,25 @@ func skin_color() -> Color:
 
 func hair_color() -> Color:
 	return _hair_color
+
+
+## F138: the merged textured meshes (LOD0, LOD1, LOD2); empty on the code avatar.
+func textured_lods() -> Array[MeshInstance3D]:
+	return _lods.duplicate()
+
+
+## F138: the textured expression face (LOD0, LOD1, LOD2); empty on the code avatar.
+func face_lods() -> Array[MeshInstance3D]:
+	return _face_lods.duplicate()
+
+
+## F138: the far end of LOD2 (m; 0 = no end). RemotePlayer sets the impostor distance so the avatar gives way to its
+## impostor (CHARACTER_SYSTEM §4.2, PERFORMANCE_BUDGET §8 "impostor billboard > 30 m").
+func set_far_cutoff(distance: float) -> void:
+	_far_cutoff = maxf(distance, 0.0)
+	for lods: Array[MeshInstance3D] in [_lods, _face_lods]:
+		if lods.size() == TexturedKit.LODS:
+			lods[TexturedKit.LODS - 1].visibility_range_end = _far_cutoff
 
 
 func _apply_body(c: AvatarConfigModel) -> void:
@@ -160,6 +231,10 @@ func _place(slot: String, item_id: String, defaults: PackedStringArray) -> void:
 		visual = ItemVisual.load_item(drawn) if not drawn.is_empty() else null
 		visual_fallback_used.emit(item_id, slot)
 	if visual == null:
+		return
+	if textured and not visual.textured_model.is_empty() and TexturedKit.part(visual.textured_model) != null:
+		textured_shown[slot] = visual.textured_model
+		shown[slot] = drawn
 		return
 	var anchor: Node3D = slot_anchor(slot)
 	if anchor == null:
@@ -214,3 +289,74 @@ func _clear_anchor(slot: String) -> void:
 	for child: Node in anchor.get_children():
 		anchor.remove_child(child)
 		child.queue_free()
+
+
+## Decides once whether this rig draws the textured kit and builds its mesh instances (F138).
+func _ensure_mode() -> void:
+	if _mode_ready:
+		return
+	_mode_ready = true
+	if body_mesh != null:
+		body_mesh.material_override = _skin_material
+	if head_mesh != null:
+		head_mesh.material_override = _skin_material
+	textured = skeleton != null and TexturedKit.avatar_ready()
+	if not textured:
+		return
+	TexturedKit.apply_rest(skeleton)
+	if body_mesh != null:
+		body_mesh.visible = false
+	if face_mesh != null:
+		face_mesh.visible = false
+	var skin: Skin = TexturedKit.part(TexturedKit.BODY).skin
+	for lod: int in TexturedKit.LODS:
+		_lods.append(_skinned_instance("TexturedLOD%d" % lod, lod, skin, 1.0))
+		_face_lods.append(_skinned_instance("TexturedFaceLOD%d" % lod, lod, skin, 0.0))
+	_merge_textured()
+	_show_textured_face(expression)
+
+
+func _skinned_instance(node_name: String, lod: int, skin: Skin, outline: float) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	skeleton.add_child(mi)
+	mi.skeleton = mi.get_path_to(skeleton)
+	mi.skin = skin
+	mi.visibility_range_begin = 0.0 if lod == 0 else CharacterDefaults.LOD_DISTANCES[lod - 1]
+	mi.visibility_range_end = CharacterDefaults.LOD_DISTANCES[lod] if lod < TexturedKit.LODS - 1 else _far_cutoff
+	mi.set_instance_shader_parameter(PARAM_OUTLINE, outline)
+	# The face decal sits 2.5 mm above the head: casting a shadow would stripe the head (shadow acne), as F068 FaceMesh.
+	if outline <= 0.0:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## The merged body + textured slots per LOD; the mesh object is kept when the parts did not change (colour-only
+## changes touch parameters only).
+func _merge_textured() -> void:
+	if not textured:
+		return
+	var files: PackedStringArray = [TexturedKit.BODY]
+	for slot: String in ITEM_SLOTS:
+		if textured_shown.has(slot):
+			files.append(String(textured_shown[slot]))
+	# The textured body is head + hands only: without any outfit (no config, or no outfit drawn at all) the base outfit
+	# keeps the child dressed instead of a floating head.
+	var outfit_anchor: Node3D = slot_anchor("outfit")
+	if not textured_shown.has("outfit") and (outfit_anchor == null or outfit_anchor.get_child_count() == 0) \
+			and TexturedKit.part(TexturedKit.BASE_OUTFIT) != null:
+		files.append(TexturedKit.BASE_OUTFIT)
+	for lod: int in _lods.size():
+		var mesh: ArrayMesh = TexturedKit.merged(files, lod)
+		if _lods[lod].mesh != mesh:
+			_lods[lod].mesh = mesh
+	_apply_textured_colors()
+
+
+## Instance parameters of every textured mesh (re-set after a mesh change so the renderer binds them to its material).
+func _apply_textured_colors() -> void:
+	for mi: MeshInstance3D in _lods + _face_lods:
+		mi.set_instance_shader_parameter(PARAM_SKIN, _skin_color)
+		mi.set_instance_shader_parameter(PARAM_HAIR, _hair_color)
+		mi.set_instance_shader_parameter(PARAM_OUTLINE, 0.0 if mi in _face_lods else 1.0)
+		mi.set_instance_shader_parameter(PARAM_DECAL_LIFT, FACE_DECAL_LIFT if mi in _face_lods else 0.0)

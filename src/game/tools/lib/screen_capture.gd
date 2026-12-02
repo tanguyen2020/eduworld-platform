@@ -53,7 +53,22 @@ const SCREENS: PackedStringArray = [
 	"arena_duel_incoming", "arena_result_encouragement", "arena_tournament_error",
 	# F109 T049 (AC-16): the arena report sheet with its optional note (result: reason + sample note; history: empty).
 	"arena_result_report", "arena_history_report",
+	# F138: textured characters in game — the Wardrobe studio preview, the hub with other students around, an emote
+	# played from the open emote wheel.
+	"wardrobe_studio", "hub_crowd", "hub_emote", "hub_emote_play",
 ]
+## F138: TEST-ONLY looks of the students around the player in `hub_crowd` (catalog codes; display only).
+const CROWD: Array = [
+	["hair_ponytail_01", "hair_col_03", "outfit_sport_01", "tone_02", "kid_b", "back", "acc_backpack_owl"],
+	["hair_curly_01", "hair_col_01", "outfit_star_01", "tone_05", "kid_c", "head", "acc_cap_star"],
+	["hair_braids_01", "hair_col_07", "outfit_rain_01", "tone_03", "kid_a", "face", "acc_glasses_round"],
+	["hair_spiky_01", "hair_col_05", "outfit_explorer_01", "tone_06", "kid_d", "hand", "acc_flag_small"],
+	["hair_short_01", "hair_col_02", "outfit_casual_01", "tone_01", "kid_a", "", ""],
+	["hair_bob_01", "hair_col_08", "outfit_school_01", "tone_04", "kid_b", "head", "acc_cap_star"],
+]
+## Place of each crowd member: [metres ahead of the player, metres to the side, animation].
+const CROWD_PLACES: Array = [[1.4, -1.5, "idle"], [1.8, 1.3, "wave"], [2.8, -0.3, "walk"], [3.4, 2.0, "clap"],
+	[4.2, -2.2, "run"], [5.0, 0.7, "dance"]]
 ## Sample look of the local player (catalog codes of the F070 fixture; display only).
 const SAMPLE_AVATAR: Dictionary = {
 	"body_type": "kid_a", "skin_tone": "tone_03", "hair": {"item_id": "hair_bob_01", "color": "hair_col_02"},
@@ -301,6 +316,77 @@ func _open_panel(world: Node, screen_id: StringName, args: Dictionary = {}) -> v
 	EventBus.ui_requested.emit(screen_id, args)
 	for i: int in 40:
 		await get_tree().process_frame
+
+
+## F138: the Wardrobe (CustomizationStudio) and its avatar preview.
+func _screen_wardrobe_studio() -> Node:
+	var world: Node = await _world()
+	_harness.http.reply(ProfileFixtures.ROUTE_PRESETS, 200, ProfileFixtures.preset_list([1]))
+	await _open_panel(world, &"wardrobe")
+	return world
+
+
+## F138: the hub with six other students (TEST-ONLY looks, RemotePlayer scene) in front of the player, walking, running
+## or playing an emote — textured avatars at LOD0/LOD1 distances.
+func _screen_hub_crowd() -> Node:
+	var world: Node = await _world()
+	var zone: ZoneRoot = world.get("zone") as ZoneRoot
+	if zone == null or zone.player == null:
+		return world
+	var rig: CameraRig = zone.player.get("camera_rig") as CameraRig
+	var yaw: float = rig.yaw() if rig != null else 0.0
+	var forward: Vector3 = Vector3(0, 0, -1).rotated(Vector3.UP, yaw)
+	var right: Vector3 = Vector3(1, 0, 0).rotated(Vector3.UP, yaw)
+	var scene: PackedScene = load("res://scenes/character/RemotePlayer.tscn") as PackedScene
+	for i: int in CROWD.size():
+		var look: Array = CROWD[i] as Array
+		var place: Array = CROWD_PLACES[i] as Array
+		var config: Dictionary = {"schema_version": 1, "body_type": look[4], "skin_tone": look[3],
+			"hair": {"item_id": look[0], "color": look[1]}, "outfit": {"item_id": look[2]}, "accessories": [],
+			"emote_slots": []}
+		if not String(look[5]).is_empty():
+			config["accessories"] = [{"slot": look[5], "item_id": look[6]}]
+		var rp: RemotePlayer = scene.instantiate() as RemotePlayer
+		zone.add_child(rp)
+		rp.setup(500 + i, PublicPlayerModel.from_dict({"user_id": "7d1e2f3a-4b5c-4d6e-9f0a-%012d" % (900 + i),
+			"nickname": "Bạn %d" % (i + 1), "avatar_config": config, "level": 3 + i}), null)
+		rp.global_position = zone.player.global_position + forward * float(place[0]) + right * float(place[1])
+		rp.avatar.rotation.y = yaw + PI + (0.35 if i % 2 == 0 else -0.35)
+		var anim: String = String(place[2])
+		if anim in ["idle", "walk", "run"]:
+			rp.anim_driver.set_locomotion(anim)
+		else:
+			rp.play_emote("emote_" + anim)
+	for i: int in 24:
+		await get_tree().process_frame
+	return world
+
+
+## F138: the emote wheel open on the HUD while the player plays "Vẫy tay" (textured `wave` clip, happy face).
+func _screen_hub_emote() -> Node:
+	var world: Node = await _world()
+	var zone: ZoneRoot = world.get("zone") as ZoneRoot
+	var wheel: EmoteWheel = world.find_child("EmoteWheel", true, false) as EmoteWheel
+	if wheel != null:
+		wheel.open()
+	var driver: AnimDriver = zone.player.get("anim_driver") as AnimDriver if zone != null and zone.player != null else null
+	if driver != null:
+		var visual: ItemVisual = ItemVisual.load_item("emote_wave")
+		driver.play_emote("emote_wave", visual.emote_clip if visual != null else null)
+	for i: int in 30:
+		await get_tree().process_frame
+	return world
+
+
+## F138: right after choosing "Vẫy tay" on the wheel: the wheel closed, the player mid-wave (textured clip, happy face).
+func _screen_hub_emote_play() -> Node:
+	var world: Node = await _screen_hub_emote()
+	var wheel: EmoteWheel = world.find_child("EmoteWheel", true, false) as EmoteWheel
+	if wheel != null:
+		wheel.close()
+	for i: int in 6:
+		await get_tree().process_frame
+	return world
 
 
 func _screen_journal() -> Node:

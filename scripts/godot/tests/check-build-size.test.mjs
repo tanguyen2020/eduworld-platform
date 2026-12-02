@@ -119,3 +119,82 @@ test('F137-AC-29: audio budget rows of lint_audio --budget --json block next to 
   assert.equal(run(`--web=${path.join(d, 'web')}`, `--audio=${file}`).status, 2, 'a report without budget rows is a usage error (lint run without --budget)');
   fs.rmSync(d, { recursive: true, force: true });
 });
+
+// F138 T035, F138-AC-26 (TC-PERF-027): the textured character kit inside the Web core PCK (imported `.glb` scenes +
+// atlas of assets/models/chr/textured, read from the PCK file table) stays ≤ `chr_textured_core_budget` (CONFIG_DEFAULTS,
+// R33) next to the 40 MB first download; the F068 code meshes (`chr_*.res`) and other kits (`env_*`) are not counted.
+/** TEST DOUBLE: a Godot 4.4+ PCK (format 3, relative file base, directory at the end) holding `files` {path: Buffer}. */
+function fakePck(files, version = 3) {
+  const names = Object.keys(files);
+  const header = Buffer.alloc(version === 3 ? 104 : 96);
+  header.write('GDPC', 0, 'latin1');
+  header.writeUInt32LE(version, 4);
+  header.writeUInt32LE(4, 8); header.writeUInt32LE(7, 12); header.writeUInt32LE(2, 16);
+  header.writeUInt32LE(2, 20); // PACK_REL_FILEBASE
+  const dir = (offsets) => Buffer.concat([u32(names.length), ...names.map((n, i) => {
+    const p = Buffer.from(n, 'utf8');
+    const padded = Buffer.concat([p, Buffer.alloc((4 - (p.length % 4)) % 4)]);
+    return Buffer.concat([u32(padded.length), padded, u64(offsets[i]), u64(files[n].length), Buffer.alloc(16), u32(0)]);
+  })]);
+  const data = [];
+  const offsets = [];
+  let at = 0;
+  for (const n of names) { offsets.push(at); data.push(files[n]); at += files[n].length; }
+  const body = Buffer.concat(data);
+  if (version === 3) {
+    header.writeBigUInt64LE(BigInt(header.length), 24); // file base
+    header.writeBigUInt64LE(BigInt(header.length + body.length), 32); // directory
+    return Buffer.concat([header, body, dir(offsets)]);
+  }
+  const d = dir(offsets);
+  header.writeBigUInt64LE(BigInt(header.length + d.length), 24);
+  return Buffer.concat([header, d, body]);
+}
+function u32(n) { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; }
+function u64(n) { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; }
+
+test('F138-AC-26: textured character kit of the Web PCK is measured from its file table against chr_textured_core_budget', async () => {
+  const { pckEntries, chrTexturedBytes, parseChrBudget } = await import('../check-build-size.mjs');
+  const defaults = fs.readFileSync(path.join(here, '..', '..', '..', 'docs', '00-overview', 'CONFIG_DEFAULTS.md'), 'utf8');
+  assert.equal(parseChrBudget(defaults), 4 * MB);
+  assert.throws(() => parseChrBudget('| `x` | 1 |'), /chr_textured_core_budget/);
+  const files = {
+    'res://.godot/imported/chr_body_kid_a.glb-0123456789abcdef0123456789abcdef.scn': rand(30_000),
+    '.godot/imported/chr_kit_a_albedo.png-0123456789abcdef0123456789abcdef.s3tc.ctex': rand(10_000),
+    'assets/models/chr/textured/anim_kid_a.glb.import': Buffer.from('[remap]\n'),
+    'assets/models/chr/chr_body_kid_a.res': rand(50_000),
+    '.godot/imported/env_playground_gate_a.glb-0123456789abcdef0123456789abcdef.scn': rand(40_000),
+  };
+  for (const version of [2, 3]) {
+    const pck = fakePck(files, version);
+    const entries = pckEntries(pck);
+    assert.equal(entries.length, 5, `format ${version}`);
+    const counted = chrTexturedBytes(pck);
+    assert.equal(counted.files, 3, `format ${version}`);
+    assert.ok(counted.bytes > 39_000 && counted.bytes < 41_500, `${counted.bytes}`);
+  }
+  assert.throws(() => pckEntries(Buffer.from('nope')), /GDPC/);
+
+  const budget = parseBudget(tiny);
+  const d = tmp();
+  fs.mkdirSync(path.join(d, 'web'));
+  fs.writeFileSync(path.join(d, 'web', 'index.pck'), fakePck(files));
+  const rows = measure({ web: path.join(d, 'web'), chr: 30_000 }, budget);
+  const chr = rows.find((r) => r.name === 'chr textured core');
+  assert.equal(chr.ok, false);
+  assert.equal(chr.limit, 30_000);
+  assert.match(renderReport(rows, budget), /\| chr textured core \| Brotli, 3 files of index\.pck \|/);
+  assert.equal(measure({ web: path.join(d, 'web'), chr: 4 * MB }, budget).find((r) => r.name === 'chr textured core').ok, true);
+  // CLI: the limit comes from CONFIG_DEFAULTS (--defaults), blocking like the other rows.
+  const doc = path.join(d, 'defaults.md');
+  fs.writeFileSync(doc, '| `chr_textured_core_budget` | 0,03 (test) | MB nén | code | x | y |\n');
+  fs.writeFileSync(path.join(d, 'budget.md'), tiny.replace('≤ 0,02 MB', '≤ 1 MB'));
+  const run = (...a) => spawnSync(process.execPath, [path.join(here, '..', 'check-build-size.mjs'), `--budget=${path.join(d, 'budget.md')}`, ...a], { encoding: 'utf8' });
+  const over = run(`--web=${path.join(d, 'web')}`, `--defaults=${doc}`);
+  assert.equal(over.status, 1, over.stdout + over.stderr);
+  assert.match(over.stderr, /chr textured core .* > 0\.03 MB \(chr_textured_core_budget\)/);
+  fs.writeFileSync(doc, '| `chr_textured_core_budget` | 4 (test) | MB nén | code | x | y |\n');
+  const ok = run(`--web=${path.join(d, 'web')}`, `--defaults=${doc}`);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  fs.rmSync(d, { recursive: true, force: true });
+});

@@ -9,3 +9,4 @@ code = "acc_backpack_owl"
 slot = "back"
 tint_token = "wood"
 mesh = ExtResource("2_mesh")
+textured_model = "chr_acc_backpack_owl_a"

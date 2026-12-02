@@ -20,6 +20,11 @@ signal quest_object_requested(interactable_id: String)
 const QUEST_MARKER_SCENE: PackedScene = preload("res://scenes/quest/QuestMarker3D.tscn")
 ## F111: `event_board` — the event board of Quảng trường Tia Sáng opens the Event center on its "Sự kiện" tab.
 const KIND_SCREENS: Dictionary = {"quest_board": &"quest_journal", "exam_board": &"exam_lobby", "event_board": &"event_center"}
+## F138 (CHARACTER_SYSTEM §4.2): the one-shot clip the player plays when using an interactable of a kind (display only).
+const KIND_ACTIONS: Dictionary = {
+	"collectible": &"pick_up", "discovery": &"interact", "quest_object": &"interact", "minigame_station": &"interact",
+	"quest_board": &"touch_board", "exam_board": &"touch_board", "event_board": &"touch_board",
+}
 ## Arguments per interactable id (the school assignments board opens the "Nhà trường giao" tab).
 const INTERACTABLE_ARGS: Dictionary = {"board.school_assignments": {"tab": "assigned"}, "board.events": {"tab": "events"}}
 const SCREEN_QUEST_JOURNAL: StringName = &"quest_journal"
@@ -164,6 +169,9 @@ func _set_focus(item: Interactable) -> void:
 
 
 func _on_interacted(interactable_id: String, item: Interactable) -> void:
+	var driver: AnimDriver = player.get("anim_driver") as AnimDriver if player != null else null
+	if driver != null and KIND_ACTIONS.has(item.kind):
+		driver.play_action(KIND_ACTIONS[item.kind] as StringName)
 	match item.kind:
 		"portal":
 			portal_requested.emit(interactable_id, String(item.get("target_area_id")) if item is AreaPortal else "")

@@ -4800,6 +4800,9 @@ msgstr ""
 msgid "ui.settings.licenses.audio"
 msgstr ""
 
+msgid "ui.settings.licenses.graphics"
+msgstr ""
+
 msgid "ui.settings.licenses_engine"
 msgstr ""
 

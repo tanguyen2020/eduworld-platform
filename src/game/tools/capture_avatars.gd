@@ -4,6 +4,7 @@ extends SceneTree
 ## expressions, one pose of every animation clip, and the 5 growth stages of the Spark Tree. Needs a renderer (not --headless):
 ##   godot --path src/game -s res://tools/capture_avatars.gd -- --out=<dir> [--tag=after] [--shots=lineup,poses]
 ##   godot --path src/game --rendering-method gl_compatibility -s res://tools/capture_avatars.gd -- --out=<dir> --tag=web
+## F138: `--kit=code` renders the F068 code avatars instead of the textured kit (before/after shots).
 ## Display only: sample avatar configs of the F070 fixture catalog codes, no network, no server state.
 
 const ZONE: String = "res://scenes/world/zones/main_hub/Zone.tscn"
@@ -50,6 +51,8 @@ func _run() -> void:
 	var out_dir: String = _arg("out", ProjectSettings.globalize_path("user://capture_avatars"))
 	var tag: String = _arg("tag", "after")
 	var only: PackedStringArray = _arg("shots", "").split(",", false)
+	# F138: --kit=code draws the F068 code avatars (before/after), the default is the textured kit when present.
+	TexturedKit.enabled = _arg("kit", "textured") != "code"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	root.size = Vector2i(1280, 720)
 	(root.get_node("QualityManager")).call("apply_preset", _arg("preset", "medium"), false)
@@ -68,6 +71,9 @@ func _run() -> void:
 		"lineup": _lineup, "accessories": _accessories, "body_types": _body_types, "expressions": _expressions,
 		"poses_move": _poses.bind(CharacterPoses.LOCOMOTION), "poses_emotes": _poses.bind(CharacterPoses.EMOTES),
 		"closeup": _closeup, "spark_stages": _spark_stages,
+		# F138-AC-22 (TC-UI-007): the same still lineup on every renderer, compared by SSIM (test_renderer_parity_characters).
+		"parity": _lineup,
+		"poses_textured": _textured_poses,
 	}
 	var count: int = 0
 	for shot: String in shots:
@@ -178,6 +184,31 @@ func _poses(clips: PackedStringArray) -> void:
 		var expression: String = {"run": "trying", "jump": "surprised", "apologize": "trying"}.get(clip_name, "happy")
 		rig.set_expression("neutral" if clip_name in ["idle", "walk"] else expression)
 	_frame(float(clips.size()) * 0.95 + 0.4, 1.6)
+
+
+## F138: one pose of eight textured clips (TexturedKit, 40 % into each clip) with the first face of its timeline.
+func _textured_poses() -> void:
+	var clips: Dictionary = TexturedKit.clips()
+	var names: PackedStringArray = ["idle", "walk", "run", "jump", "wave", "cheer", "think", "sad_gentle"]
+	for i: int in names.size():
+		var anim: Animation = clips.get(StringName(names[i])) as Animation
+		if anim == null:
+			continue
+		var rig: AvatarBuilder = _rig(i, names.size(), _config(i), 0.95)
+		var player: AnimationPlayer = rig.get_node("AnimationPlayer") as AnimationPlayer
+		var library: AnimationLibrary = AnimationLibrary.new()
+		library.add_animation(&"pose", anim)
+		player.add_animation_library(&"capture", library)
+		player.play(&"capture/pose")
+		player.seek(anim.length * 0.4, true)
+		player.pause()
+		var timeline: Array = TexturedKit.face_timeline(anim)
+		var face: String = String((timeline[0] as Array)[1]) if not timeline.is_empty() else "neutral"
+		if face == KidSkeleton.BLINK:
+			rig.hold_blink()
+		else:
+			rig.set_expression(face)
+	_frame(float(names.size()) * 0.95 + 0.4, 1.6)
 
 
 ## The five Spark Tree stages side by side on the south lawn (meshes are authored around the hub tree centre).

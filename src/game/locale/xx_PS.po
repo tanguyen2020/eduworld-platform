@@ -5006,6 +5006,9 @@ msgstr "[!! Ĺïçëñçëš ~~~~ !!]"
 msgid "ui.settings.licenses.audio"
 msgstr "[!! Šöüñđš ~~~ !!]"
 
+msgid "ui.settings.licenses.graphics"
+msgstr "[!! Ğŕáþĥïçš ~~~~ !!]"
+
 msgid "ui.settings.licenses_engine"
 msgstr "[!! Ğöđöţ Ẹñğïñë (MÏŢ ĺïçëñçë) ~~~~~~~~~~~ !!]"
 

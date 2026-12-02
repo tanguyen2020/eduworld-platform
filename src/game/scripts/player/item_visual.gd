@@ -46,6 +46,11 @@ static var _loaded: Dictionary = {}
 @export var emote_clip: Animation = null
 ## Facial expression shown during the emote (KidSkeleton.EXPRESSIONS; empty → AnimDriver.EMOTE_EXPRESSION). F068.
 @export var expression: String = ""
+## F138: file of the textured kit (`TexturedKit.DIR`, name without `.glb`) drawn for this item when the client has it
+## (hair, outfit, accessories); empty or unusable → `mesh`/`scene` (F068 code mesh, fallback).
+@export var textured_model: String = ""
+## F138: clip of the textured clip set (`anim_kid_a`) played for this emote; empty or missing → `emote_clip`.
+@export var textured_clip: StringName = &""
 ## True while the visual is a primitive stand-in for the OQ-16 art (AGENTS R17).
 @export var placeholder: bool = false
 

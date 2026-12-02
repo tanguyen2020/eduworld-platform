@@ -9,3 +9,4 @@ code = "emote_apologize"
 slot = "emote"
 emote_clip = ExtResource("2_clip")
 expression = "trying"
+textured_clip = &"apologize"

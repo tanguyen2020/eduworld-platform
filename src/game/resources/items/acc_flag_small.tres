@@ -9,3 +9,4 @@ code = "acc_flag_small"
 slot = "hand"
 tint_token = "cloth_red"
 mesh = ExtResource("2_mesh")
+textured_model = "chr_acc_flag_small_a"

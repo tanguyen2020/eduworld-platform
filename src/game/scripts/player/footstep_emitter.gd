@@ -19,7 +19,7 @@ const STONE: Array[StringName] = [&"footstep_stone_a", &"footstep_stone_b", &"fo
 ## The body that walks (the parent CharacterBody3D by default).
 var body: CharacterBody3D = null
 ## Run speed of the controller (m/s): at or above it the run cadence is used.
-var run_speed: float = 5.0
+var run_speed: float = CharacterDefaults.RUN_SPEED
 ## Steps due at the cadence and steps actually played (tests).
 var due: int = 0
 var steps: int = 0

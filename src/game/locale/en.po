@@ -5552,3 +5552,6 @@ msgstr "Very soft steps of your own character. Off by default on Low graphics."
 
 msgid "ui.settings.licenses.audio"
 msgstr "Sounds"
+
+msgid "ui.settings.licenses.graphics"
+msgstr "Graphics"

@@ -9,3 +9,4 @@ code = "outfit_explorer_01"
 slot = "outfit"
 tint_token = "basket"
 mesh = ExtResource("2_mesh")
+textured_model = "chr_outfit_explorer_a"

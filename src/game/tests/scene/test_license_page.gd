@@ -29,3 +29,36 @@ func test_manifest_and_catalog_ship_with_every_preset() -> void:
 			assert_str(line).contains("resources/audio/audio_catalog.json")
 			assert_str(line).contains("assets/audio/audio_manifest.json")
 	assert_int(filters).is_greater_equal(3)
+
+
+## F138-AC-24 (F096, ADR-0107): the licences page has a "Đồ họa" part generated from
+## `assets/models/model_manifest.json` — every imported graphics pack (title, author, licence, page) and the
+## first-party files of the kit (MIT) — nothing typed by hand; the manifest ships with every export preset.
+func test_graphics_part_lists_every_pack_of_the_model_manifest() -> void:
+	var text: String = PANEL.graphics_credits()
+	assert_str(text).is_not_empty()
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PANEL.MODEL_MANIFEST))
+	var packs: Dictionary = manifest["packs"] as Dictionary
+	assert_int(packs.size()).is_greater_equal(1)
+	for id: String in packs:
+		var pack: Dictionary = packs[id] as Dictionary
+		assert_str(text).contains(String(pack["author"]))
+		assert_str(text).contains(String(pack["license"]))
+		assert_str(text).contains(String(pack["page_url"]))
+	assert_str(text).contains("Kenney")
+	assert_str(text).contains("CC0-1.0")
+	assert_str(text).contains("MIT")
+	assert_str(PANEL.license_text()).contains(text)
+
+
+func test_model_manifest_ships_and_textured_kit_is_no_longer_excluded() -> void:
+	var presets: String = FileAccess.get_file_as_string("res://export_presets.cfg")
+	var filters: int = 0
+	for line: String in presets.split("\n"):
+		if line.begins_with("include_filter="):
+			filters += 1
+			assert_str(line).contains("assets/models/model_manifest.json")
+		if line.begins_with("exclude_filter="):
+			assert_str(line).not_contains("assets/models/chr/textured")
+			assert_str(line).not_contains("assets/models/model_manifest.json")
+	assert_int(filters).is_greater_equal(3)

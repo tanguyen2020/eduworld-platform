@@ -137,6 +137,9 @@ const MATERIAL_PATHS: Dictionary = {
 	"toon": "res://resources/art/generated/mat_toon.tres",
 	"toon_no_outline": "res://resources/art/generated/mat_toon_no_outline.tres",
 	"toon_skinned": "res://resources/art/generated/mat_toon_skinned.tres",
+	"chr_skin": "res://resources/art/generated/mat_chr_skin.tres",
+	"chr_hair": "res://resources/art/generated/mat_chr_hair.tres",
+	"chr_cloth": "res://resources/art/generated/mat_chr_cloth.tres",
 }
 const ENVIRONMENT_PATHS: Dictionary = {
 	"arena": "res://resources/art/generated/env_arena.tres",

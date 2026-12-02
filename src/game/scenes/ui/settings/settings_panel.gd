@@ -27,6 +27,8 @@ const PAGE_NODES: Dictionary = {
 const FIRST_TAB: String = "language"
 ## F137-AC-17: the audio manifest the licences page reads (shipped with the build, export include_filter).
 const AUDIO_MANIFEST: String = "res://assets/audio/audio_manifest.json"
+## F138-AC-24: the imported graphics manifest the licences page reads (shipped with the build, export include_filter).
+const MODEL_MANIFEST: String = "res://assets/models/model_manifest.json"
 
 ## The tab shown when the window opens: Ngôn ngữ first, then the tab used last in this session (the panel lives as
 ## long as the world screen).
@@ -223,10 +225,44 @@ static func license_text() -> String:
 				if texts.has(key) and not shown.has(key):
 					shown[key] = true
 					parts.append("— %s —\n%s" % [key, String(texts[key]).strip_edges()])
+	var graphics: String = graphics_credits()
+	if not graphics.is_empty():
+		parts.append(graphics)
 	var audio: String = audio_credits()
 	if not audio.is_empty():
 		parts.append(audio)
 	return "\n\n".join(parts)
+
+
+## F138-AC-24 (ADR-0107): the "Đồ họa" part of the licences page, generated from `assets/models/model_manifest.json`
+## (shipped with the build) — one line per imported pack (title, version, author, licence, page) and one per
+## first-party author of the kit (MIT) — never typed by hand.
+static func graphics_credits(path: String = MODEL_MANIFEST) -> String:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary or not (data as Dictionary).get("packs") is Dictionary:
+		return ""
+	var lines: PackedStringArray = []
+	var packs: Dictionary = (data as Dictionary)["packs"] as Dictionary
+	for id: String in packs:
+		if not packs[id] is Dictionary:
+			continue
+		var pack: Dictionary = packs[id] as Dictionary
+		var url: String = String(pack.get("page_url", ""))
+		lines.append("%s %s — %s (%s) %s" % [url.get_file().capitalize(), String(pack.get("version", "")),
+				String(pack.get("author", "")), String(pack.get("license", "")), url])
+	var own: Dictionary = {}
+	for raw: Variant in (data as Dictionary).get("files", []) as Array:
+		if not raw is Dictionary:
+			continue
+		var f: Dictionary = raw as Dictionary
+		if f.get("sources", []) is Array and (f.get("sources", []) as Array).is_empty():
+			own["%s (%s)" % [String(f.get("author", "")), String(f.get("license", ""))]] = true
+	for line: Variant in own:
+		lines.append(String(line))
+	if lines.is_empty():
+		return ""
+	lines.sort()
+	return "— %s —\n%s" % [TranslationServer.translate("ui.settings.licenses.graphics"), "\n".join(lines)]
 
 
 ## F137-AC-17: the "Âm thanh" part of the licences page, generated from `assets/audio/audio_manifest.json` (shipped with

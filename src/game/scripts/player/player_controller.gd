@@ -5,8 +5,9 @@ extends CharacterBody3D
 ## point (TapToMove). Animation follows velocity through AnimDriver. Only local movement: no position sync until
 ## F092, no business logic, no service calls (AGENTS R1). Keyboard moves at run speed; the joystick scales speed.
 
-@export var walk_speed: float = 2.5
-@export var run_speed: float = 5.0
+## CONFIG_DEFAULTS `walk_speed` / `run_speed` (CHARACTER_SYSTEM §2) through the one client source (R33, F138).
+@export var walk_speed: float = CharacterDefaults.WALK_SPEED
+@export var run_speed: float = CharacterDefaults.RUN_SPEED
 @export var jump_velocity: float = 4.5
 @export var turn_speed: float = 10.0
 @export var camera_rig: CameraRig = null

@@ -4,6 +4,9 @@
 //   - Android installer (each APK/AAB), iOS installer (IPA or zipped .xcarchive): file size;
 //   - Web first download: Brotli size of every file of the Web export folder (what the CDN serves pre-compressed);
 //   - each zone bundle (.pck): Brotli size ("≤ 40 MB nén");
+//   - textured characters (F138 T035, F138-AC-26): the Brotli size of the kit's entries inside the Web core PCK
+//     (imported `.glb` scenes + atlas of assets/models/chr/textured, read from the PCK file table) against
+//     `chr_textured_core_budget` of CONFIG_DEFAULTS (--defaults, R33);
 //   - audio (F137 T038, F137-AC-29): with --audio=<report of `lint_audio.mjs --budget --json`>, one row per catalog
 //     bundle (core ≤ audio_core_budget, each zone ≤ audio_zone_budget). The limits are the ones the lint read from
 //     CONFIG_DEFAULTS (R33), copied from the report, so the release report blocks on them next to the Web download.
@@ -12,6 +15,7 @@
 //
 //   node scripts/godot/check-build-size.mjs [--android=<apk|aab>]… [--ios=<ipa>] [--web=<dir>] [--bundles=<dir>] \
 //        [--audio=<lint_audio budget json>] [--report=<file.md>] [--json=<file.json>] [--budget=<markdown file, default docs/…/PERFORMANCE_BUDGET.md>]
+//        [--defaults=<markdown file, default docs/…/CONFIG_DEFAULTS.md>]
 // Exit 0 within budget, 1 over budget, 2 usage error (nothing to measure, missing file). The Markdown report is
 // attached to each release (F133-AC-04).
 import fs from 'node:fs';
@@ -21,6 +25,10 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_BUDGET = path.join(here, '..', '..', 'docs', '08-game-client', 'PERFORMANCE_BUDGET.md');
+const DEFAULT_DEFAULTS = path.join(here, '..', '..', 'docs', '00-overview', 'CONFIG_DEFAULTS.md');
+/** Imported files of the textured character kit inside a PCK (F138): the `.glb` scenes / atlas textures of
+ * assets/models/chr/textured as `.godot/imported/<file>-<md5>.<ext>` and their `.import` files. */
+const CHR_TEXTURED = /(^|\/)(?:chr|anim)_[a-z0-9_]+_a(?:\.glb|_albedo\.png)(?:-[0-9a-f]{32}\.[a-z0-9.]+|\.import)$/;
 const ROWS = {
   android: /^Bản cài Android/,
   ios: /^Bản cài iOS/,
@@ -54,6 +62,53 @@ export function parseBudget(markdown) {
   return out;
 }
 
+/** `chr_textured_core_budget` (MB nén) of CONFIG_DEFAULTS (Markdown text) in bytes. */
+export function parseChrBudget(markdown) {
+  const line = markdown.split(/\r?\n/).find((l) => l.startsWith('| `chr_textured_core_budget`'));
+  const m = line && line.split('|')[2].match(/([0-9]+(?:[.,][0-9]+)?)/);
+  if (!m) throw new Error('check-build-size: no chr_textured_core_budget row in CONFIG_DEFAULTS');
+  return Math.round(Number(m[1].replace(',', '.')) * UNIT.MB);
+}
+
+/** File table of a Godot 4 PCK (format 2: directory after the header; format 3, Godot 4.4+: at `dir_offset`):
+ * [{path, offset, size}] with absolute offsets. Encrypted directories are refused. */
+export function pckEntries(buf) {
+  if (buf.length < 24 || buf.toString('latin1', 0, 4) !== 'GDPC') throw new Error('check-build-size: not a PCK (GDPC magic)');
+  const version = buf.readUInt32LE(4);
+  const flags = buf.readUInt32LE(20);
+  if (flags & 1) throw new Error('check-build-size: encrypted PCK directory');
+  const fileBase = Number(buf.readBigUInt64LE(24));
+  let at;
+  if (version >= 3) at = Number(buf.readBigUInt64LE(32));
+  else if (version === 2) at = 32 + 16 * 4;
+  else throw new Error(`check-build-size: PCK format ${version} not supported`);
+  const relative = (flags & 2) !== 0;
+  const count = buf.readUInt32LE(at); at += 4;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const len = buf.readUInt32LE(at); at += 4;
+    const name = buf.toString('utf8', at, at + len).replace(/\0+$/, ''); at += len;
+    const offset = Number(buf.readBigUInt64LE(at)); at += 8;
+    const size = Number(buf.readBigUInt64LE(at)); at += 8;
+    at += 16; // md5
+    at += 4; // flags
+    out.push({ path: name.replace(/^res:\/\//, ''), offset: relative ? fileBase + offset : offset, size });
+  }
+  return out;
+}
+
+/** Brotli bytes and count of the textured character entries of a PCK buffer. */
+export function chrTexturedBytes(buf) {
+  let bytes = 0;
+  let files = 0;
+  for (const e of pckEntries(buf)) {
+    if (!CHR_TEXTURED.test(e.path)) continue;
+    bytes += brotli(buf.subarray(e.offset, e.offset + e.size));
+    files += 1;
+  }
+  return { bytes, files };
+}
+
 const brotli = (buf) => zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9,
   [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }).length;
 
@@ -63,7 +118,7 @@ function filesOf(dir) {
 }
 
 /** Rows {name, kind, bytes, limit, ok, how} for the given artifacts. */
-export function measure({ android = [], ios = [], web = '', bundles = '', audio = null }, budget) {
+export function measure({ android = [], ios = [], web = '', bundles = '', audio = null, chr = 0 }, budget) {
   const rows = [];
   const row = (name, kind, bytes, how, limit = budget[kind]) => rows.push({ name, kind, bytes, limit, ok: bytes <= limit, how });
   for (const f of [].concat(android)) row(`android ${path.basename(f)}`, 'android', fs.statSync(f).size, 'file size');
@@ -71,6 +126,11 @@ export function measure({ android = [], ios = [], web = '', bundles = '', audio 
   if (web) {
     const total = filesOf(web).reduce((sum, f) => sum + brotli(fs.readFileSync(f)), 0);
     row('web first download', 'web', total, 'Brotli, all files');
+    const pck = filesOf(web).find((f) => f.endsWith('.pck'));
+    if (chr > 0 && pck) {
+      const kit = chrTexturedBytes(fs.readFileSync(pck));
+      row('chr textured core', 'chr', kit.bytes, `Brotli, ${kit.files} files of ${path.basename(pck)}`, chr);
+    }
   }
   if (bundles) {
     for (const f of filesOf(bundles).filter((f) => f.endsWith('.pck')).sort()) {
@@ -113,7 +173,8 @@ export function renderReport(rows, budget) {
 }
 
 function main(argv) {
-  const opts = { android: [], ios: [], web: '', bundles: '', audio: '', report: '', json: '', budget: DEFAULT_BUDGET };
+  const opts = { android: [], ios: [], web: '', bundles: '', audio: '', report: '', json: '', budget: DEFAULT_BUDGET,
+    defaults: DEFAULT_DEFAULTS };
   for (const a of argv) {
     const m = a.match(/^--([a-z]+)=(.*)$/);
     if (!m || !(m[1] in opts)) { console.error(`check-build-size: unknown argument ${a}`); return 2; }
@@ -124,14 +185,16 @@ function main(argv) {
   for (const f of inputs) if (!fs.existsSync(f)) { console.error(`check-build-size: ${f} not found`); return 2; }
   const budget = parseBudget(fs.readFileSync(opts.budget, 'utf8'));
   const audio = opts.audio ? JSON.parse(fs.readFileSync(opts.audio, 'utf8')) : null;
-  const rows = measure({ ...opts, audio }, budget);
+  const chr = opts.web ? parseChrBudget(fs.readFileSync(opts.defaults, 'utf8')) : 0;
+  const rows = measure({ ...opts, audio, chr }, budget);
   const text = renderReport(rows, budget);
   process.stdout.write(text);
   if (opts.report) fs.writeFileSync(opts.report, text);
   if (opts.json) fs.writeFileSync(opts.json, JSON.stringify({ budget, rows }, null, 2) + '\n');
   const over = rows.filter((r) => !r.ok);
   for (const r of over) {
-    const owner = r.kind !== 'audio' ? 'PERFORMANCE_BUDGET §11' : r.name === 'audio core' ? 'audio_core_budget' : 'audio_zone_budget';
+    const owner = r.kind === 'chr' ? 'chr_textured_core_budget' : r.kind !== 'audio' ? 'PERFORMANCE_BUDGET §11'
+      : r.name === 'audio core' ? 'audio_core_budget' : 'audio_zone_budget';
     console.error(`check-build-size: ${r.name} ${mb(r.bytes)} > ${mb(r.limit)} (${owner})`);
   }
   return over.length ? 1 : 0;

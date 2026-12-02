@@ -9,3 +9,4 @@ code = "acc_glasses_round"
 slot = "face"
 tint_token = "eye"
 mesh = ExtResource("2_mesh")
+textured_model = "chr_acc_glasses_round_a"

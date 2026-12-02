@@ -8,3 +8,4 @@ script = ExtResource("1_visual")
 code = "emote_celebrate"
 slot = "emote"
 emote_clip = ExtResource("2_clip")
+textured_clip = &"celebrate"

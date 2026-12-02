@@ -69,13 +69,15 @@ func report() -> Dictionary:
 
 ## Static budget of a 3D subtree: triangles of visible meshes (MultiMesh: × drawn instances), draw-call proxy (one
 ## per mesh surface and material pass — the F067 toon outline is a second pass — or 3D label) and dynamic bodies
-## (characters + rigid bodies).
+## (characters + rigid bodies). A mesh drawn only from some distance on (visibility range begin > 0: the LOD1/LOD2 or
+## impostor of a textured avatar, F138) is not counted: the proxy is the near view.
 static func scene_stats(root: Node) -> Dictionary:
 	var triangles: int = 0
 	var draw_calls: int = 0
 	var dynamic_bodies: int = 0
 	for node: Node in root.find_children("*", "", true, false):
-		if node is MeshInstance3D and (node as MeshInstance3D).mesh != null and (node as MeshInstance3D).is_visible_in_tree():
+		if node is MeshInstance3D and (node as MeshInstance3D).mesh != null and (node as MeshInstance3D).is_visible_in_tree() \
+				and (node as MeshInstance3D).visibility_range_begin <= 0.0:
 			var mi: MeshInstance3D = node as MeshInstance3D
 			triangles += mi.mesh.get_faces().size() / 3
 			for s: int in mi.mesh.get_surface_count():

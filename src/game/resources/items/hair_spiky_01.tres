@@ -8,3 +8,4 @@ script = ExtResource("1_visual")
 code = "hair_spiky_01"
 slot = "hair"
 mesh = ExtResource("2_mesh")
+textured_model = "chr_hair_spiky_a"

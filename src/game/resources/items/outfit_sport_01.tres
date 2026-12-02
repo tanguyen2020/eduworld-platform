@@ -9,3 +9,4 @@ code = "outfit_sport_01"
 slot = "outfit"
 tint_token = "cloth_blue"
 mesh = ExtResource("2_mesh")
+textured_model = "chr_outfit_sport_a"

@@ -984,6 +984,46 @@ export function formatToonMaterial(map, version, { label, slots, smoothNormals =
   return resource('ShaderMaterial', subs, ext, props, mark(`Toon material preset "${label}"`, version));
 }
 
+export const TEXTURED_SHADER = 'res://resources/art/shaders/toon_textured.gdshader';
+export const TEXTURED_OUTLINE_SHADER = 'res://resources/art/shaders/toon_textured_outline.gdshader';
+/** Shared atlas of the textured character kit (F138, CHARACTER_SYSTEM §4.2; drawn by src/game/tools/blender/chr_atlas.py). */
+export const CHR_ATLAS = 'res://assets/models/chr/textured/chr_kit_a_albedo.png';
+
+/**
+ * Material preset of the textured characters (F138, ADR-0107): the cel light of the toon tokens on the shared atlas;
+ * `tintMode` 0 = atlas colour (chr_cloth), 1 = × skin tone (chr_skin), 2 = × hair colour (chr_hair) on the paint mask
+ * (atlas alpha) — the colours are per-instance parameters set by AvatarBuilder. Next pass: the skinned ink outline.
+ */
+export function formatTexturedMaterial(map, version, { label, tintMode }) {
+  const v = (p) => {
+    if (!map.has(p)) throw new Error(`textured material needs token ${p}`);
+    return map.get(p).value;
+  };
+  const ext = [
+    { type: 'Shader', path: TEXTURED_SHADER, id: '1_shader' },
+    { type: 'Shader', path: TEXTURED_OUTLINE_SHADER, id: '2_outline' },
+    { type: 'Texture2D', path: CHR_ATLAS, id: '3_atlas' },
+  ];
+  const subs = [{ type: 'ShaderMaterial', id: 'ShaderMaterial_outline', props: [
+    ['render_priority', '0'],
+    ['shader', 'ExtResource("2_outline")'],
+    ['shader_parameter/outline_color', godotColor(v('outline.color'))],
+    ['shader_parameter/outline_width', gdFloat(Number(v('outline.width')))],
+  ] }];
+  const props = [
+    ['render_priority', '0'],
+    ['next_pass', 'SubResource("ShaderMaterial_outline")'],
+    ['shader', 'ExtResource("1_shader")'],
+    ['shader_parameter/atlas', 'ExtResource("3_atlas")'],
+    ['shader_parameter/tint_mode', String(tintMode)],
+    ['shader_parameter/toon_steps', gdFloat(Number(v('toon.steps')))],
+    ['shader_parameter/shadow_tint', godotColor(v('toon.shadow_tint'))],
+    ['shader_parameter/rim_strength', gdFloat(Number(v('toon.rim_strength')))],
+    ['shader_parameter/band_softness', gdFloat(Number(v('toon.band_softness')))],
+  ];
+  return resource('ShaderMaterial', subs, ext, props, mark(`Textured character material preset "${label}"`, version));
+}
+
 /** '#RRGGBB' → ['r', 'g', 'b', 'a'] float strings of a Godot Color (flat form of PackedColorArray). */
 function colorFloats(hex) {
   return godotColor(hex).slice('Color('.length, -1).split(', ');

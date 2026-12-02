@@ -5552,3 +5552,6 @@ msgstr "Tiếng bước chân rất nhỏ của chính nhân vật của em. Đ�
 
 msgid "ui.settings.licenses.audio"
 msgstr "Âm thanh"
+
+msgid "ui.settings.licenses.graphics"
+msgstr "Đồ họa"

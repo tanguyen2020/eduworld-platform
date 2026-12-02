@@ -9,3 +9,4 @@ code = "outfit_rain_01"
 slot = "outfit"
 tint_token = "wall_yellow"
 mesh = ExtResource("2_mesh")
+textured_model = "chr_outfit_rain_a"

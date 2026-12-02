@@ -18,6 +18,14 @@
 - Q: Bộ ảnh lượt đầu (thân khối vuông, hai tay ngang trước bụng như bưng khay, tóc "curly" không xoăn, nhiều kiểu tóc giống nhau) — sửa thế nào khi owner không tự chỉnh được? → A: Giữ nền Kenney Mini Characters (CC0) và **tinh chỉnh bằng script** + **bộ animation mới** để gần nhất "Chibi anime cartoon 3D": bo tròn hình khối (đầu, thân, tay/chân, bàn tay, giày) trong ngân sách; tư thế nghỉ tay buông dọc thân, không clip nào giữ tư thế bưng khay; tóc curly dựng lại thành cụm lọn tròn, bob/ponytail/short/spiky/braids khác dáng rõ, mũ không xuyên tóc (sửa lỗi búi cao xuyên mũ); viền tay áo/gấu mềm, màu từ token; bộ clip mới tự dựng trên `kid_base` (locomotion có giải tiếp đất/không trượt chân ở tốc độ trong game, emote, tương tác), sửa `sit` 0,17 s / `fall` 0,33 s của pack; ảnh xem trước bản `-v2` giữ ảnh cũ để so sánh. Tích hợp Godot là job khác. [Confirmed — owner giao quyết định 2026-11-29]
 - Q: NPC? → A: NPC chính (Bưu tá, Nông dân, Học giả — mesh sinh bằng code hiện có) dùng tổ hợp cố định của cùng bộ (`chr_npc_<tên>_a`) ở P3; chưa có thì giữ mesh sinh bằng code. [Proposed]
 
+### Session 2026-11-29 — tích hợp Godot (owner "chốt hết": chọn phương án an toàn nhất)
+
+- Q: Tốc độ đi/chạy (`player_controller.gd` đang 2,5 / 5,0 m/s, clip v2 giải không trượt ở 3,0 / 5,5)? → A: Theo tài liệu sở hữu CHARACTER_SYSTEM §2 / CONFIG_DEFAULTS `walk_speed`/`run_speed` = **3,0 / 5,5 m/s**; controller và driver đọc từ một nguồn trong client (`CharacterDefaults`, test so với CONFIG_DEFAULTS), không ghi số trong code; vẫn đặt time scale `walk`/`run` = tốc độ thật / `ground_speed` để joystick chậm không trượt chân; `max_speed_mps` của server (7) không đổi. [Confirmed — owner "chốt hết", quyết định coordinator 2026-11-29]
+- Q: Client dùng file chưa được owner duyệt (T043 còn mở)? → A: Client chỉ dùng file có bản ghi manifest `review.agent_checked = true`; bản **release** còn cần `review.owner_approved = true` — tới khi owner duyệt, bản phát hành cho học sinh vẫn là nhân vật sinh bằng code; bản debug/editor (review, benchmark, ảnh) dùng bộ có texture. [Confirmed — owner "chốt hết" 2026-11-29]
+- Q: 40 avatar × nhiều slot vượt ngân sách draw call? → A: `AvatarBuilder` gộp thân + mọi slot có texture thành một mesh skinned mỗi LOD (≤ 3 surface theo material, cache theo bộ file) như CHARACTER_SYSTEM §5.2; màu da/tóc là tham số instance trên 3 material dùng chung; LOD theo `chr_lod_distances` 8 / 18 / 30 m, impostor từ 30 m. [Confirmed — owner "chốt hết" 2026-11-29]
+- Q: Nhân vật có texture bị vằn bóng (shadow acne) trên Mobile? → A: Nhân vật không nhận bóng nắng (`shadows_disabled`), vẫn đổ bóng (blob shadow trên Web) — giống Compatibility, an toàn cho parity; mặt decal không đổ bóng, không viền. [Confirmed — owner "chốt hết" 2026-11-29]
+- Q: NPC (US6, P3)? → A: Giữ NPC sinh bằng code (F068: nón lá, áo bà ba, mũ bưu tá, khăn đóng) — bộ Kenney + catalog chưa có các món này, tổ hợp tóc/trang phục trẻ em sẽ làm mất nhận diện văn hóa của NPC; `chr_npc_*_a` cần phụ kiện NPC dựng bằng script (T037–T039 mở). [Confirmed — owner "chốt hết" 2026-11-29: phương án an toàn nhất]
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Nhân vật có texture, đủ mọi item catalog (Priority: P1) 🎯 MVP
@@ -212,4 +220,4 @@ NFR: NFR-COMP-001, NFR-COMP-004, NFR-PERF-006, NFR-MAINT-007.
 
 - Blender 4.5 LTS có trên máy dựng asset (owner 2026-11-29); CI không cần Blender.
 - Godot 4.x của repo nhập được `.glb` có skin `kid_base` và cho gán material ngoài theo tên; shader cel hiện có mở rộng được cho texture + mặt nạ tô (việc tích hợp, US4).
-- Câu hỏi mở cho owner: F138-1 tách slot trang phục; F138-2 thêm item hỗ trợ (kính, máy trợ thính, xe lăn) từ pack; F138-3 duyệt bộ ảnh (SC-005).
+- Câu hỏi mở cho owner: F138-1 tách slot trang phục; F138-2 thêm item hỗ trợ (kính, máy trợ thính, xe lăn) từ pack; F138-3 duyệt bộ ảnh (SC-005); F138-4 draw call Hub 40 người (20 nhân vật đầy đủ × ≥ 8 pass vượt 100 draw call của `scene_budget_hub`, cả trước F138 — giảm `full_characters` hoặc bỏ viền ở LOD1+, quyết sau đo thiết bị lab); F138-5 NPC có texture cần phụ kiện NPC (nón lá, khăn đóng, mũ bưu tá) dựng bằng script.

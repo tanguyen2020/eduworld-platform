@@ -73,7 +73,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -92,7 +92,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -111,7 +111,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -130,7 +130,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -156,7 +156,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -182,7 +182,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -208,7 +208,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -234,7 +234,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -260,7 +260,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -286,7 +286,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -312,7 +312,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -338,7 +338,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -364,7 +364,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -390,7 +390,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -416,7 +416,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -442,7 +442,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -468,7 +468,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -486,7 +486,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -512,7 +512,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -538,7 +538,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -564,7 +564,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -590,7 +590,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -616,7 +616,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
@@ -642,7 +642,7 @@
         "script": "src/game/tools/blender/build_characters.py"
       },
       "review": {
-        "agent_checked": false,
+        "agent_checked": true,
         "owner_approved": false
       }
     },
