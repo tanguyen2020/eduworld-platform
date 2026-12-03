@@ -1,0 +1,79 @@
+# BẢN NHÁP DELTA của F142 — chưa áp vào contract nguồn. Task T006 chép operation dưới đây vào
+# specs/openapi/modules/game.internal.v1.yaml (tag mới `match-void`), chạy `make gen MOD=game` và
+# `make test-contract`. File tự chứa để lint độc lập; ở bản nguồn, response lỗi dùng
+# common/internal-common.v1.yaml#/components/responses/*.
+openapi: 3.1.0
+info:
+  title: EduWorld module game — Internal API (delta F142)
+  version: 0.1.0-f142
+  description: |
+    Facade gọi **trong tiến trình** (ADR-0074, ADR-0040). Module competition đọc trạng thái bút toán bù mà module game
+    đã ghi khi tiêu thụ `match.voided` (ADR-0109 mục 8) để hiện trong chi tiết vô hiệu (F142-AC-23, F142-AC-30).
+    Chỉ đọc: phản ứng phụ (ghi bút toán bù) đi qua event, không qua facade (R29).
+  license:
+    name: Proprietary — EduWorld
+    identifier: LicenseRef-EduWorld-Proprietary
+tags:
+  - name: match-void
+    description: Trạng thái bút toán bù XP, điểm season track, điểm sự kiện của một lần vô hiệu trận (F142)
+paths:
+  /internal/v1/match-voids/{void_id}/compensation:
+    get:
+      tags: [match-void]
+      operationId: getMatchVoidCompensation
+      summary: Trạng thái và số bút toán bù module game đã ghi cho một lần vô hiệu trận
+      description: |
+        Đọc trong `TenantScope` của request (tenant của trận). `status = pending` khi module game chưa nhận `match.voided`
+        (chưa có dòng nào và event chưa xử lý); `done` khi consumer `game.match_void_compensation` đã xử lý xong cho mọi
+        người tham gia trong tenant. Không trả `student_id` hay số XP từng người.
+      x-allowed-callers:
+        - competition
+      x-context-required:
+        - tenant_scope
+      parameters:
+        - name: void_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Trạng thái bút toán bù
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchVoidCompensation' }
+              examples:
+                done:
+                  value: { void_id: 0193f142-0000-7000-8000-000000000001, status: done, students_processed: 2, xp_entries: 0, season_point_entries: 2, event_point_entries: 0 }
+        '403':
+          description: CALLER_NOT_ALLOWED — module gọi không nằm trong x-allowed-callers
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+components:
+  schemas:
+    MatchVoidCompensation:
+      type: object
+      additionalProperties: false
+      required: [void_id, status, students_processed, xp_entries, season_point_entries, event_point_entries]
+      properties:
+        void_id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, done] }
+        students_processed: { type: integer, minimum: 0, maximum: 40 }
+        xp_entries: { type: integer, minimum: 0 }
+        season_point_entries: { type: integer, minimum: 0 }
+        event_point_entries: { type: integer, minimum: 0 }
+        processed_at: { type: [string, 'null'], format: date-time }
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri, maxLength: 2048 }
+        title: { type: string, maxLength: 255 }
+        status: { type: integer }
+        code: { type: string, maxLength: 64 }
+        detail: { type: string, maxLength: 1000 }

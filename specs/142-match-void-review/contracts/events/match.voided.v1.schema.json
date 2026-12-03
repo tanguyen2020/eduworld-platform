@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.eduworld.vn/events/payloads/competition/match.voided.v1.schema.json",
+  "title": "Payload match.voided v1 (module competition, owner F142)",
+  "description": "Một lần vô hiệu trận vừa được người thứ hai duyệt (ADR-0109, ANTI_CHEAT §9.1), phát cùng transaction duyệt (outbox), một lần mỗi trận. Envelope subject = {type: match, id: match_id}, tenant_id = tenant của trận. Consumer: competition (tính lại chuỗi rating, leaderboard kỳ còn mở), game (bút toán bù XP/điểm mùa/điểm sự kiện), chat (thông báo match_result_adjusted), audit, analytics. Learning KHÔNG tiêu thụ (learning record không đổi). Không ghi chú tự do, không tên (R14, R16). Bản nháp — T007 chép vào specs/events/payloads/competition/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["void_id", "match_id", "completed_event_id", "mode", "ranked", "rated", "subject_id", "season_id", "grade_level", "match_ended_at", "reason_code", "participants", "requested_by", "approved_by", "voided_at"],
+  "properties": {
+    "void_id": { "type": "string", "format": "uuid" },
+    "match_id": { "type": "string", "format": "uuid" },
+    "completed_event_id": { "type": "string", "format": "uuid", "description": "event_id của match.completed gốc — module game tìm bút toán điểm mùa/sự kiện theo source_event_id" },
+    "mode": { "type": "string", "enum": ["battle_1v1", "team_battle", "coop_challenge", "timed_quiz", "tournament"] },
+    "ranked": { "type": "boolean" },
+    "rated": { "type": "boolean", "description": "true thì competition tính lại chuỗi rating của người tham gia" },
+    "subject_id": { "type": "string", "format": "uuid" },
+    "season_id": { "type": "string", "format": "uuid" },
+    "grade_level": { "type": "integer", "minimum": 1, "maximum": 9 },
+    "tournament_id": { "type": ["string", "null"], "format": "uuid" },
+    "tournament_node_id": { "type": ["string", "null"], "format": "uuid" },
+    "match_ended_at": { "type": "string", "format": "date-time", "description": "Xác định các kỳ bảng xếp hạng của bút toán bù (COMPETITION_SYSTEM §9.3)" },
+    "reason_code": { "type": "string", "enum": ["answer_timing", "account_sharing", "win_trading", "tampered_client", "other"] },
+    "participants": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["student_id", "tenant_id", "school_id"],
+        "properties": {
+          "student_id": { "type": "string", "format": "uuid" },
+          "tenant_id": { "type": "string", "format": "uuid" },
+          "school_id": { "type": "string", "format": "uuid" }
+        }
+      }
+    },
+    "requested_by": { "type": "string", "format": "uuid" },
+    "approved_by": { "type": "string", "format": "uuid" },
+    "voided_at": { "type": "string", "format": "date-time" }
+  },
+  "examples": [
+    {
+      "void_id": "0193f142-0000-7000-8000-000000000001",
+      "match_id": "0193a5f4-6c1e-7b2a-9d1f-0000000000c1",
+      "completed_event_id": "0193a5f4-6c1e-7b2a-9d1f-0000000000e1",
+      "mode": "battle_1v1",
+      "ranked": true,
+      "rated": true,
+      "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000000d1",
+      "season_id": "01936a00-0000-7000-8000-000000106001",
+      "grade_level": 7,
+      "tournament_id": null,
+      "tournament_node_id": null,
+      "match_ended_at": "2026-12-01T08:15:00Z",
+      "reason_code": "answer_timing",
+      "participants": [
+        { "student_id": "0193a5f4-6c1e-7b2a-9d1f-000000000006", "tenant_id": "0193a5f4-6c1e-7b2a-9d1f-0000000000a1", "school_id": "0193a5f4-6c1e-7b2a-9d1f-000000000011" },
+        { "student_id": "0193a5f4-6c1e-7b2a-9d1f-000000000007", "tenant_id": "0193a5f4-6c1e-7b2a-9d1f-0000000000a1", "school_id": "0193a5f4-6c1e-7b2a-9d1f-000000000011" }
+      ],
+      "requested_by": "0193a5f4-6c1e-7b2a-9d1f-0000000000f1",
+      "approved_by": "0193a5f4-6c1e-7b2a-9d1f-0000000000f2",
+      "voided_at": "2026-12-03T02:00:00Z"
+    }
+  ]
+}

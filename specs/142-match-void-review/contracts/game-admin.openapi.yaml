@@ -1,0 +1,620 @@
+# BẢN NHÁP DELTA của F142 — chưa áp vào contract nguồn. Task T005 chép các path/schema dưới đây vào
+# specs/openapi/eduworld-api.v1.yaml (tag game-admin, x-service competition), chạy scripts/openapi/split-public.mjs
+# và `make gen MOD=competition`. Tên schema dùng chung (Uuid, Timestamp, PageInfo, Problem…) ở bản nguồn thay bằng
+# $ref có sẵn; file này tự chứa để lint độc lập (Spectral + scripts/specs/check-maxlength.mjs).
+openapi: 3.1.0
+info:
+  title: EduWorld F142 — Game Operations Console, xử lý vi phạm thi đấu (delta)
+  version: 0.1.0-f142
+  summary: Hàng đợi xem xét gian lận thi đấu và vô hiệu trận hai người duyệt (ANTI_CHEAT §9.1, ADR-0109).
+  description: |-
+    INTERNAL — chỉ gateway nội bộ, client `eduworld-portal`, role platform có permission platform-only
+    `competition.integrity.read` / `competition.match.void` (thực tế chỉ `system_admin`, R8/R20). Không MFA (ADR-0094).
+    Thao tác ghi gửi `X-Tenant-Id` = tenant của trận; danh sách đọc liên tenant qua `tenant_ids` (CrossTenantScope
+    `system_admin_cross_tenant`, có audit). Mọi lệnh ghi bắt buộc `Idempotency-Key` (R10).
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://api-internal.{env}.eduworld.example/api/v1
+    description: Gateway nội bộ (APISIX); domain thật theo DEPLOYMENT.
+    variables:
+      env:
+        default: dev
+        enum: [dev, staging]
+security:
+  - keycloakAdminBearer: []
+tags:
+  - name: game-admin
+    description: INTERNAL — Game Operations Console (Admin Portal workspace A), chỉ role platform qua gateway nội bộ
+paths:
+  /game-admin/integrity-reviews:
+    get:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.view
+      tags: [game-admin]
+      operationId: listIntegrityReviews
+      summary: Hàng đợi xem xét gian lận thi đấu, mới nhất trước (keyset)
+      description: Permission `competition.integrity.read`. Vắng `tenant_ids` = mọi tenant (CrossTenantScope có audit).
+      parameters:
+        - $ref: '#/components/parameters/TenantIds'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/IntegrityReviewStatus' }
+        - name: mode
+          in: query
+          schema: { $ref: '#/components/schemas/MatchMode' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, page]
+                properties:
+                  data:
+                    type: array
+                    maxItems: 100
+                    items: { $ref: '#/components/schemas/IntegrityReviewSummary' }
+                  page: { $ref: '#/components/schemas/PageInfo' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.void
+      tags: [game-admin]
+      operationId: createIntegrityReview
+      summary: Mở mục xem xét thủ công cho một trận (ví dụ nhà trường báo)
+      description: Permission `competition.match.void`. Trận đã có mục `open`/`void_requested` → `409 CONFLICT` kèm `review_id` trong `detail`.
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IntegrityReviewCreate' }
+      responses:
+        '201':
+          description: Đã mở mục
+          headers:
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntegrityReviewDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /game-admin/integrity-reviews/{review_id}:
+    get:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.view
+      tags: [game-admin]
+      operationId: getIntegrityReview
+      summary: Chi tiết mục xem xét — dòng thời gian trận và tín hiệu (không câu trả lời thô, không chat, không tên thật)
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/ReviewId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntegrityReviewDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /game-admin/integrity-reviews/{review_id}:dismiss:
+    post:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.void
+      tags: [game-admin]
+      operationId: dismissIntegrityReview
+      summary: Đóng mục không xử lý (ghi chú bắt buộc, audit, không hệ quả lên trận)
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/ReviewId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionNote' }
+      responses:
+        '200':
+          description: Đã đóng
+          headers:
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntegrityReviewDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /game-admin/match-voids:
+    get:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.view
+      tags: [game-admin]
+      operationId: listMatchVoids
+      summary: Đề xuất và quyết định vô hiệu trận (người duyệt tìm đề xuất chờ), mới nhất trước
+      parameters:
+        - $ref: '#/components/parameters/TenantIds'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/MatchVoidStatus' }
+        - name: match_id
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, page]
+                properties:
+                  data:
+                    type: array
+                    maxItems: 100
+                    items: { $ref: '#/components/schemas/MatchVoid' }
+                  page: { $ref: '#/components/schemas/PageInfo' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.void
+      tags: [game-admin]
+      operationId: createMatchVoid
+      summary: Đề xuất vô hiệu một trận (người thứ nhất); cần System Admin khác duyệt
+      description: |
+        Permission `competition.match.void`. `409 MATCH_VOID_EXISTS` khi trận đã có đề xuất `pending_approval` hoặc vô hiệu
+        `approved`; `422 MATCH_NOT_VOIDABLE` khi trận không đủ điều kiện; `422 MATCH_VOID_WINDOW_CLOSED` ngoài
+        `match_void_window_days` hoặc mùa đã kết thúc (ANTI_CHEAT §9.1).
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MatchVoidCreate' }
+      responses:
+        '202':
+          description: Đã tạo đề xuất, chờ người thứ hai duyệt
+          headers:
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchVoid' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /game-admin/match-voids/{void_id}:
+    get:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.view
+      tags: [game-admin]
+      operationId: getMatchVoid
+      summary: Chi tiết một vô hiệu và trạng thái từng hệ quả
+      description: |
+        `effects.game_compensation` đọc qua facade `game.getMatchVoidCompensation` (R29); module game không phản hồi →
+        `game_compensation.status = unavailable`, phần còn lại vẫn trả.
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/VoidId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchVoid' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /game-admin/match-voids/{void_id}:approve:
+    post:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.void
+      tags: [game-admin]
+      operationId: approveMatchVoid
+      summary: Người thứ hai duyệt — áp hệ quả trong một transaction, phát match.voided
+      description: |
+        Người duyệt là người đề xuất → `403 PERMISSION_DENIED`; đề xuất đã xử lý → `422 INVALID_STATE_TRANSITION`;
+        cửa sổ đã đóng → `422 MATCH_VOID_WINDOW_CLOSED`.
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/VoidId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Đã duyệt; tính lại rating, bút toán module game và thông báo chạy bất đồng bộ
+          headers:
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchVoid' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /game-admin/match-voids/{void_id}:reject:
+    post:
+      x-service: competition
+      x-internal: true
+      x-portal-action: action.game_ops.integrity.void
+      tags: [game-admin]
+      operationId: rejectMatchVoid
+      summary: Người thứ hai từ chối với ghi chú; không hệ quả, mục xem xét về open
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/VoidId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionNote' }
+      responses:
+        '200':
+          description: Đã từ chối
+          headers:
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchVoid' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+components:
+  securitySchemes:
+    keycloakAdminBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token Admin Portal (`azp = eduworld-portal`), role platform; chỉ gateway nội bộ (ADR-0027).
+  headers:
+    IdempotentReplayed:
+      description: '`true` khi response phát lại từ kho idempotency (API_DESIGN §6)'
+      schema: { type: string, enum: ['true'] }
+  parameters:
+    TenantIdHeader:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      description: Tenant của trận (ADR-0065); lệch tenant của tài nguyên → 404.
+      schema: { $ref: '#/components/schemas/Uuid' }
+    TenantIds:
+      name: tenant_ids
+      in: query
+      required: false
+      description: Chỉ System Admin; vắng = mọi tenant (ADR-0027 §6).
+      style: form
+      explode: true
+      schema:
+        type: array
+        maxItems: 100
+        items: { $ref: '#/components/schemas/Uuid' }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUIDv7 (ADR-0010); cùng key khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string, maxLength: 512 }
+    ReviewId:
+      name: review_id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    VoidId:
+      name: void_id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+  responses:
+    Unauthenticated:
+      description: UNAUTHENTICATED
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: PERMISSION_DENIED (thiếu quyền, role tenant, người duyệt = người đề xuất), TENANT_MISMATCH
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: NOT_FOUND — không tồn tại hoặc ngoài tenant
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: MATCH_VOID_EXISTS, CONFLICT (đã có mục mở), IDEMPOTENCY_KEY_REUSED
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationFailed:
+      description: VALIDATION_FAILED, MATCH_NOT_VOIDABLE, MATCH_VOID_WINDOW_CLOSED, INVALID_STATE_TRANSITION
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Uuid: { type: string, format: uuid }
+    Timestamp: { type: string, format: date-time }
+    PageInfo:
+      type: object
+      required: [has_more, limit]
+      properties:
+        next_cursor: { type: [string, 'null'], maxLength: 512 }
+        has_more: { type: boolean }
+        limit: { type: integer }
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri, maxLength: 2048 }
+        title: { type: string, maxLength: 255 }
+        status: { type: integer }
+        code: { type: string, maxLength: 64 }
+        detail: { type: string, maxLength: 1000 }
+        trace_id: { type: string, maxLength: 64 }
+    MatchMode:
+      type: string
+      enum: [battle_1v1, team_battle, coop_challenge, timed_quiz, tournament]
+    IntegrityReviewStatus:
+      type: string
+      enum: [open, void_requested, voided, dismissed]
+    IntegrityReviewSource:
+      type: string
+      enum: [signals, manual]
+    IntegritySignalType:
+      type: string
+      description: Danh sách `competition.integrity_signals.signal_type` (F105 data-model) — thêm loại mới phải sửa cả hai
+      enum: [fast_answer, answer_before_shown, answer_closed_question, win_trading, device_sharing]
+    VoidReasonCode:
+      type: string
+      description: Danh sách đóng (ANTI_CHEAT §9.1)
+      enum: [answer_timing, account_sharing, win_trading, tampered_client, other]
+    MatchVoidStatus:
+      type: string
+      enum: [pending_approval, approved, rejected]
+    Nickname:
+      type: string
+      minLength: 3
+      maxLength: 32
+      description: Nickname hiển thị (ADR-0105); không có tên thật
+    ParticipantRef:
+      type: object
+      required: [student_id, nickname, school_id]
+      properties:
+        student_id: { $ref: '#/components/schemas/Uuid' }
+        nickname: { $ref: '#/components/schemas/Nickname' }
+        school_id: { $ref: '#/components/schemas/Uuid' }
+        tenant_id: { $ref: '#/components/schemas/Uuid' }
+        team_no: { type: [integer, 'null'], minimum: 0, maximum: 1 }
+    SignalCount:
+      type: object
+      required: [signal_type, count]
+      properties:
+        signal_type: { $ref: '#/components/schemas/IntegritySignalType' }
+        count: { type: integer, minimum: 0 }
+    IntegrityReviewSummary:
+      type: object
+      required: [review_id, tenant_id, match_id, mode, ranked, subject_id, grade_level, season_id, match_ended_at, status, source, signal_counts, score_total, participants, created_at]
+      properties:
+        review_id: { $ref: '#/components/schemas/Uuid' }
+        tenant_id: { $ref: '#/components/schemas/Uuid' }
+        match_id: { $ref: '#/components/schemas/Uuid' }
+        mode: { $ref: '#/components/schemas/MatchMode' }
+        ranked: { type: boolean }
+        tournament_id: { type: [string, 'null'], format: uuid }
+        subject_id: { $ref: '#/components/schemas/Uuid' }
+        grade_level: { type: integer, minimum: 1, maximum: 9 }
+        season_id: { $ref: '#/components/schemas/Uuid' }
+        match_ended_at: { $ref: '#/components/schemas/Timestamp' }
+        status: { $ref: '#/components/schemas/IntegrityReviewStatus' }
+        source: { $ref: '#/components/schemas/IntegrityReviewSource' }
+        signal_counts:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/SignalCount' }
+        score_total: { type: number, minimum: 0, maximum: 99999 }
+        voidable_until:
+          type: [string, 'null']
+          format: date-time
+          description: Hạn cuối còn vô hiệu được (min của ended_at + match_void_window_days và ends_at của mùa); null khi đã hết
+        void_id: { type: [string, 'null'], format: uuid }
+        participants:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items: { $ref: '#/components/schemas/ParticipantRef' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    TimelineAnswer:
+      type: object
+      required: [student_id, answered_at, correct, latency_ms]
+      properties:
+        student_id: { $ref: '#/components/schemas/Uuid' }
+        answered_at: { $ref: '#/components/schemas/Timestamp' }
+        correct: { type: boolean }
+        latency_ms: { type: integer, minimum: 0, maximum: 600000, description: Từ lúc server phát câu tới lúc nhận, đồng hồ server }
+    TimelineQuestion:
+      type: object
+      required: [question_no, shown_at, answers]
+      properties:
+        question_no: { type: integer, minimum: 1, maximum: 100 }
+        shown_at: { $ref: '#/components/schemas/Timestamp' }
+        answers:
+          type: array
+          maxItems: 40
+          items: { $ref: '#/components/schemas/TimelineAnswer' }
+    SignalView:
+      type: object
+      required: [signal_id, student_id, signal_type, score, created_at]
+      properties:
+        signal_id: { $ref: '#/components/schemas/Uuid' }
+        student_id: { $ref: '#/components/schemas/Uuid' }
+        signal_type: { $ref: '#/components/schemas/IntegritySignalType' }
+        score: { type: number, minimum: 0, maximum: 999 }
+        evidence_summary:
+          type: string
+          maxLength: 500
+          description: Tóm tắt từ evidence (số câu, khoảng thời gian) — không câu trả lời thô, không chat (R14)
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    Resolution:
+      type: object
+      required: [note, resolved_by, resolved_at]
+      properties:
+        note: { type: string, maxLength: 1000 }
+        resolved_by: { $ref: '#/components/schemas/Uuid' }
+        resolved_at: { $ref: '#/components/schemas/Timestamp' }
+    IntegrityReviewDetail:
+      allOf:
+        - $ref: '#/components/schemas/IntegrityReviewSummary'
+        - type: object
+          required: [timeline, signals]
+          properties:
+            timeline:
+              type: array
+              maxItems: 100
+              items: { $ref: '#/components/schemas/TimelineQuestion' }
+            signals:
+              type: array
+              maxItems: 200
+              items: { $ref: '#/components/schemas/SignalView' }
+            resolution:
+              oneOf:
+                - $ref: '#/components/schemas/Resolution'
+                - type: 'null'
+    IntegrityReviewCreate:
+      type: object
+      additionalProperties: false
+      required: [match_id, note]
+      properties:
+        match_id: { $ref: '#/components/schemas/Uuid' }
+        note: { type: string, minLength: 10, maxLength: 1000 }
+    DecisionNote:
+      type: object
+      additionalProperties: false
+      required: [note]
+      properties:
+        note: { type: string, minLength: 10, maxLength: 1000 }
+    MatchVoidCreate:
+      type: object
+      additionalProperties: false
+      required: [match_id, reason_code, reason_note]
+      properties:
+        match_id: { $ref: '#/components/schemas/Uuid' }
+        review_id: { type: [string, 'null'], format: uuid }
+        reason_code: { $ref: '#/components/schemas/VoidReasonCode' }
+        reason_note: { type: string, minLength: 10, maxLength: 1000 }
+    RecomputeStatus:
+      type: object
+      required: [student_id, mode, subject_id, status]
+      properties:
+        student_id: { $ref: '#/components/schemas/Uuid' }
+        mode: { type: string, enum: [battle_1v1, team_battle, timed_quiz] }
+        subject_id: { $ref: '#/components/schemas/Uuid' }
+        status: { type: string, enum: [pending, done, not_applicable, failed] }
+        matches_replayed: { type: integer, minimum: 0 }
+        last_error: { type: [string, 'null'], maxLength: 255, description: Mã lỗi ngắn, không PII }
+        completed_at: { type: [string, 'null'], format: date-time }
+    GameCompensation:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, done, unavailable] }
+        xp_entries: { type: integer, minimum: 0 }
+        season_point_entries: { type: integer, minimum: 0 }
+        event_point_entries: { type: integer, minimum: 0 }
+    MatchVoidEffects:
+      type: object
+      required: [points_entries, rating_recomputes, bracket_annotated, event_published]
+      properties:
+        points_entries: { type: integer, minimum: 0, description: Số bút toán bù Competition Points đã ghi }
+        rating_recomputes:
+          type: array
+          maxItems: 40
+          items: { $ref: '#/components/schemas/RecomputeStatus' }
+        bracket_annotated: { type: boolean }
+        event_published: { type: boolean, description: '`match.voided` đã ra outbox (thông báo do module chat tạo từ event)' }
+        game_compensation: { $ref: '#/components/schemas/GameCompensation' }
+    MatchVoid:
+      type: object
+      required: [void_id, tenant_id, match_id, mode, season_id, reason_code, reason_note, status, requested_by, requested_at]
+      properties:
+        void_id: { $ref: '#/components/schemas/Uuid' }
+        tenant_id: { $ref: '#/components/schemas/Uuid' }
+        match_id: { $ref: '#/components/schemas/Uuid' }
+        review_id: { type: [string, 'null'], format: uuid }
+        mode: { $ref: '#/components/schemas/MatchMode' }
+        season_id: { $ref: '#/components/schemas/Uuid' }
+        tournament_id: { type: [string, 'null'], format: uuid }
+        tournament_node_id: { type: [string, 'null'], format: uuid }
+        reason_code: { $ref: '#/components/schemas/VoidReasonCode' }
+        reason_note: { type: string, maxLength: 1000 }
+        status: { $ref: '#/components/schemas/MatchVoidStatus' }
+        requested_by: { $ref: '#/components/schemas/Uuid' }
+        requested_at: { $ref: '#/components/schemas/Timestamp' }
+        decided_by: { type: [string, 'null'], format: uuid }
+        decided_at: { type: [string, 'null'], format: date-time }
+        decision_note: { type: [string, 'null'], maxLength: 1000 }
+        effects:
+          oneOf:
+            - $ref: '#/components/schemas/MatchVoidEffects'
+            - type: 'null'
+    # ---- delta cho operation học sinh/người tổ chức có sẵn (chỉ thêm trường) ----
+    MatchSummaryDelta:
+      type: object
+      description: |
+        Trường thêm vào `MatchSummary`/`MatchDetail` của `listMyMatches`/`getMatch` (học sinh): chỉ một cờ trung tính,
+        không lý do, không người đề xuất/duyệt (F142-AC-27, R16).
+      required: [result_adjusted]
+      properties:
+        result_adjusted: { type: boolean }
+    BracketNodeAnnotation:
+      type: object
+      description: |
+        Phần tử `annotations[]` thêm vào nút của `getTournamentBracket` — **chỉ** trả cho người tổ chức/System Admin trong portal;
+        response của học sinh (`game_player`) không có trường này (F142-AC-25).
+      required: [kind, void_id, reason_code, created_at]
+      properties:
+        kind: { type: string, enum: [match_voided] }
+        void_id: { $ref: '#/components/schemas/Uuid' }
+        reason_code: { $ref: '#/components/schemas/VoidReasonCode' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }

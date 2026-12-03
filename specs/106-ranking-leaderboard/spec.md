@@ -223,7 +223,7 @@ Học sinh hoàn thành trận ranked được điểm tham gia, thắng/hòa đ
 - Soạn Ranking Rules, leaderboard definition, season — F108; giao diện bảng/tier trong Godot — F109.
 - Season track, thưởng cuối mùa theo tier, XP thi đấu — module game (F077, F074) qua `season.ended`, `match.completed`; soạn cấu hình `competition-rewards` — F108.
 - Bật/tắt bảng trong màn cài đặt trường (ghi `disabled_leaderboard_definitions`) — cài đặt trường của module identity/portal (F015, F052).
-- Opt-out ẩn tên khỏi bảng ngoài trường; vô hiệu trận và hoàn tác rating do gian lận — feature sau.
+- Opt-out ẩn tên khỏi bảng ngoài trường; vô hiệu trận và hoàn tác rating do gian lận → [F142](../142-match-void-review/spec.md) (ADR-0109).
 
 ## Assumptions
 

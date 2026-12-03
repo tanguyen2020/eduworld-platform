@@ -1,6 +1,6 @@
 # Anti-cheat
 
-> Trạng thái: Draft · Phiên bản: 0.2 · Owner: Multiplayer Engineer + Identity & Security Engineer · Cập nhật: 2026-11-27 (obsfix: §10 phát `eduworld_answers_too_fast_ratio`, `eduworld_matches_voided_total`) · 2026-11-27 (F132: harness §11, metric speed hack §10, mã từ chối đề §3) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.3 · Owner: Multiplayer Engineer + Identity & Security Engineer · Cập nhật: 2026-12-03 (OQ-26 Answered — [ADR-0109](../adr/ADR-0109-vo-hieu-tran-thu-cong-tinh-lai-chuoi-rating-but-toan-bu.md), F142: §6 tín hiệu chỉ mở hàng đợi xem xét, §9 mức 2 chỉ thủ công + §9.1 quy trình, §10 metric `eduworld_matches_voided_total` hoạt động) · 2026-11-27 (obsfix: §10 phát `eduworld_answers_too_fast_ratio`, `eduworld_matches_voided_total`) · 2026-11-27 (F132: harness §11, metric speed hack §10, mã từ chối đề §3) · 2026-11-15
 > Liên quan: [ADR-0016, ADR-0018, ADR-0010, ADR-0011](../adr/README.md) · [EXAM_ENGINE](../02-learning/EXAM_ENGINE.md) · [EXERCISE_ENGINE](../02-learning/ACTIVITY_ENGINE.md) · [MATCHMAKING](../03-social-multiplayer/MATCHMAKING.md) · [RANKING](../01-game-design/COMPETITION_SYSTEM.md) · [GAME_NETWORKING](../08-game-client/GAME_NETWORKING.md) · [SECURITY_ARCHITECTURE §14](SECURITY_ARCHITECTURE.md)
 
 **Mục đích & phạm vi.** Nguồn duy nhất về chống gian lận game, học tập và thi đấu: server-authoritative, kiểm tra thời gian, chống trùng/replay, rate limit đặc thù gameplay, phát hiện bất thường, **quy tắc và giá trị chống farm XP/Xu**, xử lý vi phạm. Rate limit chung của API → [SECURITY_ARCHITECTURE §14](SECURITY_ARCHITECTURE.md).
@@ -56,7 +56,7 @@ Theo [SECURITY_ARCHITECTURE §14](SECURITY_ARCHITECTURE.md). Bổ sung riêng an
 
 ## 6. Anomaly detection [Confirmed]
 
-Chạy trong worker (consumer event `question.answered`, `match.completed`, `activity.graded`), ghi `competition.integrity_signals` / `assessment.integrity_signals` (`student_id`, `signal_type`, `score`, `evidence`, `created_at`). Không tự động phạt; tổng hợp thành **integrity score** theo cửa sổ 7 ngày.
+Chạy trong worker (consumer event `question.answered`, `match.completed`, `activity.graded`), ghi `competition.integrity_signals` / `assessment.integrity_signals` (`student_id`, `signal_type`, `score`, `evidence`, `created_at`). Không tự động phạt; tổng hợp thành **integrity score** theo cửa sổ 7 ngày. Tín hiệu của trận ranked hoặc trận giải chỉ mở **mục hàng đợi xem xét** cho vận hành platform (§9.1), không bao giờ tự đổi kết quả, rating, điểm, XP hay bracket.
 
 | Tín hiệu | Phát hiện | Trọng số |
 |---|---|---|
@@ -97,16 +97,31 @@ Lưu ý thực tế trường học: nhiều học sinh dùng **chung máy phòn
 |---|---|---|---|
 | 0 — Quan sát | Tín hiệu đơn lẻ | Không hành động; giữ dữ liệu 30 ngày | Tự động |
 | 1 — Nhắc nhở | Integrity score vượt ngưỡng thấp | Thông điệp nhẹ nhàng trong game: "Hãy tự làm bài để biết mình đã giỏi đến đâu nhé!" | Tự động |
-| 2 — Vô hiệu kết quả thi đấu | Bằng chứng mạnh trong competition | Trận bị đánh dấu `voided`, rating hoàn tác; không ảnh hưởng learning record | Tự động; ghi nhận vào báo cáo tổng hợp cho nhà trường |
+| 2 — Vô hiệu kết quả thi đấu | Bằng chứng mạnh trong competition, đã xem xét trong hàng đợi (§9.1) | Trận bị vô hiệu theo §9.1: rating tính lại chuỗi, điểm/XP bút toán bù, bracket chỉ ghi chú ([COMPETITION_SYSTEM §7.5](../01-game-design/COMPETITION_SYSTEM.md#75-trận-bị-vô-hiệu-tính-lại-chuỗi-rating-adr-0109)); không ảnh hưởng learning record | **Thủ công**: System Admin đề xuất, System Admin thứ hai duyệt (ADR-0109); tín hiệu tự động chỉ mở hàng đợi, không tự vô hiệu |
 | 3 — Xem xét | Gian lận ở assignment/exam do nhà trường giao | Báo nhà trường (`academic_manager`/`school_admin`) kèm bằng chứng (thời gian, pattern) trong School Learning Dashboard; **nhà trường** quyết định với kết quả học tập (ví dụ cho làm lại); hệ thống không tự trừ điểm | `academic_manager` / `school_admin` |
 | 4 — Hạn chế | Lặp lại sau nhắc nhở | Tạm loại khỏi ranked/tournament 7 ngày | School Admin |
 
 Không công khai tên học sinh vi phạm; không trừ điểm học tập tự động bởi thuật toán. Học sinh có thể giải trình qua nhà trường; mọi thao tác có audit.
 
+### 9.1. Quy trình vô hiệu kết quả trận [Confirmed — owner "chốt hết", 2026-12-03]
+
+Quyết định: [ADR-0109](../adr/ADR-0109-vo-hieu-tran-thu-cong-tinh-lai-chuoi-rating-but-toan-bu.md) (OQ-26). Hiện thực: [F142](../../specs/142-match-void-review/spec.md). Tài liệu này sở hữu quy trình và hai tham số dưới đây; hệ quả lên rating, điểm, bảng xếp hạng, bracket thuộc [COMPETITION_SYSTEM §7.5](../01-game-design/COMPETITION_SYSTEM.md#75-trận-bị-vô-hiệu-tính-lại-chuỗi-rating-adr-0109).
+
+| Bước | Quy tắc |
+|---|---|
+| Mở mục xem xét | Tín hiệu (§6) của một trận ranked hoặc trận giải đã có kết quả có tổng `score` ≥ `integrity_review_min_score` (mặc định 1, tức mọi tín hiệu) → một mục `open` duy nhất cho trận; tín hiệu sau gắn vào mục đang mở. System Admin cũng mở mục thủ công được (ví dụ nhà trường báo). Mở mục **không** thay đổi gì của trận |
+| Người xem xét | Chỉ System Admin (role platform, đọc liên tenant có audit — R8/R20) với `competition.integrity.read`; đề xuất/duyệt/từ chối/đóng cần `competition.match.void`. Hai quyền là platform-only, route `/api/v1/game-admin/*` (gateway nội bộ, `azp = eduworld-portal`); thao tác ghi gửi `X-Tenant-Id` = tenant của trận |
+| Đề xuất | `reason_code` (`answer_timing`, `account_sharing`, `win_trading`, `tampered_client`, `other`) + ghi chú 10–1000 ký tự; `Idempotency-Key`; audit; trạng thái `pending_approval` |
+| Duyệt / từ chối | Người thứ hai khác người đề xuất (four-eyes như bút toán bù ADR-0049); duyệt thì hệ quả áp ngay trong một transaction và bất đồng bộ phần tính lại rating, bút toán module game, thông báo; từ chối kèm lý do, không hệ quả |
+| Cửa sổ | Chỉ khi `now ≤ ended_at + match_void_window_days` (mặc định 30 ngày, bằng thời gian giữ tín hiệu mức 0) **và** mùa của trận còn `active`; ngoài cửa sổ chỉ đóng mục kèm ghi chú |
+| Đóng không xử lý | Ghi chú 10–1000 ký tự, audit; không hệ quả nào lên trận hay học sinh |
+| Thông báo cho học sinh | Mọi người tham gia trận (cả người không vi phạm) nhận **cùng một** thông báo trong hộp thông báo của game (`kind = match_result_adjusted`): "Một trận đấu em tham gia đã được kiểm tra lại, nên kết quả và điểm của trận đó đã được điều chỉnh. Hãy tiếp tục thi đấu công bằng và vui vẻ nhé!" — không có từ "gian lận", không nêu ai, không nêu lý do, không push ngoài game ([SOCIAL_SYSTEM §8](../03-social-multiplayer/SOCIAL_SYSTEM.md#8-thông-báo-xã-hội)); lịch sử trận chỉ có cờ "đã điều chỉnh" |
+| Nhà trường | Vô hiệu thi đấu không gửi thông báo vụ việc cho nhà trường; mức 3 (assignment/exam) và mức 4 (hạn chế) giữ quy trình riêng ở bảng trên |
+
 ## 10. Audit & quan sát
 
-- Audit: void match, rollback rating, điều chỉnh kết quả tournament, xử lý vi phạm.
-- Metrics: `eduworld_integrity_signals_total{type}`, `eduworld_idempotency_replays_total{route}`, `eduworld_answers_too_fast_ratio`, `eduworld_matches_voided_total{mode}`, `eduworld_rt_speed_violations_total` (module competition, F132; danh mục và nhãn: [MONITORING §3](../11-operations/MONITORING.md#3-metric-bắt-buộc-master-prompt-18)). `eduworld_answers_too_fast_ratio{mode}` (module learning): histogram tỉ lệ câu tính điểm bị gắn `too_fast` (`rapid_guess`, §3) của mỗi attempt học sinh nộp, phát khi nộp attempt. `eduworld_matches_voided_total{mode}` (module competition): mọi mode có series 0 từ khi khởi động, tăng khi trận bị vô hiệu theo §9 mức 2; use case vô hiệu trận thuộc feature xử lý vi phạm sau (ngoài phạm vi F105), cho tới khi có use case đó giá trị luôn là 0.
+- Audit: `integrity_review.opened`/`.dismissed`, `match_void.requested`/`.approved`/`.rejected` (actor, lý do), tính lại rating, điều chỉnh kết quả tournament, xử lý vi phạm.
+- Metrics: `eduworld_integrity_signals_total{type}`, `eduworld_idempotency_replays_total{route}`, `eduworld_answers_too_fast_ratio`, `eduworld_matches_voided_total{mode}`, `eduworld_rt_speed_violations_total` (module competition, F132; danh mục và nhãn: [MONITORING §3](../11-operations/MONITORING.md#3-metric-bắt-buộc-master-prompt-18)). `eduworld_answers_too_fast_ratio{mode}` (module learning): histogram tỉ lệ câu tính điểm bị gắn `too_fast` (`rapid_guess`, §3) của mỗi attempt học sinh nộp, phát khi nộp attempt. `eduworld_matches_voided_total{mode}` (module competition): mọi mode có series 0 từ khi khởi động, tăng đúng 1 khi một lần vô hiệu được duyệt (§9.1, use case `ApproveMatchVoid` của [F142](../../specs/142-match-void-review/spec.md)); không tăng khi đề xuất, từ chối hay replay idempotent.
 - Dashboard cho Multiplayer Engineer/Safety; báo cáo tuần cho tổ chức giải.
 
 ## 11. Kiểm thử

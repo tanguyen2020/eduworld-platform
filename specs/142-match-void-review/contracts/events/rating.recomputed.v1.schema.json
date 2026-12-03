@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.eduworld.vn/events/payloads/competition/rating.recomputed.v1.schema.json",
+  "title": "Payload rating.recomputed v1 (module competition, owner F142)",
+  "description": "Một khóa rating (student_id, mode, subject_id, season_id) vừa được tính lại chuỗi sau một lần vô hiệu trận (ADR-0109 mục 5, COMPETITION_SYSTEM §7.5), phát cùng transaction cập nhật ratings, một lần mỗi (void_id, khóa rating). Số rating chỉ cho consumer server (leaderboard metric rating, audit); client chỉ nhận competition.tier.updated (FR-RNK-003). Không tên (R16). Bản nháp — T007 chép vào specs/events/payloads/competition/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recompute_id", "void_id", "student_id", "school_id", "mode", "subject_id", "season_id", "rating", "rd", "volatility", "games_played", "provisional", "matches_replayed", "rule_version_id", "recomputed_at"],
+  "properties": {
+    "recompute_id": { "type": "string", "format": "uuid" },
+    "void_id": { "type": "string", "format": "uuid" },
+    "student_id": { "type": "string", "format": "uuid" },
+    "school_id": { "type": "string", "format": "uuid" },
+    "mode": { "type": "string", "enum": ["battle_1v1", "team_battle", "timed_quiz"] },
+    "subject_id": { "type": "string", "format": "uuid" },
+    "season_id": { "type": "string", "format": "uuid" },
+    "rating": { "type": "number", "minimum": 0, "maximum": 5000 },
+    "rd": { "type": "number", "minimum": 0, "maximum": 500 },
+    "volatility": { "type": "number", "minimum": 0, "maximum": 1 },
+    "games_played": { "type": "integer", "minimum": 0 },
+    "provisional": { "type": "boolean" },
+    "tier_code": { "type": ["string", "null"], "maxLength": 64, "description": "null khi provisional" },
+    "peak_tier_code": { "type": ["string", "null"], "maxLength": 64 },
+    "matches_replayed": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "rule_version_id": { "type": "string", "format": "uuid", "description": "Ranking Rules version của bước cuối chuỗi" },
+    "recomputed_at": { "type": "string", "format": "date-time" }
+  },
+  "examples": [
+    {
+      "recompute_id": "0193f142-0000-7000-8000-000000000101",
+      "void_id": "0193f142-0000-7000-8000-000000000001",
+      "student_id": "0193a5f4-6c1e-7b2a-9d1f-000000000007",
+      "school_id": "0193a5f4-6c1e-7b2a-9d1f-000000000011",
+      "mode": "battle_1v1",
+      "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000000d1",
+      "season_id": "01936a00-0000-7000-8000-000000106001",
+      "rating": 1487.32,
+      "rd": 182.4,
+      "volatility": 0.06,
+      "games_played": 11,
+      "provisional": true,
+      "tier_code": null,
+      "peak_tier_code": "T3",
+      "matches_replayed": 3,
+      "rule_version_id": "01936a00-0000-7000-8000-000000001061",
+      "recomputed_at": "2026-12-03T02:00:04Z"
+    }
+  ]
+}

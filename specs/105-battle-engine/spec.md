@@ -228,7 +228,7 @@ Học sinh xem lại trận của mình với câu hỏi và giải thích; Scho
 - Rating, Competition Points, leaderboard, mùa — F106 (tiêu thụ `match.completed`).
 - Tạo giải/thử thách khối, bracket — F107; giao diện trận trong Godot — F109.
 - XP/phần thưởng thi đấu — module game (F074); mở/đóng channel chat trận, purge — F117.
-- Vô hiệu trận (`voided`) và hoàn tác rating khi có bằng chứng gian lận mạnh (ANTI_CHEAT §9 mức 2) — feature xử lý vi phạm sau này.
+- Vô hiệu trận và hoàn tác rating khi có bằng chứng gian lận mạnh (ANTI_CHEAT §9 mức 2) → [F142](../142-match-void-review/spec.md) (ADR-0109).
 
 ## Assumptions
 

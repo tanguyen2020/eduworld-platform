@@ -1,6 +1,6 @@
 # Competition System — Thi đấu, Ranking, Leaderboard, Tournament
 
-> Trạng thái: Draft · Phiên bản: 0.3 · Owner: Game Director + Multiplayer Engineer · Cập nhật: 2026-11-27 (delta F109 phía server: §12 lời động viên `loss_streak_encouragement`, §14.2 trường realtime mới, mã lỗi `TOURNAMENT_*`) · 2026-11-27 (F109: §14.2 ghi chú client Godot) · 2026-11-26 (F108: §13 invariant cấu hình, phát hành theo `effective_from`, dòng thời gian release, `competition-rewards`) · 2026-11-21 (ADR-0095 WP-S: mục tiêu tập thể khối `grade_goal` thay bảng lớp, 12 loại bảng xếp hạng, thử thách khối/giải khối của trường) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.4 · Owner: Game Director + Multiplayer Engineer · Cập nhật: 2026-12-03 (OQ-26 → [ADR-0109](../adr/ADR-0109-vo-hieu-tran-thu-cong-tinh-lai-chuoi-rating-but-toan-bu.md), F142: §7.5 trận bị vô hiệu tính lại chuỗi rating, bút toán bù Points §8.3, kỳ bảng §9.3, ghi chú bracket §10.7) · 2026-11-27 (delta F109 phía server: §12 lời động viên `loss_streak_encouragement`, §14.2 trường realtime mới, mã lỗi `TOURNAMENT_*`) · 2026-11-27 (F109: §14.2 ghi chú client Godot) · 2026-11-26 (F108: §13 invariant cấu hình, phát hành theo `effective_from`, dòng thời gian release, `competition-rewards`) · 2026-11-21 (ADR-0095 WP-S: mục tiêu tập thể khối `grade_goal` thay bảng lớp, 12 loại bảng xếp hạng, thử thách khối/giải khối của trường) · 2026-11-15
 > Liên quan: [GAME_DESIGN](GAME_DESIGN.md) · [MATCHMAKING](../03-social-multiplayer/MATCHMAKING.md) · [MULTIPLAYER_GAMEPLAY](../03-social-multiplayer/MULTIPLAYER_GAMEPLAY.md) · [PARTY_SYSTEM](../03-social-multiplayer/PARTY_SYSTEM.md) · [CHALLENGE_BOSS_SYSTEM](CHALLENGE_BOSS_SYSTEM.md) · [PROGRESSION_SYSTEM](PROGRESSION_SYSTEM.md) · [ANTI_CHEAT](../10-security/ANTI_CHEAT.md) · [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) · [ADR-0011](../adr/ADR-0011-realtime-transport-websocket-qua-go-realtime-server.md) · [ADR-0016](../adr/ADR-0016-server-authoritative-scoring-answer-key-khong-bao-gio-roi-se.md) · [ADR-0018](../adr/ADR-0018-glicko-2-cho-game-rating-tach-biet-learning-mastery.md) · [ADR-0027](../adr/ADR-0027-cms-tach-vung-tenant-chi-thao-tac-learning-management-cau-hi.md) · [ADR-0054](../adr/ADR-0054-tuong-tac-xa-hoi-lien-truong-cross-school-social-interaction.md)
 
 > [!IMPORTANT]
@@ -153,6 +153,17 @@ r' = 173.7178 μ' + 1500 ;  RD' = 173.7178 φ'
 
 `games_played < 10` hoặc `RD > 110` → provisional [Confirmed]: hiển thị "Đang xếp hạng (x/10)", không có tier, không vào bảng rating. Matchmaking vẫn dùng μ, RD cao làm window hiệu dụng rộng hơn.
 
+### 7.5. Trận bị vô hiệu: tính lại chuỗi rating (ADR-0109)
+
+Ai và khi nào được vô hiệu trận: [ANTI_CHEAT §9.1](../10-security/ANTI_CHEAT.md#91-quy-trình-vô-hiệu-kết-quả-trận-confirmed--owner-chốt-hết-2026-12-03) (chỉ thủ công, hai người duyệt). Mục này sở hữu **hệ quả** của một lần vô hiệu đã duyệt [Confirmed — owner "chốt hết", 2026-12-03]; hiện thực [F142](../../specs/142-match-void-review/spec.md).
+
+- **Rating — không trừ delta.** Trận `rated` bị vô hiệu: với mỗi người tham gia và khóa rating `(student_id, mode, subject_id, season_id)` của trận, lấy trạng thái `before` của trận bị vô hiệu sớm nhất trong chuỗi, phát lại theo `ended_at` mọi trận rated sau đó của người đó trong khóa, bỏ mọi trận đã vô hiệu; mỗi bước dùng `glicko2.Update` (§7.3) với Ranking Rules version đã ghim của trận, tham số đối thủ **đã ghi lúc trận** (đối thủ ảo Team Battle tính từ giá trị đã ghi) và các bước "no games" RD hằng tuần nằm giữa hai trận (theo lịch job RD); sau trận cuối áp tiếp các bước "no games" tới hiện tại. `games_played`, provisional (§7.4), tier (hysteresis §8.2), `peak_tier_code` tính lại theo chuỗi mới.
+- **Không lan truyền:** rating của người không tham gia trận bị vô hiệu (đối thủ của các trận sau) giữ nguyên.
+- **Không sửa lịch sử:** `rating_changes` gốc giữ nguyên; bước tính lại ghi vào `rating_recompute_steps` (append-only); `ratings` đổi trong một transaction khóa dòng của khóa rating (trận mới đến cùng lúc áp lên giá trị đã tính lại); idempotent theo `(void_id, khóa rating)`; phát `rating.recomputed`, học sinh chỉ nhận tier qua `competition.tier.updated`.
+- **Trận không rated** (trận giải, unranked): không tính lại rating; các hệ quả khác vẫn áp.
+- **Mùa đã kết thúc:** không vô hiệu được (cửa sổ ANTI_CHEAT §9.1), nên `season_results` và soft reset mùa sau không bao giờ bị mở lại.
+- Competition Points (§8.3), bảng xếp hạng (§9.3), bracket (§10.7): theo các mục đó; XP và điểm mùa/sự kiện của module game: bút toán bù theo [PROGRESSION_SYSTEM §3.3](PROGRESSION_SYSTEM.md#33-sổ-cái-xp-adr-0049) và [ADR-0109](../adr/ADR-0109-vo-hieu-tran-thu-cong-tinh-lai-chuoi-rating-but-toan-bu.md) mục 8 (không giảm level/bậc đã đạt, không thu hồi thưởng đã nhận). Learning record không đổi (§6).
+
 ## 8. Season, tier, Competition Points
 
 ### 8.1. Season [Confirmed]
@@ -197,7 +208,7 @@ Thưởng **tham gia và nỗ lực**, không chỉ thắng:
 | Abandon | −5 (không âm dưới 0) |
 | Cap | 300 points/ngày; sau 20 trận/ngày points = 0 |
 
-Thua không bị trừ điểm. Ghi `competition_point_ledger` append-only, unique `(source_type, source_id, student_id)`. Tournament points theo luật giải (§10.8).
+Thua không bị trừ điểm. Ghi `competition_point_ledger` append-only, unique `(source_type, source_id, student_id)`. Tournament points theo luật giải (§10.8). Trận bị vô hiệu (§7.5): mỗi người tham gia nhận một bút toán bù `source_type = match_void` (`source_id` = `void_id`) bằng âm tổng bút toán của trận đó, tổng mùa không xuống dưới 0, không hoàn lại trần ngày, không sửa dòng cũ.
 
 ## 9. Leaderboard
 
@@ -270,6 +281,7 @@ flowchart LR
 - Valkey sorted set cho period đang mở, key theo [VALKEY_DESIGN](../07-backend/VALKEY_DESIGN.md) (`ew:lb:<tenant_id>:<leaderboard_id>:<scope_id>:<period_key>`), member = `student_id`, TTL = hết period + 7 ngày. Bằng điểm → ai đạt trước xếp trên.
 - `ZINCRBY` không idempotent: consumer kiểm tra `processed_events` trước khi cộng (ADR-0042); job rebuild định kỳ (mỗi giờ, so checksum) sửa lệch [Confirmed].
 - Friends: tính lúc đọc bằng `ZMSCORE` trên bảng school của từng bạn (≤ 200 bạn).
+- Trận bị vô hiệu (§7.5): bút toán bù Competition Points và XP được tính vào **các kỳ của trận gốc** (theo ngày của trận); kỳ còn mở cập nhật ngay (`ZINCRBY` âm, và job rebuild từ ledger cho cùng kết quả), kỳ đã đóng giữ nguyên `leaderboard_snapshots` (lịch sử không sửa).
 - Đóng period: worker ghi `leaderboard_snapshots` (top 100 + rank của mọi member scope school/grade; `grade_goal` chỉ ghi tổng tập thể và trạng thái đạt mục tiêu, không rank), partition theo tháng; key Valkey mất → dựng lại từ ledger, API trả `stale=true` trong lúc dựng.
 
 ### 9.4. Privacy và an toàn trẻ em
@@ -376,6 +388,7 @@ Xác nhận kết quả:
 2. Consumer `match.completed` cập nhật `bracket_node.winner_entry_id`, đẩy entry sang node kế (idempotent theo `match_id`).
 3. Cửa sổ khiếu nại 10 phút: người tổ chức xem log trận, có thể `override` (ví dụ phát hiện gian lận) với audit và lý do bắt buộc; chỉ trước khi node kế bắt đầu [Confirmed].
 4. Hết cửa sổ → `bracket_node.status = confirmed`; chung kết xác nhận → giải `completed`, sinh `tournament_result`.
+5. Trận giải bị vận hành platform vô hiệu (§7.5, ANTI_CHEAT §9.1): **không** đổi người thắng, trạng thái, nút kế tiếp của vòng đã qua, `tournament_result` hay thưởng giải; chỉ thêm ghi chú append-only vào nút (`bracket_node_annotations`, thấy trong portal của người tổ chức và System Admin, học sinh không thấy). Sửa kết quả nút vẫn chỉ qua `override` ở bước 3.
 
 ### 10.8. Trao thưởng và lịch sử
 
@@ -429,7 +442,7 @@ Matchmaking configuration, Ranking Rules (tham số Glicko, ngưỡng provisiona
 
 ### 14.1. Dữ liệu (module competition, `eduworld_competition`)
 
-`matches`, `match_participants`, `match_results` (unique `match_id`), `ratings`, `rating_changes` (unique `(match_id, student_id)`), `seasons`, `season_results`, `competition_point_ledger`, `ranking_rule_versions`, `leaderboard_definitions`, `leaderboard_snapshots`, `challenges`, `tournaments`, `tournament_entries`, `tournament_groups`, `bracket_nodes`, `tournament_results`, `tournament_rewards`; gán template cho tenant ở `infra.tenant_resource_assignments` (`tournament_template`, `challenge_template`). DDL: [DATABASE_DESIGN](../07-backend/DATABASE_DESIGN.md). Hiện thực rating, tier, Competition Points, bảng xếp hạng và mùa: [F106](../../specs/106-ranking-leaderboard/spec.md) (quyết định triển khai ở [Clarifications 2026-11-22](../../specs/106-ranking-leaderboard/spec.md#session-2026-11-22-triển-khai--confirmed-owner-chốt-2026-11-20)); Ranking Rules lưu ở `game_config_versions` (`config_type = ranking-rules`), `leaderboard_contributions` giữ điểm nỗ lực/XP/quest/đội theo khối tại thời điểm ghi.
+`matches`, `match_participants`, `match_results` (unique `match_id`), `ratings`, `rating_changes` (unique `(match_id, student_id)`), `seasons`, `season_results`, `competition_point_ledger`, `ranking_rule_versions`, `leaderboard_definitions`, `leaderboard_snapshots`, `challenges`, `tournaments`, `tournament_entries`, `tournament_groups`, `bracket_nodes`, `tournament_results`, `tournament_rewards`, `integrity_reviews`, `match_voids`, `rating_recomputes`, `rating_recompute_steps`, `bracket_node_annotations` (vô hiệu trận — [F142](../../specs/142-match-void-review/spec.md)); gán template cho tenant ở `infra.tenant_resource_assignments` (`tournament_template`, `challenge_template`). DDL: [DATABASE_DESIGN](../07-backend/DATABASE_DESIGN.md). Hiện thực rating, tier, Competition Points, bảng xếp hạng và mùa: [F106](../../specs/106-ranking-leaderboard/spec.md) (quyết định triển khai ở [Clarifications 2026-11-22](../../specs/106-ranking-leaderboard/spec.md#session-2026-11-22-triển-khai--confirmed-owner-chốt-2026-11-20)); Ranking Rules lưu ở `game_config_versions` (`config_type = ranking-rules`), `leaderboard_contributions` giữ điểm nỗ lực/XP/quest/đội theo khối tại thời điểm ghi.
 
 ### 14.2. API
 
@@ -446,6 +459,7 @@ Matchmaking configuration, Ranking Rules (tham số Glicko, ngưỡng provisiona
 | `POST /api/v1/competition/tournaments/{id}:publish` / `:cancel` | Người tổ chức |
 | `POST /api/v1/competition/tournaments/{id}/entries` (`Idempotency-Key`), `DELETE .../entries/{entry_id}`, `POST .../entries:confirm`, `POST .../entries/{entry_id}:check-in` | Học sinh/leader/người tổ chức (School Admin) |
 | `POST /api/v1/competition/tournaments/{id}:generate-bracket`, `GET .../bracket`, `POST .../nodes/{node_id}:confirm` / `:override` | Người tổ chức (audit) |
+| `GET/POST /api/v1/game-admin/integrity-reviews…`, `/api/v1/game-admin/match-voids…` (hàng đợi xem xét, đề xuất/duyệt/từ chối vô hiệu — ANTI_CHEAT §9.1, F142) | System Admin (`competition.integrity.read`, `competition.match.void`; gateway nội bộ) |
 
 Phân quyền leaderboard: học sinh chỉ đọc scope chứa mình; School Admin/Academic Manager đọc bảng trường/khối và mục tiêu của khối trong trường mình. Scope ngoài phạm vi → 404 ([MULTITENANCY](../06-architecture/MULTITENANCY.md)).
 
@@ -453,7 +467,7 @@ Phân quyền leaderboard: học sinh chỉ đọc scope chứa mình; School Ad
 
 ### 14.3. Event
 
-`match.completed`, `rating.updated`, `competition_points.awarded`, `leaderboard.period_closed`, `tournament.match_scheduled`, `tournament.rewarded` — envelope và consumer: [EVENT_DESIGN](../07-backend/EVENT_DESIGN.md).
+`match.completed`, `rating.updated`, `competition_points.awarded`, `leaderboard.period_closed`, `tournament.match_scheduled`, `tournament.rewarded`, `match.voided`, `rating.recomputed` (F142) — envelope và consumer: [EVENT_DESIGN](../07-backend/EVENT_DESIGN.md).
 
 ## 15. Acceptance criteria
 
@@ -465,6 +479,7 @@ Phân quyền leaderboard: học sinh chỉ đọc scope chứa mình; School Ad
 | AC-RNK-004 | Soft reset cuối mùa đúng công thức; lịch sử mùa cũ còn truy vấn được |
 | AC-RNK-005 | API School Learning Dashboard (`GET /lms/dashboards/school`) không trả Game Rating |
 | AC-RNK-006 | Points vượt cap ngày không được cộng |
+| AC-RNK-007 | Chuỗi 5 trận rated, vô hiệu trận thứ 2 → rating sau tính lại bằng Glicko-2 chạy lại trên chuỗi không có trận 2 (sai số < 0.01); rating của đối thủ các trận sau không đổi; `rating_changes` gốc không đổi (§7.5) |
 | AC-LDB-001 | Học sinh trường A không đọc được leaderboard school/grade hay mục tiêu của khối của trường B (404) |
 | AC-LDB-002 | Xóa toàn bộ key Valkey → leaderboard được dựng lại đúng từ ledger |
 | AC-LDB-003 | Period tuần đóng lúc 00:00 thứ Hai ICT; snapshot có rank của mọi học sinh trong scope trường/khối; snapshot `grade_goal` chỉ có tổng tập thể |
@@ -472,6 +487,7 @@ Phân quyền leaderboard: học sinh chỉ đọc scope chứa mình; School Ad
 | AC-LDB-005 | Response leaderboard không chứa tên thật hay `student_code` |
 | AC-LDB-006 | `match.completed` lặp lại không cộng điểm leaderboard hai lần |
 | AC-LDB-007 | Không có leaderboard definition scope `school`/`grade` nào dùng metric `xp`; attempt gắn cờ `rapid_guess` không cộng `effort_points` |
+| AC-LDB-008 | Bút toán bù của trận bị vô hiệu đổi kỳ còn mở của ngày trận; snapshot kỳ đã đóng không đổi (§9.3) |
 | AC-CMP-103 | Trận 1v1/Timed Quiz lớp 1–5: điểm mỗi câu đúng luôn bằng 100, không có bonus tốc độ |
 | AC-TRN-001 | Bracket single elim N = 5 → 8 slot, 3 bye cho seed 1–3; seed 1 và 2 ở hai nửa bracket |
 | AC-TRN-002 | Double elim: người thua winners round 1 vào đúng vị trí losers bracket |
@@ -481,6 +497,7 @@ Phân quyền leaderboard: học sinh chỉ đọc scope chứa mình; School Ad
 | AC-TRN-006 | Học sinh trường khác không đăng ký được School Tournament/Grade Tournament của trường A; School Admin đưa học sinh trường khác vào danh sách thử thách khối → `422` |
 | AC-TRN-007 | Override kết quả ghi audit với actor và lý do; không override sau khi node kế đã bắt đầu |
 | AC-TRN-008 | Trao thưởng chạy 2 lần → mỗi entry nhận thưởng đúng 1 lần |
+| AC-TRN-009 | Vô hiệu một trận giải đã xác nhận → bracket, `tournament_result`, thưởng giải không đổi; nút có ghi chú (§10.7) |
 | AC-CMP-101 | Không có cặp đấu ranked nào chênh quá 1 khối; lớp 1–5 luôn cùng khối |
 | AC-CMP-102 | Học sinh mọi khối không nhận được số rating thô qua API học sinh; chỉ tier |
 
