@@ -226,7 +226,7 @@ describe('Thông báo nhà trường (F122-AC-05)', () => {
     await user.click(screen.getByRole('button', { name: 'Gửi thông báo trường' }));
     const drawer = await screen.findByRole('dialog', { name: 'Gửi thông báo nhà trường' });
     expect(within(drawer).getByText('Chọn trường trước.')).toBeInTheDocument();
-    await pick(user, 'Trường nhận thông báo', CS.schoolA);
+    await pick(user, 'Trường nhận thông báo', 'Trường 1 · học sinh CaVang'); // named by its students' nicknames, never by id
     // only the student of school A (CaVang), not the one of the other school (MeoCon)
     expect(await within(drawer).findByRole('checkbox', { name: 'CaVang' })).toBeInTheDocument();
     expect(within(drawer).queryByRole('checkbox', { name: 'MeoCon' })).toBeNull();
@@ -257,8 +257,8 @@ describe('Thông báo nhà trường (F122-AC-05)', () => {
     const { backend, user } = await renderSafety(`/live-ops/moderation-cases/${CS.caseA}`, { account: 'sm.antoan', state });
     await user.click(await screen.findByRole('button', { name: 'Gửi thông báo trường' }));
     const drawer = await screen.findByRole('dialog', { name: 'Gửi thông báo nhà trường' });
-    await pick(user, 'Trường nhận thông báo', CS.schoolA);
-    await user.click(await within(drawer).findByRole('checkbox', { name: CS.studentA }));
+    await pick(user, 'Trường nhận thông báo', 'TH Demo A'); // one-school `school` tenant: the tenant is the school
+    await user.click(await within(drawer).findByRole('checkbox', { name: 'Học sinh 1' }));
     fireEvent.change(within(drawer).getByLabelText('Tóm tắt cho nhà trường'), { target: { value: 'Nickname không phù hợp; đã đặt lại nickname.' } });
     await user.click(within(drawer).getByRole('button', { name: 'Gửi thông báo' }));
     await waitFor(() => expect(backend.calls('POST', `/admin/moderation/cases/${CS.caseA}:notify-school`)).toHaveLength(1));

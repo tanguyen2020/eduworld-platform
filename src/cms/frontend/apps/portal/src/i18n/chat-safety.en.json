@@ -94,7 +94,11 @@
       "nicknameTarget": "Student whose nickname is reset",
       "nicknameTargetRequired": "Choose the student whose nickname is reset.",
       "nicknameNote": "Nickname reset note",
-      "nicknameResetDone": "Nickname reset. The student will pick a new name in the game."
+      "nicknameResetDone": "Nickname reset. The student will pick a new name in the game.",
+      "studentN": "Student {{n}}",
+      "messageN": "Message {{n}}",
+      "schoolN": "School {{n}}",
+      "schoolOf": "School {{n}} · students {{students}}"
     },
     "action": {
       "warn": "Warn",

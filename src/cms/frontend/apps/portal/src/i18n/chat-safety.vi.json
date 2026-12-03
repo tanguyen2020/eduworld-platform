@@ -94,7 +94,11 @@
       "nicknameTarget": "Học sinh cần đặt lại nickname",
       "nicknameTargetRequired": "Chọn học sinh cần đặt lại nickname.",
       "nicknameNote": "Ghi chú đặt lại nickname",
-      "nicknameResetDone": "Đã đặt lại nickname. Học sinh sẽ chọn tên mới khi vào game."
+      "nicknameResetDone": "Đã đặt lại nickname. Học sinh sẽ chọn tên mới khi vào game.",
+      "studentN": "Học sinh {{n}}",
+      "messageN": "Tin {{n}}",
+      "schoolN": "Trường {{n}}",
+      "schoolOf": "Trường {{n}} · học sinh {{students}}"
     },
     "action": {
       "warn": "Cảnh báo",

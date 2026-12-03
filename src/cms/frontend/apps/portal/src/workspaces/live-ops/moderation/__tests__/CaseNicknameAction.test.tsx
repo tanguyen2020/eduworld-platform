@@ -45,7 +45,7 @@ describe('Nickname trong case kiểm duyệt (F136-AC-22, AC-19)', () => {
     await waitFor(() => expect(within(card).getAllByText(/bắt buộc/i).length).toBeGreaterThan(0));
     expect(backend.calls('POST', actPath)).toHaveLength(0);
     await user.click(within(card).getByRole('combobox', { name: 'Học sinh cần đặt lại nickname' }));
-    await user.click((await screen.findAllByTitle(CS.studentOther)).at(-1)!);
+    await user.click((await screen.findAllByTitle('MeoCon')).at(-1)!);
     fireEvent.change(note, { target: { value: 'Nickname xúc phạm bạn khác' } });
     await user.click(within(card).getByRole('button', { name: 'Đặt lại nickname' }));
     await waitFor(() => expect(backend.calls('POST', actPath)).toHaveLength(1));

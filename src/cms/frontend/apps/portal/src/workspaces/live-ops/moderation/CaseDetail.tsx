@@ -5,6 +5,7 @@
 // confirmation), notify the school (NotifySchoolDrawer; hidden for a tenant `common` case → "Liên hệ trực tiếp").
 // Errors are shown by `code` with the trace id; 412 reloads the case; nothing is retried automatically (F122-AC-04).
 // F136-AC-22: the reported nickname snapshot (plain text) and the case action "Đặt lại nickname" (CaseNicknameAction.tsx).
+// Pickers name a student by nickname and a message by sender + time + excerpt (caseLabels, every message page) — no raw id.
 import { Alert, Button, Card, Checkbox, Descriptions, Flex, Form, Input, InputNumber, List, Modal, Space, Tag, Timeline, Typography } from 'antd';
 import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect, SlaBadge } from '@eduworld/ops-ui';
 import { useState } from 'react';
@@ -15,6 +16,7 @@ import { useMe } from '../../../shared/api/hooks/useMe';
 import { LIMITS, SafetyError, SeverityTag } from '../../../shared/chatSafety/ui';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useActOnCase, useAssignCase, useCase, useCaseMessages, type CaseMessage, type ModerationAction, type ModerationCaseDetail } from './api';
+import { useCaseLabels } from './caseLabels';
 import { CaseNicknameAction, CaseWriteError, ReportedNicknames } from './CaseNicknameAction';
 import { formatTime } from './CasesScreen';
 import { NotifySchoolDrawer } from './NotifySchoolDrawer';
@@ -92,6 +94,7 @@ function CaseActions({ c }: { c: ModerationCaseDetail }) {
   const ops = useTranslation(OPS_UI_NS);
   const [form] = Form.useForm<ActForm>();
   const act = useActOnCase(c);
+  const names = useCaseLabels(c);
   const [confirm, setConfirm] = useState<ModerationAction | null>(null);
   const [understood, setUnderstood] = useState(false);
   const action = Form.useWatch('action', form);
@@ -120,12 +123,23 @@ function CaseActions({ c }: { c: ModerationCaseDetail }) {
         </Form.Item>
         {c.subject_user_ids?.length ? (
           <Form.Item name="target_user_id" label={t('chatSafety.case.targetUser')}>
-            <SearchSelect allowClear aria-label={t('chatSafety.case.targetUser')} options={c.subject_user_ids.map((id) => ({ value: id, label: id }))} />
+            <SearchSelect
+              allowClear
+              aria-label={t('chatSafety.case.targetUser')}
+              loading={names.loading}
+              truncated={names.truncated}
+              options={c.subject_user_ids.map((id) => ({ value: id, label: names.labels.student(id) }))}
+            />
           </Form.Item>
         ) : null}
         {action === 'remove_message' && c.evidence_message_ids?.length ? (
           <Form.Item name="message_id" label={t('chatSafety.case.message')} rules={[{ required: true, message: t('chatSafety.case.messageRequired') }]}>
-            <SearchSelect aria-label={t('chatSafety.case.message')} options={c.evidence_message_ids.map((id) => ({ value: id, label: id }))} />
+            <SearchSelect
+              aria-label={t('chatSafety.case.message')}
+              loading={names.loading}
+              truncated={names.truncated}
+              options={c.evidence_message_ids.map((id) => ({ value: id, label: names.labels.message(id) }))}
+            />
           </Form.Item>
         ) : null}
         {action === 'restrict' ? (

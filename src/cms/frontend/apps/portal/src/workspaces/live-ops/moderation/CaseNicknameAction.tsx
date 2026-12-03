@@ -5,6 +5,7 @@
 // mandatory note (3–1000) and the same mechanism as the other case actions: If-Match = case version, X-Tenant-Id = tenant
 // of the case, one Idempotency-Key per intent, 412 → reloaded message, no automatic retry. Shown where the other case
 // actions are (ActionGate action.live_ops.moderation_cases.act); display only — module chat decides (AGENTS R1, R7, R20).
+// The target student is named by nickname (caseLabels over every message page, R16), never by id.
 import { Alert, App as AntApp, Button, Card, Descriptions, Form, Input, Space, Typography } from 'antd';
 import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect } from '@eduworld/ops-ui';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import { ActionGate } from '../../../permissions/ActionGate';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { LIMITS } from '../../../shared/chatSafety/ui';
 import { useActOnCase, type ModerationCaseDetail } from './api';
+import { useCaseLabels } from './caseLabels';
 import { formatTime } from './CasesScreen';
 
 /** Translated message of a case write error (own text for 412 / VERSION_MISMATCH, F122-AC-04). */
@@ -69,6 +71,7 @@ function NicknameResetCard({ c }: { c: ModerationCaseDetail }) {
   const [form] = Form.useForm<NicknameForm>();
   const act = useActOnCase(c);
   const subjects = c.subject_user_ids ?? [];
+  const names = useCaseLabels(c);
   const submit = (v: NicknameForm) => {
     act.mutate(
       { action: 'nickname_reset', ...(v.target_user_id ? { target_user_id: v.target_user_id } : {}), note: v.note.trim() },
@@ -86,7 +89,12 @@ function NicknameResetCard({ c }: { c: ModerationCaseDetail }) {
         <Typography.Paragraph type="secondary">{t('chatSafety.case.nicknameResetHint')}</Typography.Paragraph>
         {subjects.length ? (
           <Form.Item name="target_user_id" label={t('chatSafety.case.nicknameTarget')} rules={[{ required: true, message: t('chatSafety.case.nicknameTargetRequired') }]}>
-            <SearchSelect aria-label={t('chatSafety.case.nicknameTarget')} options={subjects.map((id) => ({ value: id, label: id }))} />
+            <SearchSelect
+              aria-label={t('chatSafety.case.nicknameTarget')}
+              loading={names.loading}
+              truncated={names.truncated}
+              options={subjects.map((id) => ({ value: id, label: names.labels.student(id) }))}
+            />
           </Form.Item>
         ) : null}
         <Form.Item name="note" label={t('chatSafety.case.nicknameNote')} rules={openapiRules(LIMITS.caseNote, { required: true, t: ops.t })}>

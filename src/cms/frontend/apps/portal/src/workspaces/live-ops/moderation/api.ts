@@ -98,6 +98,20 @@ export function useCaseMessages(caseId: string, q: string) {
   );
 }
 
+/**
+ * Every message of the case (all cursor pages of listModerationCaseMessages, no `q`), cached: the source of the names in
+ * the case pickers (caseLabels: sender nickname, school of each student, message excerpt) and of the students of a school
+ * in NotifySchoolDrawer. A picker never takes one page as the whole list (owner rule 2026-11-22, ADMIN_PORTAL §1.6).
+ */
+export function useAllCaseMessages(caseId: string, enabled = true) {
+  const api = useApi();
+  return useAllPages<CaseMessage>(
+    ['live-ops', 'case-messages', caseId, 'options'],
+    (query) => api.call<Page<CaseMessage>>(api.client.GET('/admin/moderation/cases/{case_id}/messages', { params: { path: { case_id: caseId }, query } })),
+    { enabled: enabled && !!caseId, staleTime: 60_000 },
+  );
+}
+
 function useCaseInvalidation(caseId: string) {
   const qc = useQueryClient();
   return () => Promise.all([qc.invalidateQueries({ queryKey: ['live-ops', 'case', caseId] }), qc.invalidateQueries({ queryKey: ['live-ops', 'cases'] })]);
