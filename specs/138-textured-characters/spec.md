@@ -32,6 +32,10 @@
 - Q: Lấy phần nào của F138 cho nhân vật F068? → A: (a) bộ 22 clip `anim_kid_a` trên rig `kid_base` của F068 (cùng tên xương, rest rotation đơn vị): vị trí `root` và `ground_speed` nhân tỉ lệ chiều cao hông, hai tay xoay ra 6° (`KidSkeleton.ARM_REST_SPREAD_DEG`) để tay buông tự nhiên bên thân tròn, không tư thế bưng khay, time scale theo tỉ lệ nên không trượt chân; (b) dòng thời gian biểu cảm `extras.face` → `set_expression` trên mặt F068; (c) crossfade `chr_anim_blend_time`. Bộ clip phát hành bằng cờ manifest `review.release_adopted` (chỉ cho clip first-party MIT không nguồn pack). [Confirmed — owner giao quyết định]
 - Q: F138-4 (Hub 40 avatar vượt 100 draw call của `scene_budget_hub`)? → A: bỏ pass viền mực ở LOD1+ (avatar có texture: LOD1/LOD2 + mặt dùng bản sao material không viền; avatar F068: bỏ pass viền khi xa hơn 8 m) và giảm `full_characters` 10/20/40 → 6/10/20 (PERFORMANCE_BUDGET §5, CONFIG_DEFAULTS `quality_presets`); đo lại Hub trên Mobile + Compatibility (số ở PERFORMANCE_BUDGET §8): vẫn vượt ngân sách — phần còn lại (nhãn tên, impostor, mảnh avatar F068) để feature sau, F138-4 còn mở phần đó. [Confirmed — owner giao quyết định]
 
+### Session 2026-12-03 — duyệt phát hành (T043) [Confirmed — owner delegated approval 2026-12-03]
+
+- Q: Bộ nhân vật có texture (gốc Kenney) có vào bản phát hành không? → A: **Không** — "hybrid adopted; textured kit not adopted". Owner giao quyền duyệt ảnh cho orchestrator; so sánh cạnh nhau, bộ có texture thô và kém dễ thương hơn F068. Bản phát hành giữ nhân vật F068 + bộ 22 clip, mặt, crossfade (`anim_kid_a.glb` `release_adopted`); mọi file `chr/textured/` khác giữ `review.owner_approved: false` (chỉ hiện ở bản debug/ảnh so sánh). T043 đóng với quyết định này; F138-3 (duyệt bộ ảnh) đã trả lời.
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Nhân vật có texture, đủ mọi item catalog (Priority: P1) 🎯 MVP

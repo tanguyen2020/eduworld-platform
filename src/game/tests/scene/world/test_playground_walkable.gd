@@ -3,7 +3,10 @@ extends GdUnitTestSuite
 ## - F140-AC-01: inside `social_zone` without new area/anchor: spawn, wind gate, Buzzy and the flower seed keep their
 ##   place and no playground collider covers them; the F094 corner gives way (display fallback only);
 ## - F140-AC-03: the baked navmesh covers the fenced yard and every navmesh cell of the 1 m grid is reachable from the
-##   gate; F140-AC-05: `hub_instance_capacity` (40) children of radius 0.4 m fit on it inside the fence;
+##   gate; a seeded bot plays 10 minutes of game time (60 Hz steps of the real PlayerController: joystick wandering
+##   + tap-to-move legs to random yard points and to the gate) and never sticks, never leaves the walkable area, never
+##   stands on equipment and reaches the gate; tap-to-move (grade 1–3) reaches every 1 m navmesh cell of the yard along
+##   the navmesh path and a tap on equipment walks to the closest navmesh point (F140 T029, SC-002); F140-AC-05: `hub_instance_capacity` (40) children of radius 0.4 m fit on it inside the fence;
 ## - F140-AC-04: simplified collision (convex `-colonly` shapes) on fences, equipment, benches, trunks; none on the
 ##   flowers; the fence stays below the camera;
 ## - F140-AC-06: every layout seat is a local `seat` Interactable; using it makes the avatar sit (no server call) and
@@ -17,6 +20,13 @@ const LAYOUT: String = "res://tools/blender/playground_layout.json"
 const CONFIG_DEFAULTS: String = "../../docs/00-overview/CONFIG_DEFAULTS.md"
 const CAPACITY: int = 40
 const AGENT_RADIUS: float = 0.4
+## SC-002: 10 minutes of bot play at the physics rate.
+const BOT_SECONDS: float = 600.0
+const STEP: float = 1.0 / 60.0
+## Stuck = a tap-to-move leg during which the body moves less than 0.25 m for this long.
+const STUCK_SECONDS: float = 3.0
+## The body may stand this far beside the navmesh edge (navmesh eroded by the 0.4 m agent; capsule 0.35 m) or above it.
+const WALKABLE_SLACK: float = 0.6
 
 var _layout: Dictionary = {}
 
@@ -258,3 +268,163 @@ func test_unapproved_kit_shows_the_f094_fallback() -> void:
 	assert_object(zone.get_node_or_null("Playground")).is_null()
 	var fallback: Node3D = zone.get_node("PlaygroundFallback") as Node3D
 	assert_bool(fallback.visible).is_true()
+
+
+## The local player in the zone, driven step by step by the test (no frame waits: 60 Hz steps of game time).
+func _bot_player(zone: ZoneRoot, map: RID) -> PlayerController:
+	var player: PlayerController = (load(PLAYER) as PackedScene).instantiate() as PlayerController
+	zone.add_child(player)
+	player.set_physics_process(false)
+	player.tap_to_move.set_band("g1_3")
+	player.tap_to_move.navigation_map = map
+	player.global_position = _origin() + _v((_layout["gate"] as Dictionary)["inside_point"]) + Vector3(0, 0.05, 0)
+	for i: int in 30:
+		player.step(STEP)
+	return player
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## "" when `p` stands on the walkable area, else why not.
+func _off_walkable(map: RID, p: Vector3) -> String:
+	var closest: Vector3 = NavigationServer3D.map_get_closest_point(map, p)
+	if _flat(closest, p) > WALKABLE_SLACK:
+		return "%.2f m beside the navmesh" % _flat(closest, p)
+	if absf(p.y - closest.y) > WALKABLE_SLACK:
+		return "%.2f m above/below the navmesh (on equipment?)" % (p.y - closest.y)
+	return ""
+
+
+## Walks with tap-to-move to `point`; returns "" on arrival, else the failure (stuck / off the walkable area).
+## `counter[0]` (when given) adds the physics steps taken.
+func _walk_to(player: PlayerController, map: RID, point: Vector3, timeout: float, counter: Array[int] = []) -> String:
+	var tap: TapToMove = player.tap_to_move
+	tap.set_target(point)
+	var goal: Vector3 = tap.target
+	# Stuck = the body moved less than 0.25 m during the last STUCK_SECONDS (a detour around the fence is progress).
+	var anchor: Vector3 = player.global_position
+	var since_progress: float = 0.0
+	var t: float = 0.0
+	while tap.has_target:
+		player.step(STEP)
+		t += STEP
+		if not counter.is_empty():
+			counter[0] += 1
+		var off: String = _off_walkable(map, player.global_position)
+		if not off.is_empty():
+			tap.clear()
+			return "left the walkable area at %s: %s" % [player.global_position, off]
+		var d: float = _flat(player.global_position, goal)
+		if _flat(player.global_position, anchor) >= 0.25:
+			anchor = player.global_position
+			since_progress = 0.0
+		else:
+			since_progress += STEP
+		if since_progress > STUCK_SECONDS or t > timeout:
+			var path_text: String = str(tap.path)
+			tap.clear()
+			return "stuck at %s on the way to %s (%.2f m left, velocity %s; path %s)" % [player.global_position, goal, d,
+					player.velocity, path_text.left(300)]
+	if _flat(player.global_position, goal) > TapToMove.ARRIVE_DISTANCE + 0.05:
+		return "stopped %.2f m from %s" % [_flat(player.global_position, goal), goal]
+	return ""
+
+
+func _random_yard_point(rng: RandomNumberGenerator) -> Vector3:
+	var bounds: Dictionary = _layout["bounds"] as Dictionary
+	var bx: Array = bounds["x"] as Array
+	var bz: Array = bounds["z"] as Array
+	return _origin() + Vector3(rng.randf_range(float(bx[0]), float(bx[1])), 0.0,
+			rng.randf_range(float(bz[0]), float(bz[1])))
+
+
+func test_bot_random_walk_for_ten_minutes_never_sticks() -> void:
+	var zone: ZoneRoot = await _zone()
+	var map: RID = await _synced_map(zone.get_node("Navigation") as NavigationRegion3D)
+	var player: PlayerController = _bot_player(zone, map)
+	var gate: Vector3 = _origin() + _v((_layout["gate"] as Dictionary)["inside_point"])
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 140
+	var failures: PackedStringArray = []
+	var steps: int = 0
+	var legs: int = 0
+	var gate_reached: int = 0
+	var started: int = Time.get_ticks_msec()
+	while float(steps) * STEP < BOT_SECONDS and failures.size() < 5:
+		legs += 1
+		if rng.randf() < 0.5:
+			# Joystick wandering: a random direction and speed for 0.5–3 s (bumping into fences is allowed).
+			player.set_move_input(Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.4, 1.0))
+			var n: int = int(rng.randf_range(0.5, 3.0) / STEP)
+			for i: int in n:
+				player.step(STEP)
+				steps += 1
+				var off: String = _off_walkable(map, player.global_position)
+				if not off.is_empty():
+					failures.append("wander left the walkable area at %s: %s" % [player.global_position, off])
+					break
+			player.set_move_input(Vector2.ZERO)
+			continue
+		# Tap-to-move leg: every fifth one to the gate, else a random point of the yard.
+		var to_gate: bool = legs % 5 == 0
+		var counter: Array[int] = [0]
+		var why: String = _walk_to(player, map, gate if to_gate else _random_yard_point(rng), 60.0, counter)
+		steps += counter[0]
+		if not why.is_empty():
+			failures.append(why)
+		elif to_gate:
+			gate_reached += 1
+	prints("F140 bot: %.0f s of play in %d ms, %d legs, gate reached %d times" % [float(steps) * STEP,
+			Time.get_ticks_msec() - started, legs, gate_reached])
+	assert_array(Array(failures)).override_failure_message("\n".join(failures)).is_empty()
+	assert_float(float(steps) * STEP).is_greater_equal(BOT_SECONDS)
+	assert_int(gate_reached).is_greater(5)
+	player.free()
+
+
+func test_tap_to_move_reaches_every_yard_cell_and_never_climbs_equipment() -> void:
+	var zone: ZoneRoot = await _zone()
+	var map: RID = await _synced_map(zone.get_node("Navigation") as NavigationRegion3D)
+	var player: PlayerController = _bot_player(zone, map)
+	var origin: Vector3 = _origin()
+	var bounds: Dictionary = _layout["bounds"] as Dictionary
+	var cells: Array[Vector3] = []
+	var x: float = float((bounds["x"] as Array)[0]) + 0.5
+	while x < float((bounds["x"] as Array)[1]):
+		var z: float = float((bounds["z"] as Array)[0]) + 0.5
+		while z < float((bounds["z"] as Array)[1]):
+			var p: Vector3 = origin + Vector3(x, 0, z)
+			if _flat(NavigationServer3D.map_get_closest_point(map, p), p) < 0.3:
+				cells.append(p)
+			z += 1.0
+		x += 1.0
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 29
+	for i: int in range(cells.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: Vector3 = cells[i]
+		cells[i] = cells[j]
+		cells[j] = tmp
+	var failures: PackedStringArray = []
+	for cell: Vector3 in cells:
+		var why: String = _walk_to(player, map, cell, 30.0)
+		if not why.is_empty():
+			failures.append(why)
+	prints("F140 tap-to-move: %d of %d yard cells reached along the navmesh" % [cells.size() - failures.size(),
+			cells.size()])
+	assert_int(cells.size()).is_greater(200)
+	assert_array(Array(failures)).override_failure_message("\n".join(failures)).is_empty()
+	# A tap on equipment (above the slide, the swing, the carousel) walks to the closest navmesh point, not onto it.
+	for id: String in ["slide", "swing", "carousel"]:
+		var item: Dictionary = {}
+		for raw: Variant in _layout["items"] as Array:
+			if String((raw as Dictionary)["id"]) == id:
+				item = raw as Dictionary
+		var top: Vector3 = origin + _v(item["at"]) + Vector3(0, 2.0, 0)
+		player.tap_to_move.set_target(top)
+		assert_float(player.tap_to_move.target.y).override_failure_message(id).is_less(origin.y + 0.5)
+		assert_str(_walk_to(player, map, top, 30.0)).override_failure_message(id).is_empty()
+		assert_float(player.global_position.y).override_failure_message(id).is_less(origin.y + 0.5)
+	player.free()

@@ -56,6 +56,10 @@ const MATERIAL_ORDER: PackedStringArray = ["chr_skin", "chr_hair", "chr_cloth"]
 static var enabled: bool = true
 ## Kit files treated as missing (tests and quickstart scenario 8 "xóa chr_outfit_rain_a.glb khỏi bản build").
 static var unavailable: PackedStringArray = []
+## TEST / review switch (AGENTS R17: the real manifest, no stand-in): true evaluates the manifest gate as an export
+## build does (`review.owner_approved`, or `release_adopted` clips) inside a debug run — the release-adoption test and
+## the `capture_zone.gd --release` screenshots. Export builds always use the release gate.
+static var release_gate: bool = false
 
 static var _parts: Dictionary = {}
 static var _clips: Dictionary = {}
@@ -113,7 +117,12 @@ static func record_approved(record: Dictionary, debug: bool) -> bool:
 static func approved(file: String) -> bool:
 	_ensure_manifest()
 	var record: Dictionary = _manifest.get("%s/%s.glb" % [MANIFEST_DIR, file], {}) as Dictionary
-	return record_approved(record, OS.is_debug_build())
+	return record_approved(record, debug_gate())
+
+
+## True when the manifest gate runs in debug mode (agent-checked is enough): a debug build without `release_gate`.
+static func debug_gate() -> bool:
+	return OS.is_debug_build() and not release_gate
 
 
 static func _ensure_manifest() -> void:
@@ -138,7 +147,7 @@ static func zone_kit_approved(zone: String) -> bool:
 			continue
 		found = true
 		var usable_file: bool = not path.get_file().get_basename() in unavailable and ResourceLoader.exists("res://" + path)
-		if not usable_file or not record_approved(record, OS.is_debug_build()):
+		if not usable_file or not record_approved(record, debug_gate()):
 			return false
 	return found
 

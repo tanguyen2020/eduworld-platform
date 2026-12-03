@@ -38,9 +38,14 @@ func test_success_stores_tokens_and_creates_the_game_session() -> void:
 	assert_str(AppState.game_session_id).is_equal(AuthHarness.SESSION_ID)
 	assert_array(created).is_equal([AuthHarness.SESSION_ID])
 	assert_int(h.last_state()).is_equal(GameStateMachine.State.IN_WORLD)
-	# gameLogin happened before createGameSession.
-	assert_str(h.http.requests[0].path).is_equal("/auth/game/login")
-	assert_str(h.http.requests[1].path).is_equal("/game/sessions")
+	# gameLogin happened before createGameSession; between them only the public client-config of the session tenant
+	# (F080-AC-03: product telemetry switch), asked once the bootstrap is known.
+	var paths: PackedStringArray = []
+	for rec: FakeHttp.Recorded in h.http.requests:
+		paths.append(rec.path)
+	assert_str(paths[0]).is_equal("/auth/game/login")
+	assert_int(paths.find("/game/sessions")).is_greater(0)
+	assert_array(Array(paths.slice(1, paths.find("/game/sessions")))).is_equal(["/game/client-config"])
 
 
 func test_nothing_secret_reaches_user_files() -> void:

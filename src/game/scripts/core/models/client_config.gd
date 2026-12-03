@@ -16,6 +16,9 @@ var feature_flags: Dictionary = {}
 var supported_locales: PackedStringArray = []
 ## `DeviceProfile` dictionaries as received (matched by QualityPolicy.match_device_profile).
 var device_profiles: Array[Dictionary] = []
+## F080-AC-03 (GAME_ANALYTICS §3.2): false = do not send `screen_view`/`tutorial_step` — the platform value, or the
+## tenant's when fetched with `tenant_id`. Absent → CONFIG_DEFAULTS `analytics_product_telemetry_enabled` (on).
+var product_telemetry_enabled: bool = true
 ## F136: the nickname hint thresholds in effect on the server (-1 = not sent by an older server).
 var nickname_min_length: int = -1
 var nickname_max_digits: int = -1
@@ -38,6 +41,9 @@ static func from_dict(data: Dictionary) -> ClientConfig:
 	config.login_url = String(login.get("login_url", ""))
 	config.world_manifest_url = String(data.get("world_manifest_url", ""))
 	config.realtime_url = String(data.get("realtime_url", ""))
+	var product: Variant = data.get("product_telemetry_enabled")
+	if product is bool:
+		config.product_telemetry_enabled = product as bool
 	var min_len: Variant = data.get("nickname_min_length")
 	if (min_len is int or min_len is float) and int(min_len) >= 1 and int(min_len) <= 32:
 		config.nickname_min_length = int(min_len)

@@ -15,10 +15,11 @@ func before_test() -> void:
 	h = AuthHarness.create()
 	await h.sign_in()
 	services = ServiceLocator.new(h.api, AppState, h.clock)
-	services.start_session({
-		"policies": {"play_time": {"break_reminder_minutes": 1}},
-		"feature_flags": {"product_telemetry_enabled": false},
-	})
+	services.start_session({"policies": {"play_time": {"break_reminder_minutes": 1}}})
+	# F080-AC-03: the tenant switched product telemetry off (ClientConfig.product_telemetry_enabled).
+	var config: ClientConfig = ClientConfig.new()
+	config.product_telemetry_enabled = false
+	services.apply_client_config(config)
 
 
 func after_test() -> void:

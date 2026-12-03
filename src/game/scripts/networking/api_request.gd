@@ -21,6 +21,8 @@ var send_tenant: bool = true
 var allow_refresh: bool = true
 ## Automatic waits on `429` (`Retry-After`); 0 disables them (login queue is handled by AuthService).
 var max_rate_limit_retries: int = 2
+## Off for a background refresh that is asked again later anyway (one attempt, no backoff retries).
+var retry_network: bool = true
 
 
 static func make_get(request_path: String, request_query: Dictionary = {}) -> ApiRequest:
@@ -63,7 +65,7 @@ func as_public() -> ApiRequest:
 
 ## Only GET and writes with an `Idempotency-Key` may be retried automatically (GAME_NETWORKING §2.3).
 func is_retry_safe() -> bool:
-	return method == "GET" or not idempotency_key.is_empty()
+	return retry_network and (method == "GET" or not idempotency_key.is_empty())
 
 
 func http_method() -> HTTPClient.Method:

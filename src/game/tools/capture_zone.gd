@@ -3,7 +3,7 @@ extends SceneTree
 ## fixed camera shots (the shared subject-zone layout of tools/art/zone_kit.gd, or the shots of `AREA_SHOTS` for a zone
 ## with its own layout) to JPEG/PNG, before and after the art pass, on the renderer of the run. Needs a renderer (not --headless):
 ##   godot --path src/game --rendering-method mobile -s res://tools/capture_zone.gd -- --area=learning_zone.math \
-##         --out=<dir> [--tag=after] [--preset=medium] [--shots=a,b] [--format=jpg]
+##         --out=<dir> [--tag=after] [--preset=medium] [--shots=a,b] [--format=jpg] [--gate=release]
 ## Display only: the zone runs non-interactive data (a sample avatar on the local player), no network, no server state.
 
 const ZONES_DIR: String = "res://scenes/world/zones"
@@ -102,6 +102,9 @@ func _run() -> void:
 	# F140: --playground=off shows the F094 fallback corner instead of the imported playground (before/after shots).
 	if _arg("playground", "on") == "off":
 		TexturedKit.unavailable.append("prop_playground_slide_a")
+	# F140/F138 release adoption: --gate=release evaluates the manifest gate as an export build (owner-approved files
+	# only: the playground kit, the F068 avatars with the release-adopted clips).
+	TexturedKit.release_gate = _arg("gate", "debug") == "release"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var size: PackedStringArray = _arg("size", "1280x720").split("x")
 	root.size = Vector2i(size[0].to_int(), size[1].to_int()) if size.size() == 2 else Vector2i(1280, 720)

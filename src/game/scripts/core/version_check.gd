@@ -15,15 +15,26 @@ var config: ClientConfig = null
 
 ## Coroutine: fetches client-config and evaluates it.
 func run(api: RestApiClient, platform: String, client_version: String) -> Outcome:
-	var req: ApiRequest = ApiRequest.make_get(PATH, {"platform": platform, "version": client_version}).as_public()
-	var result: ApiResult = await api.send(req)
-	if not result.ok:
-		config = null
-		return Outcome.UNAVAILABLE
-	config = ClientConfig.from_dict(result.body())
+	config = await fetch(api, platform, client_version)
 	if config == null:
 		return Outcome.UNAVAILABLE
 	return evaluate(config, client_version)
+
+
+## Coroutine: `GET /game/client-config` (public: no token, no `X-Tenant-Id` header). With `tenant_id` (the tenant of
+## the session, F080-AC-03) the server answers that tenant's `product_telemetry_enabled`. `retry` false = one attempt (a
+## background refresh). Null when it cannot be read.
+static func fetch(api: RestApiClient, platform: String, client_version: String, tenant_id: String = "",
+		retry: bool = true) -> ClientConfig:
+	var query: Dictionary = {"platform": platform, "version": client_version}
+	if Uuid.is_valid(tenant_id):
+		query["tenant_id"] = tenant_id
+	var req: ApiRequest = ApiRequest.make_get(PATH, query).as_public()
+	req.retry_network = retry
+	var result: ApiResult = await api.send(req)
+	if not result.ok:
+		return null
+	return ClientConfig.from_dict(result.body())
 
 
 static func evaluate(cfg: ClientConfig, client_version: String) -> Outcome:

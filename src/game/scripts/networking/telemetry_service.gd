@@ -90,6 +90,19 @@ func queue_event(event_type: String, fields: Dictionary = {}) -> Dictionary:
 	return event
 
 
+## The product telemetry switch of the session (`ClientConfig.product_telemetry_enabled`, F080-AC-03): off drops the
+## `screen_view`/`tutorial_step` still waiting in the queue too (perf, errors, `break_reminder_shown` and the metrics stay).
+func set_product_telemetry(enabled: bool) -> void:
+	product_telemetry_enabled = enabled
+	if enabled:
+		return
+	var kept: Array[Dictionary] = []
+	for event: Dictionary in queue:
+		if not String(event.get("type", "")) in PRODUCT_TYPES:
+			kept.append(event)
+	queue = kept
+
+
 ## A seq gap of a chat channel (ChatStore `gap_detected`): only the channel type and the number of missing messages
 ## (clamped 1–1 000) — never the channel id, a user id or any content (AGENTS R14). Unknown type → dropped ({}).
 func queue_chat_seq_gap(channel_type: String, gap_count: int) -> Dictionary:

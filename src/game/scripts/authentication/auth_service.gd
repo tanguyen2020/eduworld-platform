@@ -575,7 +575,23 @@ func _apply_bootstrap(bootstrap: Variant) -> bool:
 	var app_state: Node = _autoload("AppState")
 	if app_state != null:
 		app_state.call("set_player", b)
+		_apply_tenant_client_config(app_state, tokens.tenant_id)
 	return true
+
+
+## Coroutine, F080-AC-03 (GAME_ANALYTICS §3.2): the product telemetry switch of the session's tenant comes from
+## `getClientConfig?tenant_id=` (`ClientConfig.product_telemetry_enabled`), not from the bootstrap. Until it answers the
+## platform value of the start-up VersionCheck applies; when it cannot be read that value (or the CONFIG_DEFAULTS
+## default, on) stays — the server drops `screen_view`/`tutorial_step` of a tenant that turned them off anyway.
+func _apply_tenant_client_config(app_state: Node, tenant: String) -> void:
+	var services: ServiceLocator = app_state.call("get_services") as ServiceLocator
+	if services == null:
+		return
+	services.apply_client_config(version_check.config)
+	# One attempt: the next sign-in / resume asks again (no backoff retries in the background).
+	var config: ClientConfig = await VersionCheck.fetch(api, platform, client_version, tenant, false)
+	if config != null and tokens.tenant_id == tenant:
+		services.apply_client_config(config)
 
 
 func _start_game_session(takeover: bool) -> void:

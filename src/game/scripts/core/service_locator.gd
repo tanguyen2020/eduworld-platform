@@ -159,7 +159,8 @@ func _init(rest: RestApiClient = null, app_state: Node = null, clock: ClientCloc
 			app_state.set("net_stats", realtime.stats)
 
 
-## Applies the bootstrap of a new session (policies, product telemetry switch) and drops the previous data.
+## Applies the bootstrap of a new session (policies) and drops the previous data. The product telemetry switch starts at
+## CONFIG_DEFAULTS `analytics_product_telemetry_enabled` (on) until `apply_client_config` brings the tenant's value.
 func start_session(bootstrap: Dictionary) -> void:
 	assignments.clear()
 	notifications.reset()
@@ -170,11 +171,14 @@ func start_session(bootstrap: Dictionary) -> void:
 	_clear_f112()
 	_clear_competition()
 	play_time.configure(bootstrap.get("policies", {}) as Dictionary)
-	var flags: Variant = bootstrap.get("feature_flags", {})
-	# CONFIG_DEFAULTS `analytics_product_telemetry_enabled` (default on) as published in the bootstrap feature flags.
-	telemetry.product_telemetry_enabled = not (flags is Dictionary
-			and (flags as Dictionary).get("product_telemetry_enabled") is bool
-			and not bool((flags as Dictionary)["product_telemetry_enabled"]))
+	telemetry.set_product_telemetry(true)
+
+
+## F080-AC-03 (GAME_ANALYTICS §3.2): the product telemetry switch is `ClientConfig.product_telemetry_enabled` (platform,
+## or the session tenant's from `getClientConfig?tenant_id=`) — not a bootstrap feature flag.
+func apply_client_config(config: ClientConfig) -> void:
+	if config != null:
+		telemetry.set_product_telemetry(config.product_telemetry_enabled)
 
 
 ## Session ended (logout, expiry, tenant change): drops the list and the unsent telemetry so nothing of this student
