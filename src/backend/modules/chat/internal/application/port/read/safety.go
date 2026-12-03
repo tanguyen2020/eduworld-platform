@@ -134,10 +134,13 @@ type SanctionDetail struct {
 	Version      int64
 }
 
-// NotificationStudent is a student of a school notification (ids and role only; names are resolved by the portal).
+// NotificationStudent is a student of a school notification. The row stores the id and the role only (F121
+// Clarifications; names are resolved by the portal); GradeLevel is the current grade of the student projected into
+// ref.students, filled at answer time only while the student is a live student of the notified school (R16, ADR-0095).
 type NotificationStudent struct {
-	StudentID uuid.UUID `json:"student_id"`
-	Role      string    `json:"role"`
+	StudentID  uuid.UUID `json:"student_id"`
+	Role       string    `json:"role"`
+	GradeLevel *int      `json:"grade_level,omitempty"`
 }
 
 // NotificationRow is a school safety notification (chat.school_safety_notifications).

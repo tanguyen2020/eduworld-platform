@@ -558,3 +558,79 @@ func TestSensitiveCategoryPages(t *testing.T) {
 		t.Fatalf("forged cursor: %d %s", r.status, r.raw)
 	}
 }
+
+// T071 — F122-AC-18 / F121-AC-18 (T050 step 18, ADR-0095): SchoolSafetyNotification.students[].grade_level is the
+// current grade of the student projected into ref.students (student.placement_changed) — module chat stores only
+// student_id + role (F121 Clarifications), so the grade is read at answer time: in the notify response, the school list,
+// the platform list and the acknowledge response. R16: the grade is given only while the student is a live student of
+// the notified school (moved to another school, soft-deleted or without a grade → no grade_level); never stored in the
+// notification row; another tenant sees nothing.
+func TestSchoolNotificationGradeLevel(t *testing.T) {
+	s := setupSafety(t)
+	caseID, an, binh, chi := s.multiCase()
+	s.exec(`UPDATE ref.students SET grade_level = 5 WHERE student_id = $1`, binh.id)
+	sm := s.moderator("safety_moderator", false)
+	path := "/admin/moderation/cases/" + caseID.String() + ":notify-school"
+	summary := "Hoc sinh bi xin thong tin ca nhan trong chat, da tam han che nguoi gui."
+	grades := func(body map[string]any) map[string]any {
+		t.Helper()
+		out := map[string]any{}
+		for _, st := range body["students"].([]any) {
+			m := st.(map[string]any)
+			out[m["student_id"].(string)] = m["grade_level"]
+		}
+		return out
+	}
+	n := sm.post(s.tenantA, path, map[string]any{"school_id": s.schoolA, "student_ids": []uuid.UUID{an.id, binh.id}, "summary": summary}, 0)
+	if n.status != http.StatusCreated {
+		t.Fatalf("notify school A: %d %s", n.status, n.raw)
+	}
+	if g := grades(n.body); g[an.id.String()] != float64(3) || g[binh.id.String()] != float64(5) {
+		t.Fatalf("notify response grade_level: %v %s", g, n.raw)
+	}
+	if c := s.count(`SELECT count(*) FROM chat.school_safety_notifications WHERE case_id = $1 AND students::text LIKE '%grade_level%'`, caseID); c != 0 {
+		t.Fatalf("grade_level stored in the notification row: %d", c)
+	}
+	adA := s.schoolStaff(s.tenantA, "school_admin", &s.schoolA)
+	list := "/tenant/safety/school-notifications"
+	one := func(r resp) map[string]any {
+		t.Helper()
+		if r.status != http.StatusOK || len(r.data()) != 1 {
+			t.Fatalf("one notification: %d %s", r.status, r.raw)
+		}
+		return r.data()[0]
+	}
+	if g := grades(one(s.tenantGet(adA, s.tenantA, list))); g[an.id.String()] != float64(3) || g[binh.id.String()] != float64(5) {
+		t.Fatalf("school list grade_level: %v", g)
+	}
+	// Grade up (placement changed) → the current grade; binh moves to school A2 → no grade for school A; an soft-deleted → none.
+	s.exec(`UPDATE ref.students SET grade_level = 4 WHERE student_id = $1`, an.id)
+	if g := grades(one(s.tenantGet(adA, s.tenantA, list))); g[an.id.String()] != float64(4) {
+		t.Fatalf("current grade after placement change: %v", g)
+	}
+	s.exec(`UPDATE ref.students SET school_id = $2 WHERE student_id = $1`, binh.id, s.schoolA2)
+	s.exec(`UPDATE ref.students SET deleted_at = now() WHERE student_id = $1`, an.id)
+	g := grades(one(s.tenantGet(adA, s.tenantA, list)))
+	if _, ok := g[binh.id.String()]; !ok || g[binh.id.String()] != nil || g[an.id.String()] != nil {
+		t.Fatalf("moved/deleted student keeps no grade_level: %v", g)
+	}
+	s.exec(`UPDATE ref.students SET school_id = $2, deleted_at = NULL WHERE student_id = ANY($1::uuid[])`,
+		[]string{an.id.String(), binh.id.String()}, s.schoolA)
+	// Platform list (Safety Team) and the acknowledge response carry the same grade.
+	if r := sm.get("/admin/safety/school-notifications?tenant_ids=" + s.tenantA.String()); r.status != http.StatusOK || len(r.data()) != 1 ||
+		grades(r.data()[0])[binh.id.String()] != float64(5) {
+		t.Fatalf("platform list grade_level: %d %s", r.status, r.raw)
+	}
+	a := s.tenantPost(adA, s.tenantA, list+"/"+n.body["notification_id"].(string)+":acknowledge", map[string]any{"contact_outcome": "parent_contacted"})
+	if a.status != http.StatusOK || grades(a.body)[an.id.String()] != float64(4) {
+		t.Fatalf("acknowledge response grade_level: %d %s", a.status, a.raw)
+	}
+	// Another tenant sees nothing; the other school of the tenant does not see school A's students.
+	if r := s.tenantGet(s.schoolStaff(s.tenantB, "school_admin", &s.schoolB), s.tenantB, list); r.status != http.StatusOK || len(r.data()) != 0 {
+		t.Fatalf("tenant B: %d %s", r.status, r.raw)
+	}
+	if r := s.tenantGet(s.schoolStaff(s.tenantA, "school_admin", &s.schoolA2), s.tenantA, list); r.status != http.StatusOK ||
+		strings.Contains(r.raw, an.id.String()) || strings.Contains(r.raw, chi.id.String()) {
+		t.Fatalf("school A2 sees school A students: %d %s", r.status, r.raw)
+	}
+}

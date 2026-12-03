@@ -255,8 +255,9 @@ func (Safety) Student(ctx context.Context, tenant, id uuid.UUID) (*write.SafetyS
 	}
 	var s write.SafetyStudent
 	var deleted sql.NullTime
-	err = t.QueryRowContext(ctx, `SELECT st.student_id, st.school_id, st.status, st.deleted_at FROM ref.students st
-		WHERE st.tenant_id = $1 AND st.student_id = $2`, tenant, id).Scan(&s.ID, &s.SchoolID, &s.Status, &deleted)
+	var grade sql.NullInt32
+	err = t.QueryRowContext(ctx, `SELECT st.student_id, st.school_id, st.grade_level, st.status, st.deleted_at FROM ref.students st
+		WHERE st.tenant_id = $1 AND st.student_id = $2`, tenant, id).Scan(&s.ID, &s.SchoolID, &grade, &s.Status, &deleted)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -264,6 +265,10 @@ func (Safety) Student(ctx context.Context, tenant, id uuid.UUID) (*write.SafetyS
 		return nil, fmt.Errorf("chat: student: %w", err)
 	}
 	s.Deleted = deleted.Valid
+	if grade.Valid {
+		g := int(grade.Int32)
+		s.GradeLevel = &g
+	}
 	return &s, nil
 }
 
@@ -685,7 +690,16 @@ func (Safety) CaseSanctions(ctx context.Context, tenant, caseID uuid.UUID) ([]re
 
 // ---------- school notifications ----------
 
-const notificationCols = `n.notification_id, n.tenant_id, n.case_id, n.school_id, n.severity, n.category_code, n.students,
+// notificationStudents adds grade_level to each stored {student_id, role} at answer time: the current grade of the
+// student projected into ref.students (student.placement_changed), only while the student is a live student of the
+// tenant and of the notified school (R16 — a student who moved or was soft-deleted shows no grade; ADR-0095).
+const notificationStudents = `coalesce((SELECT jsonb_agg(CASE WHEN st.grade_level IS NULL THEN e.s
+		ELSE e.s || jsonb_build_object('grade_level', st.grade_level) END ORDER BY e.ord)
+	FROM jsonb_array_elements(n.students) WITH ORDINALITY AS e(s, ord)
+	LEFT JOIN ref.students st ON st.tenant_id = n.tenant_id AND st.student_id = (e.s->>'student_id')::uuid
+		AND st.school_id = n.school_id AND st.deleted_at IS NULL), '[]'::jsonb)`
+
+const notificationCols = `n.notification_id, n.tenant_id, n.case_id, n.school_id, n.severity, n.category_code, ` + notificationStudents + `,
 	n.measures_taken, n.summary, n.school_notified_at, n.ack_due_at, n.reminder_count, n.last_reminded_at, n.school_ack_at,
 	n.acknowledged_by, n.contact_outcome, n.ack_note, n.created_at, n.version`
 
@@ -731,7 +745,12 @@ func notifications(ctx context.Context, query string, args ...any) ([]read.Notif
 
 // InsertNotification implements write.SafetyStore.
 func (Safety) InsertNotification(ctx context.Context, n read.NotificationRow, actor uuid.UUID) error {
-	students, _ := json.Marshal(n.Students)
+	// The row keeps the id and the role only (F121 Clarifications): the grade is read from ref.students when answering.
+	stored := make([]read.NotificationStudent, len(n.Students))
+	for i, s := range n.Students {
+		stored[i] = read.NotificationStudent{StudentID: s.StudentID, Role: s.Role}
+	}
+	students, _ := json.Marshal(stored)
 	_, err := exec(ctx, `INSERT INTO chat.school_safety_notifications (notification_id, tenant_id, created_at, created_by, updated_at,
 		case_id, school_id, severity, category_code, students, measures_taken, summary, school_notified_at, ack_due_at)
 		VALUES ($1, $2, $3, $4, $3, $5, $6, $7, $8, $9::jsonb, $10, $11, $3, $12)`,

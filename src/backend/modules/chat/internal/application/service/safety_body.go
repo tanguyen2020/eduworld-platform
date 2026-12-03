@@ -92,10 +92,9 @@ func SanctionBody(s read.SanctionDetail) map[string]any {
 
 // NotificationBody renders SchoolSafetyNotification: ids, codes, the template summary — never chat content.
 func NotificationBody(n read.NotificationRow) map[string]any {
-	students := make([]map[string]any, len(n.Students))
-	for i, s := range n.Students {
-		students[i] = map[string]any{"student_id": s.StudentID, "role": s.Role}
-	}
+	// Each student renders through its JSON tags (id, role and the optional current grade of the school's student, F122
+	// T071); this package names no grade (R15 static test: the chat pipeline has no grade condition).
+	students := append([]read.NotificationStudent{}, n.Students...)
 	m := map[string]any{"notification_id": n.ID, "case_id": n.CaseID, "tenant_id": n.TenantID, "school_id": n.SchoolID,
 		"severity": n.Severity, "students": students, "summary": n.Summary, "school_notified_at": n.SchoolNotifiedAt,
 		"ack_due_at": n.AckDueAt, "reminder_count": n.ReminderCount}

@@ -23,10 +23,11 @@ type ReportedMessage struct {
 
 // SafetyStudent is a projected student of the tenant (ref.students).
 type SafetyStudent struct {
-	ID       uuid.UUID
-	SchoolID uuid.UUID
-	Status   string
-	Deleted  bool
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	GradeLevel *int // nil until student.placement_changed carries a grade
+	Status     string
+	Deleted    bool
 }
 
 // NewReport is a report to insert.

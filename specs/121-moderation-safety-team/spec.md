@@ -45,7 +45,7 @@ Owner đã duyệt trước các mặc định [Proposed]; khi tài liệu thi�
 
 ### Session 2026-11-21 (ADR-0095 — [Confirmed])
 
-- Q: Thông báo trường hiển thị lớp của học sinh? → A: không còn lớp; `SchoolSafetyNotification.students[]` bỏ `class_name`, thêm `grade_level` tùy chọn (khối, portal F122 phân giải cùng tên qua identity; module chat chỉ lưu `student_id` + `role`). Case/bằng chứng của channel `class`/`study_group` cũ (nếu có) giữ nguyên: channel bị soft-delete, tin giữ làm bằng chứng. AC giữ mã, F121-AC-18 sửa chữ.
+- Q: Thông báo trường hiển thị lớp của học sinh? → A: không còn lớp; `SchoolSafetyNotification.students[]` bỏ `class_name`, thêm `grade_level` tùy chọn (khối; module chat chỉ lưu `student_id` + `role` — tên do portal F122 phân giải qua identity; **khối** do module chat điền lúc trả lời từ projection `ref.students`, chỉ khi học sinh còn thuộc trường được thông báo — F122 Clarifications 2026-12-04, T071). Case/bằng chứng của channel `class`/`study_group` cũ (nếu có) giữ nguyên: channel bị soft-delete, tin giữ làm bằng chứng. AC giữ mã, F121-AC-18 sửa chữ.
 
 ### Session 2026-11-22 (ADR-0094 — [Confirmed])
 

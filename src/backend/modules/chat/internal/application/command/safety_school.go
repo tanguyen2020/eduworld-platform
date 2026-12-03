@@ -95,7 +95,8 @@ func (h Safety) NotifySchool(ctx context.Context, id uuid.UUID, in NotifyInput) 
 				return problem.Invalid("student_ids", problem.SubInvalid, "every student must be a student of the case in this school")
 			}
 			if !slices.ContainsFunc(students, func(s read.NotificationStudent) bool { return s.StudentID == sid }) {
-				students = append(students, read.NotificationStudent{StudentID: sid, Role: role})
+				// grade_level of the response only (live student of this school, checked above); the row keeps id + role.
+				students = append(students, read.NotificationStudent{StudentID: sid, Role: role, GradeLevel: st.GradeLevel})
 			}
 		}
 		pending, err := h.Store.PendingNotification(ctx, tenant, c.ID, in.SchoolID)

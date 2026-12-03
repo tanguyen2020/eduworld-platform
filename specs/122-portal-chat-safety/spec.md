@@ -27,7 +27,7 @@
 ### Session 2026-11-21 (ADR-0095 — [Confirmed])
 
 - Q: Màn chính sách chat trường còn cấp lớp và channel lớp? → A: Không. Chính sách chat còn 3 cấp `platform → tenant → school` (FR-MOD-004); không có channel `class`/`study_group`, không có control theo khối hay theo lớp, không có lựa chọn "hiển thị tên thật cho bạn cùng lớp" (mọi người chơi khác chỉ thấy nickname + avatar) — [ADR-0095 §5](../../docs/adr/ADR-0095-bo-khai-niem-lop-hoc-sinh-theo-khoi.md). User Story 8, F122-AC-21, F122-AC-22, F122-AC-28 viết lại.
-- Q: Thông báo vụ việc cho trường còn hiển thị lớp của học sinh? → A: Không; hiển thị khối. `SchoolSafetyNotification.students[].class_name` → `grade_level` là delta của WP-C1 (F121, **chờ áp**) [Proposed — tên trường theo đề xuất WP-S]; bộ lọc danh sách chỉ theo trạng thái và thời gian (contract không có lọc lớp). F122-AC-18 viết lại.
+- Q: Thông báo vụ việc cho trường còn hiển thị lớp của học sinh? → A: Không; hiển thị khối. `SchoolSafetyNotification.students[].class_name` → `grade_level` là delta của WP-C1 (F121; contract áp 2026-11-21, module chat điền giá trị từ 2026-12-04 — T071, Session 2026-12-04); bộ lọc danh sách chỉ theo trạng thái và thời gian (contract không có lọc lớp). F122-AC-18 viết lại.
 
 ### Session 2026-11-22 (ADR-0094 — [Confirmed])
 
@@ -74,6 +74,10 @@ Khoảng trống mới phát hiện khi làm T060–T066; chọn mặc định a
 ### Session 2026-11-29 (chạy thật T050 bằng `sm.antoan` — [Confirmed — owner "chốt hết"])
 
 - Q: Moderator chưa được giao không mở được chi tiết case (`403`, F121-AC-07) nên không thấy nút "Nhận case" ở chi tiết — nhận case ở đâu? → A: [Confirmed — owner "chốt hết"] Ở hàng chờ: case chưa giao có nút "Nhận case" (`assignModerationCase` với `X-Tenant-Id` = tenant case, `Idempotency-Key`), thành công thì mở case; giữ nguyên luật đọc của F121 (không nới quyền đọc). Test: `Cases.test.tsx::F122-AC-03 … taken from the queue` (T067). Bộ chọn tenant đích của "Từ bổ sung / nhóm từ của tenant" giữ nguyên danh sách tenant **có case** (`listModerationCaseTenants`, ít quyền nhất, ADR-0072); tenant chưa có case (vd. `pgd-demo` trên stack local) chưa chọn được — quickstart bước 15–16 chạy trên tenant có case; mở rộng danh sách cần owner quyết định riêng.
+
+### Session 2026-12-04 (T050 bước 18 — [Confirmed — owner "chốt hết"])
+
+- Q: Bước 18 không có cột khối vì module chat không trả `students[].grade_level` (contract đã có trường tùy chọn từ WP-C1) — lấy khối ở đâu? → A: [Confirmed — owner "chốt hết"] Module chat điền `grade_level` lúc trả lời từ projection `ref.students` của chính nó (`student.placement_changed` của identity, R13 — không đọc DB identity, không gọi đồng bộ): khối **hiện tại**, chỉ khi học sinh còn là học sinh hiệu lực của trường được thông báo (chuyển trường, bị xóa mềm hoặc chưa có khối → không có `grade_level`, R16); dòng `chat.school_safety_notifications` vẫn chỉ lưu `student_id` + `role`; áp cho mọi operation trả `SchoolSafetyNotification` (gửi, danh sách trường, danh sách platform, xác nhận, chi tiết case). Không đổi contract (trường đã có). `display_name` vẫn do portal phân giải (F121 Clarifications) — chưa có operation identity cho việc này, portal hiện mã học sinh; ngoài phạm vi T050 (T071).
 
 ## User Scenarios & Testing *(bắt buộc)*
 
