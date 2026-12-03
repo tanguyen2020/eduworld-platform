@@ -24,7 +24,9 @@ const SCHOOL_DASHBOARD = (r: Response) => /\/api\/v1\/lms\/dashboards\/school(\?
 
 function p95(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
-  return s[Math.max(0, Math.ceil(0.95 * s.length) - 1)];
+  const v = s[Math.max(0, Math.ceil(0.95 * s.length) - 1)];
+  if (v === undefined) throw new Error('p95 of an empty sample'); // never 0: an empty sample must not pass the target
+  return v;
 }
 
 async function settle(page: Page): Promise<void> {
