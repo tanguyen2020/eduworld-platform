@@ -795,13 +795,12 @@ test.describe('@F122-live quickstart T050 — trường, phân quyền, lỗi, c
         await page.reload();
         await expect(page.getByTestId('policy-card-direct')).toBeVisible({ timeout: 60_000 });
       };
-      // the platform sets "strict" on every channel; core-api images without the effective `strictness` (T050 fix) leave
-      // the card on "Chuẩn", so the test raises it to "Nghiêm" itself — what a School Admin does on such an image
+      // the platform sets "strict" on every channel: the card of an inherited channel shows the effective strictness
+      // (T070: getEffectiveChatPolicy returns it), so a save keeps "Nghiêm" without the School Admin touching it
       const strict = async (channel: string) => {
         const select = page.getByRole('combobox', { name: `Độ nghiêm ${channel}`, exact: true });
         const card = select.locator('xpath=ancestor::div[contains(@class,"ant-select")][1]');
-        if (((await card.textContent()) ?? '').trim() === 'Nghiêm') return;
-        await pick(page, `Độ nghiêm ${channel}`, /^Nghiêm$/);
+        await expect(card, `strictness shown on the ${channel} card`).toHaveText('Nghiêm');
       };
       const reason = page.getByLabel('Lý do', { exact: true });
       const save = async (why: string) => {
@@ -880,8 +879,10 @@ test.describe('@F122-live quickstart T050 — trường, phân quyền, lỗi, c
           await page.getByRole('radio', { name: /^Chuẩn/ }).check();
           const dm = page.getByRole('switch', { name: 'Bật Nhắn riêng', exact: true });
           if ((await dm.getAttribute('aria-checked')) === 'false' && (await dm.isDisabled())) {
-            // core-api without exclude_school (T050 fix not deployed): the effective policy holds the school's own "off",
-            // so the editor cannot turn DM back on — the save is rewritten to the values read before the test wrote
+            // T070 regression (core-api without exclude_school): the effective policy holds the school's own "off", so the
+            // editor cannot turn DM back on. The test fails, but the stack is still put back: the save is rewritten to the
+            // values read before the test wrote
+            expect.soft(false, 'DM switch locked by the school level after the save (exclude_school, T070)').toBe(true);
             test.info().annotations.push({ type: 'step-21', description: 'teardown through a rewritten save: DM switch locked by the school level (core-api before exclude_school)' });
             const back = (ch: string) => {
               const e = above.get(ch) ?? {};
@@ -1125,5 +1126,138 @@ test.describe('@F122-live quickstart T050 — club (bước 23, phần đọc)',
       await expect(dlg.getByRole('columnheader', { name: 'Biệt danh', exact: true })).toBeVisible();
       await dlg.getByRole('button', { name: 'Close' }).click();
     });
+  });
+});
+
+/** Switch of `step` on the platform row of the switches table. */
+const platformSwitch = (page: Page, step: string) => page.getByRole('switch', { name: `${step} — Platform`, exact: true });
+
+/**
+ * The switch dialog offers 1 hour at least: the test shortens `expires_at` of its own request to `minutes` from now on the
+ * way out (SIMULATED time warp of quickstart step 13 — the server accepts any expiry in (now, now + 24 h]), so the switch
+ * turns itself back on, which also bounds what the test changes on the shared stack. Returns the expiry sent.
+ */
+async function shortExpiry(page: Page, minutes: number): Promise<() => number> {
+  let expiresAt = 0;
+  await page.route(SWITCH_WRITE, async (r) => {
+    const body = r.request().method() === 'GET' ? null : (r.request().postDataJSON() as Record<string, unknown>);
+    if (!body?.expires_at) return r.continue();
+    expiresAt = Date.now() + minutes * 60_000;
+    return r.continue({ postData: JSON.stringify({ ...body, expires_at: new Date(expiresAt).toISOString() }) });
+  });
+  return () => expiresAt;
+}
+
+/** Seconds from `expiresAt` until `check` holds, reloading every 5 s (≤ `limitS` after the expiry). */
+async function secondsAfterExpiry(page: Page, expiresAt: number, limitS: number, check: () => Promise<boolean>): Promise<number> {
+  await page.waitForTimeout(Math.max(0, expiresAt - Date.now()));
+  for (;;) {
+    await page.reload();
+    await page.getByRole('navigation', { name: 'Menu điều hướng' }).first().waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(2000);
+    if (await check()) return Math.round((Date.now() - expiresAt) / 1000);
+    if (Date.now() - expiresAt > limitS * 1000) throw new Error(`still not back ${limitS} s after expires_at`);
+    await page.waitForTimeout(5000);
+  }
+}
+
+test.describe('@F122-live quickstart T050 — bước cấp trên bị khóa (10), hết hạn tự bật lại (13)', () => {
+  test.skip(!e2eReady, 'real stack not configured (EW_E2E_PORTAL_URL, EW_E2E_PASSWORD) — OQ F051-9');
+  test.describe.configure({ timeout: 25 * 60_000 });
+  test.use({ actionTimeout: 45_000, navigationTimeout: 90_000 });
+
+  test('step 10: a step off at platform level is locked on the tenant row; step 13: expired switches turn back on, banner gone ≤ 60 s', async ({ browser }) => {
+    const admin = await openSession(browser, 'sa.admin');
+    const admin2 = await openSession(browser, 'sa.admin2');
+    const tag = Date.now().toString(36);
+    const original: Record<string, boolean> = {};
+    const approve = async (reason: string) => {
+      await openSwitches(admin2.page);
+      const ok = apiResponse(admin2.page, /:approve$/, 'POST');
+      await pendingRow(admin2.page, reason).getByRole('button', { name: 'Phê duyệt', exact: true }).click();
+      expect((await ok).status()).toBeLessThan(300);
+    };
+    try {
+      const page = admin.page;
+      await openSwitches(page);
+      original['Lọc spam'] = (await tenantSwitch(page, 'Lọc spam').getAttribute('aria-checked')) === 'true';
+      expect(original['Lọc spam'], 'TH Demo A starts with spam on').toBe(true);
+      await expect(platformSwitch(page, 'Lọc spam')).toHaveAttribute('aria-checked', 'true');
+
+      // step 10: "Lọc spam" off at platform level (3 minutes), approved by the second admin
+      const platformReason = `E2E F122 bước 10: tắt lọc spam cấp platform 3 phút ${tag}`;
+      const platformExpiry = await shortExpiry(page, 3);
+      await platformSwitch(page, 'Lọc spam').click();
+      const dlg = page.getByRole('dialog', { name: /Lọc spam/ });
+      await dlg.getByLabel('Lý do', { exact: true }).fill(platformReason);
+      await dlg.getByRole('combobox', { name: /Tự bật lại sau/ }).click({ force: true });
+      await openOptions(page).filter({ hasText: /^1 giờ$/ }).first().click();
+      const queued = page.waitForResponse((r) => SWITCH_WRITE.test(new URL(r.url()).pathname) && r.request().method() !== 'GET', { timeout: 60_000 });
+      await dlg.getByRole('button', { name: 'Gửi yêu cầu tắt', exact: true }).click();
+      const q = await queued;
+      expect(((await q.json()) as { status?: string }).status).toBe('pending_approval');
+      expect((await q.request().allHeaders())['x-tenant-id'], 'platform level: no X-Tenant-Id').toBeUndefined();
+      await dlg.getByRole('button', { name: 'Đóng', exact: true }).click();
+      await page.unroute(SWITCH_WRITE);
+      await approve(platformReason);
+      await openSwitches(page);
+      await expect(platformSwitch(page, 'Lọc spam')).toHaveAttribute('aria-checked', 'false', { timeout: 60_000 });
+      const locked = tenantSwitch(page, 'Lọc spam');
+      await expect(locked).toBeDisabled();
+      await expect(locked).toHaveAttribute('aria-checked', 'false');
+      await expect(locked.locator('xpath=..')).toContainText('Platform đang tắt');
+      await expect(tenantSwitch(page, 'Phát hiện bắt nạt'), 'other steps of the tenant stay switchable').toBeEnabled();
+      mark('step 10 locked by platform ok');
+
+      // step 13 (platform level): after expires_at the step turns itself back on and the tenant row is unlocked
+      const platformBack = await secondsAfterExpiry(page, platformExpiry(), 120, async () =>
+        (await platformSwitch(page, 'Lọc spam').getAttribute('aria-checked', { timeout: 10_000 }).catch(() => null)) === 'true' &&
+        (await tenantSwitch(page, 'Lọc spam').isEnabled({ timeout: 10_000 }).catch(() => false)));
+      test.info().annotations.push({ type: 'step-13', description: `platform spam back on ${platformBack} s after expires_at` });
+      mark(`platform back on after ${platformBack} s`);
+
+      // step 13 (tenant level): spam of TH Demo A off for 3 minutes → the school banner, gone ≤ 60 s after expires_at
+      const tenantReason = `E2E F122 bước 13: tắt lọc spam TH Demo A 3 phút ${tag}`;
+      const tenantExpiry = await shortExpiry(page, 3);
+      const { dlg: tdlg, res } = await requestSwitch(page, 'Lọc spam', tenantReason, '1 giờ');
+      expect(((await res.json()) as { status?: string }).status).toBe('pending_approval');
+      await tdlg.getByRole('button', { name: 'Đóng', exact: true }).click();
+      await page.unroute(SWITCH_WRITE);
+      await approve(tenantReason);
+      await withSession(browser, 'ad.truong.a', async ({ page: school }) => {
+        const banner = school.getByTestId('moderation-disabled-banner');
+        await expect
+          .poll(async () => {
+            await school.reload();
+            return banner.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
+          }, { timeout: Math.max(30_000, tenantExpiry() - Date.now() - 10_000), intervals: [5_000] })
+          .toBe(true);
+        await expect(banner).toContainText('Đang tắt kiểm duyệt: Lọc spam — đến');
+        const gone = await secondsAfterExpiry(school, tenantExpiry(), 120, async () => (await banner.count()) === 0);
+        test.info().annotations.push({ type: 'step-13', description: `school banner gone ${gone} s after expires_at` });
+        mark(`school banner gone after ${gone} s`);
+        expect(gone, 'banner gone ≤ 60 s after expires_at (+ one 5 s reload)').toBeLessThanOrEqual(67);
+      });
+      await openSwitches(page);
+      await expect(tenantSwitch(page, 'Lọc spam')).toHaveAttribute('aria-checked', 'true', { timeout: 60_000 });
+    } finally {
+      mark('finally');
+      await admin.page.unroute(SWITCH_WRITE).catch(() => undefined);
+      // the platform step first (turning it back on needs no approval), then TH Demo A (verified)
+      await openSwitches(admin.page).catch(() => undefined);
+      const p = platformSwitch(admin.page, 'Lọc spam');
+      if ((await p.getAttribute('aria-checked').catch(() => 'true')) === 'false') {
+        await p.click();
+        const dlg = admin.page.getByRole('dialog', { name: /Lọc spam/ });
+        await dlg.getByLabel('Lý do', { exact: true }).fill(`E2E F122 ${tag}: bật lại lọc spam cấp platform sau kiểm thử`);
+        const back = admin.page.waitForResponse((r) => SWITCH_WRITE.test(new URL(r.url()).pathname) && r.request().method() !== 'GET', { timeout: 60_000 });
+        await dlg.getByRole('button', { name: 'Bật lại', exact: true }).click();
+        expect((await back).status()).toBe(200);
+      }
+      await expect(platformSwitch(admin.page, 'Lọc spam')).toHaveAttribute('aria-checked', 'true', { timeout: 60_000 });
+      if (Object.keys(original).length) await cleanupSwitches(admin.page, admin2.page, original);
+      await admin.close();
+      await admin2.close();
+    }
   });
 });
