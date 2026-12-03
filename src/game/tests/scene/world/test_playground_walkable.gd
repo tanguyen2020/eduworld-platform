@@ -12,6 +12,7 @@ extends GdUnitTestSuite
 ## - F140-AC-06: every layout seat is a local `seat` Interactable; using it makes the avatar sit (no server call) and
 ##   moving stands up;
 ## - F140-AC-13: fences, trees and flowers are MultiMeshes (decor density per preset), LOD by `env_lod_distances`;
+## - PERFORMANCE_BUDGET §8 "bóng từ LOD1": a LOD piece casts its sun shadow from a shadow-only copy of its LOD1;
 ## - release gate (ADR-0107 §1): a kit file that is not approved → the F094 fallback.
 
 const ZONE: String = "res://scenes/world/zones/social_zone/Zone.tscn"
@@ -111,6 +112,8 @@ func test_every_layout_piece_is_placed() -> void:
 	var counts: Dictionary = {"Ground": 0, "Items": 0, "Fences": 0, "Trees": 0}
 	for group: String in counts:
 		for child: Node in pg.get_node(group).get_children():
+			if child.is_in_group(PlaygroundRoot.SHADOW_PROXY_GROUP):
+				continue  # a shadow-only copy of a LOD1, not a layout piece
 			if child is PlaygroundMultiMesh:
 				var mm: PlaygroundMultiMesh = child as PlaygroundMultiMesh
 				assert_object(mm.multimesh.mesh).override_failure_message(String(mm.name)).is_not_null()
@@ -235,6 +238,8 @@ func test_repeated_pieces_are_multimeshes_with_lods() -> void:
 	var decor: int = 0
 	for node: Node in pg.find_children("*", "MultiMeshInstance3D", true, false):
 		var mm: PlaygroundMultiMesh = node as PlaygroundMultiMesh
+		if mm == null and node.is_in_group(PlaygroundRoot.SHADOW_PROXY_GROUP):
+			continue  # a shadow-only copy of a LOD1 (test_lod_pieces_cast_their_shadow_from_lod1)
 		if mm.decor:
 			decor += 1
 			assert_bool(mm.is_in_group(ZoneArtQuality.DECOR_GROUP)).is_true()
@@ -258,6 +263,41 @@ func test_repeated_pieces_are_multimeshes_with_lods() -> void:
 	for m: RegExMatch in RegEx.create_from_string("[0-9]+(?:,[0-9]+)?").search_all(_config_row("env_lod_distances").split("|")[2]):
 		nums.append(m.get_string().replace(",", ".").to_float())
 	assert_array(nums.slice(0, 2)).is_equal([PlaygroundRoot.LOD_DISTANCES[0], PlaygroundRoot.LOD_DISTANCES[1]])
+
+
+func test_lod_pieces_cast_their_shadow_from_lod1() -> void:
+	var zone: ZoneRoot = await _zone()
+	var pg: Node = zone.get_node("Playground")
+	# An imported piece: LOD0 casts nothing, a SHADOWS_ONLY copy of LOD1 covers the LOD0 range.
+	var slide: Node = pg.get_node("Items/Slide")
+	var lod0: MeshInstance3D = slide.find_child("*_LOD0", true, false) as MeshInstance3D
+	var lod1: MeshInstance3D = slide.find_child("*_LOD1", true, false) as MeshInstance3D
+	var proxy: MeshInstance3D = lod0.get_parent().get_node_or_null(String(lod0.name) + "Shadow") as MeshInstance3D
+	assert_object(proxy).is_not_null()
+	assert_int(lod0.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_object(proxy.mesh).is_same(lod1.mesh)
+	assert_object(proxy.transform).is_equal(lod1.transform)
+	assert_int(proxy.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	assert_float(proxy.visibility_range_begin).is_equal(lod0.visibility_range_begin)
+	assert_float(proxy.visibility_range_end).is_equal(lod0.visibility_range_end)
+	assert_int(lod1.cast_shadow).is_not_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	# A repeated tree: the LOD1 MultiMesh (same transforms) is drawn shadow-only for the LOD0 range.
+	var oak0: PlaygroundMultiMesh = pg.get_node("Trees/TreeOakALOD0") as PlaygroundMultiMesh
+	var oak1: PlaygroundMultiMesh = pg.get_node("Trees/TreeOakALOD1") as PlaygroundMultiMesh
+	var oak: MultiMeshInstance3D = pg.get_node_or_null("Trees/TreeOakALOD0Shadow") as MultiMeshInstance3D
+	assert_object(oak).is_not_null()
+	assert_int(oak0.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_object(oak.multimesh).is_same(oak1.multimesh)
+	assert_int(oak.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	assert_float(oak.visibility_range_end).is_equal(PlaygroundRoot.LOD_DISTANCES[0])
+	# Pieces that cast no shadow (flat ground pieces, bushes, decor) get no copy; every copy is shadow-only.
+	var copies: int = 0
+	for node: Node in pg.find_children("*Shadow", "GeometryInstance3D", true, false):
+		copies += 1
+		assert_bool(node.is_in_group(PlaygroundRoot.SHADOW_PROXY_GROUP)).is_true()
+		assert_int((node as GeometryInstance3D).cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	assert_object(pg.get_node("Trees").get_node_or_null("BushRoundALOD0Shadow")).is_null()
+	assert_int(copies).is_greater_equal(10)
 
 
 func test_unapproved_kit_shows_the_f094_fallback() -> void:

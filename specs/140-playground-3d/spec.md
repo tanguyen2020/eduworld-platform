@@ -35,6 +35,10 @@
 - Q: Owner duyệt ảnh xem trước và ảnh trong game của Sân Chơi Bạn Bè? → A: **Duyệt** (owner giao quyền duyệt ảnh cho orchestrator). Mọi file `social_zone` của manifest đặt `review.owner_approved: true` (ADR-0107 mục 7, `lint_models.mjs` xanh) nên bản phát hành vẽ sân chơi; góc F094 chỉ còn là dự phòng khi thiếu file. Không sửa cổng trong code.
 - Q: Bot 10 phút và tap-to-move (T029, phần còn lại của F140-AC-03)? → A: Test GdUnit trong suite thường: bot chạy 10 phút **thời gian game** bằng bước vật lý 60 Hz của `PlayerController` thật (không chờ frame, vài giây thời gian máy), seed cố định; tap-to-move bám navmesh (điểm chạm dời về điểm navmesh gần nhất, đi theo `map_get_path`; vùng chưa có navmesh đi thẳng như cũ).
 
+### Session 2026-12-04 — primitive Mobile của `social_zone` [Confirmed — owner "chốt hết"]
+
+- Q: `social_zone` trên Mobile 185,6k primitive > `scene_budget_zone` 120k (pass bóng nắng) — giảm thế nào mà không đổi hình ảnh? → A: mảnh có LOD đổ bóng từ LOD1 (bản sao chỉ-đổ-bóng phủ khoảng LOD0): 169,7k, draw call không đổi, ảnh trước/sau giống nhau. Phần còn vượt chỉ giảm được bằng cách đổi hình ảnh (bỏ bóng vật tĩnh, rút khoảng bóng, cắt hoa cỏ xa) hoặc bake bóng nắng vào lightmap trong editor — chưa làm, quyết sau khi đo thiết bị lab (PERFORMANCE_BUDGET §8).
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Sân chơi đẹp, đi lại được, an toàn (Priority: P1) 🎯 MVP

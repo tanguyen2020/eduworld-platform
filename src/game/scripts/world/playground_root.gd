@@ -11,7 +11,10 @@ extends Node3D
 ##   (no outline pass) and cast no shadow — `scene_budget_zone`; LOD1+ draws without the outline pass (as F138-4);
 ## - release gate (ADR-0107 §1, F138/F140 manifest rule [Confirmed — owner "chốt hết"]): the imported kit of the zone is
 ##   shown only when every file of it passes the manifest gate (agent-checked; release builds also owner-approved,
-##   `TexturedKit.zone_kit_approved`); otherwise this node gives way to `fallback` (the F094 playground corner).
+##   `TexturedKit.zone_kit_approved`); otherwise this node gives way to `fallback` (the F094 playground corner);
+## - sun shadow from LOD1 (PERFORMANCE_BUDGET §8 "bóng từ LOD1"): a piece with LODs casts its shadow from its LOD1 mesh
+##   at every distance — LOD0 draws without casting and a shadow-only copy of LOD1 covers the LOD0 range — so the
+##   shadow pass of the Mobile renderer does not redraw the full LOD0 meshes (`add_shadow_proxies`).
 
 ## CONFIG_DEFAULTS `env_lod_distances` (PERFORMANCE_BUDGET §8): LOD0 → LOD1 → LOD2 of the imported environment (m).
 const LOD_DISTANCES: Array[float] = [10.0, 25.0]
@@ -19,6 +22,8 @@ const ZONE: String = "social_zone"
 const MATERIAL: String = "env_playground_a"
 const FLAT_MATERIAL: String = "env_playground_a_flat"
 const FLAT_GROUP: StringName = &"playground_flat"
+## Shadow-only copies of LOD1 added by `add_shadow_proxies`.
+const SHADOW_PROXY_GROUP: StringName = &"playground_shadow_proxy"
 
 ## The F094 display fallback shown when the imported kit is not approved for this build.
 @export var fallback: NodePath = NodePath("")
@@ -41,6 +46,7 @@ func _ready() -> void:
 	if approved():
 		if other != null:
 			other.queue_free()
+		add_shadow_proxies(self)
 	else:
 		if other != null:
 			other.visible = true
@@ -78,6 +84,55 @@ static func apply_lods(root: Node) -> void:
 		mi.visibility_range_begin = ranges.x
 		mi.visibility_range_end = ranges.y
 		mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC if lod == 0 else GeometryInstance3D.GI_MODE_DYNAMIC
+
+
+## Shadow from LOD1: every LOD0 piece under `root` that casts the sun shadow and has a LOD1 sibling (MeshInstance3D
+## `<name>_LOD0` / `_LOD1`, or PlaygroundMultiMesh of the same model with lod 0 / 1 and the same transforms) stops
+## casting; a SHADOWS_ONLY copy of LOD1 is added for the LOD0 range. Returns the number of copies added.
+static func add_shadow_proxies(root: Node) -> int:
+	var added: int = 0
+	for node: Node in root.find_children("*_LOD0", "MeshInstance3D", true, false):
+		var lod0: MeshInstance3D = node as MeshInstance3D
+		var lod1: MeshInstance3D = lod0.get_parent().get_node_or_null(String(lod0.name).trim_suffix("_LOD0") + "_LOD1") as MeshInstance3D
+		if lod1 == null or lod1.mesh == null or lod0.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		var proxy: MeshInstance3D = MeshInstance3D.new()
+		proxy.name = String(lod0.name) + "Shadow"
+		proxy.mesh = lod1.mesh
+		proxy.transform = lod1.transform
+		proxy.material_override = lod1.material_override
+		_as_shadow_proxy(proxy, lod0)
+		lod0.get_parent().add_child(proxy)
+		added += 1
+	for node: Node in root.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm0: PlaygroundMultiMesh = node as PlaygroundMultiMesh
+		if mm0 == null or mm0.lod != 0 or mm0.lod_count < 2 or mm0.multimesh == null 				or mm0.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		var mm1: PlaygroundMultiMesh = null
+		for sibling: Node in mm0.get_parent().get_children():
+			var other: PlaygroundMultiMesh = sibling as PlaygroundMultiMesh
+			if other != null and other.lod == 1 and other.model == mm0.model and other.transforms == mm0.transforms:
+				mm1 = other
+		if mm1 == null or mm1.multimesh == null:
+			continue
+		var copy: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		copy.name = String(mm0.name) + "Shadow"
+		copy.multimesh = mm1.multimesh
+		copy.transform = mm1.transform
+		copy.material_override = mm1.material_override
+		_as_shadow_proxy(copy, mm0)
+		mm0.get_parent().add_child(copy)
+		added += 1
+	return added
+
+
+static func _as_shadow_proxy(proxy: GeometryInstance3D, lod0: GeometryInstance3D) -> void:
+	proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	proxy.visibility_range_begin = lod0.visibility_range_begin
+	proxy.visibility_range_end = lod0.visibility_range_end
+	proxy.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	proxy.add_to_group(SHADOW_PROXY_GROUP)
+	lod0.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func kit_material() -> Material:

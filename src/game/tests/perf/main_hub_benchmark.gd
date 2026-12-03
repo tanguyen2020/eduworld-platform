@@ -76,6 +76,9 @@ static func scene_stats(root: Node) -> Dictionary:
 	var draw_calls: int = 0
 	var dynamic_bodies: int = 0
 	for node: Node in root.find_children("*", "", true, false):
+		# Main pass only (as before for the sun shadow pass): a shadow-only copy (PlaygroundRoot) draws nothing here.
+		if node is GeometryInstance3D and (node as GeometryInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
 		if node is MeshInstance3D and (node as MeshInstance3D).mesh != null and (node as MeshInstance3D).is_visible_in_tree() \
 				and (node as MeshInstance3D).visibility_range_begin <= 0.0:
 			var mi: MeshInstance3D = node as MeshInstance3D
