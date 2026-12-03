@@ -4,6 +4,11 @@ extends GdUnitTestSuite
 ## (virtualised list), redraws the HUD badge at most once a second, applies each message within the UI update budget and
 ## draws no 3D node of its own. The FPS on the reference mid-range Android device (SC-005, preset Trung bình) is a lab
 ## measurement recorded in the quickstart.
+## The burst peak is load-sensitive on a shared CI machine (PERFORMANCE_BUDGET §15 step 8, `perf_timing_samples`): the
+## whole burst runs PerfTiming.SAMPLES times (new message ids each time, never deduplicated) and the peak of the best
+## burst is compared with the unchanged threshold; the RAM / virtualisation / badge rules hold for every burst.
+
+const PerfTiming := preload("res://tests/perf/perf_timing.gd")
 
 ## UI update budget of one realtime message (PERFORMANCE_BUDGET UI frame share at 30 FPS, as test_chat_list_perf).
 const UPDATE_BUDGET_MS: float = 8.0
@@ -42,24 +47,32 @@ func test_world_burst_stays_inside_the_budget() -> void:
 	var badges: Array[int] = [0]
 	s.services.chat_hub.badge_changed.connect(func(_u: int, _m: int) -> void: badges[0] += 1)
 	var sample: Dictionary = ChatFixtures.ws("chat.message.created.text", s.services.chat.store.self_id)
-	var worst_ms: float = 0.0
+	var peaks: Array[float] = []
 	var now: int = Time.get_ticks_msec()
-	for i: int in RATE * SECONDS:
-		var p: Dictionary = sample.duplicate(true)
-		p["channel_id"] = F112Fixtures.WORLD
-		p["message_id"] = "0193b0a0-0000-7000-8000-%012x" % (0x100000 + i)
-		p["seq"] = 6 + i
-		var started: int = Time.get_ticks_usec()
-		s.push_chat("chat.message.created", p)
-		worst_ms = maxf(worst_ms, float(Time.get_ticks_usec() - started) / 1000.0)
-		now += 1000 / RATE
-		s.services.chat_hub.tick(now)
-		if i % RATE == 0:
-			await get_tree().process_frame
-	await s.settle(4)
-	assert_int(s.services.chat.store.count(F112Fixtures.WORLD)).is_less_equal(ChatStore.RECENT_BUFFER)
-	assert_int(hub_screen.dock().list().bubble_count()).is_less(40)
-	assert_int(badges[0]).is_less_equal(SECONDS + 1)
+	var n: int = 0
+	for burst: int in PerfTiming.SAMPLES:
+		badges[0] = 0
+		var worst: float = 0.0
+		for i: int in RATE * SECONDS:
+			var p: Dictionary = sample.duplicate(true)
+			p["channel_id"] = F112Fixtures.WORLD
+			p["message_id"] = "0193b0a0-0000-7000-8000-%012x" % (0x100000 + n)
+			p["seq"] = 6 + n
+			n += 1
+			var started: int = Time.get_ticks_usec()
+			s.push_chat("chat.message.created", p)
+			worst = maxf(worst, float(Time.get_ticks_usec() - started) / 1000.0)
+			now += 1000 / RATE
+			s.services.chat_hub.tick(now)
+			if i % RATE == 0:
+				await get_tree().process_frame
+		await s.settle(4)
+		peaks.append(worst)
+		assert_int(s.services.chat.store.count(F112Fixtures.WORLD)).is_less_equal(ChatStore.RECENT_BUFFER)
+		assert_int(hub_screen.dock().list().bubble_count()).is_less(40)
+		assert_int(badges[0]).is_less_equal(SECONDS + 1)
+	var worst_ms: float = PerfTiming.best(peaks)
+	prints("chat_hub burst peaks ms:", peaks)
 	assert_float(worst_ms).override_failure_message("worst message %.2f ms" % worst_ms).is_less(UPDATE_BUDGET_MS * 4.0)
 	assert_array(hub_screen.find_children("*", "Node3D", true, false)).is_empty()
 	assert_array(hub_screen.find_children("*", "SubViewport", true, false)).is_empty()

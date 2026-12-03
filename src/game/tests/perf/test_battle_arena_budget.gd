@@ -5,8 +5,11 @@ extends GdUnitTestSuite
 ## applied within the UI update budget, and nothing is polled: no REST call is made while 120 frames pass with a
 ## question on screen. The FPS on the reference mid-range Android device (SC-005) is a lab measurement recorded in the
 ## quickstart when it is run.
+## The answer update is the best of PerfTiming.SAMPLES (PERFORMANCE_BUDGET §15 step 8, `perf_timing_samples`), each on a
+## fresh question snapshot (opponent not answered yet), so every timed `battle.answer.recorded` really changes the view.
 
 const BenchmarkScript := preload("res://tests/perf/main_hub_benchmark.gd")
+const PerfTiming := preload("res://tests/perf/perf_timing.gd")
 
 var s: CompetitionSceneHarness = null
 var _autostart: bool = true
@@ -57,16 +60,28 @@ func test_battle_screen_is_2d_event_driven_and_within_the_ui_budget() -> void:
 	for i: int in 120:
 		await get_tree().process_frame
 	assert_int(s.h.http.requests.size()).override_failure_message("REST polled during a question").is_equal(requests)
-	# A message during the question (the opponent answered: header redrawn) stays inside the UI update budget.
-	var started: int = Time.get_ticks_usec()
-	s.push_example("battle.answer.recorded", "opponent")
-	var update_ms: float = float(Time.get_ticks_usec() - started) / 1000.0
+	# A message during the question (the opponent answered: header redrawn) stays inside the UI update budget: best of
+	# PerfTiming.SAMPLES, each sample on a fresh snapshot so the message is never a no-op (the opponent was not answered).
+	var recorded: Dictionary = s.ws("battle.answer.recorded", "opponent")
+	var opponent: String = String(recorded["user_id"])
+	var samples: Array[float] = []
+	for k: int in PerfTiming.SAMPLES:
+		var fresh: Dictionary = s.ws("battle.state.snapshot", "question_1v1")
+		fresh["deadline_at"] = s.services.battle.now_ms() + 15000
+		s.push("battle.state.snapshot", fresh)
+		await get_tree().process_frame
+		assert_bool(s.services.battle.view.player(opponent).answered).override_failure_message("sample %d not fresh" % k).is_false()
+		var started: int = Time.get_ticks_usec()
+		s.push("battle.answer.recorded", recorded.duplicate(true))
+		samples.append(float(Time.get_ticks_usec() - started) / 1000.0)
+		assert_bool(s.services.battle.view.player(opponent).answered).override_failure_message("sample %d was a no-op" % k).is_true()
+	var update_ms: float = PerfTiming.best(samples)
 	# The reveal also gives the chat its column back (F119 dock expanded once between two questions): reported only.
-	started = Time.get_ticks_usec()
+	var started: int = Time.get_ticks_usec()
 	s.push_example("battle.question.revealed", "battle_1v1")
 	var reveal_ms: float = float(Time.get_ticks_usec() - started) / 1000.0
 	prints("battle_arena budget:", JSON.stringify({"controls": controls, "chat_controls": chat_controls,
-		"answer_update_ms": update_ms, "reveal_update_ms": reveal_ms}))
+		"answer_update_ms": update_ms, "answer_samples_ms": samples, "reveal_update_ms": reveal_ms}))
 	assert_int(controls).is_less_equal(BenchmarkScript.BUDGET_HUD_CONTROLS)
 	assert_float(update_ms).is_less_equal(BenchmarkScript.BUDGET_HUD_MS * BenchmarkScript.TOLERANCE)
 	arena.close()
