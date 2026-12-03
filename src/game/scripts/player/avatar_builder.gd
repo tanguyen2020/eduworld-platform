@@ -58,6 +58,8 @@ static var _faces: Dictionary = {}
 @export var face_mesh: MeshInstance3D = null
 ## `kid_base` skeleton that skinned item meshes (outfits) bind to.
 @export var skeleton: Skeleton3D = null
+## False keeps the F068 code look even where the textured kit is usable (NPC rigs: F138 hybrid, AC-28).
+@export var allow_textured: bool = true
 
 ## The config last applied, exactly as given (fallbacks are display only).
 var config: AvatarConfigModel = null
@@ -344,7 +346,7 @@ func _ensure_mode() -> void:
 		body_mesh.material_override = _skin_material
 	if head_mesh != null:
 		head_mesh.material_override = _skin_material
-	textured = skeleton != null and TexturedKit.avatar_ready()
+	textured = allow_textured and skeleton != null and TexturedKit.avatar_ready()
 	if not textured:
 		return
 	TexturedKit.apply_rest(skeleton)

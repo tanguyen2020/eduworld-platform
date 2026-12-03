@@ -49,6 +49,14 @@ const AREA_SHOTS: Dictionary = {
 		"east": [Vector3(1, 4, 8), Vector3(10, 1.5, 0), 60.0],
 		"west": [Vector3(-1, 4, 8), Vector3(-9, 1.5, -2), 60.0],
 	},
+	# F138 T039 (`--shots=npc_*`): close-ups of the three NPC looks (farmer, postie in the hub; scholar in Math).
+	"main_hub": {
+		"npc_postie": [Vector3(8.2, 1.5, 10.4), Vector3(9, 0.85, 7), 48.0],
+		"npc_cloudy": [Vector3(0.8, 1.5, 8.4), Vector3(0, 0.85, 5), 48.0],
+	},
+	"learning_zone.math": {
+		"npc_scholar": [Vector3(0.8, 1.5, 5.4), Vector3(0, 0.85, 2), 48.0],
+	},
 }
 ## F140 T028 (`--kids=N`, social_zone): TEST-ONLY children playing in the playground — sitting on seats
 ## (seat id) or standing/walking/playing an emote at a spot (x, z, yaw°, state) — catalog looks, RemotePlayer scene.
@@ -128,7 +136,7 @@ func _run() -> void:
 		if not extra in shot_names:
 			shot_names.append(extra)
 	for shot: String in shot_names:
-		if (only.is_empty() and shot.begins_with("pg_")) or (not only.is_empty() and not shot in only):
+		if (only.is_empty() and (shot.begins_with("pg_") or shot.begins_with("npc_"))) or (not only.is_empty() and not shot in only):
 			continue
 		var spec: Array = ((AREA_SHOTS.get(area, {}) as Dictionary).get(shot, SHOTS.get(shot))) as Array
 		camera.fov = float(spec[2])

@@ -36,6 +36,10 @@
 
 - Q: Bộ nhân vật có texture (gốc Kenney) có vào bản phát hành không? → A: **Không** — "hybrid adopted; textured kit not adopted". Owner giao quyền duyệt ảnh cho orchestrator; so sánh cạnh nhau, bộ có texture thô và kém dễ thương hơn F068. Bản phát hành giữ nhân vật F068 + bộ 22 clip, mặt, crossfade (`anim_kid_a.glb` `release_adopted`); mọi file `chr/textured/` khác giữ `review.owner_approved: false` (chỉ hiện ở bản debug/ảnh so sánh). T043 đóng với quyết định này; F138-3 (duyệt bộ ảnh) đã trả lời.
 
+### Session 2026-12-04 — NPC theo phong cách hybrid (US6, T037–T039) [Confirmed — owner "chốt hết"]
+
+- Q: Bộ có texture đã bị loại khỏi bản phát hành (T043) — F138-AC-28 (NPC xuất từ "cùng bộ") làm thế nào? → A: NPC theo **phong cách bản phát hành (hybrid)**, không theo bộ có texture: `chr_npc_farmer_a`, `chr_npc_postie_a`, `chr_npc_scholar_a` do pipeline sinh bằng code (`tools/art/character_art.gd` → `bake_art.gd`, `.res`) dựng thân chibi F068 **skinned theo `kid_base`** với phụ kiện văn hóa dựng bằng script (nón lá + áo bà ba, mũ bưu tá + túi thư, khăn đóng + áo dài) gắn 100 % vào xương neo, không nướng mặt; `NPC.tscn` dùng `AvatarRig` (`allow_textured = false`) + `AnimDriver` phát bộ clip phát hành `anim_kid_a` (thiếu thì clip F068), mặt F068 chớp mắt, `idle` lệch pha theo `npc_id`, viền mực chỉ trong 8 m như avatar. Không dựng `.glb` NPC bằng Blender (bộ có texture không được phát hành nên file đó không bao giờ hiện cho học sinh) — phương án an toàn nhất, không thêm asset ngoài. Câu hỏi mở F138-5 đóng với quyết định này.
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Nhân vật có texture, đủ mọi item catalog (Priority: P1) 🎯 MVP
@@ -142,17 +146,17 @@ Trong giờ ra chơi, 40 học sinh cùng đứng ở Quảng trường; điện
 
 ### User Story 6 — NPC cùng phong cách (Priority: P3)
 
-Bưu tá Nhím và các NPC chính có cùng chất liệu với nhân vật học sinh.
+Bưu tá Nhím và các NPC chính có cùng phong cách, rig và chuyển động với nhân vật học sinh của bản phát hành (hybrid).
 
 **Why this priority**: Đồng bộ hình ảnh, nhưng NPC sinh bằng code vẫn dùng được.
 
-**Independent Test**: `.glb` `chr_npc_<tên>_a` là tổ hợp cố định của bộ (thân + tóc + trang phục + mặt `neutral`), qua lint; scene NPC dùng file khi có, ngược lại mesh sinh bằng code.
+**Independent Test**: `chr_npc_<tên>_a.res` là thân NPC skinned theo `kid_base` (phụ kiện gắn 100 % vào xương neo, không nướng mặt, trong ngân sách NPC); scene NPC dựng `AvatarRig` không dùng bộ có texture, phát bộ clip phát hành khi có, clip F068 khi không (Clarifications 2026-12-04).
 
 **Acceptance Criteria (EARS)**:
 
 | Mã | Tiêu chí | Nguồn | TC |
 |---|---|---|---|
-| F138-AC-28 | Pipeline PHẢI xuất `chr_npc_postie_a`, `chr_npc_farmer_a`, `chr_npc_scholar_a` từ công thức tổ hợp của cùng bộ, cùng ngân sách nhân vật; scene NPC PHẢI dùng chúng khi có và mesh sinh bằng code khi không | FR-GAME-022 · [CHARACTER_SYSTEM §4.2](../../docs/01-game-design/CHARACTER_SYSTEM.md#42-nhân-vật-có-texture-f138) | TC-UI-018 |
+| F138-AC-28 | Pipeline PHẢI xuất `chr_npc_postie_a`, `chr_npc_farmer_a`, `chr_npc_scholar_a` theo phong cách bản phát hành (hybrid, Clarifications 2026-12-04): thân F068 skinned theo `kid_base` với phụ kiện NPC dựng bằng script, trong ngân sách NPC chính; scene NPC PHẢI dựng chúng trên rig `kid_base` (không bao giờ dùng bộ có texture) với bộ clip phát hành khi có và clip F068 khi không | FR-GAME-022 · [CHARACTER_SYSTEM §4.2](../../docs/01-game-design/CHARACTER_SYSTEM.md#42-nhân-vật-có-texture-f138) | TC-UI-018 |
 
 ### Edge Cases
 
@@ -230,4 +234,4 @@ NFR: NFR-COMP-001, NFR-COMP-004, NFR-PERF-006, NFR-MAINT-007.
 
 - Blender 4.5 LTS có trên máy dựng asset (owner 2026-11-29); CI không cần Blender.
 - Godot 4.x của repo nhập được `.glb` có skin `kid_base` và cho gán material ngoài theo tên; shader cel hiện có mở rộng được cho texture + mặt nạ tô (việc tích hợp, US4).
-- Câu hỏi mở cho owner: F138-1 tách slot trang phục; F138-2 thêm item hỗ trợ (kính, máy trợ thính, xe lăn) từ pack; F138-3 duyệt bộ ảnh (SC-005); F138-4 draw call Hub 40 người — 2026-12-03 đã bỏ viền ở LOD1+ và giảm `full_characters` 6/10/20 (Clarifications), vẫn vượt 100 draw call do nhãn tên/impostor/mảnh avatar F068: còn mở phần gộp MultiMesh/mesh; F138-5 NPC có texture cần phụ kiện NPC (nón lá, khăn đóng, mũ bưu tá) dựng bằng script.
+- Câu hỏi mở cho owner: F138-1 tách slot trang phục; F138-2 thêm item hỗ trợ (kính, máy trợ thính, xe lăn) từ pack; F138-3 duyệt bộ ảnh (SC-005); F138-4 draw call Hub 40 người — 2026-12-03 đã bỏ viền ở LOD1+ và giảm `full_characters` 6/10/20 (Clarifications), vẫn vượt 100 draw call do nhãn tên/impostor/mảnh avatar F068: còn mở phần gộp MultiMesh/mesh; F138-5 đã đóng (2026-12-04): NPC theo phong cách hybrid, phụ kiện NPC dựng bằng script (Clarifications).

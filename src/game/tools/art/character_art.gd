@@ -7,7 +7,8 @@ extends RefCounted
 ## The avatar body and outfits are skinned to the `kid_base` rig (KidSkeleton); faces are separate meshes per
 ## expression in head-bone space (AvatarBuilder.set_expression); hair and accessories are authored relative to their
 ## slot anchor (KidSkeleton.ANCHORS). Skin, hair colour and item tints are the per-avatar `ALBEDO` faces; face, shoes
-## and trousers come from the art palette tokens. NPC bodies are static (unskinned) with the neutral face baked in.
+## and trousers come from the art palette tokens. NPC bodies are skinned to the same rig with
+## their accessories; their face comes from the NPC rig (F138 hybrid).
 ## SPDX-License-Identifier: MIT — EduWorld first-party (ADR-0102). Bake-time only.
 
 const LowPoly := preload("res://tools/art/lowpoly_mesh.gd")
@@ -480,41 +481,51 @@ static func _ring_xy(m: LowPoly, big: float, small: float, segs: int, col: Strin
 		m.quad(d0 * (big + small), d1 * (big + small), d1 * (big - small), d0 * (big - small), col)
 
 
-# ---------- NPC bodies (static, whole look in the palette, neutral face baked in) ----------
+# ---------- NPC bodies (F138 hybrid: skinned to kid_base, whole look in the palette, face from the rig) ----------
 
+## NPC body of `look` (NPC_LOOKS) skinned to the `kid_base` rig like the avatar (F138-AC-28, hybrid decision
+## 2026-12-04): the chibi body, a dark hair cap and the cultural accessories of the look — nón lá (farmer), postal cap +
+## letter bag (postie), khăn đóng + long áo dài-style robe (scholar) — bound 100 % to their anchor bone (head, chest,
+## hips) or blended along the torso like the shirt. No face: the NPC rig shows the F068 expression meshes (blink, clip
+## face timeline). Colours are palette slots (no per-NPC tint).
 static func npc(look: String) -> ArrayMesh:
 	var m: LowPoly = LowPoly.new()
+	m.skinned = true
 	# NPCs stand around the hub (several per zone): base blob detail keeps them in the NPC budget (F068).
 	m.blob_detail = 0
 	var c: Vector3 = HEAD_CENTER
 	match look:
 		"farmer":  # áo bà ba + nón lá
 			_body(m, "skin_npc", "cloth_blue", "wood_dark")
-			_face(m, "neutral")
+			m.bone = K.HEAD
 			_hair_cap(m, "eye")
 			m.push(Transform3D(Basis.IDENTITY, c + Vector3(0, 0.21, 0)))
 			m.cylinder(Vector3.ZERO, 0.56, 0.0, 0.3, 18, "basket", "", false)
 			m.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0.56, -0.012), Vector2(0.56, 0.004)]), 18, "wood")
 			m.pop()
 			_limb(m, Vector3(-0.31, c.y + 0.2, -0.02), Vector3(-0.27, c.y - 0.15, -0.08), 0.008, 0.008, "wood_dark")
-		"postie":  # postal cap and bag
+		"postie":  # postal cap and letter bag
 			_body(m, "skin_npc", "cloth_green", "pants")
-			_face(m, "neutral")
+			m.bone = K.HEAD
 			_hair_cap(m, "eye")
 			m.lathe(c + Vector3(0, 0.19, 0), PackedVector2Array([Vector2(0.33, 0.0), Vector2(0.31, 0.08),
 				Vector2(0.18, 0.13), Vector2(0.0, 0.14)]), 14, "cloth_green")
 			m.box(c + Vector3(0, 0.19, -0.33), Vector3(0.32, 0.035, 0.17), "wood_dark")
+			m.bone = K.HIPS
 			m.box(Vector3(0.22, 0.36, 0.05), Vector3(0.1, 0.2, 0.25), "wood")
+			m.bone = K.CHEST
 			_limb(m, Vector3(-0.15, 0.6, -0.02), Vector3(0.22, 0.42, 0.0), 0.014, 0.014, "wood_dark")
 		"scholar":  # áo dài-style long robe and khăn đóng
 			_body(m, "skin_npc", "cloth_violet", "cloth_violet")
+			m.skin_fn = _torso_weights
 			m.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0.25, 0.08), Vector2(0.22, 0.3), Vector2(0.2, 0.46),
 				Vector2(0.16, 0.56)]), 12, "cloth_violet")
-			_face(m, "neutral")
+			m.blob(Vector3(0, 0.42, -0.2), Vector3(0.12, 0.13, 0.03), "flower_white", 1)
+			m.skin_fn = Callable()
+			m.bone = K.HEAD
 			_hair_cap(m, "eye")
 			m.lathe(c + Vector3(0, 0.12, 0.02), PackedVector2Array([Vector2(0.325, 0.0), Vector2(0.335, 0.07),
 				Vector2(0.29, 0.15), Vector2(0.0, 0.17)]), 16, "eye")
-			m.blob(Vector3(0, 0.42, -0.2), Vector3(0.12, 0.13, 0.03), "flower_white", 1)
 	return m.build()
 
 

@@ -50,7 +50,7 @@ Dựng bộ nhân vật có texture từ pack CC0 Kenney "Mini Characters" bằn
 | F138-AC-22 | TC-UI-007 parity Mobile/Compatibility với nhân vật có texture |
 | F138-AC-24 | `tests/scene/test_license_page.gd` (mở rộng F096/F137) |
 | F138-AC-25…AC-27 | `tests/perf/ZoneBenchmark.tscn --area=main_hub --avatars=40`, `check-build-size.mjs`, thiết bị lab |
-| F138-AC-28 | `assets.test.mjs` (NPC) + scene test NPC |
+| F138-AC-28 | `tests/scene/npc/test_npc_hybrid.gd` (thân skinned, phụ kiện theo xương, không mặt nướng, ngân sách; rig hybrid, clip phát hành / dự phòng F068, lệch pha, viền theo khoảng cách) + `tests/unit/art/test_baked_art.gd` (ngân sách NPC, recipe khớp file) |
 
 ## Project Structure
 

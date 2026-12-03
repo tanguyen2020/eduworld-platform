@@ -26,7 +26,7 @@
 | 11 | (Tích hợp) Cài đặt → Thông tin → Giấy phép | Mục đồ họa liệt kê Kenney Mini Characters, CC0, sinh từ manifest | F138-AC-24 |
 | 12 | (Tích hợp) `ZoneBenchmark --area=main_hub --avatars=40` trên Android tầm trung + Web | ≤ `scene_budget_hub`, ≥ 30 FPS p10 ≥ 27 | F138-AC-25, AC-27 |
 | 13 | (Tích hợp) Export Web, `check-build-size.mjs` | Tải đầu ≤ 40 MB, nhân vật lõi ≤ `chr_textured_core_budget` | F138-AC-26 |
-| 14 | (Tích hợp) Vào Quảng trường gặp Bưu tá Nhím | NPC dùng `chr_npc_postie_a` khi có | F138-AC-28 |
+| 14 | (Tích hợp) Vào Quảng trường gặp Bưu tá Nhím | NPC rig `kid_base` với thân `chr_npc_postie_a` (mũ bưu tá, túi thư), mặt F068 chớp mắt, thở bằng clip `idle` của bộ clip phát hành | F138-AC-28 |
 
 ## 3. Lệnh test tự động
 
@@ -65,7 +65,7 @@ make godot-export-check                             # export + ngân sách (tíc
 - **Kịch bản 11:** `test_license_page.gd` — mục "Đồ họa" từ `packs` của manifest.
 - **Kịch bản 12 (máy dev, không phải thiết bị lab):** `ZoneBenchmark --area=main_hub --avatars=40`: Mobile 307k primitive / 116 draw call, Compatibility 141k / 208 (cùng đám đông bằng nhân vật F068: 507k / 296 và 214k / 270); proxy tĩnh 105k tam giác; 40 avatar dùng 3 material. FPS p10 trên Android tầm trung chưa đo (lab, TC-PERF-027).
 - **Kịch bản 13:** export Web 34,70 MB Brotli ≤ 40 MB; nhân vật có texture trong PCK 0,88 MB ≤ 4 MB.
-- **Kịch bản 14:** NPC giữ mesh sinh bằng code (Clarifications 2026-11-29, câu hỏi mở F138-5).
+- **Kịch bản 14:** NPC theo phong cách hybrid (Clarifications 2026-12-04) — `tests/scene/npc/test_npc_hybrid.gd`, ảnh `screenshots/npc_*-hybrid-*`.
 - **Chưa chạy:** kịch bản 7–9 với backend thật (`make up-app`, `hs.an.3a`).
 
 ### 5.3 Bằng chứng hybrid (quyết định coordinator 2026-12-03 — bản phát hành giữ nhân vật F068)

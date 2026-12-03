@@ -222,7 +222,7 @@ Quyết định: [ADR-0107](../adr/ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit
 
 ## 9. NPC
 
-- NPC là scene `NPC.tscn` (mesh + AnimationTree + `Interactable`), thuộc tính `npc_id` gắn với `NPCDialogue` trong CMS.
+- NPC là scene `NPC.tscn` (`AvatarRig` rig `kid_base` + thân NPC skinned + `AnimationTree`/`AnimDriver` + `Interactable`), thuộc tính `npc_id` gắn với `NPCDialogue` trong CMS; hình dáng và clip theo [CHARACTER_SYSTEM §4.2 "NPC (hybrid)"](../01-game-design/CHARACTER_SYSTEM.md#42-nhân-vật-có-texture-f138).
 - Di chuyển bằng `NavigationAgent3D` theo waypoint đơn giản, chỉ chạy logic khi trong bán kính 25 m của người chơi.
 - NPC là cục bộ trên mỗi client (không đồng bộ vị trí qua mạng) — chỉ hành động nghiệp vụ (giao quest) đi qua server.
 
