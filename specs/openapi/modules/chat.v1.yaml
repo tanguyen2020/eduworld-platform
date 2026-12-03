@@ -4048,7 +4048,7 @@ paths:
         - name: exclude_school
           in: query
           required: false
-          description: 'true = chỉ các cấp trên trường (platform ∩ mặc định tenant chung ∩ tenant), không gồm rule của chính trường — giới hạn cho trình sửa chính sách trường (F122 T050)'
+          description: true = chỉ các cấp trên trường (platform ∩ mặc định tenant chung ∩ tenant), không gồm rule của chính trường — giới hạn cho trình sửa chính sách trường (F122 T050)
           schema:
             type: boolean
             default: false
