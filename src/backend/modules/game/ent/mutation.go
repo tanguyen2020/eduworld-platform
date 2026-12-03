@@ -62,6 +62,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/levelsession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/levelversion"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/loginevent"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/matchvoidcompensation"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/mediaasset"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/mediausage"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/minigameconfig"
@@ -168,6 +169,7 @@ const (
 	TypeLevelSession              = "LevelSession"
 	TypeLevelVersion              = "LevelVersion"
 	TypeLoginEvent                = "LoginEvent"
+	TypeMatchVoidCompensation     = "MatchVoidCompensation"
 	TypeMediaAsset                = "MediaAsset"
 	TypeMediaUsage                = "MediaUsage"
 	TypeMiniGameConfig            = "MiniGameConfig"
@@ -70793,6 +70795,1381 @@ func (m *LoginEventMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *LoginEventMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown LoginEvent edge %s", name)
+}
+
+// MatchVoidCompensationMutation represents an operation that mutates the MatchVoidCompensation nodes in the graph.
+type MatchVoidCompensationMutation struct {
+	config
+	op                      Op
+	typ                     string
+	id                      *uuid.UUID
+	tenant_id               *uuid.UUID
+	created_at              *time.Time
+	created_by              *uuid.UUID
+	updated_at              *time.Time
+	updated_by              *uuid.UUID
+	deleted_at              *time.Time
+	deleted_by              *uuid.UUID
+	delete_reason           *string
+	version                 *int64
+	addversion              *int64
+	void_id                 *uuid.UUID
+	match_id                *uuid.UUID
+	student_id              *uuid.UUID
+	xp_entries              *int
+	addxp_entries           *int
+	season_point_entries    *int
+	addseason_point_entries *int
+	event_point_entries     *int
+	addevent_point_entries  *int
+	processed_at            *time.Time
+	clearedFields           map[string]struct{}
+	done                    bool
+	oldValue                func(context.Context) (*MatchVoidCompensation, error)
+	predicates              []predicate.MatchVoidCompensation
+}
+
+var _ ent.Mutation = (*MatchVoidCompensationMutation)(nil)
+
+// matchvoidcompensationOption allows management of the mutation configuration using functional options.
+type matchvoidcompensationOption func(*MatchVoidCompensationMutation)
+
+// newMatchVoidCompensationMutation creates new mutation for the MatchVoidCompensation entity.
+func newMatchVoidCompensationMutation(c config, op Op, opts ...matchvoidcompensationOption) *MatchVoidCompensationMutation {
+	m := &MatchVoidCompensationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeMatchVoidCompensation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withMatchVoidCompensationID sets the ID field of the mutation.
+func withMatchVoidCompensationID(id uuid.UUID) matchvoidcompensationOption {
+	return func(m *MatchVoidCompensationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *MatchVoidCompensation
+		)
+		m.oldValue = func(ctx context.Context) (*MatchVoidCompensation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().MatchVoidCompensation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withMatchVoidCompensation sets the old MatchVoidCompensation of the mutation.
+func withMatchVoidCompensation(node *MatchVoidCompensation) matchvoidcompensationOption {
+	return func(m *MatchVoidCompensationMutation) {
+		m.oldValue = func(context.Context) (*MatchVoidCompensation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m MatchVoidCompensationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m MatchVoidCompensationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of MatchVoidCompensation entities.
+func (m *MatchVoidCompensationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *MatchVoidCompensationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *MatchVoidCompensationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().MatchVoidCompensation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (m *MatchVoidCompensationMutation) SetTenantID(u uuid.UUID) {
+	m.tenant_id = &u
+}
+
+// TenantID returns the value of the "tenant_id" field in the mutation.
+func (m *MatchVoidCompensationMutation) TenantID() (r uuid.UUID, exists bool) {
+	v := m.tenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTenantID returns the old "tenant_id" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldTenantID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
+	}
+	return oldValue.TenantID, nil
+}
+
+// ResetTenantID resets all changes to the "tenant_id" field.
+func (m *MatchVoidCompensationMutation) ResetTenantID() {
+	m.tenant_id = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *MatchVoidCompensationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *MatchVoidCompensationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *MatchVoidCompensationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *MatchVoidCompensationMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *MatchVoidCompensationMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *MatchVoidCompensationMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[matchvoidcompensation.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *MatchVoidCompensationMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[matchvoidcompensation.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *MatchVoidCompensationMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, matchvoidcompensation.FieldCreatedBy)
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *MatchVoidCompensationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *MatchVoidCompensationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *MatchVoidCompensationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *MatchVoidCompensationMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *MatchVoidCompensationMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *MatchVoidCompensationMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[matchvoidcompensation.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *MatchVoidCompensationMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[matchvoidcompensation.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *MatchVoidCompensationMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, matchvoidcompensation.FieldUpdatedBy)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *MatchVoidCompensationMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *MatchVoidCompensationMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *MatchVoidCompensationMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[matchvoidcompensation.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *MatchVoidCompensationMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[matchvoidcompensation.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *MatchVoidCompensationMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, matchvoidcompensation.FieldDeletedAt)
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (m *MatchVoidCompensationMutation) SetDeletedBy(u uuid.UUID) {
+	m.deleted_by = &u
+}
+
+// DeletedBy returns the value of the "deleted_by" field in the mutation.
+func (m *MatchVoidCompensationMutation) DeletedBy() (r uuid.UUID, exists bool) {
+	v := m.deleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedBy returns the old "deleted_by" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldDeletedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedBy: %w", err)
+	}
+	return oldValue.DeletedBy, nil
+}
+
+// ClearDeletedBy clears the value of the "deleted_by" field.
+func (m *MatchVoidCompensationMutation) ClearDeletedBy() {
+	m.deleted_by = nil
+	m.clearedFields[matchvoidcompensation.FieldDeletedBy] = struct{}{}
+}
+
+// DeletedByCleared returns if the "deleted_by" field was cleared in this mutation.
+func (m *MatchVoidCompensationMutation) DeletedByCleared() bool {
+	_, ok := m.clearedFields[matchvoidcompensation.FieldDeletedBy]
+	return ok
+}
+
+// ResetDeletedBy resets all changes to the "deleted_by" field.
+func (m *MatchVoidCompensationMutation) ResetDeletedBy() {
+	m.deleted_by = nil
+	delete(m.clearedFields, matchvoidcompensation.FieldDeletedBy)
+}
+
+// SetDeleteReason sets the "delete_reason" field.
+func (m *MatchVoidCompensationMutation) SetDeleteReason(s string) {
+	m.delete_reason = &s
+}
+
+// DeleteReason returns the value of the "delete_reason" field in the mutation.
+func (m *MatchVoidCompensationMutation) DeleteReason() (r string, exists bool) {
+	v := m.delete_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeleteReason returns the old "delete_reason" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldDeleteReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeleteReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeleteReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeleteReason: %w", err)
+	}
+	return oldValue.DeleteReason, nil
+}
+
+// ClearDeleteReason clears the value of the "delete_reason" field.
+func (m *MatchVoidCompensationMutation) ClearDeleteReason() {
+	m.delete_reason = nil
+	m.clearedFields[matchvoidcompensation.FieldDeleteReason] = struct{}{}
+}
+
+// DeleteReasonCleared returns if the "delete_reason" field was cleared in this mutation.
+func (m *MatchVoidCompensationMutation) DeleteReasonCleared() bool {
+	_, ok := m.clearedFields[matchvoidcompensation.FieldDeleteReason]
+	return ok
+}
+
+// ResetDeleteReason resets all changes to the "delete_reason" field.
+func (m *MatchVoidCompensationMutation) ResetDeleteReason() {
+	m.delete_reason = nil
+	delete(m.clearedFields, matchvoidcompensation.FieldDeleteReason)
+}
+
+// SetVersion sets the "version" field.
+func (m *MatchVoidCompensationMutation) SetVersion(i int64) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *MatchVoidCompensationMutation) Version() (r int64, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldVersion(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *MatchVoidCompensationMutation) AddVersion(i int64) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *MatchVoidCompensationMutation) AddedVersion() (r int64, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *MatchVoidCompensationMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetVoidID sets the "void_id" field.
+func (m *MatchVoidCompensationMutation) SetVoidID(u uuid.UUID) {
+	m.void_id = &u
+}
+
+// VoidID returns the value of the "void_id" field in the mutation.
+func (m *MatchVoidCompensationMutation) VoidID() (r uuid.UUID, exists bool) {
+	v := m.void_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVoidID returns the old "void_id" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldVoidID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVoidID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVoidID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVoidID: %w", err)
+	}
+	return oldValue.VoidID, nil
+}
+
+// ResetVoidID resets all changes to the "void_id" field.
+func (m *MatchVoidCompensationMutation) ResetVoidID() {
+	m.void_id = nil
+}
+
+// SetMatchID sets the "match_id" field.
+func (m *MatchVoidCompensationMutation) SetMatchID(u uuid.UUID) {
+	m.match_id = &u
+}
+
+// MatchID returns the value of the "match_id" field in the mutation.
+func (m *MatchVoidCompensationMutation) MatchID() (r uuid.UUID, exists bool) {
+	v := m.match_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMatchID returns the old "match_id" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldMatchID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMatchID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMatchID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMatchID: %w", err)
+	}
+	return oldValue.MatchID, nil
+}
+
+// ResetMatchID resets all changes to the "match_id" field.
+func (m *MatchVoidCompensationMutation) ResetMatchID() {
+	m.match_id = nil
+}
+
+// SetStudentID sets the "student_id" field.
+func (m *MatchVoidCompensationMutation) SetStudentID(u uuid.UUID) {
+	m.student_id = &u
+}
+
+// StudentID returns the value of the "student_id" field in the mutation.
+func (m *MatchVoidCompensationMutation) StudentID() (r uuid.UUID, exists bool) {
+	v := m.student_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStudentID returns the old "student_id" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldStudentID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStudentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStudentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStudentID: %w", err)
+	}
+	return oldValue.StudentID, nil
+}
+
+// ResetStudentID resets all changes to the "student_id" field.
+func (m *MatchVoidCompensationMutation) ResetStudentID() {
+	m.student_id = nil
+}
+
+// SetXpEntries sets the "xp_entries" field.
+func (m *MatchVoidCompensationMutation) SetXpEntries(i int) {
+	m.xp_entries = &i
+	m.addxp_entries = nil
+}
+
+// XpEntries returns the value of the "xp_entries" field in the mutation.
+func (m *MatchVoidCompensationMutation) XpEntries() (r int, exists bool) {
+	v := m.xp_entries
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldXpEntries returns the old "xp_entries" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldXpEntries(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldXpEntries is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldXpEntries requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldXpEntries: %w", err)
+	}
+	return oldValue.XpEntries, nil
+}
+
+// AddXpEntries adds i to the "xp_entries" field.
+func (m *MatchVoidCompensationMutation) AddXpEntries(i int) {
+	if m.addxp_entries != nil {
+		*m.addxp_entries += i
+	} else {
+		m.addxp_entries = &i
+	}
+}
+
+// AddedXpEntries returns the value that was added to the "xp_entries" field in this mutation.
+func (m *MatchVoidCompensationMutation) AddedXpEntries() (r int, exists bool) {
+	v := m.addxp_entries
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetXpEntries resets all changes to the "xp_entries" field.
+func (m *MatchVoidCompensationMutation) ResetXpEntries() {
+	m.xp_entries = nil
+	m.addxp_entries = nil
+}
+
+// SetSeasonPointEntries sets the "season_point_entries" field.
+func (m *MatchVoidCompensationMutation) SetSeasonPointEntries(i int) {
+	m.season_point_entries = &i
+	m.addseason_point_entries = nil
+}
+
+// SeasonPointEntries returns the value of the "season_point_entries" field in the mutation.
+func (m *MatchVoidCompensationMutation) SeasonPointEntries() (r int, exists bool) {
+	v := m.season_point_entries
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeasonPointEntries returns the old "season_point_entries" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldSeasonPointEntries(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeasonPointEntries is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeasonPointEntries requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeasonPointEntries: %w", err)
+	}
+	return oldValue.SeasonPointEntries, nil
+}
+
+// AddSeasonPointEntries adds i to the "season_point_entries" field.
+func (m *MatchVoidCompensationMutation) AddSeasonPointEntries(i int) {
+	if m.addseason_point_entries != nil {
+		*m.addseason_point_entries += i
+	} else {
+		m.addseason_point_entries = &i
+	}
+}
+
+// AddedSeasonPointEntries returns the value that was added to the "season_point_entries" field in this mutation.
+func (m *MatchVoidCompensationMutation) AddedSeasonPointEntries() (r int, exists bool) {
+	v := m.addseason_point_entries
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSeasonPointEntries resets all changes to the "season_point_entries" field.
+func (m *MatchVoidCompensationMutation) ResetSeasonPointEntries() {
+	m.season_point_entries = nil
+	m.addseason_point_entries = nil
+}
+
+// SetEventPointEntries sets the "event_point_entries" field.
+func (m *MatchVoidCompensationMutation) SetEventPointEntries(i int) {
+	m.event_point_entries = &i
+	m.addevent_point_entries = nil
+}
+
+// EventPointEntries returns the value of the "event_point_entries" field in the mutation.
+func (m *MatchVoidCompensationMutation) EventPointEntries() (r int, exists bool) {
+	v := m.event_point_entries
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEventPointEntries returns the old "event_point_entries" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldEventPointEntries(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEventPointEntries is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEventPointEntries requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEventPointEntries: %w", err)
+	}
+	return oldValue.EventPointEntries, nil
+}
+
+// AddEventPointEntries adds i to the "event_point_entries" field.
+func (m *MatchVoidCompensationMutation) AddEventPointEntries(i int) {
+	if m.addevent_point_entries != nil {
+		*m.addevent_point_entries += i
+	} else {
+		m.addevent_point_entries = &i
+	}
+}
+
+// AddedEventPointEntries returns the value that was added to the "event_point_entries" field in this mutation.
+func (m *MatchVoidCompensationMutation) AddedEventPointEntries() (r int, exists bool) {
+	v := m.addevent_point_entries
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetEventPointEntries resets all changes to the "event_point_entries" field.
+func (m *MatchVoidCompensationMutation) ResetEventPointEntries() {
+	m.event_point_entries = nil
+	m.addevent_point_entries = nil
+}
+
+// SetProcessedAt sets the "processed_at" field.
+func (m *MatchVoidCompensationMutation) SetProcessedAt(t time.Time) {
+	m.processed_at = &t
+}
+
+// ProcessedAt returns the value of the "processed_at" field in the mutation.
+func (m *MatchVoidCompensationMutation) ProcessedAt() (r time.Time, exists bool) {
+	v := m.processed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProcessedAt returns the old "processed_at" field's value of the MatchVoidCompensation entity.
+// If the MatchVoidCompensation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MatchVoidCompensationMutation) OldProcessedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProcessedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProcessedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProcessedAt: %w", err)
+	}
+	return oldValue.ProcessedAt, nil
+}
+
+// ResetProcessedAt resets all changes to the "processed_at" field.
+func (m *MatchVoidCompensationMutation) ResetProcessedAt() {
+	m.processed_at = nil
+}
+
+// Where appends a list predicates to the MatchVoidCompensationMutation builder.
+func (m *MatchVoidCompensationMutation) Where(ps ...predicate.MatchVoidCompensation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the MatchVoidCompensationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *MatchVoidCompensationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.MatchVoidCompensation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *MatchVoidCompensationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *MatchVoidCompensationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (MatchVoidCompensation).
+func (m *MatchVoidCompensationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *MatchVoidCompensationMutation) Fields() []string {
+	fields := make([]string, 0, 16)
+	if m.tenant_id != nil {
+		fields = append(fields, matchvoidcompensation.FieldTenantID)
+	}
+	if m.created_at != nil {
+		fields = append(fields, matchvoidcompensation.FieldCreatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, matchvoidcompensation.FieldCreatedBy)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, matchvoidcompensation.FieldUpdatedAt)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, matchvoidcompensation.FieldUpdatedBy)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, matchvoidcompensation.FieldDeletedAt)
+	}
+	if m.deleted_by != nil {
+		fields = append(fields, matchvoidcompensation.FieldDeletedBy)
+	}
+	if m.delete_reason != nil {
+		fields = append(fields, matchvoidcompensation.FieldDeleteReason)
+	}
+	if m.version != nil {
+		fields = append(fields, matchvoidcompensation.FieldVersion)
+	}
+	if m.void_id != nil {
+		fields = append(fields, matchvoidcompensation.FieldVoidID)
+	}
+	if m.match_id != nil {
+		fields = append(fields, matchvoidcompensation.FieldMatchID)
+	}
+	if m.student_id != nil {
+		fields = append(fields, matchvoidcompensation.FieldStudentID)
+	}
+	if m.xp_entries != nil {
+		fields = append(fields, matchvoidcompensation.FieldXpEntries)
+	}
+	if m.season_point_entries != nil {
+		fields = append(fields, matchvoidcompensation.FieldSeasonPointEntries)
+	}
+	if m.event_point_entries != nil {
+		fields = append(fields, matchvoidcompensation.FieldEventPointEntries)
+	}
+	if m.processed_at != nil {
+		fields = append(fields, matchvoidcompensation.FieldProcessedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *MatchVoidCompensationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case matchvoidcompensation.FieldTenantID:
+		return m.TenantID()
+	case matchvoidcompensation.FieldCreatedAt:
+		return m.CreatedAt()
+	case matchvoidcompensation.FieldCreatedBy:
+		return m.CreatedBy()
+	case matchvoidcompensation.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case matchvoidcompensation.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case matchvoidcompensation.FieldDeletedAt:
+		return m.DeletedAt()
+	case matchvoidcompensation.FieldDeletedBy:
+		return m.DeletedBy()
+	case matchvoidcompensation.FieldDeleteReason:
+		return m.DeleteReason()
+	case matchvoidcompensation.FieldVersion:
+		return m.Version()
+	case matchvoidcompensation.FieldVoidID:
+		return m.VoidID()
+	case matchvoidcompensation.FieldMatchID:
+		return m.MatchID()
+	case matchvoidcompensation.FieldStudentID:
+		return m.StudentID()
+	case matchvoidcompensation.FieldXpEntries:
+		return m.XpEntries()
+	case matchvoidcompensation.FieldSeasonPointEntries:
+		return m.SeasonPointEntries()
+	case matchvoidcompensation.FieldEventPointEntries:
+		return m.EventPointEntries()
+	case matchvoidcompensation.FieldProcessedAt:
+		return m.ProcessedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *MatchVoidCompensationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case matchvoidcompensation.FieldTenantID:
+		return m.OldTenantID(ctx)
+	case matchvoidcompensation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case matchvoidcompensation.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case matchvoidcompensation.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case matchvoidcompensation.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case matchvoidcompensation.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case matchvoidcompensation.FieldDeletedBy:
+		return m.OldDeletedBy(ctx)
+	case matchvoidcompensation.FieldDeleteReason:
+		return m.OldDeleteReason(ctx)
+	case matchvoidcompensation.FieldVersion:
+		return m.OldVersion(ctx)
+	case matchvoidcompensation.FieldVoidID:
+		return m.OldVoidID(ctx)
+	case matchvoidcompensation.FieldMatchID:
+		return m.OldMatchID(ctx)
+	case matchvoidcompensation.FieldStudentID:
+		return m.OldStudentID(ctx)
+	case matchvoidcompensation.FieldXpEntries:
+		return m.OldXpEntries(ctx)
+	case matchvoidcompensation.FieldSeasonPointEntries:
+		return m.OldSeasonPointEntries(ctx)
+	case matchvoidcompensation.FieldEventPointEntries:
+		return m.OldEventPointEntries(ctx)
+	case matchvoidcompensation.FieldProcessedAt:
+		return m.OldProcessedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown MatchVoidCompensation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MatchVoidCompensationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case matchvoidcompensation.FieldTenantID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTenantID(v)
+		return nil
+	case matchvoidcompensation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case matchvoidcompensation.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case matchvoidcompensation.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case matchvoidcompensation.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case matchvoidcompensation.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case matchvoidcompensation.FieldDeletedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedBy(v)
+		return nil
+	case matchvoidcompensation.FieldDeleteReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeleteReason(v)
+		return nil
+	case matchvoidcompensation.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case matchvoidcompensation.FieldVoidID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVoidID(v)
+		return nil
+	case matchvoidcompensation.FieldMatchID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMatchID(v)
+		return nil
+	case matchvoidcompensation.FieldStudentID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStudentID(v)
+		return nil
+	case matchvoidcompensation.FieldXpEntries:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetXpEntries(v)
+		return nil
+	case matchvoidcompensation.FieldSeasonPointEntries:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeasonPointEntries(v)
+		return nil
+	case matchvoidcompensation.FieldEventPointEntries:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEventPointEntries(v)
+		return nil
+	case matchvoidcompensation.FieldProcessedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProcessedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MatchVoidCompensation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *MatchVoidCompensationMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion != nil {
+		fields = append(fields, matchvoidcompensation.FieldVersion)
+	}
+	if m.addxp_entries != nil {
+		fields = append(fields, matchvoidcompensation.FieldXpEntries)
+	}
+	if m.addseason_point_entries != nil {
+		fields = append(fields, matchvoidcompensation.FieldSeasonPointEntries)
+	}
+	if m.addevent_point_entries != nil {
+		fields = append(fields, matchvoidcompensation.FieldEventPointEntries)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *MatchVoidCompensationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case matchvoidcompensation.FieldVersion:
+		return m.AddedVersion()
+	case matchvoidcompensation.FieldXpEntries:
+		return m.AddedXpEntries()
+	case matchvoidcompensation.FieldSeasonPointEntries:
+		return m.AddedSeasonPointEntries()
+	case matchvoidcompensation.FieldEventPointEntries:
+		return m.AddedEventPointEntries()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MatchVoidCompensationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case matchvoidcompensation.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	case matchvoidcompensation.FieldXpEntries:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddXpEntries(v)
+		return nil
+	case matchvoidcompensation.FieldSeasonPointEntries:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSeasonPointEntries(v)
+		return nil
+	case matchvoidcompensation.FieldEventPointEntries:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddEventPointEntries(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MatchVoidCompensation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *MatchVoidCompensationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(matchvoidcompensation.FieldCreatedBy) {
+		fields = append(fields, matchvoidcompensation.FieldCreatedBy)
+	}
+	if m.FieldCleared(matchvoidcompensation.FieldUpdatedBy) {
+		fields = append(fields, matchvoidcompensation.FieldUpdatedBy)
+	}
+	if m.FieldCleared(matchvoidcompensation.FieldDeletedAt) {
+		fields = append(fields, matchvoidcompensation.FieldDeletedAt)
+	}
+	if m.FieldCleared(matchvoidcompensation.FieldDeletedBy) {
+		fields = append(fields, matchvoidcompensation.FieldDeletedBy)
+	}
+	if m.FieldCleared(matchvoidcompensation.FieldDeleteReason) {
+		fields = append(fields, matchvoidcompensation.FieldDeleteReason)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *MatchVoidCompensationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *MatchVoidCompensationMutation) ClearField(name string) error {
+	switch name {
+	case matchvoidcompensation.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case matchvoidcompensation.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case matchvoidcompensation.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case matchvoidcompensation.FieldDeletedBy:
+		m.ClearDeletedBy()
+		return nil
+	case matchvoidcompensation.FieldDeleteReason:
+		m.ClearDeleteReason()
+		return nil
+	}
+	return fmt.Errorf("unknown MatchVoidCompensation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *MatchVoidCompensationMutation) ResetField(name string) error {
+	switch name {
+	case matchvoidcompensation.FieldTenantID:
+		m.ResetTenantID()
+		return nil
+	case matchvoidcompensation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case matchvoidcompensation.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case matchvoidcompensation.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case matchvoidcompensation.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case matchvoidcompensation.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case matchvoidcompensation.FieldDeletedBy:
+		m.ResetDeletedBy()
+		return nil
+	case matchvoidcompensation.FieldDeleteReason:
+		m.ResetDeleteReason()
+		return nil
+	case matchvoidcompensation.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case matchvoidcompensation.FieldVoidID:
+		m.ResetVoidID()
+		return nil
+	case matchvoidcompensation.FieldMatchID:
+		m.ResetMatchID()
+		return nil
+	case matchvoidcompensation.FieldStudentID:
+		m.ResetStudentID()
+		return nil
+	case matchvoidcompensation.FieldXpEntries:
+		m.ResetXpEntries()
+		return nil
+	case matchvoidcompensation.FieldSeasonPointEntries:
+		m.ResetSeasonPointEntries()
+		return nil
+	case matchvoidcompensation.FieldEventPointEntries:
+		m.ResetEventPointEntries()
+		return nil
+	case matchvoidcompensation.FieldProcessedAt:
+		m.ResetProcessedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown MatchVoidCompensation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *MatchVoidCompensationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *MatchVoidCompensationMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *MatchVoidCompensationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *MatchVoidCompensationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *MatchVoidCompensationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *MatchVoidCompensationMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *MatchVoidCompensationMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown MatchVoidCompensation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *MatchVoidCompensationMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown MatchVoidCompensation edge %s", name)
 }
 
 // MediaAssetMutation represents an operation that mutates the MediaAsset nodes in the graph.

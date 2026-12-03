@@ -210,6 +210,13 @@ const LiveOpsProgressCompetitionName = "game.liveops_progress_competition"
 // LiveOpsProgressCompetitionEvents are the competition events it handles (owners F101, F105).
 var LiveOpsProgressCompetitionEvents = []string{"party.activity_completed", "match.completed"}
 
+// MatchVoidCompensationName is the consumer of match.voided that writes the XP, season and event point compensations
+// (F142, ADR-0109 §8).
+const MatchVoidCompensationName = "game.match_void_compensation"
+
+// MatchVoidCompensationEvents are the competition events it handles (owner F142).
+var MatchVoidCompensationEvents = []string{"match.voided"}
+
 // SeasonProjectionName keeps ref.seasons from the season calendar of module competition and closes the season track
 // (F077 T029, platform events).
 const SeasonProjectionName = "game.season_projection"

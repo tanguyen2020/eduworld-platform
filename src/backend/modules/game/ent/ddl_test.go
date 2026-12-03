@@ -43,6 +43,7 @@ var migrations = map[string][]string{
 		"boss_encounter_contributions", "boss_phase_plans", "boss_answer_results", "party_quest_sessions", "party_quest_contributions"},
 	"20270102000082_f082_translations.sql": {"config_translation_states", "translation_jobs"},
 	"20270204000136_f136_nickname.sql":     {},
+	"20270205000142_f142_match_void.sql":   {"match_void_compensations"},
 }
 
 // added lists, per migration file, the columns and indexes it adds to ent tables created by an earlier migration
@@ -108,7 +109,7 @@ func schemas() map[string]string {
 		"boss_encounter_members": c.BossEncounterMember, "boss_encounter_contributions": c.BossEncounterContribution,
 		"boss_phase_plans": c.BossPhasePlan, "boss_answer_results": c.BossAnswerResult, "party_quest_sessions": c.PartyQuestSession,
 		"party_quest_contributions": c.PartyQuestContribution, "config_translation_states": c.ConfigTranslationState,
-		"translation_jobs": c.TranslationJob}
+		"translation_jobs": c.TranslationJob, "match_void_compensations": c.MatchVoidCompensation}
 }
 
 func tablesOf(t *testing.T, names []string) []*schema.Table {

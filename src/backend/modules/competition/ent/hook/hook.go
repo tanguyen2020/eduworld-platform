@@ -21,6 +21,18 @@ func (f BracketNodeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.BracketNodeMutation", m)
 }
 
+// The BracketNodeAnnotationFunc type is an adapter to allow the use of ordinary
+// function as BracketNodeAnnotation mutator.
+type BracketNodeAnnotationFunc func(context.Context, *ent.BracketNodeAnnotationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f BracketNodeAnnotationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.BracketNodeAnnotationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.BracketNodeAnnotationMutation", m)
+}
+
 // The ChallengeFunc type is an adapter to allow the use of ordinary
 // function as Challenge mutator.
 type ChallengeFunc func(context.Context, *ent.ChallengeMutation) (ent.Value, error)
@@ -105,6 +117,18 @@ func (f GameConfigVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GameConfigVersionMutation", m)
 }
 
+// The IntegrityReviewFunc type is an adapter to allow the use of ordinary
+// function as IntegrityReview mutator.
+type IntegrityReviewFunc func(context.Context, *ent.IntegrityReviewMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f IntegrityReviewFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.IntegrityReviewMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.IntegrityReviewMutation", m)
+}
+
 // The LeaderboardContributionFunc type is an adapter to allow the use of ordinary
 // function as LeaderboardContribution mutator.
 type LeaderboardContributionFunc func(context.Context, *ent.LeaderboardContributionMutation) (ent.Value, error)
@@ -175,6 +199,18 @@ func (f MatchResultFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MatchResultMutation", m)
+}
+
+// The MatchVoidFunc type is an adapter to allow the use of ordinary
+// function as MatchVoid mutator.
+type MatchVoidFunc func(context.Context, *ent.MatchVoidMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f MatchVoidFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.MatchVoidMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MatchVoidMutation", m)
 }
 
 // The PartyFunc type is an adapter to allow the use of ordinary
@@ -259,6 +295,30 @@ func (f RatingChangeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RatingChangeMutation", m)
+}
+
+// The RatingRecomputeFunc type is an adapter to allow the use of ordinary
+// function as RatingRecompute mutator.
+type RatingRecomputeFunc func(context.Context, *ent.RatingRecomputeMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RatingRecomputeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RatingRecomputeMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RatingRecomputeMutation", m)
+}
+
+// The RatingRecomputeStepFunc type is an adapter to allow the use of ordinary
+// function as RatingRecomputeStep mutator.
+type RatingRecomputeStepFunc func(context.Context, *ent.RatingRecomputeStepMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RatingRecomputeStepFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RatingRecomputeStepMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RatingRecomputeStepMutation", m)
 }
 
 // The RoomFunc type is an adapter to allow the use of ordinary

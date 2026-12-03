@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/bracketnode"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/bracketnodeannotation"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/challenge"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/competitionpointentry"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/competitionrestriction"
@@ -14,12 +15,14 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/duel"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/gameconfig"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/gameconfigversion"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/integrityreview"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboardcontribution"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboarddefinition"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboardsnapshot"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/match"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchparticipant"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchresult"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchvoid"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/party"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partyactivity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partyinvitation"
@@ -27,6 +30,8 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partypolicy"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/rating"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingchange"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingrecompute"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingrecomputestep"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/room"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/schema"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/season"
@@ -113,6 +118,31 @@ func init() {
 	bracketnodeDescID := bracketnodeMixinFields0[0].Descriptor()
 	// bracketnode.DefaultID holds the default value on creation for the id field.
 	bracketnode.DefaultID = bracketnodeDescID.Default.(func() uuid.UUID)
+	bracketnodeannotationMixin := schema.BracketNodeAnnotation{}.Mixin()
+	bracketnodeannotationMixinHooks0 := bracketnodeannotationMixin[0].Hooks()
+	bracketnodeannotation.Hooks[0] = bracketnodeannotationMixinHooks0[0]
+	bracketnodeannotationMixinInters0 := bracketnodeannotationMixin[0].Interceptors()
+	bracketnodeannotation.Interceptors[0] = bracketnodeannotationMixinInters0[0]
+	bracketnodeannotationMixinFields0 := bracketnodeannotationMixin[0].Fields()
+	_ = bracketnodeannotationMixinFields0
+	bracketnodeannotationFields := schema.BracketNodeAnnotation{}.Fields()
+	_ = bracketnodeannotationFields
+	// bracketnodeannotationDescCreatedAt is the schema descriptor for created_at field.
+	bracketnodeannotationDescCreatedAt := bracketnodeannotationMixinFields0[2].Descriptor()
+	// bracketnodeannotation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	bracketnodeannotation.DefaultCreatedAt = bracketnodeannotationDescCreatedAt.Default.(func() time.Time)
+	// bracketnodeannotationDescKind is the schema descriptor for kind field.
+	bracketnodeannotationDescKind := bracketnodeannotationFields[2].Descriptor()
+	// bracketnodeannotation.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	bracketnodeannotation.KindValidator = bracketnodeannotationDescKind.Validators[0].(func(string) error)
+	// bracketnodeannotationDescReasonCode is the schema descriptor for reason_code field.
+	bracketnodeannotationDescReasonCode := bracketnodeannotationFields[4].Descriptor()
+	// bracketnodeannotation.ReasonCodeValidator is a validator for the "reason_code" field. It is called by the builders before save.
+	bracketnodeannotation.ReasonCodeValidator = bracketnodeannotationDescReasonCode.Validators[0].(func(string) error)
+	// bracketnodeannotationDescID is the schema descriptor for id field.
+	bracketnodeannotationDescID := bracketnodeannotationMixinFields0[0].Descriptor()
+	// bracketnodeannotation.DefaultID holds the default value on creation for the id field.
+	bracketnodeannotation.DefaultID = bracketnodeannotationDescID.Default.(func() uuid.UUID)
 	challengeMixin := schema.Challenge{}.Mixin()
 	challengeMixinHooks0 := challengeMixin[0].Hooks()
 	challenge.Hooks[0] = challengeMixinHooks0[0]
@@ -402,6 +432,63 @@ func init() {
 	gameconfigversionDescID := gameconfigversionMixinFields0[0].Descriptor()
 	// gameconfigversion.DefaultID holds the default value on creation for the id field.
 	gameconfigversion.DefaultID = gameconfigversionDescID.Default.(func() uuid.UUID)
+	integrityreviewMixin := schema.IntegrityReview{}.Mixin()
+	integrityreviewMixinHooks0 := integrityreviewMixin[0].Hooks()
+	integrityreview.Hooks[0] = integrityreviewMixinHooks0[0]
+	integrityreviewMixinInters0 := integrityreviewMixin[0].Interceptors()
+	integrityreview.Interceptors[0] = integrityreviewMixinInters0[0]
+	integrityreviewMixinFields0 := integrityreviewMixin[0].Fields()
+	_ = integrityreviewMixinFields0
+	integrityreviewFields := schema.IntegrityReview{}.Fields()
+	_ = integrityreviewFields
+	// integrityreviewDescCreatedAt is the schema descriptor for created_at field.
+	integrityreviewDescCreatedAt := integrityreviewMixinFields0[2].Descriptor()
+	// integrityreview.DefaultCreatedAt holds the default value on creation for the created_at field.
+	integrityreview.DefaultCreatedAt = integrityreviewDescCreatedAt.Default.(func() time.Time)
+	// integrityreviewDescUpdatedAt is the schema descriptor for updated_at field.
+	integrityreviewDescUpdatedAt := integrityreviewMixinFields0[4].Descriptor()
+	// integrityreview.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	integrityreview.DefaultUpdatedAt = integrityreviewDescUpdatedAt.Default.(func() time.Time)
+	// integrityreview.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	integrityreview.UpdateDefaultUpdatedAt = integrityreviewDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// integrityreviewDescDeleteReason is the schema descriptor for delete_reason field.
+	integrityreviewDescDeleteReason := integrityreviewMixinFields0[8].Descriptor()
+	// integrityreview.DeleteReasonValidator is a validator for the "delete_reason" field. It is called by the builders before save.
+	integrityreview.DeleteReasonValidator = integrityreviewDescDeleteReason.Validators[0].(func(string) error)
+	// integrityreviewDescVersion is the schema descriptor for version field.
+	integrityreviewDescVersion := integrityreviewMixinFields0[9].Descriptor()
+	// integrityreview.DefaultVersion holds the default value on creation for the version field.
+	integrityreview.DefaultVersion = integrityreviewDescVersion.Default.(int64)
+	// integrityreviewDescMode is the schema descriptor for mode field.
+	integrityreviewDescMode := integrityreviewFields[1].Descriptor()
+	// integrityreview.ModeValidator is a validator for the "mode" field. It is called by the builders before save.
+	integrityreview.ModeValidator = integrityreviewDescMode.Validators[0].(func(string) error)
+	// integrityreviewDescSource is the schema descriptor for source field.
+	integrityreviewDescSource := integrityreviewFields[8].Descriptor()
+	// integrityreview.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	integrityreview.SourceValidator = integrityreviewDescSource.Validators[0].(func(string) error)
+	// integrityreviewDescStatus is the schema descriptor for status field.
+	integrityreviewDescStatus := integrityreviewFields[9].Descriptor()
+	// integrityreview.DefaultStatus holds the default value on creation for the status field.
+	integrityreview.DefaultStatus = integrityreviewDescStatus.Default.(string)
+	// integrityreview.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	integrityreview.StatusValidator = integrityreviewDescStatus.Validators[0].(func(string) error)
+	// integrityreviewDescSignalCount is the schema descriptor for signal_count field.
+	integrityreviewDescSignalCount := integrityreviewFields[10].Descriptor()
+	// integrityreview.DefaultSignalCount holds the default value on creation for the signal_count field.
+	integrityreview.DefaultSignalCount = integrityreviewDescSignalCount.Default.(int)
+	// integrityreviewDescScoreTotal is the schema descriptor for score_total field.
+	integrityreviewDescScoreTotal := integrityreviewFields[11].Descriptor()
+	// integrityreview.DefaultScoreTotal holds the default value on creation for the score_total field.
+	integrityreview.DefaultScoreTotal = integrityreviewDescScoreTotal.Default.(float64)
+	// integrityreviewDescResolutionNote is the schema descriptor for resolution_note field.
+	integrityreviewDescResolutionNote := integrityreviewFields[15].Descriptor()
+	// integrityreview.ResolutionNoteValidator is a validator for the "resolution_note" field. It is called by the builders before save.
+	integrityreview.ResolutionNoteValidator = integrityreviewDescResolutionNote.Validators[0].(func(string) error)
+	// integrityreviewDescID is the schema descriptor for id field.
+	integrityreviewDescID := integrityreviewMixinFields0[0].Descriptor()
+	// integrityreview.DefaultID holds the default value on creation for the id field.
+	integrityreview.DefaultID = integrityreviewDescID.Default.(func() uuid.UUID)
 	leaderboardcontributionMixin := schema.LeaderboardContribution{}.Mixin()
 	leaderboardcontributionMixinHooks0 := leaderboardcontributionMixin[0].Hooks()
 	leaderboardcontribution.Hooks[0] = leaderboardcontributionMixinHooks0[0]
@@ -660,6 +747,67 @@ func init() {
 	matchresultDescID := matchresultMixinFields0[0].Descriptor()
 	// matchresult.DefaultID holds the default value on creation for the id field.
 	matchresult.DefaultID = matchresultDescID.Default.(func() uuid.UUID)
+	matchvoidMixin := schema.MatchVoid{}.Mixin()
+	matchvoidMixinHooks0 := matchvoidMixin[0].Hooks()
+	matchvoid.Hooks[0] = matchvoidMixinHooks0[0]
+	matchvoidMixinInters0 := matchvoidMixin[0].Interceptors()
+	matchvoid.Interceptors[0] = matchvoidMixinInters0[0]
+	matchvoidMixinFields0 := matchvoidMixin[0].Fields()
+	_ = matchvoidMixinFields0
+	matchvoidFields := schema.MatchVoid{}.Fields()
+	_ = matchvoidFields
+	// matchvoidDescCreatedAt is the schema descriptor for created_at field.
+	matchvoidDescCreatedAt := matchvoidMixinFields0[2].Descriptor()
+	// matchvoid.DefaultCreatedAt holds the default value on creation for the created_at field.
+	matchvoid.DefaultCreatedAt = matchvoidDescCreatedAt.Default.(func() time.Time)
+	// matchvoidDescUpdatedAt is the schema descriptor for updated_at field.
+	matchvoidDescUpdatedAt := matchvoidMixinFields0[4].Descriptor()
+	// matchvoid.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	matchvoid.DefaultUpdatedAt = matchvoidDescUpdatedAt.Default.(func() time.Time)
+	// matchvoid.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	matchvoid.UpdateDefaultUpdatedAt = matchvoidDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// matchvoidDescDeleteReason is the schema descriptor for delete_reason field.
+	matchvoidDescDeleteReason := matchvoidMixinFields0[8].Descriptor()
+	// matchvoid.DeleteReasonValidator is a validator for the "delete_reason" field. It is called by the builders before save.
+	matchvoid.DeleteReasonValidator = matchvoidDescDeleteReason.Validators[0].(func(string) error)
+	// matchvoidDescVersion is the schema descriptor for version field.
+	matchvoidDescVersion := matchvoidMixinFields0[9].Descriptor()
+	// matchvoid.DefaultVersion holds the default value on creation for the version field.
+	matchvoid.DefaultVersion = matchvoidDescVersion.Default.(int64)
+	// matchvoidDescMode is the schema descriptor for mode field.
+	matchvoidDescMode := matchvoidFields[2].Descriptor()
+	// matchvoid.ModeValidator is a validator for the "mode" field. It is called by the builders before save.
+	matchvoid.ModeValidator = matchvoidDescMode.Validators[0].(func(string) error)
+	// matchvoidDescReasonCode is the schema descriptor for reason_code field.
+	matchvoidDescReasonCode := matchvoidFields[12].Descriptor()
+	// matchvoid.ReasonCodeValidator is a validator for the "reason_code" field. It is called by the builders before save.
+	matchvoid.ReasonCodeValidator = matchvoidDescReasonCode.Validators[0].(func(string) error)
+	// matchvoidDescReasonNote is the schema descriptor for reason_note field.
+	matchvoidDescReasonNote := matchvoidFields[13].Descriptor()
+	// matchvoid.ReasonNoteValidator is a validator for the "reason_note" field. It is called by the builders before save.
+	matchvoid.ReasonNoteValidator = matchvoidDescReasonNote.Validators[0].(func(string) error)
+	// matchvoidDescStatus is the schema descriptor for status field.
+	matchvoidDescStatus := matchvoidFields[14].Descriptor()
+	// matchvoid.DefaultStatus holds the default value on creation for the status field.
+	matchvoid.DefaultStatus = matchvoidDescStatus.Default.(string)
+	// matchvoid.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	matchvoid.StatusValidator = matchvoidDescStatus.Validators[0].(func(string) error)
+	// matchvoidDescDecisionNote is the schema descriptor for decision_note field.
+	matchvoidDescDecisionNote := matchvoidFields[19].Descriptor()
+	// matchvoid.DecisionNoteValidator is a validator for the "decision_note" field. It is called by the builders before save.
+	matchvoid.DecisionNoteValidator = matchvoidDescDecisionNote.Validators[0].(func(string) error)
+	// matchvoidDescPointsEntries is the schema descriptor for points_entries field.
+	matchvoidDescPointsEntries := matchvoidFields[20].Descriptor()
+	// matchvoid.DefaultPointsEntries holds the default value on creation for the points_entries field.
+	matchvoid.DefaultPointsEntries = matchvoidDescPointsEntries.Default.(int)
+	// matchvoidDescBracketAnnotated is the schema descriptor for bracket_annotated field.
+	matchvoidDescBracketAnnotated := matchvoidFields[21].Descriptor()
+	// matchvoid.DefaultBracketAnnotated holds the default value on creation for the bracket_annotated field.
+	matchvoid.DefaultBracketAnnotated = matchvoidDescBracketAnnotated.Default.(bool)
+	// matchvoidDescID is the schema descriptor for id field.
+	matchvoidDescID := matchvoidMixinFields0[0].Descriptor()
+	// matchvoid.DefaultID holds the default value on creation for the id field.
+	matchvoid.DefaultID = matchvoidDescID.Default.(func() uuid.UUID)
 	partyMixin := schema.Party{}.Mixin()
 	partyMixinHooks0 := partyMixin[0].Hooks()
 	party.Hooks[0] = partyMixinHooks0[0]
@@ -981,6 +1129,76 @@ func init() {
 	ratingchangeDescID := ratingchangeMixinFields0[0].Descriptor()
 	// ratingchange.DefaultID holds the default value on creation for the id field.
 	ratingchange.DefaultID = ratingchangeDescID.Default.(func() uuid.UUID)
+	ratingrecomputeMixin := schema.RatingRecompute{}.Mixin()
+	ratingrecomputeMixinHooks0 := ratingrecomputeMixin[0].Hooks()
+	ratingrecompute.Hooks[0] = ratingrecomputeMixinHooks0[0]
+	ratingrecomputeMixinInters0 := ratingrecomputeMixin[0].Interceptors()
+	ratingrecompute.Interceptors[0] = ratingrecomputeMixinInters0[0]
+	ratingrecomputeMixinFields0 := ratingrecomputeMixin[0].Fields()
+	_ = ratingrecomputeMixinFields0
+	ratingrecomputeFields := schema.RatingRecompute{}.Fields()
+	_ = ratingrecomputeFields
+	// ratingrecomputeDescCreatedAt is the schema descriptor for created_at field.
+	ratingrecomputeDescCreatedAt := ratingrecomputeMixinFields0[2].Descriptor()
+	// ratingrecompute.DefaultCreatedAt holds the default value on creation for the created_at field.
+	ratingrecompute.DefaultCreatedAt = ratingrecomputeDescCreatedAt.Default.(func() time.Time)
+	// ratingrecomputeDescUpdatedAt is the schema descriptor for updated_at field.
+	ratingrecomputeDescUpdatedAt := ratingrecomputeMixinFields0[4].Descriptor()
+	// ratingrecompute.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	ratingrecompute.DefaultUpdatedAt = ratingrecomputeDescUpdatedAt.Default.(func() time.Time)
+	// ratingrecompute.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	ratingrecompute.UpdateDefaultUpdatedAt = ratingrecomputeDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// ratingrecomputeDescDeleteReason is the schema descriptor for delete_reason field.
+	ratingrecomputeDescDeleteReason := ratingrecomputeMixinFields0[8].Descriptor()
+	// ratingrecompute.DeleteReasonValidator is a validator for the "delete_reason" field. It is called by the builders before save.
+	ratingrecompute.DeleteReasonValidator = ratingrecomputeDescDeleteReason.Validators[0].(func(string) error)
+	// ratingrecomputeDescVersion is the schema descriptor for version field.
+	ratingrecomputeDescVersion := ratingrecomputeMixinFields0[9].Descriptor()
+	// ratingrecompute.DefaultVersion holds the default value on creation for the version field.
+	ratingrecompute.DefaultVersion = ratingrecomputeDescVersion.Default.(int64)
+	// ratingrecomputeDescMode is the schema descriptor for mode field.
+	ratingrecomputeDescMode := ratingrecomputeFields[5].Descriptor()
+	// ratingrecompute.ModeValidator is a validator for the "mode" field. It is called by the builders before save.
+	ratingrecompute.ModeValidator = ratingrecomputeDescMode.Validators[0].(func(string) error)
+	// ratingrecomputeDescStatus is the schema descriptor for status field.
+	ratingrecomputeDescStatus := ratingrecomputeFields[6].Descriptor()
+	// ratingrecompute.DefaultStatus holds the default value on creation for the status field.
+	ratingrecompute.DefaultStatus = ratingrecomputeDescStatus.Default.(string)
+	// ratingrecompute.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	ratingrecompute.StatusValidator = ratingrecomputeDescStatus.Validators[0].(func(string) error)
+	// ratingrecomputeDescMatchesReplayed is the schema descriptor for matches_replayed field.
+	ratingrecomputeDescMatchesReplayed := ratingrecomputeFields[8].Descriptor()
+	// ratingrecompute.DefaultMatchesReplayed holds the default value on creation for the matches_replayed field.
+	ratingrecompute.DefaultMatchesReplayed = ratingrecomputeDescMatchesReplayed.Default.(int)
+	// ratingrecomputeDescAttempts is the schema descriptor for attempts field.
+	ratingrecomputeDescAttempts := ratingrecomputeFields[11].Descriptor()
+	// ratingrecompute.DefaultAttempts holds the default value on creation for the attempts field.
+	ratingrecompute.DefaultAttempts = ratingrecomputeDescAttempts.Default.(int16)
+	// ratingrecomputeDescLastError is the schema descriptor for last_error field.
+	ratingrecomputeDescLastError := ratingrecomputeFields[13].Descriptor()
+	// ratingrecompute.LastErrorValidator is a validator for the "last_error" field. It is called by the builders before save.
+	ratingrecompute.LastErrorValidator = ratingrecomputeDescLastError.Validators[0].(func(string) error)
+	// ratingrecomputeDescID is the schema descriptor for id field.
+	ratingrecomputeDescID := ratingrecomputeMixinFields0[0].Descriptor()
+	// ratingrecompute.DefaultID holds the default value on creation for the id field.
+	ratingrecompute.DefaultID = ratingrecomputeDescID.Default.(func() uuid.UUID)
+	ratingrecomputestepMixin := schema.RatingRecomputeStep{}.Mixin()
+	ratingrecomputestepMixinHooks0 := ratingrecomputestepMixin[0].Hooks()
+	ratingrecomputestep.Hooks[0] = ratingrecomputestepMixinHooks0[0]
+	ratingrecomputestepMixinInters0 := ratingrecomputestepMixin[0].Interceptors()
+	ratingrecomputestep.Interceptors[0] = ratingrecomputestepMixinInters0[0]
+	ratingrecomputestepMixinFields0 := ratingrecomputestepMixin[0].Fields()
+	_ = ratingrecomputestepMixinFields0
+	ratingrecomputestepFields := schema.RatingRecomputeStep{}.Fields()
+	_ = ratingrecomputestepFields
+	// ratingrecomputestepDescCreatedAt is the schema descriptor for created_at field.
+	ratingrecomputestepDescCreatedAt := ratingrecomputestepMixinFields0[2].Descriptor()
+	// ratingrecomputestep.DefaultCreatedAt holds the default value on creation for the created_at field.
+	ratingrecomputestep.DefaultCreatedAt = ratingrecomputestepDescCreatedAt.Default.(func() time.Time)
+	// ratingrecomputestepDescID is the schema descriptor for id field.
+	ratingrecomputestepDescID := ratingrecomputestepMixinFields0[0].Descriptor()
+	// ratingrecomputestep.DefaultID holds the default value on creation for the id field.
+	ratingrecomputestep.DefaultID = ratingrecomputestepDescID.Default.(func() uuid.UUID)
 	roomMixin := schema.Room{}.Mixin()
 	roomMixinHooks0 := roomMixin[0].Hooks()
 	room.Hooks[0] = roomMixinHooks0[0]

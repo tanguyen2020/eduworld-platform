@@ -28,6 +28,8 @@ type Tournaments struct {
 	Read   read.ReadSession
 	Reader read.TournamentReader
 	Now    func() time.Time
+	// Annotations are the notes of the bracket nodes (F142: a voided match) shown to the organizer and System Admin only.
+	Annotations read.AnnotationReader
 }
 
 // Page is a keyset page (data + PageInfo).
@@ -442,9 +444,38 @@ func (q Tournaments) GetTournamentBracket(ctx context.Context, id uuid.UUID) (ou
 			return err
 		}
 		out = bracketBody(*t, entries, nodes, groups, ranks, cards, v.student)
+		if v.student || q.Annotations == nil {
+			return nil // F142-AC-25: a student never sees the notes
+		}
+		notes, err := q.Annotations.Annotations(ctx, v.tenant, t.ID)
+		if err != nil {
+			return err
+		}
+		annotate(out, notes)
 		return nil
 	})
 	return out, err
+}
+
+// annotate adds annotations[] to every node of the organizer view (F142-AC-24: append-only notes of a voided match; the
+// node, its winner and the tournament results stay as they were).
+func annotate(out map[string]any, notes []read.AnnotationRecord) {
+	byNode := map[uuid.UUID][]map[string]any{}
+	for _, a := range notes {
+		if len(byNode[a.NodeID]) < 20 {
+			byNode[a.NodeID] = append(byNode[a.NodeID], map[string]any{"kind": "match_voided", "void_id": a.VoidID, "reason_code": a.ReasonCode,
+				"created_at": a.CreatedAt.UTC()})
+		}
+	}
+	nodes, _ := out["nodes"].([]map[string]any)
+	for _, n := range nodes {
+		id, _ := n["node_id"].(uuid.UUID)
+		list := byNode[id]
+		if list == nil {
+			list = []map[string]any{}
+		}
+		n["annotations"] = list
+	}
 }
 
 func bracketBody(t port.TournamentRow, entries []port.EntryRow, nodes []*trn.Node, groups []port.GroupRow, ranks map[uuid.UUID]int,

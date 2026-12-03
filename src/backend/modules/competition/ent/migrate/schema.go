@@ -80,6 +80,36 @@ var (
 			},
 		},
 	}
+	// BracketNodeAnnotationsColumns holds the columns for the "bracket_node_annotations" table.
+	BracketNodeAnnotationsColumns = []*schema.Column{
+		{Name: "annotation_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "tournament_id", Type: field.TypeUUID},
+		{Name: "node_id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeString, Size: 32},
+		{Name: "void_id", Type: field.TypeUUID},
+		{Name: "reason_code", Type: field.TypeString, Size: 64},
+	}
+	// BracketNodeAnnotationsTable holds the schema information for the "bracket_node_annotations" table.
+	BracketNodeAnnotationsTable = &schema.Table{
+		Name:       "bracket_node_annotations",
+		Columns:    BracketNodeAnnotationsColumns,
+		PrimaryKey: []*schema.Column{BracketNodeAnnotationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "bracket_node_annotations_node_void_uq",
+				Unique:  true,
+				Columns: []*schema.Column{BracketNodeAnnotationsColumns[5], BracketNodeAnnotationsColumns[7]},
+			},
+			{
+				Name:    "bracket_node_annotations_tournament_idx",
+				Unique:  false,
+				Columns: []*schema.Column{BracketNodeAnnotationsColumns[1], BracketNodeAnnotationsColumns[4]},
+			},
+		},
+	}
 	// ChallengesColumns holds the columns for the "challenges" table.
 	ChallengesColumns = []*schema.Column{
 		{Name: "challenge_id", Type: field.TypeUUID},
@@ -379,6 +409,63 @@ var (
 			},
 		},
 	}
+	// IntegrityReviewsColumns holds the columns for the "integrity_reviews" table.
+	IntegrityReviewsColumns = []*schema.Column{
+		{Name: "review_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "delete_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "match_id", Type: field.TypeUUID},
+		{Name: "mode", Type: field.TypeString, Size: 64},
+		{Name: "ranked", Type: field.TypeBool},
+		{Name: "tournament_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "subject_id", Type: field.TypeUUID},
+		{Name: "season_id", Type: field.TypeUUID},
+		{Name: "grade_level", Type: field.TypeInt16},
+		{Name: "match_ended_at", Type: field.TypeTime},
+		{Name: "source", Type: field.TypeString, Size: 16},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "open"},
+		{Name: "signal_count", Type: field.TypeInt, Default: 0},
+		{Name: "score_total", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "numeric(7,2)"}},
+		{Name: "last_signal_at", Type: field.TypeTime, Nullable: true},
+		{Name: "void_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "opened_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "resolution_note", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "resolved_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
+	}
+	// IntegrityReviewsTable holds the schema information for the "integrity_reviews" table.
+	IntegrityReviewsTable = &schema.Table{
+		Name:       "integrity_reviews",
+		Columns:    IntegrityReviewsColumns,
+		PrimaryKey: []*schema.Column{IntegrityReviewsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "integrity_reviews_match_open_uq",
+				Unique:  true,
+				Columns: []*schema.Column{IntegrityReviewsColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "status IN ('open','void_requested') AND deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "integrity_reviews_queue_idx",
+				Unique:  false,
+				Columns: []*schema.Column{IntegrityReviewsColumns[1], IntegrityReviewsColumns[19], IntegrityReviewsColumns[2]},
+			},
+			{
+				Name:    "integrity_reviews_match_idx",
+				Unique:  false,
+				Columns: []*schema.Column{IntegrityReviewsColumns[1], IntegrityReviewsColumns[10]},
+			},
+		},
+	}
 	// LeaderboardContributionsColumns holds the columns for the "leaderboard_contributions" table.
 	LeaderboardContributionsColumns = []*schema.Column{
 		{Name: "contribution_id", Type: field.TypeUUID},
@@ -624,12 +711,69 @@ var (
 		{Name: "summary", Type: field.TypeJSON},
 		{Name: "verified_at", Type: field.TypeTime},
 		{Name: "recorded_by", Type: field.TypeString, Size: 64},
+		{Name: "completed_event_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// MatchResultsTable holds the schema information for the "match_results" table.
 	MatchResultsTable = &schema.Table{
 		Name:       "match_results",
 		Columns:    MatchResultsColumns,
 		PrimaryKey: []*schema.Column{MatchResultsColumns[0]},
+	}
+	// MatchVoidsColumns holds the columns for the "match_voids" table.
+	MatchVoidsColumns = []*schema.Column{
+		{Name: "void_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "delete_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "match_id", Type: field.TypeUUID},
+		{Name: "review_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "mode", Type: field.TypeString, Size: 64},
+		{Name: "ranked", Type: field.TypeBool},
+		{Name: "rated", Type: field.TypeBool},
+		{Name: "season_id", Type: field.TypeUUID},
+		{Name: "subject_id", Type: field.TypeUUID},
+		{Name: "grade_level", Type: field.TypeInt16},
+		{Name: "tournament_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "tournament_node_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "match_ended_at", Type: field.TypeTime},
+		{Name: "completed_event_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "reason_code", Type: field.TypeString, Size: 64},
+		{Name: "reason_note", Type: field.TypeString, Size: 1000},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "pending_approval"},
+		{Name: "requested_by", Type: field.TypeUUID},
+		{Name: "requested_at", Type: field.TypeTime},
+		{Name: "decided_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true},
+		{Name: "decision_note", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "points_entries", Type: field.TypeInt, Default: 0},
+		{Name: "bracket_annotated", Type: field.TypeBool, Default: false},
+	}
+	// MatchVoidsTable holds the schema information for the "match_voids" table.
+	MatchVoidsTable = &schema.Table{
+		Name:       "match_voids",
+		Columns:    MatchVoidsColumns,
+		PrimaryKey: []*schema.Column{MatchVoidsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "match_voids_match_live_uq",
+				Unique:  true,
+				Columns: []*schema.Column{MatchVoidsColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "status IN ('pending_approval','approved') AND deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "match_voids_queue_idx",
+				Unique:  false,
+				Columns: []*schema.Column{MatchVoidsColumns[1], MatchVoidsColumns[24], MatchVoidsColumns[26]},
+			},
+		},
 	}
 	// PartiesColumns holds the columns for the "parties" table.
 	PartiesColumns = []*schema.Column{
@@ -964,6 +1108,90 @@ var (
 				Name:    "rating_changes_match_student_uq",
 				Unique:  true,
 				Columns: []*schema.Column{RatingChangesColumns[4], RatingChangesColumns[5]},
+			},
+		},
+	}
+	// RatingRecomputesColumns holds the columns for the "rating_recomputes" table.
+	RatingRecomputesColumns = []*schema.Column{
+		{Name: "recompute_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "delete_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "school_id", Type: field.TypeUUID},
+		{Name: "void_id", Type: field.TypeUUID},
+		{Name: "student_id", Type: field.TypeUUID},
+		{Name: "subject_id", Type: field.TypeUUID},
+		{Name: "season_id", Type: field.TypeUUID},
+		{Name: "mode", Type: field.TypeString, Size: 64},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "pending"},
+		{Name: "from_match_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "matches_replayed", Type: field.TypeInt, Default: 0},
+		{Name: "before", Type: field.TypeJSON, Nullable: true},
+		{Name: "after", Type: field.TypeJSON, Nullable: true},
+		{Name: "attempts", Type: field.TypeInt16, Default: 0},
+		{Name: "next_attempt_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_error", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
+	}
+	// RatingRecomputesTable holds the schema information for the "rating_recomputes" table.
+	RatingRecomputesTable = &schema.Table{
+		Name:       "rating_recomputes",
+		Columns:    RatingRecomputesColumns,
+		PrimaryKey: []*schema.Column{RatingRecomputesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "rating_recomputes_key_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RatingRecomputesColumns[11], RatingRecomputesColumns[12], RatingRecomputesColumns[15], RatingRecomputesColumns[13], RatingRecomputesColumns[14]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "rating_recomputes_retry_idx",
+				Unique:  false,
+				Columns: []*schema.Column{RatingRecomputesColumns[16], RatingRecomputesColumns[22]},
+			},
+			{
+				Name:    "rating_recomputes_void_idx",
+				Unique:  false,
+				Columns: []*schema.Column{RatingRecomputesColumns[1], RatingRecomputesColumns[11]},
+			},
+		},
+	}
+	// RatingRecomputeStepsColumns holds the columns for the "rating_recompute_steps" table.
+	RatingRecomputeStepsColumns = []*schema.Column{
+		{Name: "step_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "recompute_id", Type: field.TypeUUID},
+		{Name: "seq", Type: field.TypeInt},
+		{Name: "student_id", Type: field.TypeUUID},
+		{Name: "match_id", Type: field.TypeUUID},
+		{Name: "rd_idle_steps", Type: field.TypeInt16},
+		{Name: "opponent", Type: field.TypeJSON},
+		{Name: "outcome", Type: field.TypeFloat64, SchemaType: map[string]string{"postgres": "numeric(2,1)"}},
+		{Name: "rule_version_id", Type: field.TypeUUID},
+		{Name: "before", Type: field.TypeJSON},
+		{Name: "after", Type: field.TypeJSON},
+	}
+	// RatingRecomputeStepsTable holds the schema information for the "rating_recompute_steps" table.
+	RatingRecomputeStepsTable = &schema.Table{
+		Name:       "rating_recompute_steps",
+		Columns:    RatingRecomputeStepsColumns,
+		PrimaryKey: []*schema.Column{RatingRecomputeStepsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "rating_recompute_steps_seq_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RatingRecomputeStepsColumns[4], RatingRecomputeStepsColumns[5]},
 			},
 		},
 	}
@@ -1403,6 +1631,7 @@ var (
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		BracketNodesTable,
+		BracketNodeAnnotationsTable,
 		ChallengesTable,
 		CompetitionPointLedgerTable,
 		CompetitionRestrictionsTable,
@@ -1410,12 +1639,14 @@ var (
 		DuelsTable,
 		GameConfigsTable,
 		GameConfigVersionsTable,
+		IntegrityReviewsTable,
 		LeaderboardContributionsTable,
 		LeaderboardDefinitionsTable,
 		LeaderboardSnapshotsTable,
 		MatchesTable,
 		MatchParticipantsTable,
 		MatchResultsTable,
+		MatchVoidsTable,
 		PartiesTable,
 		PartyActivitiesTable,
 		PartyInvitationsTable,
@@ -1423,6 +1654,8 @@ var (
 		PartyPoliciesTable,
 		RatingsTable,
 		RatingChangesTable,
+		RatingRecomputesTable,
+		RatingRecomputeStepsTable,
 		RoomsTable,
 		SeasonsTable,
 		SeasonResultsTable,
@@ -1439,6 +1672,9 @@ var (
 func init() {
 	BracketNodesTable.Annotation = &entsql.Annotation{
 		Table: "bracket_nodes",
+	}
+	BracketNodeAnnotationsTable.Annotation = &entsql.Annotation{
+		Table: "bracket_node_annotations",
 	}
 	ChallengesTable.Annotation = &entsql.Annotation{
 		Table: "challenges",
@@ -1461,6 +1697,9 @@ func init() {
 	GameConfigVersionsTable.Annotation = &entsql.Annotation{
 		Table: "game_config_versions",
 	}
+	IntegrityReviewsTable.Annotation = &entsql.Annotation{
+		Table: "integrity_reviews",
+	}
 	LeaderboardContributionsTable.Annotation = &entsql.Annotation{
 		Table: "leaderboard_contributions",
 	}
@@ -1478,6 +1717,9 @@ func init() {
 	}
 	MatchResultsTable.Annotation = &entsql.Annotation{
 		Table: "match_results",
+	}
+	MatchVoidsTable.Annotation = &entsql.Annotation{
+		Table: "match_voids",
 	}
 	PartiesTable.Annotation = &entsql.Annotation{
 		Table: "parties",
@@ -1499,6 +1741,12 @@ func init() {
 	}
 	RatingChangesTable.Annotation = &entsql.Annotation{
 		Table: "rating_changes",
+	}
+	RatingRecomputesTable.Annotation = &entsql.Annotation{
+		Table: "rating_recomputes",
+	}
+	RatingRecomputeStepsTable.Annotation = &entsql.Annotation{
+		Table: "rating_recompute_steps",
 	}
 	RoomsTable.Annotation = &entsql.Annotation{
 		Table: "rooms",

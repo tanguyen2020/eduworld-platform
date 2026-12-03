@@ -21,7 +21,9 @@ var _ read.BattleReader = BattleRead{}
 
 const matchColumns = `m.match_id, m.mode, m.matchmaking_type, m.subject_id, m.grade_level, m.status, m.ranked, m.is_bot, m.room_id,
 	m.started_at, m.ended_at, m.end_reason, r.rated, m.question_plan_id, COALESCE(jsonb_array_length(m.question_plan->'items'), 0),
-	r.summary, m.created_at`
+	r.summary, m.created_at,
+	EXISTS (SELECT 1 FROM competition.match_voids v WHERE v.match_id = m.match_id AND v.status = 'approved'
+		AND v.tenant_id = infra.current_tenant_id() AND v.deleted_at IS NULL)`
 
 func scanMatch(s scanner) (read.MatchRow, error) {
 	var m read.MatchRow
@@ -31,7 +33,7 @@ func scanMatch(s scanner) (read.MatchRow, error) {
 	var rated sql.NullBool
 	var summary []byte
 	err := s.Scan(&m.ID, &m.Mode, &m.Type, &m.SubjectID, &m.Grade, &m.Status, &m.Ranked, &m.IsBot, &room, &started, &ended, &reason,
-		&rated, &plan, &m.QuestionCount, &summary, &m.CreatedAt)
+		&rated, &plan, &m.QuestionCount, &summary, &m.CreatedAt, &m.ResultAdjusted)
 	if err != nil {
 		return m, err
 	}

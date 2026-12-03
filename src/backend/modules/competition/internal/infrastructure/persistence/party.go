@@ -727,8 +727,16 @@ var _ write.EventPublisher = Publisher{}
 
 // Publish writes e into the outbox of the transaction.
 func (p Publisher) Publish(ctx context.Context, e write.Event) error {
-	_, err := p.W.Publish(ctx, outbox.Message{Type: e.Type, Subject: outbox.Subject{Type: e.SubjectType, ID: e.SubjectID},
+	_, err := p.PublishID(ctx, e)
+	return err
+}
+
+var _ write.EventIDPublisher = Publisher{}
+
+// PublishID writes e into the outbox of the transaction and returns its event id.
+func (p Publisher) PublishID(ctx context.Context, e write.Event) (uuid.UUID, error) {
+	env, err := p.W.Publish(ctx, outbox.Message{Type: e.Type, Subject: outbox.Subject{Type: e.SubjectType, ID: e.SubjectID},
 		PartitionKey: e.PartitionKey, TenantID: e.TenantID, OccurredAt: e.OccurredAt, Payload: e.Payload, SchemaVersion: e.SchemaVersion,
 		Platform: e.Platform})
-	return err
+	return env.EventID, err
 }

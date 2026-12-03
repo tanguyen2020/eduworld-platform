@@ -57,6 +57,7 @@ type SchemaConfig struct {
 	LevelSession              string // LevelSession table.
 	LevelVersion              string // LevelVersion table.
 	LoginEvent                string // LoginEvent table.
+	MatchVoidCompensation     string // MatchVoidCompensation table.
 	MediaAsset                string // MediaAsset table.
 	MediaUsage                string // MediaUsage table.
 	MiniGameConfig            string // MiniGameConfig table.

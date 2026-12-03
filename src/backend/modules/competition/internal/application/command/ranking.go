@@ -89,6 +89,7 @@ type Ranking struct {
 	Push        port.TierPush // nil: no realtime
 	Metrics     port.RankingMetrics
 	AfterCommit func(ctx context.Context, fn func(ctx context.Context)) error
+	Voids       VoidDays // nil: compensating xp postings are skipped
 }
 
 type tierPush struct {
@@ -459,6 +460,13 @@ type XPAwarded struct {
 	Student uuid.UUID
 	Amount  int
 	At      time.Time
+	// Void is the void of a match result of a compensating posting (source_type match_void, negative amount, F142).
+	Void *uuid.UUID
+}
+
+// VoidDays reads the end of the match of a void of the tenant of ctx (F142: the day of the compensating xp contribution).
+type VoidDays interface {
+	VoidEndedAt(ctx context.Context, void uuid.UUID) (time.Time, bool, error)
 }
 
 // RecordXP credits the xp metric of the friends boards (friends_xp_weekly, F106 seed; F074 T042) with one XP posting,
@@ -467,6 +475,9 @@ type XPAwarded struct {
 func (h Ranking) RecordXP(ctx context.Context, tenant uuid.UUID, x XPAwarded) (n int, err error) {
 	ctx, done := observability.UseCase(ctx, "competition.command.RecordXP")
 	defer func() { done(err) }()
+	if x.Void != nil {
+		return h.recordXPVoid(ctx, tenant, x)
+	}
 	if x.Amount <= 0 {
 		return 0, nil
 	}
@@ -496,6 +507,43 @@ func (h Ranking) RecordXP(ctx context.Context, tenant uuid.UUID, x XPAwarded) (n
 		Amount: float64(x.Amount), At: x.At}})
 	if err != nil {
 		return 1, fmt.Errorf("xp boards: %w", err)
+	}
+	return 1, h.after(ctx, func(ctx context.Context) { h.Boards.Apply(ctx, plan) })
+}
+
+// recordXPVoid takes the compensating xp posting of a void off the friends boards (F142-AC-20): a negative contribution
+// xp_void dated on the day of the voided match (a rebuild from the contributions gives the same value) and an increment
+// of the periods of that day still open — a closed period and its snapshot never change.
+func (h Ranking) recordXPVoid(ctx context.Context, tenant uuid.UUID, x XPAwarded) (int, error) {
+	if x.Amount >= 0 || h.Voids == nil {
+		return 0, nil
+	}
+	ended, ok, err := h.Voids.VoidEndedAt(ctx, *x.Void)
+	if err != nil || !ok {
+		return 0, err
+	}
+	st, err := h.Repo.Student(ctx, tenant, x.Student)
+	if err != nil {
+		return 0, err
+	}
+	if st == nil {
+		return 0, ErrStudentNotProjected
+	}
+	c := write.Contribution{Tenant: tenant, School: st.School, Student: x.Student, Grade: st.Grade, Metric: ldb.MetricXP, Amount: x.Amount,
+		SourceType: ldb.SourceXPVoid, SourceID: x.Entry.String(), Day: ldb.DayKey(ended), At: ended}
+	inserted, err := h.Repo.InsertContribution(ctx, c)
+	if err != nil || !inserted {
+		return 0, err
+	}
+	season, err := h.Repo.SeasonAt(ctx, ended)
+	if err != nil {
+		return 1, err
+	}
+	member := ldb.Member{Tenant: tenant, School: st.School, Grade: st.Grade}
+	plan, err := h.Boards.Plan(ctx, season, []Increment{{Metric: ldb.MetricXP, Tenant: tenant, Member: member, Student: x.Student,
+		Amount: float64(x.Amount), At: ended, OpenOnly: true}})
+	if err != nil {
+		return 1, fmt.Errorf("xp void boards: %w", err)
 	}
 	return 1, h.after(ctx, func(ctx context.Context) { h.Boards.Apply(ctx, plan) })
 }

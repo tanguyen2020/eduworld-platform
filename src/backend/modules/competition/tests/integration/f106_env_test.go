@@ -23,6 +23,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/outbox"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/tenancy"
 )
@@ -54,6 +55,12 @@ type renv struct {
 
 func setupRank(t *testing.T) *renv {
 	t.Helper()
+	return setupRankWith(t, nil, nil)
+}
+
+// setupRankWith is setupRank with more operations mounted on the same server (F142 game-admin).
+func setupRankWith(t *testing.T, extra func(e *penv, h *competitionhttp.Handlers), mount func(r *renv, e *penv, s *httpx.Server)) *renv {
+	t.Helper()
 	r := &renv{subject: uuid.New()}
 	_, r.vk = valkeyLobby(t)
 	r.store = cache.LeaderboardStore{C: r.vk}
@@ -66,6 +73,13 @@ func setupRank(t *testing.T) *renv {
 		r.seasons = command.Seasons{UoW: e.uow, Repo: repo, Ranking: repo, Events: e.parties.Events, Audit: e.parties.Audit, Now: e.clock.Now}
 		r.q = query.Rankings{Read: e.read, Reader: persistence.RankingRead{}, Store: r.store, Now: e.clock.Now}
 		h.Rankings = r.q
+		if extra != nil {
+			extra(e, h)
+		}
+	}, mount: func(e *penv, s *httpx.Server) {
+		if mount != nil {
+			mount(r, e, s)
+		}
 	}})
 	return r
 }

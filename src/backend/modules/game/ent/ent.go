@@ -62,6 +62,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/levelsession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/levelversion"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/loginevent"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/matchvoidcompensation"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/mediaasset"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/mediausage"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/minigameconfig"
@@ -216,6 +217,7 @@ func checkColumn(t, c string) error {
 			levelsession.Table:              levelsession.ValidColumn,
 			levelversion.Table:              levelversion.ValidColumn,
 			loginevent.Table:                loginevent.ValidColumn,
+			matchvoidcompensation.Table:     matchvoidcompensation.ValidColumn,
 			mediaasset.Table:                mediaasset.ValidColumn,
 			mediausage.Table:                mediausage.ValidColumn,
 			minigameconfig.Table:            minigameconfig.ValidColumn,

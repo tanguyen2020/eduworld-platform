@@ -81,6 +81,7 @@ func Compose(r *module.Registry) (*Composition, error) {
 	// The Party Lobby asks module game for the party quests and bosses and starts them (F101 → F103 facade).
 	if f := gam.Facade(); f != nil {
 		cin.Game = f
+		cin.GameCompensation = f // F142: getMatchVoidCompensation for getMatchVoid
 	}
 	cmp.Wire(cin)
 	in := identity.Imports{}

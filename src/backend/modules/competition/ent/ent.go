@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/bracketnode"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/bracketnodeannotation"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/challenge"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/competitionpointentry"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/competitionrestriction"
@@ -20,12 +21,14 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/duel"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/gameconfig"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/gameconfigversion"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/integrityreview"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboardcontribution"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboarddefinition"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboardsnapshot"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/match"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchparticipant"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchresult"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchvoid"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/party"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partyactivity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partyinvitation"
@@ -33,6 +36,8 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partypolicy"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/rating"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingchange"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingrecompute"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingrecomputestep"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/room"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/season"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/seasonresult"
@@ -104,6 +109,7 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			bracketnode.Table:              bracketnode.ValidColumn,
+			bracketnodeannotation.Table:    bracketnodeannotation.ValidColumn,
 			challenge.Table:                challenge.ValidColumn,
 			competitionpointentry.Table:    competitionpointentry.ValidColumn,
 			competitionrestriction.Table:   competitionrestriction.ValidColumn,
@@ -111,12 +117,14 @@ func checkColumn(t, c string) error {
 			duel.Table:                     duel.ValidColumn,
 			gameconfig.Table:               gameconfig.ValidColumn,
 			gameconfigversion.Table:        gameconfigversion.ValidColumn,
+			integrityreview.Table:          integrityreview.ValidColumn,
 			leaderboardcontribution.Table:  leaderboardcontribution.ValidColumn,
 			leaderboarddefinition.Table:    leaderboarddefinition.ValidColumn,
 			leaderboardsnapshot.Table:      leaderboardsnapshot.ValidColumn,
 			match.Table:                    match.ValidColumn,
 			matchparticipant.Table:         matchparticipant.ValidColumn,
 			matchresult.Table:              matchresult.ValidColumn,
+			matchvoid.Table:                matchvoid.ValidColumn,
 			party.Table:                    party.ValidColumn,
 			partyactivity.Table:            partyactivity.ValidColumn,
 			partyinvitation.Table:          partyinvitation.ValidColumn,
@@ -124,6 +132,8 @@ func checkColumn(t, c string) error {
 			partypolicy.Table:              partypolicy.ValidColumn,
 			rating.Table:                   rating.ValidColumn,
 			ratingchange.Table:             ratingchange.ValidColumn,
+			ratingrecompute.Table:          ratingrecompute.ValidColumn,
+			ratingrecomputestep.Table:      ratingrecomputestep.ValidColumn,
 			room.Table:                     room.ValidColumn,
 			season.Table:                   season.ValidColumn,
 			seasonresult.Table:             seasonresult.ValidColumn,

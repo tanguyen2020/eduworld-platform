@@ -137,6 +137,26 @@ func (_u *MatchResultUpdate) AddVersion(v int64) *MatchResultUpdate {
 	return _u
 }
 
+// SetCompletedEventID sets the "completed_event_id" field.
+func (_u *MatchResultUpdate) SetCompletedEventID(v uuid.UUID) *MatchResultUpdate {
+	_u.mutation.SetCompletedEventID(v)
+	return _u
+}
+
+// SetNillableCompletedEventID sets the "completed_event_id" field if the given value is not nil.
+func (_u *MatchResultUpdate) SetNillableCompletedEventID(v *uuid.UUID) *MatchResultUpdate {
+	if v != nil {
+		_u.SetCompletedEventID(*v)
+	}
+	return _u
+}
+
+// ClearCompletedEventID clears the value of the "completed_event_id" field.
+func (_u *MatchResultUpdate) ClearCompletedEventID() *MatchResultUpdate {
+	_u.mutation.ClearCompletedEventID()
+	return _u
+}
+
 // Mutation returns the MatchResultMutation object of the builder.
 func (_u *MatchResultUpdate) Mutation() *MatchResultMutation {
 	return _u.mutation
@@ -244,6 +264,12 @@ func (_u *MatchResultUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.WinnerTeamCleared() {
 		_spec.ClearField(matchresult.FieldWinnerTeam, field.TypeInt16)
+	}
+	if value, ok := _u.mutation.CompletedEventID(); ok {
+		_spec.SetField(matchresult.FieldCompletedEventID, field.TypeUUID, value)
+	}
+	if _u.mutation.CompletedEventIDCleared() {
+		_spec.ClearField(matchresult.FieldCompletedEventID, field.TypeUUID)
 	}
 	_spec.Node.Schema = _u.schemaConfig.MatchResult
 	ctx = internal.NewSchemaConfigContext(ctx, _u.schemaConfig)
@@ -371,6 +397,26 @@ func (_u *MatchResultUpdateOne) SetNillableVersion(v *int64) *MatchResultUpdateO
 // AddVersion adds value to the "version" field.
 func (_u *MatchResultUpdateOne) AddVersion(v int64) *MatchResultUpdateOne {
 	_u.mutation.AddVersion(v)
+	return _u
+}
+
+// SetCompletedEventID sets the "completed_event_id" field.
+func (_u *MatchResultUpdateOne) SetCompletedEventID(v uuid.UUID) *MatchResultUpdateOne {
+	_u.mutation.SetCompletedEventID(v)
+	return _u
+}
+
+// SetNillableCompletedEventID sets the "completed_event_id" field if the given value is not nil.
+func (_u *MatchResultUpdateOne) SetNillableCompletedEventID(v *uuid.UUID) *MatchResultUpdateOne {
+	if v != nil {
+		_u.SetCompletedEventID(*v)
+	}
+	return _u
+}
+
+// ClearCompletedEventID clears the value of the "completed_event_id" field.
+func (_u *MatchResultUpdateOne) ClearCompletedEventID() *MatchResultUpdateOne {
+	_u.mutation.ClearCompletedEventID()
 	return _u
 }
 
@@ -511,6 +557,12 @@ func (_u *MatchResultUpdateOne) sqlSave(ctx context.Context) (_node *MatchResult
 	}
 	if _u.mutation.WinnerTeamCleared() {
 		_spec.ClearField(matchresult.FieldWinnerTeam, field.TypeInt16)
+	}
+	if value, ok := _u.mutation.CompletedEventID(); ok {
+		_spec.SetField(matchresult.FieldCompletedEventID, field.TypeUUID, value)
+	}
+	if _u.mutation.CompletedEventIDCleared() {
+		_spec.ClearField(matchresult.FieldCompletedEventID, field.TypeUUID)
 	}
 	_spec.Node.Schema = _u.schemaConfig.MatchResult
 	ctx = internal.NewSchemaConfigContext(ctx, _u.schemaConfig)

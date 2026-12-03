@@ -41,6 +41,8 @@ type MatchRow struct {
 	Summary       json.RawMessage
 	CreatedAt     time.Time
 	Players       []MatchPlayer
+	// ResultAdjusted: an approved void of the session tenant covers the match (F142-AC-27, a neutral flag only).
+	ResultAdjusted bool
 }
 
 // BattleReader reads matches under entx.ReadSession (F105): only through participant rows of the session tenant.

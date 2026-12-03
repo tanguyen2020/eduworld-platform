@@ -177,3 +177,22 @@ func TestCatalogMatchesAdminPortalDoc(t *testing.T) {
 		}
 	}
 }
+
+// F142-AC-11 (T003): the integrity review and the void of a match are platform-only permissions held by system_admin
+// alone among the system roles; a tenant role (system or custom, whose scope comes from this catalog) can never hold them.
+func TestF142IntegrityPermissionsPlatformOnly(t *testing.T) {
+	for _, p := range []authz.Permission{authz.PermCompetitionIntegrityRead, authz.PermCompetitionMatchVoid} {
+		if !p.Known() || !p.PlatformOnly() {
+			t.Fatalf("%s must be a known platform-only permission", p)
+		}
+		for _, r := range authz.SystemRoles() {
+			if r.Has(p) != (r.Name == "system_admin") {
+				t.Fatalf("%s held by %s = %v", p, r.Name, r.Has(p))
+			}
+		}
+		bad := authz.RoleDef{Name: "custom_integrity", ScopeKind: authz.RoleScopeTenant, Permissions: []authz.Permission{p}}
+		if err := authz.ValidateCatalog([]authz.RoleDef{bad}); err == nil {
+			t.Fatalf("a tenant role holding %s passed validation", p)
+		}
+	}
+}

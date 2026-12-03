@@ -1879,6 +1879,47 @@ var (
 		Columns:    LoginEventsColumns,
 		PrimaryKey: []*schema.Column{LoginEventsColumns[0]},
 	}
+	// MatchVoidCompensationsColumns holds the columns for the "match_void_compensations" table.
+	MatchVoidCompensationsColumns = []*schema.Column{
+		{Name: "compensation_id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "delete_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "void_id", Type: field.TypeUUID},
+		{Name: "match_id", Type: field.TypeUUID},
+		{Name: "student_id", Type: field.TypeUUID},
+		{Name: "xp_entries", Type: field.TypeInt, Default: 0},
+		{Name: "season_point_entries", Type: field.TypeInt, Default: 0},
+		{Name: "event_point_entries", Type: field.TypeInt, Default: 0},
+		{Name: "processed_at", Type: field.TypeTime},
+	}
+	// MatchVoidCompensationsTable holds the schema information for the "match_void_compensations" table.
+	MatchVoidCompensationsTable = &schema.Table{
+		Name:       "match_void_compensations",
+		Columns:    MatchVoidCompensationsColumns,
+		PrimaryKey: []*schema.Column{MatchVoidCompensationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "match_void_compensations_void_student_uq",
+				Unique:  true,
+				Columns: []*schema.Column{MatchVoidCompensationsColumns[10], MatchVoidCompensationsColumns[12]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "match_void_compensations_tenant_void_idx",
+				Unique:  false,
+				Columns: []*schema.Column{MatchVoidCompensationsColumns[1], MatchVoidCompensationsColumns[10]},
+			},
+		},
+	}
 	// MediaAssetsColumns holds the columns for the "media_assets" table.
 	MediaAssetsColumns = []*schema.Column{
 		{Name: "asset_id", Type: field.TypeUUID},
@@ -3578,6 +3619,7 @@ var (
 		LevelSessionsTable,
 		LevelVersionsTable,
 		LoginEventsTable,
+		MatchVoidCompensationsTable,
 		MediaAssetsTable,
 		MediaUsagesTable,
 		MinigameConfigsTable,
@@ -3775,6 +3817,9 @@ func init() {
 	}
 	LoginEventsTable.Annotation = &entsql.Annotation{
 		Table: "login_events",
+	}
+	MatchVoidCompensationsTable.Annotation = &entsql.Annotation{
+		Table: "match_void_compensations",
 	}
 	MediaAssetsTable.Annotation = &entsql.Annotation{
 		Table: "media_assets",

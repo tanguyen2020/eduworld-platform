@@ -42,7 +42,7 @@ func Points(r Rules, correct bool, elapsed time.Duration, last, support, fast bo
 func (r *Room) score(i int) []Signal {
 	var signals []Signal
 	last := i == len(r.Items)-1
-	res := QuestionResult{Index: i, ClosedAt: r.Closed}
+	res := QuestionResult{Index: i, ShownAt: r.Shown, ClosedAt: r.Closed}
 	answered := r.Answers[i]
 	for _, p := range r.Players {
 		a := answered[p.ID]

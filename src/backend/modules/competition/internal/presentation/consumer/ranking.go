@@ -160,6 +160,8 @@ func (c LeaderboardXP) Handle(ctx context.Context, e outbox.Envelope) error {
 		StudentID uuid.UUID `json:"student_id"`
 		Amount    int       `json:"amount"`
 		Reason    string    `json:"reason_code"`
+		Source    string    `json:"source_type"`
+		SourceID  uuid.UUID `json:"source_id"`
 	}
 	if err := decode(e, &p); err != nil {
 		return outbox.Permanent(err)
@@ -167,6 +169,12 @@ func (c LeaderboardXP) Handle(ctx context.Context, e outbox.Envelope) error {
 	tenant, err := envTenant(e)
 	if err != nil || p.EntryID == uuid.Nil || p.StudentID == uuid.Nil {
 		return outbox.Permanent(invalid(e.EventType, "xp_entry_id/student_id/tenant"))
+	}
+	if p.Source == "match_void" && p.SourceID != uuid.Nil {
+		// F142: the compensation of a voided match leaves the friends boards (xp_void, on the day of the match).
+		void := p.SourceID
+		_, err = c.H(ctx, tenant, command.XPAwarded{Entry: p.EntryID, Student: p.StudentID, Amount: p.Amount, At: e.OccurredAt.UTC(), Void: &void})
+		return err
 	}
 	if p.Reason == "adjustment" {
 		return nil // compensating entries (merge, adjustment) are not effort of the week

@@ -156,6 +156,9 @@ type LevelVersion func(*sql.Selector)
 // LoginEvent is the predicate function for loginevent builders.
 type LoginEvent func(*sql.Selector)
 
+// MatchVoidCompensation is the predicate function for matchvoidcompensation builders.
+type MatchVoidCompensation func(*sql.Selector)
+
 // MediaAsset is the predicate function for mediaasset builders.
 type MediaAsset func(*sql.Selector)
 

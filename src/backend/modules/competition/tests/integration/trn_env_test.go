@@ -25,6 +25,7 @@ import (
 	competitionhttp "github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/presentation/http"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx/httpxtest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/outbox"
 )
@@ -82,6 +83,12 @@ type tenv struct {
 
 func setupTrn(t *testing.T) *tenv {
 	t.Helper()
+	return setupTrnWith(t, nil)
+}
+
+// setupTrnWith is setupTrn with more operations mounted on the same server (F142 game-admin).
+func setupTrnWith(t *testing.T, mount func(e *tenv, p *penv, s *httpx.Server)) *tenv {
+	t.Helper()
 	e := &tenv{screen: &fakeScreener{}, subject: uuid.New()}
 	_, e.vk = valkeyLobby(t)
 	store := cache.MatchmakingStore{C: e.vk}
@@ -94,12 +101,16 @@ func setupTrn(t *testing.T) *tenv {
 		e.trn = command.Tournaments{UoW: p.uow, AfterCommit: entx.AfterCommit, Repo: persistence.TournamentStore{}, Events: p.parties.Events,
 			Audit: p.parties.Audit, Screener: e.screen, Matches: e.mm, Ratings: persistence.RatingReader{}, Rules: repo, Points: repo, Push: p.push,
 			Cards: persistence.PartyDirectory{}, Metrics: observability.Tournament{}, Timers: hubconfig.DefaultTournamentTimers, Now: p.clock.Now}
-		e.q = query.Tournaments{Read: p.read, Reader: persistence.TournamentRead{}, Now: p.clock.Now}
+		e.q = query.Tournaments{Read: p.read, Reader: persistence.TournamentRead{}, Now: p.clock.Now, Annotations: persistence.IntegrityRead{}}
 		e.assign = command.TemplateAssignments{UoW: p.uow, Repo: persistence.TournamentStore{}, Audit: p.parties.Audit, Now: p.clock.Now}
 		e.alist = query.Assignments{Read: p.read, Reader: persistence.TournamentStore{}}
 		h.Matchmaking = e.mm
 		h.MatchmakingQueries = query.Matchmaking{Read: p.read, Reader: persistence.Matchmaking{}, Store: store, Now: p.clock.Now}
 		h.Tournaments, h.TournamentQueries = e.trn, e.q
+	}, mount: func(p *penv, s *httpx.Server) {
+		if mount != nil {
+			mount(e, p, s)
+		}
 	}})
 	for _, s := range []struct{ tenant, school uuid.UUID }{{e.tenantA, e.schoolA}, {e.tenantA, e.schoolA2}, {e.tenantB, e.schoolB},
 		{e.tenantU, e.schoolU1}, {e.tenantU, e.schoolU2}} {

@@ -61,3 +61,7 @@ func Effort(t ranking.EffortTable, a Activity, d EffortDay) EffortAward {
 
 // SourceXPAwarded is the source of xp contributions: one xp.awarded posting of module game (F074 T042).
 const SourceXPAwarded = "xp_awarded"
+
+// SourceXPVoid is the source of the negative xp contributions of a void of a match result: the compensating xp.awarded
+// (source_type match_void) of module game, dated on the day of the voided match (F142-AC-20, ADR-0109 §8).
+const SourceXPVoid = "xp_void"

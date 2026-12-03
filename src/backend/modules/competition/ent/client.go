@@ -16,6 +16,7 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/bracketnode"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/bracketnodeannotation"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/challenge"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/competitionpointentry"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/competitionrestriction"
@@ -23,12 +24,14 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/duel"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/gameconfig"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/gameconfigversion"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/integrityreview"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboardcontribution"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboarddefinition"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/leaderboardsnapshot"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/match"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchparticipant"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchresult"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/matchvoid"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/party"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partyactivity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partyinvitation"
@@ -36,6 +39,8 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/partypolicy"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/rating"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingchange"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingrecompute"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/ratingrecomputestep"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/room"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/season"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/ent/seasonresult"
@@ -57,6 +62,8 @@ type Client struct {
 	Schema *migrate.Schema
 	// BracketNode is the client for interacting with the BracketNode builders.
 	BracketNode *BracketNodeClient
+	// BracketNodeAnnotation is the client for interacting with the BracketNodeAnnotation builders.
+	BracketNodeAnnotation *BracketNodeAnnotationClient
 	// Challenge is the client for interacting with the Challenge builders.
 	Challenge *ChallengeClient
 	// CompetitionPointEntry is the client for interacting with the CompetitionPointEntry builders.
@@ -71,6 +78,8 @@ type Client struct {
 	GameConfig *GameConfigClient
 	// GameConfigVersion is the client for interacting with the GameConfigVersion builders.
 	GameConfigVersion *GameConfigVersionClient
+	// IntegrityReview is the client for interacting with the IntegrityReview builders.
+	IntegrityReview *IntegrityReviewClient
 	// LeaderboardContribution is the client for interacting with the LeaderboardContribution builders.
 	LeaderboardContribution *LeaderboardContributionClient
 	// LeaderboardDefinition is the client for interacting with the LeaderboardDefinition builders.
@@ -83,6 +92,8 @@ type Client struct {
 	MatchParticipant *MatchParticipantClient
 	// MatchResult is the client for interacting with the MatchResult builders.
 	MatchResult *MatchResultClient
+	// MatchVoid is the client for interacting with the MatchVoid builders.
+	MatchVoid *MatchVoidClient
 	// Party is the client for interacting with the Party builders.
 	Party *PartyClient
 	// PartyActivity is the client for interacting with the PartyActivity builders.
@@ -97,6 +108,10 @@ type Client struct {
 	Rating *RatingClient
 	// RatingChange is the client for interacting with the RatingChange builders.
 	RatingChange *RatingChangeClient
+	// RatingRecompute is the client for interacting with the RatingRecompute builders.
+	RatingRecompute *RatingRecomputeClient
+	// RatingRecomputeStep is the client for interacting with the RatingRecomputeStep builders.
+	RatingRecomputeStep *RatingRecomputeStepClient
 	// Room is the client for interacting with the Room builders.
 	Room *RoomClient
 	// Season is the client for interacting with the Season builders.
@@ -129,6 +144,7 @@ func NewClient(opts ...Option) *Client {
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.BracketNode = NewBracketNodeClient(c.config)
+	c.BracketNodeAnnotation = NewBracketNodeAnnotationClient(c.config)
 	c.Challenge = NewChallengeClient(c.config)
 	c.CompetitionPointEntry = NewCompetitionPointEntryClient(c.config)
 	c.CompetitionRestriction = NewCompetitionRestrictionClient(c.config)
@@ -136,12 +152,14 @@ func (c *Client) init() {
 	c.Duel = NewDuelClient(c.config)
 	c.GameConfig = NewGameConfigClient(c.config)
 	c.GameConfigVersion = NewGameConfigVersionClient(c.config)
+	c.IntegrityReview = NewIntegrityReviewClient(c.config)
 	c.LeaderboardContribution = NewLeaderboardContributionClient(c.config)
 	c.LeaderboardDefinition = NewLeaderboardDefinitionClient(c.config)
 	c.LeaderboardSnapshot = NewLeaderboardSnapshotClient(c.config)
 	c.Match = NewMatchClient(c.config)
 	c.MatchParticipant = NewMatchParticipantClient(c.config)
 	c.MatchResult = NewMatchResultClient(c.config)
+	c.MatchVoid = NewMatchVoidClient(c.config)
 	c.Party = NewPartyClient(c.config)
 	c.PartyActivity = NewPartyActivityClient(c.config)
 	c.PartyInvitation = NewPartyInvitationClient(c.config)
@@ -149,6 +167,8 @@ func (c *Client) init() {
 	c.PartyPolicy = NewPartyPolicyClient(c.config)
 	c.Rating = NewRatingClient(c.config)
 	c.RatingChange = NewRatingChangeClient(c.config)
+	c.RatingRecompute = NewRatingRecomputeClient(c.config)
+	c.RatingRecomputeStep = NewRatingRecomputeStepClient(c.config)
 	c.Room = NewRoomClient(c.config)
 	c.Season = NewSeasonClient(c.config)
 	c.SeasonResult = NewSeasonResultClient(c.config)
@@ -255,6 +275,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ctx:                      ctx,
 		config:                   cfg,
 		BracketNode:              NewBracketNodeClient(cfg),
+		BracketNodeAnnotation:    NewBracketNodeAnnotationClient(cfg),
 		Challenge:                NewChallengeClient(cfg),
 		CompetitionPointEntry:    NewCompetitionPointEntryClient(cfg),
 		CompetitionRestriction:   NewCompetitionRestrictionClient(cfg),
@@ -262,12 +283,14 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Duel:                     NewDuelClient(cfg),
 		GameConfig:               NewGameConfigClient(cfg),
 		GameConfigVersion:        NewGameConfigVersionClient(cfg),
+		IntegrityReview:          NewIntegrityReviewClient(cfg),
 		LeaderboardContribution:  NewLeaderboardContributionClient(cfg),
 		LeaderboardDefinition:    NewLeaderboardDefinitionClient(cfg),
 		LeaderboardSnapshot:      NewLeaderboardSnapshotClient(cfg),
 		Match:                    NewMatchClient(cfg),
 		MatchParticipant:         NewMatchParticipantClient(cfg),
 		MatchResult:              NewMatchResultClient(cfg),
+		MatchVoid:                NewMatchVoidClient(cfg),
 		Party:                    NewPartyClient(cfg),
 		PartyActivity:            NewPartyActivityClient(cfg),
 		PartyInvitation:          NewPartyInvitationClient(cfg),
@@ -275,6 +298,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		PartyPolicy:              NewPartyPolicyClient(cfg),
 		Rating:                   NewRatingClient(cfg),
 		RatingChange:             NewRatingChangeClient(cfg),
+		RatingRecompute:          NewRatingRecomputeClient(cfg),
+		RatingRecomputeStep:      NewRatingRecomputeStepClient(cfg),
 		Room:                     NewRoomClient(cfg),
 		Season:                   NewSeasonClient(cfg),
 		SeasonResult:             NewSeasonResultClient(cfg),
@@ -305,6 +330,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ctx:                      ctx,
 		config:                   cfg,
 		BracketNode:              NewBracketNodeClient(cfg),
+		BracketNodeAnnotation:    NewBracketNodeAnnotationClient(cfg),
 		Challenge:                NewChallengeClient(cfg),
 		CompetitionPointEntry:    NewCompetitionPointEntryClient(cfg),
 		CompetitionRestriction:   NewCompetitionRestrictionClient(cfg),
@@ -312,12 +338,14 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Duel:                     NewDuelClient(cfg),
 		GameConfig:               NewGameConfigClient(cfg),
 		GameConfigVersion:        NewGameConfigVersionClient(cfg),
+		IntegrityReview:          NewIntegrityReviewClient(cfg),
 		LeaderboardContribution:  NewLeaderboardContributionClient(cfg),
 		LeaderboardDefinition:    NewLeaderboardDefinitionClient(cfg),
 		LeaderboardSnapshot:      NewLeaderboardSnapshotClient(cfg),
 		Match:                    NewMatchClient(cfg),
 		MatchParticipant:         NewMatchParticipantClient(cfg),
 		MatchResult:              NewMatchResultClient(cfg),
+		MatchVoid:                NewMatchVoidClient(cfg),
 		Party:                    NewPartyClient(cfg),
 		PartyActivity:            NewPartyActivityClient(cfg),
 		PartyInvitation:          NewPartyInvitationClient(cfg),
@@ -325,6 +353,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		PartyPolicy:              NewPartyPolicyClient(cfg),
 		Rating:                   NewRatingClient(cfg),
 		RatingChange:             NewRatingChangeClient(cfg),
+		RatingRecompute:          NewRatingRecomputeClient(cfg),
+		RatingRecomputeStep:      NewRatingRecomputeStepClient(cfg),
 		Room:                     NewRoomClient(cfg),
 		Season:                   NewSeasonClient(cfg),
 		SeasonResult:             NewSeasonResultClient(cfg),
@@ -364,12 +394,13 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.BracketNode, c.Challenge, c.CompetitionPointEntry, c.CompetitionRestriction,
-		c.ContentRelease, c.Duel, c.GameConfig, c.GameConfigVersion,
-		c.LeaderboardContribution, c.LeaderboardDefinition, c.LeaderboardSnapshot,
-		c.Match, c.MatchParticipant, c.MatchResult, c.Party, c.PartyActivity,
-		c.PartyInvitation, c.PartyMember, c.PartyPolicy, c.Rating, c.RatingChange,
-		c.Room, c.Season, c.SeasonResult, c.SessionMembership,
+		c.BracketNode, c.BracketNodeAnnotation, c.Challenge, c.CompetitionPointEntry,
+		c.CompetitionRestriction, c.ContentRelease, c.Duel, c.GameConfig,
+		c.GameConfigVersion, c.IntegrityReview, c.LeaderboardContribution,
+		c.LeaderboardDefinition, c.LeaderboardSnapshot, c.Match, c.MatchParticipant,
+		c.MatchResult, c.MatchVoid, c.Party, c.PartyActivity, c.PartyInvitation,
+		c.PartyMember, c.PartyPolicy, c.Rating, c.RatingChange, c.RatingRecompute,
+		c.RatingRecomputeStep, c.Room, c.Season, c.SeasonResult, c.SessionMembership,
 		c.TenantResourceAssignment, c.Tournament, c.TournamentEntry, c.TournamentGroup,
 		c.TournamentResult, c.TournamentReward,
 	} {
@@ -381,12 +412,13 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.BracketNode, c.Challenge, c.CompetitionPointEntry, c.CompetitionRestriction,
-		c.ContentRelease, c.Duel, c.GameConfig, c.GameConfigVersion,
-		c.LeaderboardContribution, c.LeaderboardDefinition, c.LeaderboardSnapshot,
-		c.Match, c.MatchParticipant, c.MatchResult, c.Party, c.PartyActivity,
-		c.PartyInvitation, c.PartyMember, c.PartyPolicy, c.Rating, c.RatingChange,
-		c.Room, c.Season, c.SeasonResult, c.SessionMembership,
+		c.BracketNode, c.BracketNodeAnnotation, c.Challenge, c.CompetitionPointEntry,
+		c.CompetitionRestriction, c.ContentRelease, c.Duel, c.GameConfig,
+		c.GameConfigVersion, c.IntegrityReview, c.LeaderboardContribution,
+		c.LeaderboardDefinition, c.LeaderboardSnapshot, c.Match, c.MatchParticipant,
+		c.MatchResult, c.MatchVoid, c.Party, c.PartyActivity, c.PartyInvitation,
+		c.PartyMember, c.PartyPolicy, c.Rating, c.RatingChange, c.RatingRecompute,
+		c.RatingRecomputeStep, c.Room, c.Season, c.SeasonResult, c.SessionMembership,
 		c.TenantResourceAssignment, c.Tournament, c.TournamentEntry, c.TournamentGroup,
 		c.TournamentResult, c.TournamentReward,
 	} {
@@ -399,6 +431,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
 	case *BracketNodeMutation:
 		return c.BracketNode.mutate(ctx, m)
+	case *BracketNodeAnnotationMutation:
+		return c.BracketNodeAnnotation.mutate(ctx, m)
 	case *ChallengeMutation:
 		return c.Challenge.mutate(ctx, m)
 	case *CompetitionPointEntryMutation:
@@ -413,6 +447,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GameConfig.mutate(ctx, m)
 	case *GameConfigVersionMutation:
 		return c.GameConfigVersion.mutate(ctx, m)
+	case *IntegrityReviewMutation:
+		return c.IntegrityReview.mutate(ctx, m)
 	case *LeaderboardContributionMutation:
 		return c.LeaderboardContribution.mutate(ctx, m)
 	case *LeaderboardDefinitionMutation:
@@ -425,6 +461,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.MatchParticipant.mutate(ctx, m)
 	case *MatchResultMutation:
 		return c.MatchResult.mutate(ctx, m)
+	case *MatchVoidMutation:
+		return c.MatchVoid.mutate(ctx, m)
 	case *PartyMutation:
 		return c.Party.mutate(ctx, m)
 	case *PartyActivityMutation:
@@ -439,6 +477,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Rating.mutate(ctx, m)
 	case *RatingChangeMutation:
 		return c.RatingChange.mutate(ctx, m)
+	case *RatingRecomputeMutation:
+		return c.RatingRecompute.mutate(ctx, m)
+	case *RatingRecomputeStepMutation:
+		return c.RatingRecomputeStep.mutate(ctx, m)
 	case *RoomMutation:
 		return c.Room.mutate(ctx, m)
 	case *SeasonMutation:
@@ -596,6 +638,141 @@ func (c *BracketNodeClient) mutate(ctx context.Context, m *BracketNodeMutation) 
 		return (&BracketNodeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown BracketNode mutation op: %q", m.Op())
+	}
+}
+
+// BracketNodeAnnotationClient is a client for the BracketNodeAnnotation schema.
+type BracketNodeAnnotationClient struct {
+	config
+}
+
+// NewBracketNodeAnnotationClient returns a client for the BracketNodeAnnotation from the given config.
+func NewBracketNodeAnnotationClient(c config) *BracketNodeAnnotationClient {
+	return &BracketNodeAnnotationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `bracketnodeannotation.Hooks(f(g(h())))`.
+func (c *BracketNodeAnnotationClient) Use(hooks ...Hook) {
+	c.hooks.BracketNodeAnnotation = append(c.hooks.BracketNodeAnnotation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `bracketnodeannotation.Intercept(f(g(h())))`.
+func (c *BracketNodeAnnotationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.BracketNodeAnnotation = append(c.inters.BracketNodeAnnotation, interceptors...)
+}
+
+// Create returns a builder for creating a BracketNodeAnnotation entity.
+func (c *BracketNodeAnnotationClient) Create() *BracketNodeAnnotationCreate {
+	mutation := newBracketNodeAnnotationMutation(c.config, OpCreate)
+	return &BracketNodeAnnotationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of BracketNodeAnnotation entities.
+func (c *BracketNodeAnnotationClient) CreateBulk(builders ...*BracketNodeAnnotationCreate) *BracketNodeAnnotationCreateBulk {
+	return &BracketNodeAnnotationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *BracketNodeAnnotationClient) MapCreateBulk(slice any, setFunc func(*BracketNodeAnnotationCreate, int)) *BracketNodeAnnotationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &BracketNodeAnnotationCreateBulk{err: fmt.Errorf("calling to BracketNodeAnnotationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*BracketNodeAnnotationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &BracketNodeAnnotationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for BracketNodeAnnotation.
+func (c *BracketNodeAnnotationClient) Update() *BracketNodeAnnotationUpdate {
+	mutation := newBracketNodeAnnotationMutation(c.config, OpUpdate)
+	return &BracketNodeAnnotationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *BracketNodeAnnotationClient) UpdateOne(_m *BracketNodeAnnotation) *BracketNodeAnnotationUpdateOne {
+	mutation := newBracketNodeAnnotationMutation(c.config, OpUpdateOne, withBracketNodeAnnotation(_m))
+	return &BracketNodeAnnotationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *BracketNodeAnnotationClient) UpdateOneID(id uuid.UUID) *BracketNodeAnnotationUpdateOne {
+	mutation := newBracketNodeAnnotationMutation(c.config, OpUpdateOne, withBracketNodeAnnotationID(id))
+	return &BracketNodeAnnotationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for BracketNodeAnnotation.
+func (c *BracketNodeAnnotationClient) Delete() *BracketNodeAnnotationDelete {
+	mutation := newBracketNodeAnnotationMutation(c.config, OpDelete)
+	return &BracketNodeAnnotationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *BracketNodeAnnotationClient) DeleteOne(_m *BracketNodeAnnotation) *BracketNodeAnnotationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *BracketNodeAnnotationClient) DeleteOneID(id uuid.UUID) *BracketNodeAnnotationDeleteOne {
+	builder := c.Delete().Where(bracketnodeannotation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &BracketNodeAnnotationDeleteOne{builder}
+}
+
+// Query returns a query builder for BracketNodeAnnotation.
+func (c *BracketNodeAnnotationClient) Query() *BracketNodeAnnotationQuery {
+	return &BracketNodeAnnotationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeBracketNodeAnnotation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a BracketNodeAnnotation entity by its id.
+func (c *BracketNodeAnnotationClient) Get(ctx context.Context, id uuid.UUID) (*BracketNodeAnnotation, error) {
+	return c.Query().Where(bracketnodeannotation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *BracketNodeAnnotationClient) GetX(ctx context.Context, id uuid.UUID) *BracketNodeAnnotation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *BracketNodeAnnotationClient) Hooks() []Hook {
+	hooks := c.hooks.BracketNodeAnnotation
+	return append(hooks[:len(hooks):len(hooks)], bracketnodeannotation.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *BracketNodeAnnotationClient) Interceptors() []Interceptor {
+	inters := c.inters.BracketNodeAnnotation
+	return append(inters[:len(inters):len(inters)], bracketnodeannotation.Interceptors[:]...)
+}
+
+func (c *BracketNodeAnnotationClient) mutate(ctx context.Context, m *BracketNodeAnnotationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&BracketNodeAnnotationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&BracketNodeAnnotationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&BracketNodeAnnotationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&BracketNodeAnnotationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown BracketNodeAnnotation mutation op: %q", m.Op())
 	}
 }
 
@@ -1543,6 +1720,141 @@ func (c *GameConfigVersionClient) mutate(ctx context.Context, m *GameConfigVersi
 	}
 }
 
+// IntegrityReviewClient is a client for the IntegrityReview schema.
+type IntegrityReviewClient struct {
+	config
+}
+
+// NewIntegrityReviewClient returns a client for the IntegrityReview from the given config.
+func NewIntegrityReviewClient(c config) *IntegrityReviewClient {
+	return &IntegrityReviewClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `integrityreview.Hooks(f(g(h())))`.
+func (c *IntegrityReviewClient) Use(hooks ...Hook) {
+	c.hooks.IntegrityReview = append(c.hooks.IntegrityReview, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `integrityreview.Intercept(f(g(h())))`.
+func (c *IntegrityReviewClient) Intercept(interceptors ...Interceptor) {
+	c.inters.IntegrityReview = append(c.inters.IntegrityReview, interceptors...)
+}
+
+// Create returns a builder for creating a IntegrityReview entity.
+func (c *IntegrityReviewClient) Create() *IntegrityReviewCreate {
+	mutation := newIntegrityReviewMutation(c.config, OpCreate)
+	return &IntegrityReviewCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of IntegrityReview entities.
+func (c *IntegrityReviewClient) CreateBulk(builders ...*IntegrityReviewCreate) *IntegrityReviewCreateBulk {
+	return &IntegrityReviewCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *IntegrityReviewClient) MapCreateBulk(slice any, setFunc func(*IntegrityReviewCreate, int)) *IntegrityReviewCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &IntegrityReviewCreateBulk{err: fmt.Errorf("calling to IntegrityReviewClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*IntegrityReviewCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &IntegrityReviewCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for IntegrityReview.
+func (c *IntegrityReviewClient) Update() *IntegrityReviewUpdate {
+	mutation := newIntegrityReviewMutation(c.config, OpUpdate)
+	return &IntegrityReviewUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *IntegrityReviewClient) UpdateOne(_m *IntegrityReview) *IntegrityReviewUpdateOne {
+	mutation := newIntegrityReviewMutation(c.config, OpUpdateOne, withIntegrityReview(_m))
+	return &IntegrityReviewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *IntegrityReviewClient) UpdateOneID(id uuid.UUID) *IntegrityReviewUpdateOne {
+	mutation := newIntegrityReviewMutation(c.config, OpUpdateOne, withIntegrityReviewID(id))
+	return &IntegrityReviewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for IntegrityReview.
+func (c *IntegrityReviewClient) Delete() *IntegrityReviewDelete {
+	mutation := newIntegrityReviewMutation(c.config, OpDelete)
+	return &IntegrityReviewDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *IntegrityReviewClient) DeleteOne(_m *IntegrityReview) *IntegrityReviewDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *IntegrityReviewClient) DeleteOneID(id uuid.UUID) *IntegrityReviewDeleteOne {
+	builder := c.Delete().Where(integrityreview.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &IntegrityReviewDeleteOne{builder}
+}
+
+// Query returns a query builder for IntegrityReview.
+func (c *IntegrityReviewClient) Query() *IntegrityReviewQuery {
+	return &IntegrityReviewQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeIntegrityReview},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a IntegrityReview entity by its id.
+func (c *IntegrityReviewClient) Get(ctx context.Context, id uuid.UUID) (*IntegrityReview, error) {
+	return c.Query().Where(integrityreview.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *IntegrityReviewClient) GetX(ctx context.Context, id uuid.UUID) *IntegrityReview {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *IntegrityReviewClient) Hooks() []Hook {
+	hooks := c.hooks.IntegrityReview
+	return append(hooks[:len(hooks):len(hooks)], integrityreview.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *IntegrityReviewClient) Interceptors() []Interceptor {
+	inters := c.inters.IntegrityReview
+	return append(inters[:len(inters):len(inters)], integrityreview.Interceptors[:]...)
+}
+
+func (c *IntegrityReviewClient) mutate(ctx context.Context, m *IntegrityReviewMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&IntegrityReviewCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&IntegrityReviewUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&IntegrityReviewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&IntegrityReviewDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown IntegrityReview mutation op: %q", m.Op())
+	}
+}
+
 // LeaderboardContributionClient is a client for the LeaderboardContribution schema.
 type LeaderboardContributionClient struct {
 	config
@@ -2350,6 +2662,141 @@ func (c *MatchResultClient) mutate(ctx context.Context, m *MatchResultMutation) 
 		return (&MatchResultDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown MatchResult mutation op: %q", m.Op())
+	}
+}
+
+// MatchVoidClient is a client for the MatchVoid schema.
+type MatchVoidClient struct {
+	config
+}
+
+// NewMatchVoidClient returns a client for the MatchVoid from the given config.
+func NewMatchVoidClient(c config) *MatchVoidClient {
+	return &MatchVoidClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `matchvoid.Hooks(f(g(h())))`.
+func (c *MatchVoidClient) Use(hooks ...Hook) {
+	c.hooks.MatchVoid = append(c.hooks.MatchVoid, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `matchvoid.Intercept(f(g(h())))`.
+func (c *MatchVoidClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MatchVoid = append(c.inters.MatchVoid, interceptors...)
+}
+
+// Create returns a builder for creating a MatchVoid entity.
+func (c *MatchVoidClient) Create() *MatchVoidCreate {
+	mutation := newMatchVoidMutation(c.config, OpCreate)
+	return &MatchVoidCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of MatchVoid entities.
+func (c *MatchVoidClient) CreateBulk(builders ...*MatchVoidCreate) *MatchVoidCreateBulk {
+	return &MatchVoidCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MatchVoidClient) MapCreateBulk(slice any, setFunc func(*MatchVoidCreate, int)) *MatchVoidCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MatchVoidCreateBulk{err: fmt.Errorf("calling to MatchVoidClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MatchVoidCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MatchVoidCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for MatchVoid.
+func (c *MatchVoidClient) Update() *MatchVoidUpdate {
+	mutation := newMatchVoidMutation(c.config, OpUpdate)
+	return &MatchVoidUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MatchVoidClient) UpdateOne(_m *MatchVoid) *MatchVoidUpdateOne {
+	mutation := newMatchVoidMutation(c.config, OpUpdateOne, withMatchVoid(_m))
+	return &MatchVoidUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MatchVoidClient) UpdateOneID(id uuid.UUID) *MatchVoidUpdateOne {
+	mutation := newMatchVoidMutation(c.config, OpUpdateOne, withMatchVoidID(id))
+	return &MatchVoidUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for MatchVoid.
+func (c *MatchVoidClient) Delete() *MatchVoidDelete {
+	mutation := newMatchVoidMutation(c.config, OpDelete)
+	return &MatchVoidDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MatchVoidClient) DeleteOne(_m *MatchVoid) *MatchVoidDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MatchVoidClient) DeleteOneID(id uuid.UUID) *MatchVoidDeleteOne {
+	builder := c.Delete().Where(matchvoid.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MatchVoidDeleteOne{builder}
+}
+
+// Query returns a query builder for MatchVoid.
+func (c *MatchVoidClient) Query() *MatchVoidQuery {
+	return &MatchVoidQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMatchVoid},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a MatchVoid entity by its id.
+func (c *MatchVoidClient) Get(ctx context.Context, id uuid.UUID) (*MatchVoid, error) {
+	return c.Query().Where(matchvoid.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MatchVoidClient) GetX(ctx context.Context, id uuid.UUID) *MatchVoid {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *MatchVoidClient) Hooks() []Hook {
+	hooks := c.hooks.MatchVoid
+	return append(hooks[:len(hooks):len(hooks)], matchvoid.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *MatchVoidClient) Interceptors() []Interceptor {
+	inters := c.inters.MatchVoid
+	return append(inters[:len(inters):len(inters)], matchvoid.Interceptors[:]...)
+}
+
+func (c *MatchVoidClient) mutate(ctx context.Context, m *MatchVoidMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MatchVoidCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MatchVoidUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MatchVoidUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MatchVoidDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown MatchVoid mutation op: %q", m.Op())
 	}
 }
 
@@ -3295,6 +3742,276 @@ func (c *RatingChangeClient) mutate(ctx context.Context, m *RatingChangeMutation
 		return (&RatingChangeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown RatingChange mutation op: %q", m.Op())
+	}
+}
+
+// RatingRecomputeClient is a client for the RatingRecompute schema.
+type RatingRecomputeClient struct {
+	config
+}
+
+// NewRatingRecomputeClient returns a client for the RatingRecompute from the given config.
+func NewRatingRecomputeClient(c config) *RatingRecomputeClient {
+	return &RatingRecomputeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `ratingrecompute.Hooks(f(g(h())))`.
+func (c *RatingRecomputeClient) Use(hooks ...Hook) {
+	c.hooks.RatingRecompute = append(c.hooks.RatingRecompute, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `ratingrecompute.Intercept(f(g(h())))`.
+func (c *RatingRecomputeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RatingRecompute = append(c.inters.RatingRecompute, interceptors...)
+}
+
+// Create returns a builder for creating a RatingRecompute entity.
+func (c *RatingRecomputeClient) Create() *RatingRecomputeCreate {
+	mutation := newRatingRecomputeMutation(c.config, OpCreate)
+	return &RatingRecomputeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RatingRecompute entities.
+func (c *RatingRecomputeClient) CreateBulk(builders ...*RatingRecomputeCreate) *RatingRecomputeCreateBulk {
+	return &RatingRecomputeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RatingRecomputeClient) MapCreateBulk(slice any, setFunc func(*RatingRecomputeCreate, int)) *RatingRecomputeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RatingRecomputeCreateBulk{err: fmt.Errorf("calling to RatingRecomputeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RatingRecomputeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RatingRecomputeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RatingRecompute.
+func (c *RatingRecomputeClient) Update() *RatingRecomputeUpdate {
+	mutation := newRatingRecomputeMutation(c.config, OpUpdate)
+	return &RatingRecomputeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RatingRecomputeClient) UpdateOne(_m *RatingRecompute) *RatingRecomputeUpdateOne {
+	mutation := newRatingRecomputeMutation(c.config, OpUpdateOne, withRatingRecompute(_m))
+	return &RatingRecomputeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RatingRecomputeClient) UpdateOneID(id uuid.UUID) *RatingRecomputeUpdateOne {
+	mutation := newRatingRecomputeMutation(c.config, OpUpdateOne, withRatingRecomputeID(id))
+	return &RatingRecomputeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RatingRecompute.
+func (c *RatingRecomputeClient) Delete() *RatingRecomputeDelete {
+	mutation := newRatingRecomputeMutation(c.config, OpDelete)
+	return &RatingRecomputeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RatingRecomputeClient) DeleteOne(_m *RatingRecompute) *RatingRecomputeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RatingRecomputeClient) DeleteOneID(id uuid.UUID) *RatingRecomputeDeleteOne {
+	builder := c.Delete().Where(ratingrecompute.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RatingRecomputeDeleteOne{builder}
+}
+
+// Query returns a query builder for RatingRecompute.
+func (c *RatingRecomputeClient) Query() *RatingRecomputeQuery {
+	return &RatingRecomputeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRatingRecompute},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RatingRecompute entity by its id.
+func (c *RatingRecomputeClient) Get(ctx context.Context, id uuid.UUID) (*RatingRecompute, error) {
+	return c.Query().Where(ratingrecompute.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RatingRecomputeClient) GetX(ctx context.Context, id uuid.UUID) *RatingRecompute {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RatingRecomputeClient) Hooks() []Hook {
+	hooks := c.hooks.RatingRecompute
+	return append(hooks[:len(hooks):len(hooks)], ratingrecompute.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *RatingRecomputeClient) Interceptors() []Interceptor {
+	inters := c.inters.RatingRecompute
+	return append(inters[:len(inters):len(inters)], ratingrecompute.Interceptors[:]...)
+}
+
+func (c *RatingRecomputeClient) mutate(ctx context.Context, m *RatingRecomputeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RatingRecomputeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RatingRecomputeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RatingRecomputeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RatingRecomputeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RatingRecompute mutation op: %q", m.Op())
+	}
+}
+
+// RatingRecomputeStepClient is a client for the RatingRecomputeStep schema.
+type RatingRecomputeStepClient struct {
+	config
+}
+
+// NewRatingRecomputeStepClient returns a client for the RatingRecomputeStep from the given config.
+func NewRatingRecomputeStepClient(c config) *RatingRecomputeStepClient {
+	return &RatingRecomputeStepClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `ratingrecomputestep.Hooks(f(g(h())))`.
+func (c *RatingRecomputeStepClient) Use(hooks ...Hook) {
+	c.hooks.RatingRecomputeStep = append(c.hooks.RatingRecomputeStep, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `ratingrecomputestep.Intercept(f(g(h())))`.
+func (c *RatingRecomputeStepClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RatingRecomputeStep = append(c.inters.RatingRecomputeStep, interceptors...)
+}
+
+// Create returns a builder for creating a RatingRecomputeStep entity.
+func (c *RatingRecomputeStepClient) Create() *RatingRecomputeStepCreate {
+	mutation := newRatingRecomputeStepMutation(c.config, OpCreate)
+	return &RatingRecomputeStepCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RatingRecomputeStep entities.
+func (c *RatingRecomputeStepClient) CreateBulk(builders ...*RatingRecomputeStepCreate) *RatingRecomputeStepCreateBulk {
+	return &RatingRecomputeStepCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RatingRecomputeStepClient) MapCreateBulk(slice any, setFunc func(*RatingRecomputeStepCreate, int)) *RatingRecomputeStepCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RatingRecomputeStepCreateBulk{err: fmt.Errorf("calling to RatingRecomputeStepClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RatingRecomputeStepCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RatingRecomputeStepCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RatingRecomputeStep.
+func (c *RatingRecomputeStepClient) Update() *RatingRecomputeStepUpdate {
+	mutation := newRatingRecomputeStepMutation(c.config, OpUpdate)
+	return &RatingRecomputeStepUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RatingRecomputeStepClient) UpdateOne(_m *RatingRecomputeStep) *RatingRecomputeStepUpdateOne {
+	mutation := newRatingRecomputeStepMutation(c.config, OpUpdateOne, withRatingRecomputeStep(_m))
+	return &RatingRecomputeStepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RatingRecomputeStepClient) UpdateOneID(id uuid.UUID) *RatingRecomputeStepUpdateOne {
+	mutation := newRatingRecomputeStepMutation(c.config, OpUpdateOne, withRatingRecomputeStepID(id))
+	return &RatingRecomputeStepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RatingRecomputeStep.
+func (c *RatingRecomputeStepClient) Delete() *RatingRecomputeStepDelete {
+	mutation := newRatingRecomputeStepMutation(c.config, OpDelete)
+	return &RatingRecomputeStepDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RatingRecomputeStepClient) DeleteOne(_m *RatingRecomputeStep) *RatingRecomputeStepDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RatingRecomputeStepClient) DeleteOneID(id uuid.UUID) *RatingRecomputeStepDeleteOne {
+	builder := c.Delete().Where(ratingrecomputestep.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RatingRecomputeStepDeleteOne{builder}
+}
+
+// Query returns a query builder for RatingRecomputeStep.
+func (c *RatingRecomputeStepClient) Query() *RatingRecomputeStepQuery {
+	return &RatingRecomputeStepQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRatingRecomputeStep},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RatingRecomputeStep entity by its id.
+func (c *RatingRecomputeStepClient) Get(ctx context.Context, id uuid.UUID) (*RatingRecomputeStep, error) {
+	return c.Query().Where(ratingrecomputestep.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RatingRecomputeStepClient) GetX(ctx context.Context, id uuid.UUID) *RatingRecomputeStep {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RatingRecomputeStepClient) Hooks() []Hook {
+	hooks := c.hooks.RatingRecomputeStep
+	return append(hooks[:len(hooks):len(hooks)], ratingrecomputestep.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *RatingRecomputeStepClient) Interceptors() []Interceptor {
+	inters := c.inters.RatingRecomputeStep
+	return append(inters[:len(inters):len(inters)], ratingrecomputestep.Interceptors[:]...)
+}
+
+func (c *RatingRecomputeStepClient) mutate(ctx context.Context, m *RatingRecomputeStepMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RatingRecomputeStepCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RatingRecomputeStepUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RatingRecomputeStepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RatingRecomputeStepDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RatingRecomputeStep mutation op: %q", m.Op())
 	}
 }
 
@@ -4651,22 +5368,24 @@ func (c *TournamentRewardClient) mutate(ctx context.Context, m *TournamentReward
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		BracketNode, Challenge, CompetitionPointEntry, CompetitionRestriction,
-		ContentRelease, Duel, GameConfig, GameConfigVersion, LeaderboardContribution,
-		LeaderboardDefinition, LeaderboardSnapshot, Match, MatchParticipant,
-		MatchResult, Party, PartyActivity, PartyInvitation, PartyMember, PartyPolicy,
-		Rating, RatingChange, Room, Season, SeasonResult, SessionMembership,
-		TenantResourceAssignment, Tournament, TournamentEntry, TournamentGroup,
-		TournamentResult, TournamentReward []ent.Hook
+		BracketNode, BracketNodeAnnotation, Challenge, CompetitionPointEntry,
+		CompetitionRestriction, ContentRelease, Duel, GameConfig, GameConfigVersion,
+		IntegrityReview, LeaderboardContribution, LeaderboardDefinition,
+		LeaderboardSnapshot, Match, MatchParticipant, MatchResult, MatchVoid, Party,
+		PartyActivity, PartyInvitation, PartyMember, PartyPolicy, Rating, RatingChange,
+		RatingRecompute, RatingRecomputeStep, Room, Season, SeasonResult,
+		SessionMembership, TenantResourceAssignment, Tournament, TournamentEntry,
+		TournamentGroup, TournamentResult, TournamentReward []ent.Hook
 	}
 	inters struct {
-		BracketNode, Challenge, CompetitionPointEntry, CompetitionRestriction,
-		ContentRelease, Duel, GameConfig, GameConfigVersion, LeaderboardContribution,
-		LeaderboardDefinition, LeaderboardSnapshot, Match, MatchParticipant,
-		MatchResult, Party, PartyActivity, PartyInvitation, PartyMember, PartyPolicy,
-		Rating, RatingChange, Room, Season, SeasonResult, SessionMembership,
-		TenantResourceAssignment, Tournament, TournamentEntry, TournamentGroup,
-		TournamentResult, TournamentReward []ent.Interceptor
+		BracketNode, BracketNodeAnnotation, Challenge, CompetitionPointEntry,
+		CompetitionRestriction, ContentRelease, Duel, GameConfig, GameConfigVersion,
+		IntegrityReview, LeaderboardContribution, LeaderboardDefinition,
+		LeaderboardSnapshot, Match, MatchParticipant, MatchResult, MatchVoid, Party,
+		PartyActivity, PartyInvitation, PartyMember, PartyPolicy, Rating, RatingChange,
+		RatingRecompute, RatingRecomputeStep, Room, Season, SeasonResult,
+		SessionMembership, TenantResourceAssignment, Tournament, TournamentEntry,
+		TournamentGroup, TournamentResult, TournamentReward []ent.Interceptor
 	}
 )
 
@@ -4674,6 +5393,7 @@ var (
 	// DefaultSchemaConfig represents the default schema names for all tables as defined in ent/schema.
 	DefaultSchemaConfig = SchemaConfig{
 		BracketNode:              tableSchemas[0],
+		BracketNodeAnnotation:    tableSchemas[0],
 		Challenge:                tableSchemas[0],
 		CompetitionPointEntry:    tableSchemas[0],
 		CompetitionRestriction:   tableSchemas[0],
@@ -4681,12 +5401,14 @@ var (
 		Duel:                     tableSchemas[0],
 		GameConfig:               tableSchemas[0],
 		GameConfigVersion:        tableSchemas[0],
+		IntegrityReview:          tableSchemas[0],
 		LeaderboardContribution:  tableSchemas[0],
 		LeaderboardDefinition:    tableSchemas[0],
 		LeaderboardSnapshot:      tableSchemas[0],
 		Match:                    tableSchemas[0],
 		MatchParticipant:         tableSchemas[0],
 		MatchResult:              tableSchemas[0],
+		MatchVoid:                tableSchemas[0],
 		Party:                    tableSchemas[2],
 		PartyActivity:            tableSchemas[2],
 		PartyInvitation:          tableSchemas[2],
@@ -4694,6 +5416,8 @@ var (
 		PartyPolicy:              tableSchemas[2],
 		Rating:                   tableSchemas[0],
 		RatingChange:             tableSchemas[0],
+		RatingRecompute:          tableSchemas[0],
+		RatingRecomputeStep:      tableSchemas[0],
 		Room:                     tableSchemas[2],
 		Season:                   tableSchemas[0],
 		SeasonResult:             tableSchemas[0],

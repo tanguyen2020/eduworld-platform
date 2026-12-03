@@ -110,6 +110,9 @@ func (MatchResult) Fields() []ent.Field {
 		field.JSON("summary", map[string]any{}).Immutable(),
 		field.Time("verified_at").Immutable(),
 		field.String("recorded_by").MaxLen(64).Immutable(),
+		// completed_event_id is the event id of the outbox match.completed of the result (F142: match.voided carries it so
+		// module game finds the season/event point entries of the match); NULL for the results recorded before F142.
+		field.UUID("completed_event_id", uuid.UUID{}).Optional().Nillable(),
 	}
 }
 func (MatchParticipant) Indexes() []ent.Index {

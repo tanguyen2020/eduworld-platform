@@ -9,6 +9,9 @@ import (
 // BracketNode is the predicate function for bracketnode builders.
 type BracketNode func(*sql.Selector)
 
+// BracketNodeAnnotation is the predicate function for bracketnodeannotation builders.
+type BracketNodeAnnotation func(*sql.Selector)
+
 // Challenge is the predicate function for challenge builders.
 type Challenge func(*sql.Selector)
 
@@ -30,6 +33,9 @@ type GameConfig func(*sql.Selector)
 // GameConfigVersion is the predicate function for gameconfigversion builders.
 type GameConfigVersion func(*sql.Selector)
 
+// IntegrityReview is the predicate function for integrityreview builders.
+type IntegrityReview func(*sql.Selector)
+
 // LeaderboardContribution is the predicate function for leaderboardcontribution builders.
 type LeaderboardContribution func(*sql.Selector)
 
@@ -47,6 +53,9 @@ type MatchParticipant func(*sql.Selector)
 
 // MatchResult is the predicate function for matchresult builders.
 type MatchResult func(*sql.Selector)
+
+// MatchVoid is the predicate function for matchvoid builders.
+type MatchVoid func(*sql.Selector)
 
 // Party is the predicate function for party builders.
 type Party func(*sql.Selector)
@@ -68,6 +77,12 @@ type Rating func(*sql.Selector)
 
 // RatingChange is the predicate function for ratingchange builders.
 type RatingChange func(*sql.Selector)
+
+// RatingRecompute is the predicate function for ratingrecompute builders.
+type RatingRecompute func(*sql.Selector)
+
+// RatingRecomputeStep is the predicate function for ratingrecomputestep builders.
+type RatingRecomputeStep func(*sql.Selector)
 
 // Room is the predicate function for room builders.
 type Room func(*sql.Selector)

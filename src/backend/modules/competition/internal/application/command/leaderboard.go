@@ -48,6 +48,9 @@ type Increment struct {
 	At      time.Time
 	Set     bool
 	Remove  bool
+	// OpenOnly skips the periods of At already closed (F142: a compensation never changes a closed period, whose
+	// snapshot stays as published).
+	OpenOnly bool
 }
 
 type planned struct {
@@ -150,7 +153,7 @@ func (b Boards) Plan(ctx context.Context, season *write.SeasonRow, incs []Increm
 				}
 			}
 			key, start, end, ok := periodOf(d, inc.At, season)
-			if !ok {
+			if !ok || (inc.OpenOnly && !end.After(b.now())) {
 				continue
 			}
 			p := planned{key: port.BoardKey{Tenant: inc.Tenant, Board: d.ID, Scope: ldb.ScopeKey(d, inc.Member), Period: key},

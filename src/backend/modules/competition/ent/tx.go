@@ -14,6 +14,8 @@ type Tx struct {
 	config
 	// BracketNode is the client for interacting with the BracketNode builders.
 	BracketNode *BracketNodeClient
+	// BracketNodeAnnotation is the client for interacting with the BracketNodeAnnotation builders.
+	BracketNodeAnnotation *BracketNodeAnnotationClient
 	// Challenge is the client for interacting with the Challenge builders.
 	Challenge *ChallengeClient
 	// CompetitionPointEntry is the client for interacting with the CompetitionPointEntry builders.
@@ -28,6 +30,8 @@ type Tx struct {
 	GameConfig *GameConfigClient
 	// GameConfigVersion is the client for interacting with the GameConfigVersion builders.
 	GameConfigVersion *GameConfigVersionClient
+	// IntegrityReview is the client for interacting with the IntegrityReview builders.
+	IntegrityReview *IntegrityReviewClient
 	// LeaderboardContribution is the client for interacting with the LeaderboardContribution builders.
 	LeaderboardContribution *LeaderboardContributionClient
 	// LeaderboardDefinition is the client for interacting with the LeaderboardDefinition builders.
@@ -40,6 +44,8 @@ type Tx struct {
 	MatchParticipant *MatchParticipantClient
 	// MatchResult is the client for interacting with the MatchResult builders.
 	MatchResult *MatchResultClient
+	// MatchVoid is the client for interacting with the MatchVoid builders.
+	MatchVoid *MatchVoidClient
 	// Party is the client for interacting with the Party builders.
 	Party *PartyClient
 	// PartyActivity is the client for interacting with the PartyActivity builders.
@@ -54,6 +60,10 @@ type Tx struct {
 	Rating *RatingClient
 	// RatingChange is the client for interacting with the RatingChange builders.
 	RatingChange *RatingChangeClient
+	// RatingRecompute is the client for interacting with the RatingRecompute builders.
+	RatingRecompute *RatingRecomputeClient
+	// RatingRecomputeStep is the client for interacting with the RatingRecomputeStep builders.
+	RatingRecomputeStep *RatingRecomputeStepClient
 	// Room is the client for interacting with the Room builders.
 	Room *RoomClient
 	// Season is the client for interacting with the Season builders.
@@ -206,6 +216,7 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.BracketNode = NewBracketNodeClient(tx.config)
+	tx.BracketNodeAnnotation = NewBracketNodeAnnotationClient(tx.config)
 	tx.Challenge = NewChallengeClient(tx.config)
 	tx.CompetitionPointEntry = NewCompetitionPointEntryClient(tx.config)
 	tx.CompetitionRestriction = NewCompetitionRestrictionClient(tx.config)
@@ -213,12 +224,14 @@ func (tx *Tx) init() {
 	tx.Duel = NewDuelClient(tx.config)
 	tx.GameConfig = NewGameConfigClient(tx.config)
 	tx.GameConfigVersion = NewGameConfigVersionClient(tx.config)
+	tx.IntegrityReview = NewIntegrityReviewClient(tx.config)
 	tx.LeaderboardContribution = NewLeaderboardContributionClient(tx.config)
 	tx.LeaderboardDefinition = NewLeaderboardDefinitionClient(tx.config)
 	tx.LeaderboardSnapshot = NewLeaderboardSnapshotClient(tx.config)
 	tx.Match = NewMatchClient(tx.config)
 	tx.MatchParticipant = NewMatchParticipantClient(tx.config)
 	tx.MatchResult = NewMatchResultClient(tx.config)
+	tx.MatchVoid = NewMatchVoidClient(tx.config)
 	tx.Party = NewPartyClient(tx.config)
 	tx.PartyActivity = NewPartyActivityClient(tx.config)
 	tx.PartyInvitation = NewPartyInvitationClient(tx.config)
@@ -226,6 +239,8 @@ func (tx *Tx) init() {
 	tx.PartyPolicy = NewPartyPolicyClient(tx.config)
 	tx.Rating = NewRatingClient(tx.config)
 	tx.RatingChange = NewRatingChangeClient(tx.config)
+	tx.RatingRecompute = NewRatingRecomputeClient(tx.config)
+	tx.RatingRecomputeStep = NewRatingRecomputeStepClient(tx.config)
 	tx.Room = NewRoomClient(tx.config)
 	tx.Season = NewSeasonClient(tx.config)
 	tx.SeasonResult = NewSeasonResultClient(tx.config)

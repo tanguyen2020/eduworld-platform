@@ -124,3 +124,14 @@ const ConfigApplyInterval = time.Minute
 
 // ConfigApplyJob returns one run of the job.
 func ConfigApplyJob(run Runner) func(ctx context.Context) (int, error) { return run }
+
+// RatingRecomputeRetry is the job rating-recompute-retry (F142 T027, worker jobs): the rating recomputes still pending
+// two minutes after their void or failed with a due next attempt, each in the TenantScope of its tenant, at most 10
+// attempts with a growing delay; it also sets the gauge eduworld_integrity_reviews_open.
+const RatingRecomputeRetry = "rating-recompute-retry"
+
+// RatingRecomputeRetryInterval is its interval.
+const RatingRecomputeRetryInterval = time.Minute
+
+// IntegrityJob returns one run of an F142 job.
+func IntegrityJob(run Runner) func(ctx context.Context) (int, error) { return run }

@@ -32,9 +32,15 @@ func TestNotificationCatalog(t *testing.T) {
 		"club.invitation_sent": {"club_invitation", "club.invitation_received", "open_club"},
 		"club.join_requested":  {"club_join_request", "club.join_request_received", "open_club"},
 		"club.approved":        {"club_approved", "club.approved", "open_club"},
+		// F142-AC-26: a voided match opens the match history; the same neutral message for every participant.
+		"match.voided": {"match_result_adjusted", "match_result_adjusted", "open_match_history"},
 	}
 	if len(notification.MessageCatalog) != len(want) {
 		t.Fatalf("catalog has %d entries", len(notification.MessageCatalog))
+	}
+	// F142-AC-26: match_result_adjusted carries no param at all (no nickname, no reason).
+	if _, err := notification.Params(notification.MessageCatalog["match.voided"], map[string]string{"nickname": "Meo"}); err == nil {
+		t.Fatal("match.voided must refuse every param")
 	}
 	tenant, student, ref, ev := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	at := time.Date(2026, 11, 21, 8, 0, 0, 0, time.FixedZone("ICT", 7*3600))

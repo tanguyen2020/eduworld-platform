@@ -39,12 +39,14 @@ const (
 	KindClubInvitation  Kind = "club_invitation"
 	KindClubJoinRequest Kind = "club_join_request"
 	KindClubApproved    Kind = "club_approved"
+	// F142: the result of a played match was voided after review; deep link open_match_history {id: match_id}.
+	KindMatchResultAdjusted Kind = "match_result_adjusted"
 )
 
 // Kinds lists every value of the enum (CHECK social.notifications.kind).
 var Kinds = []Kind{KindAssignmentNew, KindAssignmentDue, KindPartyInvitation, KindFriendRequest, KindQuestAvailable,
 	KindRewardGranted, KindTournamentUpdate, KindModerationNotice, KindSystem, KindAssignmentResults, KindLevelReached,
-	KindAchievementUnlocked, KindClubInvitation, KindClubJoinRequest, KindClubApproved}
+	KindAchievementUnlocked, KindClubInvitation, KindClubJoinRequest, KindClubApproved, KindMatchResultAdjusted}
 
 // Source events turned into notifications (EVENT_DESIGN §3.2, consumers chat.notify_*).
 const (
@@ -58,6 +60,7 @@ const (
 	EventClubInvitation    = "club.invitation_sent"
 	EventClubJoinRequested = "club.join_requested"
 	EventClubApproved      = "club.approved"
+	EventMatchVoided       = "match.voided"
 )
 
 // ActionOpenClub is the deep link of the club notifications ({kind: open_club, id: club_id}); ActionOpenEvent
@@ -65,6 +68,8 @@ const (
 const (
 	ActionOpenClub  = "open_club"
 	ActionOpenEvent = "open_event"
+	// ActionOpenMatchHistory opens the match history at the voided match (F142-AC-26, {kind: open_match_history, id: match_id}).
+	ActionOpenMatchHistory = "open_match_history"
 )
 
 // Bounds of the contract (ADR-0041): params ≤ 20 entries of ≤ 255 characters; ≤ 100 ids per mark_read.
@@ -108,6 +113,10 @@ var MessageCatalog = map[string]Template{
 	EventClubJoinRequested: {Kind: KindClubJoinRequest, MessageCode: "club.join_request_received", Action: ActionOpenClub,
 		RefType: "club", Params: []string{"nickname"}},
 	EventClubApproved: {Kind: KindClubApproved, MessageCode: "club.approved", Action: ActionOpenClub, RefType: "club"},
+	// F142-AC-26: every participant of a voided match gets the same neutral message — no param at all (no nickname, no
+	// reason, nothing about the decision: the text lives in the client translation file).
+	EventMatchVoided: {Kind: KindMatchResultAdjusted, MessageCode: "match_result_adjusted", Action: ActionOpenMatchHistory,
+		RefType: "match"},
 }
 
 // Action is the in-game deep link {kind, id?} (NotificationAction of the contract).

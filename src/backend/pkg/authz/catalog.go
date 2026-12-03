@@ -23,6 +23,8 @@ const (
 	PermCompetitionConfigRewardWrite             Permission = "competition.config.reward.write"
 	PermCompetitionConfigSeasonWrite             Permission = "competition.config.season.write"
 	PermCompetitionConfigTournamentTemplateWrite Permission = "competition.config.tournament_template.write"
+	PermCompetitionIntegrityRead                 Permission = "competition.integrity.read"
+	PermCompetitionMatchVoid                     Permission = "competition.match.void"
 	PermContentReleaseRollback                   Permission = "content.release.rollback"
 	PermCurriculumPublish                        Permission = "curriculum.publish"
 	PermCurriculumRead                           Permission = "curriculum.read"
@@ -146,6 +148,8 @@ var catalog = []Permission{
 	PermCompetitionConfigRewardWrite,
 	PermCompetitionConfigSeasonWrite,
 	PermCompetitionConfigTournamentTemplateWrite,
+	PermCompetitionIntegrityRead,
+	PermCompetitionMatchVoid,
 	PermContentReleaseRollback,
 	PermCurriculumPublish,
 	PermCurriculumRead,
@@ -279,6 +283,9 @@ var (
 		PermChatPolicyToggle:                 true,
 		PermChatTenantTermsWrite:             true,
 		PermChatTenantCategoryToggle:         true,
+		// F142 (ANTI_CHEAT §9.1, ADR-0109): integrity review and match void read tenant matches across tenants — System Admin only.
+		PermCompetitionIntegrityRead: true,
+		PermCompetitionMatchVoid:     true,
 	}
 )
 

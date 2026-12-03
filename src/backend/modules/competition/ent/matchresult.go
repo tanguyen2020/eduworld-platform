@@ -50,8 +50,10 @@ type MatchResult struct {
 	// VerifiedAt holds the value of the "verified_at" field.
 	VerifiedAt time.Time `json:"verified_at,omitempty"`
 	// RecordedBy holds the value of the "recorded_by" field.
-	RecordedBy   string `json:"recorded_by,omitempty"`
-	selectValues sql.SelectValues
+	RecordedBy string `json:"recorded_by,omitempty"`
+	// CompletedEventID holds the value of the "completed_event_id" field.
+	CompletedEventID *uuid.UUID `json:"completed_event_id,omitempty"`
+	selectValues     sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -59,7 +61,7 @@ func (*MatchResult) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case matchresult.FieldCreatedBy, matchresult.FieldUpdatedBy, matchresult.FieldDeletedBy:
+		case matchresult.FieldCreatedBy, matchresult.FieldUpdatedBy, matchresult.FieldDeletedBy, matchresult.FieldCompletedEventID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case matchresult.FieldSummary:
 			values[i] = new([]byte)
@@ -198,6 +200,13 @@ func (_m *MatchResult) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.RecordedBy = value.String
 			}
+		case matchresult.FieldCompletedEventID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field completed_event_id", values[i])
+			} else if value.Valid {
+				_m.CompletedEventID = new(uuid.UUID)
+				*_m.CompletedEventID = *value.S.(*uuid.UUID)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -293,6 +302,11 @@ func (_m *MatchResult) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("recorded_by=")
 	builder.WriteString(_m.RecordedBy)
+	builder.WriteString(", ")
+	if v := _m.CompletedEventID; v != nil {
+		builder.WriteString("completed_event_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -240,7 +240,7 @@ func TestWorkerProfilesRegisterRelaysConsumersAndJobs(t *testing.T) {
 			"analytics-rollup-hourly", "dashboard-day-close-game", "analytics-retention", "analytics-export", "translation-jobs",
 			"game-translation-state-backfill"},
 		"competition": {"close-idle-hub-instances", "party-invitation-expiry", "party-presence-sweeper", "matchmaker", "matchmaking-ticket-expiry", "duel-expiry",
-			"leaderboard-period-close", "leaderboard-rebuild", "leaderboard-reconcile", "season-scheduler", "rd-inflation", "tournament-scheduler", "competition-config-apply"},
+			"leaderboard-period-close", "leaderboard-rebuild", "leaderboard-reconcile", "season-scheduler", "rd-inflation", "tournament-scheduler", "competition-config-apply", "rating-recompute-retry"},
 		"chat": {"expire-friend-requests", "moderation-switch-expirer", "moderation-sla-escalator", "school-notification-reminder",
 			"sanction-expirer", "oncall-escalator", "break-glass-expirer"},
 	}

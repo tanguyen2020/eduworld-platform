@@ -65,6 +65,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/levelsession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/levelversion"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/loginevent"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/matchvoidcompensation"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/mediaasset"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/mediausage"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/minigameconfig"
@@ -218,6 +219,8 @@ type Client struct {
 	LevelVersion *LevelVersionClient
 	// LoginEvent is the client for interacting with the LoginEvent builders.
 	LoginEvent *LoginEventClient
+	// MatchVoidCompensation is the client for interacting with the MatchVoidCompensation builders.
+	MatchVoidCompensation *MatchVoidCompensationClient
 	// MediaAsset is the client for interacting with the MediaAsset builders.
 	MediaAsset *MediaAssetClient
 	// MediaUsage is the client for interacting with the MediaUsage builders.
@@ -367,6 +370,7 @@ func (c *Client) init() {
 	c.LevelSession = NewLevelSessionClient(c.config)
 	c.LevelVersion = NewLevelVersionClient(c.config)
 	c.LoginEvent = NewLoginEventClient(c.config)
+	c.MatchVoidCompensation = NewMatchVoidCompensationClient(c.config)
 	c.MediaAsset = NewMediaAssetClient(c.config)
 	c.MediaUsage = NewMediaUsageClient(c.config)
 	c.MiniGameConfig = NewMiniGameConfigClient(c.config)
@@ -556,6 +560,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		LevelSession:              NewLevelSessionClient(cfg),
 		LevelVersion:              NewLevelVersionClient(cfg),
 		LoginEvent:                NewLoginEventClient(cfg),
+		MatchVoidCompensation:     NewMatchVoidCompensationClient(cfg),
 		MediaAsset:                NewMediaAssetClient(cfg),
 		MediaUsage:                NewMediaUsageClient(cfg),
 		MiniGameConfig:            NewMiniGameConfigClient(cfg),
@@ -669,6 +674,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		LevelSession:              NewLevelSessionClient(cfg),
 		LevelVersion:              NewLevelVersionClient(cfg),
 		LoginEvent:                NewLoginEventClient(cfg),
+		MatchVoidCompensation:     NewMatchVoidCompensationClient(cfg),
 		MediaAsset:                NewMediaAssetClient(cfg),
 		MediaUsage:                NewMediaUsageClient(cfg),
 		MiniGameConfig:            NewMiniGameConfigClient(cfg),
@@ -755,19 +761,19 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GameConfigItem, c.GameConfigVersion, c.GameProfile, c.GameSession,
 		c.InventoryItem, c.ItemDefinition, c.ItemDefinitionVersion, c.ItemLedgerEntry,
 		c.LevelDefinition, c.LevelHistory, c.LevelSession, c.LevelVersion,
-		c.LoginEvent, c.MediaAsset, c.MediaUsage, c.MiniGameConfig,
-		c.MiniGameConfigVersion, c.MiniGamePlay, c.NicknameChange, c.NpcDialogue,
-		c.NpcDialogueVersion, c.PartyQuestContribution, c.PartyQuestSession,
-		c.PeriodicQuestGrant, c.PreviewSession, c.ProgressionCurve,
-		c.ProgressionCurveVersion, c.ProgressionLevel, c.QuestDefinition,
-		c.QuestProgress, c.QuestStepAttempt, c.QuestVersion, c.RenderJob,
-		c.RewardGrant, c.RewardRule, c.RewardRuleVersion, c.ScheduledPublication,
-		c.SeasonPointEntry, c.SeasonTrack, c.SeasonTrackProgress, c.SeasonTrackVersion,
-		c.ShopItem, c.ShopItemVersion, c.ShopPurchase, c.StoryChapter,
-		c.StoryChapterVersion, c.StoryProgress, c.StudentAchievement,
-		c.TenantResourceAssignment, c.TranslationJob, c.Wallet, c.WorldArea,
-		c.WorldAreaUnlock, c.WorldAreaVersion, c.WorldUnlockFact, c.XpDailyCap,
-		c.XpLedgerEntry,
+		c.LoginEvent, c.MatchVoidCompensation, c.MediaAsset, c.MediaUsage,
+		c.MiniGameConfig, c.MiniGameConfigVersion, c.MiniGamePlay, c.NicknameChange,
+		c.NpcDialogue, c.NpcDialogueVersion, c.PartyQuestContribution,
+		c.PartyQuestSession, c.PeriodicQuestGrant, c.PreviewSession,
+		c.ProgressionCurve, c.ProgressionCurveVersion, c.ProgressionLevel,
+		c.QuestDefinition, c.QuestProgress, c.QuestStepAttempt, c.QuestVersion,
+		c.RenderJob, c.RewardGrant, c.RewardRule, c.RewardRuleVersion,
+		c.ScheduledPublication, c.SeasonPointEntry, c.SeasonTrack,
+		c.SeasonTrackProgress, c.SeasonTrackVersion, c.ShopItem, c.ShopItemVersion,
+		c.ShopPurchase, c.StoryChapter, c.StoryChapterVersion, c.StoryProgress,
+		c.StudentAchievement, c.TenantResourceAssignment, c.TranslationJob, c.Wallet,
+		c.WorldArea, c.WorldAreaUnlock, c.WorldAreaVersion, c.WorldUnlockFact,
+		c.XpDailyCap, c.XpLedgerEntry,
 	} {
 		n.Use(hooks...)
 	}
@@ -790,19 +796,19 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GameConfigItem, c.GameConfigVersion, c.GameProfile, c.GameSession,
 		c.InventoryItem, c.ItemDefinition, c.ItemDefinitionVersion, c.ItemLedgerEntry,
 		c.LevelDefinition, c.LevelHistory, c.LevelSession, c.LevelVersion,
-		c.LoginEvent, c.MediaAsset, c.MediaUsage, c.MiniGameConfig,
-		c.MiniGameConfigVersion, c.MiniGamePlay, c.NicknameChange, c.NpcDialogue,
-		c.NpcDialogueVersion, c.PartyQuestContribution, c.PartyQuestSession,
-		c.PeriodicQuestGrant, c.PreviewSession, c.ProgressionCurve,
-		c.ProgressionCurveVersion, c.ProgressionLevel, c.QuestDefinition,
-		c.QuestProgress, c.QuestStepAttempt, c.QuestVersion, c.RenderJob,
-		c.RewardGrant, c.RewardRule, c.RewardRuleVersion, c.ScheduledPublication,
-		c.SeasonPointEntry, c.SeasonTrack, c.SeasonTrackProgress, c.SeasonTrackVersion,
-		c.ShopItem, c.ShopItemVersion, c.ShopPurchase, c.StoryChapter,
-		c.StoryChapterVersion, c.StoryProgress, c.StudentAchievement,
-		c.TenantResourceAssignment, c.TranslationJob, c.Wallet, c.WorldArea,
-		c.WorldAreaUnlock, c.WorldAreaVersion, c.WorldUnlockFact, c.XpDailyCap,
-		c.XpLedgerEntry,
+		c.LoginEvent, c.MatchVoidCompensation, c.MediaAsset, c.MediaUsage,
+		c.MiniGameConfig, c.MiniGameConfigVersion, c.MiniGamePlay, c.NicknameChange,
+		c.NpcDialogue, c.NpcDialogueVersion, c.PartyQuestContribution,
+		c.PartyQuestSession, c.PeriodicQuestGrant, c.PreviewSession,
+		c.ProgressionCurve, c.ProgressionCurveVersion, c.ProgressionLevel,
+		c.QuestDefinition, c.QuestProgress, c.QuestStepAttempt, c.QuestVersion,
+		c.RenderJob, c.RewardGrant, c.RewardRule, c.RewardRuleVersion,
+		c.ScheduledPublication, c.SeasonPointEntry, c.SeasonTrack,
+		c.SeasonTrackProgress, c.SeasonTrackVersion, c.ShopItem, c.ShopItemVersion,
+		c.ShopPurchase, c.StoryChapter, c.StoryChapterVersion, c.StoryProgress,
+		c.StudentAchievement, c.TenantResourceAssignment, c.TranslationJob, c.Wallet,
+		c.WorldArea, c.WorldAreaUnlock, c.WorldAreaVersion, c.WorldUnlockFact,
+		c.XpDailyCap, c.XpLedgerEntry,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -911,6 +917,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.LevelVersion.mutate(ctx, m)
 	case *LoginEventMutation:
 		return c.LoginEvent.mutate(ctx, m)
+	case *MatchVoidCompensationMutation:
+		return c.MatchVoidCompensation.mutate(ctx, m)
 	case *MediaAssetMutation:
 		return c.MediaAsset.mutate(ctx, m)
 	case *MediaUsageMutation:
@@ -7752,6 +7760,141 @@ func (c *LoginEventClient) mutate(ctx context.Context, m *LoginEventMutation) (V
 	}
 }
 
+// MatchVoidCompensationClient is a client for the MatchVoidCompensation schema.
+type MatchVoidCompensationClient struct {
+	config
+}
+
+// NewMatchVoidCompensationClient returns a client for the MatchVoidCompensation from the given config.
+func NewMatchVoidCompensationClient(c config) *MatchVoidCompensationClient {
+	return &MatchVoidCompensationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `matchvoidcompensation.Hooks(f(g(h())))`.
+func (c *MatchVoidCompensationClient) Use(hooks ...Hook) {
+	c.hooks.MatchVoidCompensation = append(c.hooks.MatchVoidCompensation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `matchvoidcompensation.Intercept(f(g(h())))`.
+func (c *MatchVoidCompensationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MatchVoidCompensation = append(c.inters.MatchVoidCompensation, interceptors...)
+}
+
+// Create returns a builder for creating a MatchVoidCompensation entity.
+func (c *MatchVoidCompensationClient) Create() *MatchVoidCompensationCreate {
+	mutation := newMatchVoidCompensationMutation(c.config, OpCreate)
+	return &MatchVoidCompensationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of MatchVoidCompensation entities.
+func (c *MatchVoidCompensationClient) CreateBulk(builders ...*MatchVoidCompensationCreate) *MatchVoidCompensationCreateBulk {
+	return &MatchVoidCompensationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MatchVoidCompensationClient) MapCreateBulk(slice any, setFunc func(*MatchVoidCompensationCreate, int)) *MatchVoidCompensationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MatchVoidCompensationCreateBulk{err: fmt.Errorf("calling to MatchVoidCompensationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MatchVoidCompensationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MatchVoidCompensationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for MatchVoidCompensation.
+func (c *MatchVoidCompensationClient) Update() *MatchVoidCompensationUpdate {
+	mutation := newMatchVoidCompensationMutation(c.config, OpUpdate)
+	return &MatchVoidCompensationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MatchVoidCompensationClient) UpdateOne(_m *MatchVoidCompensation) *MatchVoidCompensationUpdateOne {
+	mutation := newMatchVoidCompensationMutation(c.config, OpUpdateOne, withMatchVoidCompensation(_m))
+	return &MatchVoidCompensationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MatchVoidCompensationClient) UpdateOneID(id uuid.UUID) *MatchVoidCompensationUpdateOne {
+	mutation := newMatchVoidCompensationMutation(c.config, OpUpdateOne, withMatchVoidCompensationID(id))
+	return &MatchVoidCompensationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for MatchVoidCompensation.
+func (c *MatchVoidCompensationClient) Delete() *MatchVoidCompensationDelete {
+	mutation := newMatchVoidCompensationMutation(c.config, OpDelete)
+	return &MatchVoidCompensationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MatchVoidCompensationClient) DeleteOne(_m *MatchVoidCompensation) *MatchVoidCompensationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MatchVoidCompensationClient) DeleteOneID(id uuid.UUID) *MatchVoidCompensationDeleteOne {
+	builder := c.Delete().Where(matchvoidcompensation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MatchVoidCompensationDeleteOne{builder}
+}
+
+// Query returns a query builder for MatchVoidCompensation.
+func (c *MatchVoidCompensationClient) Query() *MatchVoidCompensationQuery {
+	return &MatchVoidCompensationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMatchVoidCompensation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a MatchVoidCompensation entity by its id.
+func (c *MatchVoidCompensationClient) Get(ctx context.Context, id uuid.UUID) (*MatchVoidCompensation, error) {
+	return c.Query().Where(matchvoidcompensation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MatchVoidCompensationClient) GetX(ctx context.Context, id uuid.UUID) *MatchVoidCompensation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *MatchVoidCompensationClient) Hooks() []Hook {
+	hooks := c.hooks.MatchVoidCompensation
+	return append(hooks[:len(hooks):len(hooks)], matchvoidcompensation.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *MatchVoidCompensationClient) Interceptors() []Interceptor {
+	inters := c.inters.MatchVoidCompensation
+	return append(inters[:len(inters):len(inters)], matchvoidcompensation.Interceptors[:]...)
+}
+
+func (c *MatchVoidCompensationClient) mutate(ctx context.Context, m *MatchVoidCompensationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MatchVoidCompensationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MatchVoidCompensationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MatchVoidCompensationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MatchVoidCompensationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown MatchVoidCompensation mutation op: %q", m.Op())
+	}
+}
+
 // MediaAssetClient is a client for the MediaAsset schema.
 type MediaAssetClient struct {
 	config
@@ -13705,17 +13848,18 @@ type (
 		EventTemplate, EventTemplateVersion, EventVersion, ExplorationProgress,
 		GameConfigItem, GameConfigVersion, GameProfile, GameSession, InventoryItem,
 		ItemDefinition, ItemDefinitionVersion, ItemLedgerEntry, LevelDefinition,
-		LevelHistory, LevelSession, LevelVersion, LoginEvent, MediaAsset, MediaUsage,
-		MiniGameConfig, MiniGameConfigVersion, MiniGamePlay, NicknameChange,
-		NpcDialogue, NpcDialogueVersion, PartyQuestContribution, PartyQuestSession,
-		PeriodicQuestGrant, PreviewSession, ProgressionCurve, ProgressionCurveVersion,
-		ProgressionLevel, QuestDefinition, QuestProgress, QuestStepAttempt,
-		QuestVersion, RenderJob, RewardGrant, RewardRule, RewardRuleVersion,
-		ScheduledPublication, SeasonPointEntry, SeasonTrack, SeasonTrackProgress,
-		SeasonTrackVersion, ShopItem, ShopItemVersion, ShopPurchase, StoryChapter,
-		StoryChapterVersion, StoryProgress, StudentAchievement,
-		TenantResourceAssignment, TranslationJob, Wallet, WorldArea, WorldAreaUnlock,
-		WorldAreaVersion, WorldUnlockFact, XpDailyCap, XpLedgerEntry []ent.Hook
+		LevelHistory, LevelSession, LevelVersion, LoginEvent, MatchVoidCompensation,
+		MediaAsset, MediaUsage, MiniGameConfig, MiniGameConfigVersion, MiniGamePlay,
+		NicknameChange, NpcDialogue, NpcDialogueVersion, PartyQuestContribution,
+		PartyQuestSession, PeriodicQuestGrant, PreviewSession, ProgressionCurve,
+		ProgressionCurveVersion, ProgressionLevel, QuestDefinition, QuestProgress,
+		QuestStepAttempt, QuestVersion, RenderJob, RewardGrant, RewardRule,
+		RewardRuleVersion, ScheduledPublication, SeasonPointEntry, SeasonTrack,
+		SeasonTrackProgress, SeasonTrackVersion, ShopItem, ShopItemVersion,
+		ShopPurchase, StoryChapter, StoryChapterVersion, StoryProgress,
+		StudentAchievement, TenantResourceAssignment, TranslationJob, Wallet,
+		WorldArea, WorldAreaUnlock, WorldAreaVersion, WorldUnlockFact, XpDailyCap,
+		XpLedgerEntry []ent.Hook
 	}
 	inters struct {
 		Achievement, AchievementProgressEvent, AchievementVersion, AvatarPreset,
@@ -13729,17 +13873,18 @@ type (
 		EventTemplate, EventTemplateVersion, EventVersion, ExplorationProgress,
 		GameConfigItem, GameConfigVersion, GameProfile, GameSession, InventoryItem,
 		ItemDefinition, ItemDefinitionVersion, ItemLedgerEntry, LevelDefinition,
-		LevelHistory, LevelSession, LevelVersion, LoginEvent, MediaAsset, MediaUsage,
-		MiniGameConfig, MiniGameConfigVersion, MiniGamePlay, NicknameChange,
-		NpcDialogue, NpcDialogueVersion, PartyQuestContribution, PartyQuestSession,
-		PeriodicQuestGrant, PreviewSession, ProgressionCurve, ProgressionCurveVersion,
-		ProgressionLevel, QuestDefinition, QuestProgress, QuestStepAttempt,
-		QuestVersion, RenderJob, RewardGrant, RewardRule, RewardRuleVersion,
-		ScheduledPublication, SeasonPointEntry, SeasonTrack, SeasonTrackProgress,
-		SeasonTrackVersion, ShopItem, ShopItemVersion, ShopPurchase, StoryChapter,
-		StoryChapterVersion, StoryProgress, StudentAchievement,
-		TenantResourceAssignment, TranslationJob, Wallet, WorldArea, WorldAreaUnlock,
-		WorldAreaVersion, WorldUnlockFact, XpDailyCap, XpLedgerEntry []ent.Interceptor
+		LevelHistory, LevelSession, LevelVersion, LoginEvent, MatchVoidCompensation,
+		MediaAsset, MediaUsage, MiniGameConfig, MiniGameConfigVersion, MiniGamePlay,
+		NicknameChange, NpcDialogue, NpcDialogueVersion, PartyQuestContribution,
+		PartyQuestSession, PeriodicQuestGrant, PreviewSession, ProgressionCurve,
+		ProgressionCurveVersion, ProgressionLevel, QuestDefinition, QuestProgress,
+		QuestStepAttempt, QuestVersion, RenderJob, RewardGrant, RewardRule,
+		RewardRuleVersion, ScheduledPublication, SeasonPointEntry, SeasonTrack,
+		SeasonTrackProgress, SeasonTrackVersion, ShopItem, ShopItemVersion,
+		ShopPurchase, StoryChapter, StoryChapterVersion, StoryProgress,
+		StudentAchievement, TenantResourceAssignment, TranslationJob, Wallet,
+		WorldArea, WorldAreaUnlock, WorldAreaVersion, WorldUnlockFact, XpDailyCap,
+		XpLedgerEntry []ent.Interceptor
 	}
 )
 
@@ -13796,6 +13941,7 @@ var (
 		LevelSession:              tableSchemas[0],
 		LevelVersion:              tableSchemas[0],
 		LoginEvent:                tableSchemas[0],
+		MatchVoidCompensation:     tableSchemas[0],
 		MediaAsset:                tableSchemas[0],
 		MediaUsage:                tableSchemas[0],
 		MiniGameConfig:            tableSchemas[0],

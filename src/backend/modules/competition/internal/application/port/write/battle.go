@@ -102,6 +102,8 @@ type BattleRepository interface {
 	MarkRunning(ctx context.Context, match uuid.UUID, at time.Time) error
 	// RecordResult writes match_results, the participants and the match once (ErrResultRecorded the second time).
 	RecordResult(ctx context.Context, o MatchOutcome) error
+	// SetCompletedEvent keeps the event id of match.completed on the result (F142).
+	SetCompletedEvent(ctx context.Context, match, event uuid.UUID) error
 	// AbortMatch moves a lobby/running match to aborted; false when it was over already.
 	AbortMatch(ctx context.Context, match uuid.UUID, reason string, at time.Time) (bool, error)
 	// CloseRoom closes the room record and the memberships still open (room_closed).

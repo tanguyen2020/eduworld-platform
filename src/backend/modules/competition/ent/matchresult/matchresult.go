@@ -47,6 +47,8 @@ const (
 	FieldVerifiedAt = "verified_at"
 	// FieldRecordedBy holds the string denoting the recorded_by field in the database.
 	FieldRecordedBy = "recorded_by"
+	// FieldCompletedEventID holds the string denoting the completed_event_id field in the database.
+	FieldCompletedEventID = "completed_event_id"
 	// Table holds the table name of the matchresult in the database.
 	Table = "match_results"
 )
@@ -70,6 +72,7 @@ var Columns = []string{
 	FieldSummary,
 	FieldVerifiedAt,
 	FieldRecordedBy,
+	FieldCompletedEventID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -191,4 +194,9 @@ func ByVerifiedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByRecordedBy orders the results by the recorded_by field.
 func ByRecordedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRecordedBy, opts...).ToFunc()
+}
+
+// ByCompletedEventID orders the results by the completed_event_id field.
+func ByCompletedEventID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCompletedEventID, opts...).ToFunc()
 }

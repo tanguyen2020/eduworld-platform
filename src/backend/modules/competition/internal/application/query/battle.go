@@ -149,7 +149,7 @@ func matchBody(m read.MatchRow, cards map[uuid.UUID]port.Card) map[string]any {
 	}
 	b := map[string]any{"match_id": m.ID, "mode": m.Mode, "subject_id": m.SubjectID, "grade_level": m.Grade, "status": m.Status,
 		"matchmaking_type": m.Type, "ranked": m.Ranked, "is_bot": m.IsBot, "end_reason": m.EndReason, "rated": m.Rated != nil && *m.Rated,
-		"question_count": m.QuestionCount, "participants": parts}
+		"question_count": m.QuestionCount, "participants": parts, "result_adjusted": m.ResultAdjusted}
 	if m.RoomID != nil {
 		b["room_id"] = *m.RoomID
 	}

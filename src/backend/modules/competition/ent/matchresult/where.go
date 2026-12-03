@@ -130,6 +130,11 @@ func RecordedBy(v string) predicate.MatchResult {
 	return predicate.MatchResult(sql.FieldEQ(FieldRecordedBy, v))
 }
 
+// CompletedEventID applies equality check predicate on the "completed_event_id" field. It's identical to CompletedEventIDEQ.
+func CompletedEventID(v uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldEQ(FieldCompletedEventID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.MatchResult {
 	return predicate.MatchResult(sql.FieldEQ(FieldCreatedAt, v))
@@ -858,6 +863,56 @@ func RecordedByEqualFold(v string) predicate.MatchResult {
 // RecordedByContainsFold applies the ContainsFold predicate on the "recorded_by" field.
 func RecordedByContainsFold(v string) predicate.MatchResult {
 	return predicate.MatchResult(sql.FieldContainsFold(FieldRecordedBy, v))
+}
+
+// CompletedEventIDEQ applies the EQ predicate on the "completed_event_id" field.
+func CompletedEventIDEQ(v uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldEQ(FieldCompletedEventID, v))
+}
+
+// CompletedEventIDNEQ applies the NEQ predicate on the "completed_event_id" field.
+func CompletedEventIDNEQ(v uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldNEQ(FieldCompletedEventID, v))
+}
+
+// CompletedEventIDIn applies the In predicate on the "completed_event_id" field.
+func CompletedEventIDIn(vs ...uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldIn(FieldCompletedEventID, vs...))
+}
+
+// CompletedEventIDNotIn applies the NotIn predicate on the "completed_event_id" field.
+func CompletedEventIDNotIn(vs ...uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldNotIn(FieldCompletedEventID, vs...))
+}
+
+// CompletedEventIDGT applies the GT predicate on the "completed_event_id" field.
+func CompletedEventIDGT(v uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldGT(FieldCompletedEventID, v))
+}
+
+// CompletedEventIDGTE applies the GTE predicate on the "completed_event_id" field.
+func CompletedEventIDGTE(v uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldGTE(FieldCompletedEventID, v))
+}
+
+// CompletedEventIDLT applies the LT predicate on the "completed_event_id" field.
+func CompletedEventIDLT(v uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldLT(FieldCompletedEventID, v))
+}
+
+// CompletedEventIDLTE applies the LTE predicate on the "completed_event_id" field.
+func CompletedEventIDLTE(v uuid.UUID) predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldLTE(FieldCompletedEventID, v))
+}
+
+// CompletedEventIDIsNil applies the IsNil predicate on the "completed_event_id" field.
+func CompletedEventIDIsNil() predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldIsNull(FieldCompletedEventID))
+}
+
+// CompletedEventIDNotNil applies the NotNil predicate on the "completed_event_id" field.
+func CompletedEventIDNotNil() predicate.MatchResult {
+	return predicate.MatchResult(sql.FieldNotNull(FieldCompletedEventID))
 }
 
 // And groups predicates with the AND operator between them.

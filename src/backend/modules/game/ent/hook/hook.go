@@ -609,6 +609,18 @@ func (f LoginEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoginEventMutation", m)
 }
 
+// The MatchVoidCompensationFunc type is an adapter to allow the use of ordinary
+// function as MatchVoidCompensation mutator.
+type MatchVoidCompensationFunc func(context.Context, *ent.MatchVoidCompensationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f MatchVoidCompensationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.MatchVoidCompensationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MatchVoidCompensationMutation", m)
+}
+
 // The MediaAssetFunc type is an adapter to allow the use of ordinary
 // function as MediaAsset mutator.
 type MediaAssetFunc func(context.Context, *ent.MediaAssetMutation) (ent.Value, error)

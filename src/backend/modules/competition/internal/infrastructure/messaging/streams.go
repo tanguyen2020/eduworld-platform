@@ -107,6 +107,13 @@ const RankingMatchName = "competition.ranking_match"
 // failure of one never blocks the other (plan F106).
 const PointsMatchName = "competition.points_match"
 
+// MatchVoidEffectsName recomputes the rating chains of a voided match (F142-AC-15…AC-17): match.voided (owner competition,
+// published by ApproveMatchVoid).
+const MatchVoidEffectsName = "competition.match_void_effects"
+
+// MatchVoidedEvents are the competition events it handles.
+var MatchVoidedEvents = []string{"match.voided"}
+
 // MatchCompletedEvents are the competition events both handle.
 var MatchCompletedEvents = []string{"match.completed"}
 

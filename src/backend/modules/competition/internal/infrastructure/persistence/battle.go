@@ -221,6 +221,18 @@ func (Battle) Disconnected(ctx context.Context, room, student uuid.UUID) error {
 	return err
 }
 
+// SetCompletedEvent implements write.BattleRepository (F142).
+func (Battle) SetCompletedEvent(ctx context.Context, match, event uuid.UUID) error {
+	// tenancyguard:ok competition.match_results is G* (tenant_ids): the result of a participant row of the session tenant, live row
+	_, err := exec(ctx, `UPDATE competition.match_results r SET completed_event_id = $2 WHERE r.match_id = $1 AND r.deleted_at IS NULL
+		AND r.completed_event_id IS NULL AND EXISTS (SELECT 1 FROM competition.match_participants p WHERE p.match_id = r.match_id
+			AND p.tenant_id = infra.current_tenant_id() AND p.deleted_at IS NULL)`, match, event)
+	if err != nil {
+		return fmt.Errorf("match result event: %w", err)
+	}
+	return nil
+}
+
 // InsertSignal implements write.BattleRepository (append-only).
 func (Battle) InsertSignal(ctx context.Context, s write.IntegritySignalRow) error {
 	ev, err := json.Marshal(s.Evidence)

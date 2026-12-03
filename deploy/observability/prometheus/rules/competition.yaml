@@ -50,3 +50,13 @@ groups:
           summary: "More than 20 duplicate match results rejected in 5 minutes ({{ $labels.mode }})"
           runbook_url: "docs/11-operations/runbooks/DuplicateMatchResults.md"
           source: "docs/11-operations/MONITORING.md#5-alert-rules--confirmed"
+  - name: competition-integrity
+    rules:
+      - alert: CompetitionRatingRecomputeFailed
+        expr: sum(increase(eduworld_rating_recompute_failed_total[24h])) >= 10
+        labels: { severity: warning, module: competition, service: worker, profile: jobs }
+        annotations:
+          summary: "Rating recomputes after a match void failed 10 times in 24 h"
+          description: "rating-recompute-retry retries a failed key at most 10 times with a growing delay (F142, ADR-0109). Check competition.rating_recomputes (status failed, last_error) and the Ranking Rules versions of the chain."
+          runbook_url: "docs/11-operations/runbooks/CompetitionRatingRecomputeFailed.md"
+          source: "docs/11-operations/MONITORING.md#5-alert-rules--confirmed"

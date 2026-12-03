@@ -85,6 +85,14 @@ type Battles struct {
 	Metrics  port.BattleMetrics // nil: no metrics
 	Now      func() time.Time
 	Instance string // recorded_by of the results (EW_INSTANCE_ID)
+	// Reviews opens the integrity review of a match whose signals reach the threshold (F142, in the same transaction as
+	// the result or the late signal); nil: no review queue.
+	Reviews ReviewOpener
+}
+
+// ReviewOpener is Integrity.OpenReviewFromSignals (F142-AC-01).
+type ReviewOpener interface {
+	OpenReviewFromSignals(ctx context.Context, tenant, match uuid.UUID) error
 }
 
 func (h Battles) now() time.Time {
@@ -328,13 +336,18 @@ func (h Battles) Finish(ctx context.Context, info BattleInfo, room *battle.Room)
 			return err
 		}
 		t := info.Tenant
-		if err := h.Events.Publish(ctx, write.Event{Type: "match.completed", SubjectType: "match", SubjectID: info.MatchID.String(),
+		if err := h.publishCompleted(ctx, info.MatchID, write.Event{Type: "match.completed", SubjectType: "match", SubjectID: info.MatchID.String(),
 			PartitionKey: info.MatchID.String(), TenantID: &t, OccurredAt: at, Payload: map[string]any{"match_id": info.MatchID,
 				"room_id": info.MatchID, "mode": info.Mode, "matchmaking_type": info.Type, "ranked": info.Ranked, "rated": res.Rated,
 				"is_bot": info.IsBot, "subject_id": info.SubjectID, "grade_level": info.Grade, "status": res.Status, "end_reason": res.EndReason,
 				"winner_team": res.WinnerTeam, "rule_version_id": info.RulesetVersionID, "tournament_id": info.TournamentID,
 				"tournament_node_id": info.TournamentNodeID, "ended_at": at, "results": results}}); err != nil {
 			return err
+		}
+		if h.Reviews != nil {
+			if err := h.Reviews.OpenReviewFromSignals(ctx, info.Tenant, info.MatchID); err != nil {
+				return err
+			}
 		}
 		if err := h.Audit.Record(ctx, audit.Event{Action: AuditResultRecorded, TargetType: "match", TargetID: info.MatchID.String(),
 			Result: audit.ResultSuccess, Metadata: map[string]any{"mode": info.Mode, "ranked": info.Ranked, "rated": res.Rated,
@@ -399,6 +412,20 @@ func (h Battles) Encouragements(ctx context.Context, info BattleInfo, room *batt
 		return nil, err
 	}
 	return out, nil
+}
+
+// publishCompleted writes match.completed and keeps its event id on the result (F142: match.voided carries it so module
+// game finds the season/event points of the match).
+func (h Battles) publishCompleted(ctx context.Context, match uuid.UUID, e write.Event) error {
+	p, ok := h.Events.(write.EventIDPublisher)
+	if !ok {
+		return h.Events.Publish(ctx, e)
+	}
+	id, err := p.PublishID(ctx, e)
+	if err != nil {
+		return err
+	}
+	return h.Repo.SetCompletedEvent(ctx, match, id)
 }
 
 func (h Battles) recorder() string {
@@ -553,6 +580,10 @@ func (h Battles) Signals(ctx context.Context, info BattleInfo, room *battle.Room
 				MatchID: info.MatchID, Type: s.Type, Score: 1, Evidence: ev, At: at}); err != nil {
 				return err
 			}
+		}
+		// F142-AC-01: a signal arriving after the result attaches to (or opens) the review of the match.
+		if h.Reviews != nil {
+			return h.Reviews.OpenReviewFromSignals(ctx, info.Tenant, info.MatchID)
 		}
 		return nil
 	})

@@ -72,6 +72,8 @@ const (
 	NotifyProgressionName     = "chat.notify_progression"
 	// NotifyClubName turns the club events of module chat into club notifications (delta F120/F123 for the client F111).
 	NotifyClubName = "chat.notify_club"
+	// NotifyMatchVoidName turns match.voided of module competition into match_result_adjusted notifications (F142 T038).
+	NotifyMatchVoidName = "chat.notify_match_void"
 )
 
 // NotifierRoute is the stream, producer and events of one notifier consumer.
@@ -81,7 +83,7 @@ type NotifierRoute struct {
 	Events   []string
 }
 
-// Notifiers maps each notifier consumer to what it reads (owners: F095, F121, F100, F041, F074/F075).
+// Notifiers maps each notifier consumer to what it reads (owners: F095, F121, F100, F041, F074/F075, F142).
 var Notifiers = map[string]NotifierRoute{
 	NotifyFriendRequestName:   {Stream: ChatStream, Producer: "chat", Events: []string{"friend_request.sent"}},
 	NotifyModerationName:      {Stream: ChatStream, Producer: "chat", Events: []string{"report.resolved"}},
@@ -89,4 +91,5 @@ var Notifiers = map[string]NotifierRoute{
 	NotifyAssignmentName:      {Stream: LearningStream, Producer: "learning", Events: []string{"assignment.published", "assignment.results_released"}},
 	NotifyProgressionName:     {Stream: GameStream, Producer: "game", Events: []string{"level.reached", "achievement.unlocked"}},
 	NotifyClubName:            {Stream: ChatStream, Producer: "chat", Events: []string{"club.invitation_sent", "club.join_requested", "club.approved"}},
+	NotifyMatchVoidName:       {Stream: CompetitionStream, Producer: "competition", Events: []string{"match.voided"}},
 }

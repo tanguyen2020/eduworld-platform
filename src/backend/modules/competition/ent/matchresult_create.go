@@ -189,6 +189,20 @@ func (_c *MatchResultCreate) SetRecordedBy(v string) *MatchResultCreate {
 	return _c
 }
 
+// SetCompletedEventID sets the "completed_event_id" field.
+func (_c *MatchResultCreate) SetCompletedEventID(v uuid.UUID) *MatchResultCreate {
+	_c.mutation.SetCompletedEventID(v)
+	return _c
+}
+
+// SetNillableCompletedEventID sets the "completed_event_id" field if the given value is not nil.
+func (_c *MatchResultCreate) SetNillableCompletedEventID(v *uuid.UUID) *MatchResultCreate {
+	if v != nil {
+		_c.SetCompletedEventID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *MatchResultCreate) SetID(v uuid.UUID) *MatchResultCreate {
 	_c.mutation.SetID(v)
@@ -419,6 +433,10 @@ func (_c *MatchResultCreate) createSpec() (*MatchResult, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RecordedBy(); ok {
 		_spec.SetField(matchresult.FieldRecordedBy, field.TypeString, value)
 		_node.RecordedBy = value
+	}
+	if value, ok := _c.mutation.CompletedEventID(); ok {
+		_spec.SetField(matchresult.FieldCompletedEventID, field.TypeUUID, value)
+		_node.CompletedEventID = &value
 	}
 	return _node, _spec
 }

@@ -8,6 +8,7 @@ import "context"
 // that can be passed at runtime.
 type SchemaConfig struct {
 	BracketNode              string // BracketNode table.
+	BracketNodeAnnotation    string // BracketNodeAnnotation table.
 	Challenge                string // Challenge table.
 	CompetitionPointEntry    string // CompetitionPointEntry table.
 	CompetitionRestriction   string // CompetitionRestriction table.
@@ -15,12 +16,14 @@ type SchemaConfig struct {
 	Duel                     string // Duel table.
 	GameConfig               string // GameConfig table.
 	GameConfigVersion        string // GameConfigVersion table.
+	IntegrityReview          string // IntegrityReview table.
 	LeaderboardContribution  string // LeaderboardContribution table.
 	LeaderboardDefinition    string // LeaderboardDefinition table.
 	LeaderboardSnapshot      string // LeaderboardSnapshot table.
 	Match                    string // Match table.
 	MatchParticipant         string // MatchParticipant table.
 	MatchResult              string // MatchResult table.
+	MatchVoid                string // MatchVoid table.
 	Party                    string // Party table.
 	PartyActivity            string // PartyActivity table.
 	PartyInvitation          string // PartyInvitation table.
@@ -28,6 +31,8 @@ type SchemaConfig struct {
 	PartyPolicy              string // PartyPolicy table.
 	Rating                   string // Rating table.
 	RatingChange             string // RatingChange table.
+	RatingRecompute          string // RatingRecompute table.
+	RatingRecomputeStep      string // RatingRecomputeStep table.
 	Room                     string // Room table.
 	Season                   string // Season table.
 	SeasonResult             string // SeasonResult table.

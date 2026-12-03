@@ -207,6 +207,7 @@ type Room struct {
 // QuestionResult is a closed question (match_results.summary.questions[]).
 type QuestionResult struct {
 	Index    int            `json:"index"`
+	ShownAt  time.Time      `json:"shown_at"` // server time the question was shown (F142 timeline; zero before F142)
 	ClosedAt time.Time      `json:"closed_at"`
 	Answers  []AnswerResult `json:"per_student"`
 	BotRight *bool          `json:"bot_correct,omitempty"`

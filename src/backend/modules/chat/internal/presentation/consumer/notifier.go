@@ -39,7 +39,7 @@ type NotifierConfig struct {
 
 // NotifierNames are the durable consumers of the notifier, one per producer stream (+ the moderation notices of chat).
 var NotifierNames = []string{messaging.NotifyFriendRequestName, messaging.NotifyModerationName, messaging.NotifyPartyInvitationName,
-	messaging.NotifyAssignmentName, messaging.NotifyProgressionName, messaging.NotifyClubName}
+	messaging.NotifyAssignmentName, messaging.NotifyProgressionName, messaging.NotifyClubName, messaging.NotifyMatchVoidName}
 
 // NotifierOptions returns the options of the consumer name (one of NotifierNames).
 func NotifierOptions(name string, h Notifier, cfg NotifierConfig, uow *entx.UnitOfWork, dlq *sql.DB, js jetstream.JetStream) outbox.ConsumerOptions {
@@ -111,6 +111,8 @@ func (c Notifier) Handle(ctx context.Context, e outbox.Envelope) error {
 		return c.progression(ctx, e, src)
 	case notification.EventClubInvitation, notification.EventClubJoinRequested, notification.EventClubApproved:
 		return c.club(ctx, e, src, tenant)
+	case notification.EventMatchVoided:
+		return c.matchVoided(ctx, e, src, tenant)
 	case notification.EventReportResolved:
 		var p struct {
 			TenantID   uuid.UUID `json:"tenant_id"`
@@ -127,6 +129,41 @@ func (c Notifier) Handle(ctx context.Context, e outbox.Envelope) error {
 		return c.one(ctx, src, p.ReporterID, nil)
 	}
 	return nil
+}
+
+// matchVoided handles match.voided (owner F142, payload schema of module competition): every participant of the envelope
+// tenant gets match_result_adjusted (the RecipientPolicy keeps the active students of that tenant only — a removed or
+// deactivated student and a participant of another tenant are skipped; the other tenant gets its own envelope). The
+// notification is keyed by the void, not by the envelope: source_event_id = void_id and created_at = voided_at, so a
+// redelivery and a second envelope of the same void map to the same unique row (F142-AC-26). No param, no actor (R16).
+func (c Notifier) matchVoided(ctx context.Context, e outbox.Envelope, src notification.Source, tenant uuid.UUID) error {
+	var p struct {
+		VoidID       uuid.UUID `json:"void_id"`
+		MatchID      uuid.UUID `json:"match_id"`
+		VoidedAt     time.Time `json:"voided_at"`
+		Participants []struct {
+			StudentID uuid.UUID `json:"student_id"`
+			TenantID  uuid.UUID `json:"tenant_id"`
+		} `json:"participants"`
+	}
+	if err := decode(e, &p); err != nil {
+		return outbox.Permanent(err)
+	}
+	if p.VoidID == uuid.Nil || p.MatchID == uuid.Nil || p.VoidedAt.IsZero() || len(p.Participants) == 0 {
+		return outbox.Permanent(invalid(e.EventType, "void_id/match_id/voided_at/participants"))
+	}
+	recipients := make([]uuid.UUID, 0, len(p.Participants))
+	for _, pt := range p.Participants {
+		if pt.TenantID == tenant && pt.StudentID != uuid.Nil {
+			recipients = append(recipients, pt.StudentID)
+		}
+	}
+	if len(recipients) == 0 {
+		return nil
+	}
+	src.EventID, src.OccurredAt, src.RefID = p.VoidID, p.VoidedAt, &p.MatchID
+	_, err := c.H.FromEvent(ctx, src, recipients, nil)
+	return notifyResult(err)
 }
 
 // club handles the club events of module chat (delta F120/F123): club.invitation_sent → the invitee (nickname of the

@@ -113,6 +113,15 @@ type Rules struct {
 	MinCellSize int `json:"analytics_min_cell_size"`
 	// FriendsMax bounds the friends read (edge case: the 200 most recent friends).
 	FriendsMax int `json:"friends_max"`
+	// Integrity holds integrity_review_min_score and match_void_window_days (F142, ANTI_CHEAT §9.1); absent = the
+	// CONFIG_DEFAULTS values (integrity.DefaultReviewMinScore, integrity.DefaultVoidWindowDays).
+	Integrity IntegrityParams `json:"integrity"`
+}
+
+// IntegrityParams is the optional key integrity of the Ranking Rules (F142).
+type IntegrityParams struct {
+	ReviewMinScore float64 `json:"review_min_score"`
+	VoidWindowDays int     `json:"void_window_days"`
 }
 
 // ParseRules decodes and validates a Ranking Rules payload.

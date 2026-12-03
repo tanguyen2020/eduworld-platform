@@ -54,6 +54,9 @@ type Imports struct {
 	// ChatScreen is screenText of module chat (F107: names of grade challenges and school tournaments, R15): nil → every
 	// challenge creation answers 503 UNAVAILABLE (never fail-open).
 	ChatScreen modules.ChatScreening
+	// GameCompensation is getMatchVoidCompensation of module game (F142: the compensation shown by getMatchVoid): nil →
+	// game_compensation unavailable, the rest of the void still renders.
+	GameCompensation modules.GameCompensations
 }
 
 // Facade is the part of the competition facade (api.StrictServerInterface, specs/openapi/modules/competition.internal.v1.yaml)
@@ -86,6 +89,7 @@ type Module struct {
 	moderator *modules.LateModerator
 	screener  *modules.LateScreener
 	game      *modules.LateGame
+	gameComp  *modules.LateGameCompensation
 	learning  *modules.LateLearning
 	deadlines modules.LearningDeadlines
 	facade    Facade
@@ -105,6 +109,9 @@ func (m *Module) Wire(in Imports) {
 	if m.game != nil {
 		m.game.Set(in.Game)
 	}
+	if m.gameComp != nil {
+		m.gameComp.Set(in.GameCompensation)
+	}
 	if m.learning != nil {
 		m.learning.Set(in.Learning, m.deadlines)
 	}
@@ -123,7 +130,7 @@ func Register(r *module.Registry) (*Module, error) {
 	}
 	r.Health().Register("db:"+Name, health.Readiness, health.PostgresCheck(db))
 	r.Health().Register("atlas:"+Name, health.Readiness, health.AtlasRevisionCheck(db, migrations.Latest()))
-	m := &Module{moderator: &modules.LateModerator{}, screener: &modules.LateScreener{}, game: &modules.LateGame{}, learning: &modules.LateLearning{}}
+	m := &Module{moderator: &modules.LateModerator{}, screener: &modules.LateScreener{}, game: &modules.LateGame{}, gameComp: &modules.LateGameCompensation{}, learning: &modules.LateLearning{}}
 	if !r.ServesHTTP() && !r.RunsEvents() && !r.RunsJobs() && !r.Reconciles() {
 		return m, nil
 	}
@@ -189,7 +196,7 @@ func Register(r *module.Registry) (*Module, error) {
 	rankRepo := persistence.RankingStore{}
 	ranks := command.Ranking{Repo: rankRepo, Boards: command.Boards{Store: boardStore, Repo: rankRepo, Metrics: observability.Ranking{}},
 		Events: persistence.Publisher{W: core.Writer}, Push: realtime.PartyPublisher{P: pub}, Metrics: observability.Ranking{},
-		AfterCommit: entx.AfterCommit}
+		AfterCommit: entx.AfterCommit, Voids: persistence.IntegrityStore{}}
 	boards := command.Leaderboards{UoW: core.UoW, Repo: rankRepo, Ranking: rankRepo, Seasons: rankRepo, Store: boardStore,
 		Events: persistence.Publisher{W: core.Writer}, Audit: persistence.Auditor{R: core.Recorder}, Metrics: observability.Ranking{}}
 	seasons := command.Seasons{UoW: core.UoW, Repo: rankRepo, Ranking: rankRepo, Events: persistence.Publisher{W: core.Writer},
@@ -205,6 +212,19 @@ func Register(r *module.Registry) (*Module, error) {
 	battles := command.Battles{UoW: core.UoW, Repo: persistence.Battle{}, Plans: m.learning, Cards: persistence.PartyDirectory{},
 		Events: persistence.Publisher{W: core.Writer}, Audit: persistence.Auditor{R: core.Recorder}, Metrics: observability.Battle{},
 		Instance: btCfg.InstanceID}
+	// F142 — integrity review and void of match results (Game Operations Console, platform only), recompute of the rating
+	// chains (consumer competition.match_void_effects, job rating-recompute-retry).
+	observability.RegisterIntegrity(r.Metrics())
+	integrityQueries := query.Integrity{Read: core.ReadSession, Reader: persistence.IntegrityRead{}, Rules: persistence.RankingRead{},
+		Game: m.gameComp}
+	integrityCmds := command.Integrity{UoW: core.UoW, Repo: persistence.IntegrityStore{}, Ranking: rankRepo,
+		Boards: command.Boards{Store: boardStore, Repo: rankRepo, Metrics: observability.Ranking{}}, Events: persistence.Publisher{W: core.Writer},
+		Audit: persistence.Auditor{R: core.Recorder}, Metrics: observability.Integrity{}, Present: integrityQueries, AfterCommit: entx.AfterCommit}
+	recompute := command.Recompute{UoW: core.UoW, Repo: persistence.IntegrityStore{}, Ranking: rankRepo,
+		Boards: command.Boards{Store: boardStore, Repo: rankRepo, Metrics: observability.Ranking{}}, Events: persistence.Publisher{W: core.Writer},
+		Audit: persistence.Auditor{R: core.Recorder}, Push: realtime.PartyPublisher{P: pub}, Metrics: observability.Integrity{},
+		AfterCommit: entx.AfterCommit}
+	battles.Reviews = integrityCmds
 	battleHost := battlehost.New(battlehost.Config{InstanceID: btCfg.InstanceID, TickHz: btCfg.TickHz, CheckpointEvery: btCfg.Checkpoint,
 		ClientOnly: !r.ServesHTTP()}, r.NATS(), cache.BattleStore{C: vk}, realtime.BattleOutput{P: pub}, battles, nil)
 	// The room of a new match opens before matchmaking.match.assigned (F105/F109 2026-11-29): here on core-api, through
@@ -237,13 +257,18 @@ func Register(r *module.Registry) (*Module, error) {
 			Matchmaking: matchmaking, MatchmakingQueries: query.Matchmaking{Read: core.ReadSession, Reader: persistence.Matchmaking{}, Store: mmStore},
 			Battles:     query.Battles{Read: core.ReadSession, Reader: persistence.BattleRead{}, Plans: m.learning},
 			Rankings:    query.Rankings{Read: core.ReadSession, Reader: persistence.RankingRead{}, Store: boardStore},
-			Tournaments: tournaments, TournamentQueries: query.Tournaments{Read: core.ReadSession, Reader: persistence.TournamentRead{}}}
+			Tournaments: tournaments, TournamentQueries: query.Tournaments{Read: core.ReadSession, Reader: persistence.TournamentRead{},
+				Annotations: persistence.IntegrityRead{}}}
 		admin := competitionhttp.GameAdminHandlers{Commands: configs, Queries: configQueries}
+		integrityHTTP := competitionhttp.IntegrityHandlers{Commands: integrityCmds, Queries: integrityQueries}
 		r.HTTP(Name, func(s *httpx.Server) error {
 			if err := competitionhttp.Register(s, h); err != nil {
 				return err
 			}
-			return competitionhttp.RegisterGameAdmin(s, admin)
+			if err := competitionhttp.RegisterGameAdmin(s, admin); err != nil {
+				return err
+			}
+			return competitionhttp.RegisterIntegrity(s, integrityHTTP)
 		})
 	}
 	// Room host, realtime commands (F091 US1, US2) and the party presence store (F100): core-api.
@@ -339,6 +364,11 @@ func Register(r *module.Registry) (*Module, error) {
 	r.Consumer(messaging.LeaderboardXPName, func(js jetstream.JetStream) outbox.ConsumerOptions {
 		return consumer.LeaderboardXPOptions(consumer.LeaderboardXP{H: ranks.RecordXP}, core.UoW, core.App, js)
 	})
+	// F142 consumer (match.voided → rating chains) and job (retry of the recomputes, gauge of the open reviews).
+	r.Consumer(messaging.MatchVoidEffectsName, func(js jetstream.JetStream) outbox.ConsumerOptions {
+		return consumer.MatchVoidEffectsOptions(consumer.MatchVoidEffects{H: recompute.Void}, core.UoW, core.App, js)
+	})
+	r.Job(Name, job.RatingRecomputeRetry, job.RatingRecomputeRetryInterval, module.JobFunc(job.IntegrityJob(recompute.Retry)))
 	r.Job(Name, job.LeaderboardPeriodClose, job.PeriodCloseInterval, module.JobFunc(job.RankingJob(boards.ClosePeriods)))
 	r.Job(Name, job.LeaderboardRebuild, job.RebuildInterval, module.JobFunc(job.RankingJob(boards.RebuildQueued)))
 	r.Job(Name, job.LeaderboardReconcile, job.ReconcileInterval, module.JobFunc(job.RankingJob(boards.Reconcile)))

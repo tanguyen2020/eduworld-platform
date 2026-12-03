@@ -56,6 +56,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/levelsession"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/levelversion"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/loginevent"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/matchvoidcompensation"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/mediaasset"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/mediausage"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/ent/minigameconfig"
@@ -2413,6 +2414,49 @@ func init() {
 	logineventDescID := logineventMixinFields0[0].Descriptor()
 	// loginevent.DefaultID holds the default value on creation for the id field.
 	loginevent.DefaultID = logineventDescID.Default.(func() uuid.UUID)
+	matchvoidcompensationMixin := schema.MatchVoidCompensation{}.Mixin()
+	matchvoidcompensationMixinHooks0 := matchvoidcompensationMixin[0].Hooks()
+	matchvoidcompensation.Hooks[0] = matchvoidcompensationMixinHooks0[0]
+	matchvoidcompensationMixinInters0 := matchvoidcompensationMixin[0].Interceptors()
+	matchvoidcompensation.Interceptors[0] = matchvoidcompensationMixinInters0[0]
+	matchvoidcompensationMixinFields0 := matchvoidcompensationMixin[0].Fields()
+	_ = matchvoidcompensationMixinFields0
+	matchvoidcompensationFields := schema.MatchVoidCompensation{}.Fields()
+	_ = matchvoidcompensationFields
+	// matchvoidcompensationDescCreatedAt is the schema descriptor for created_at field.
+	matchvoidcompensationDescCreatedAt := matchvoidcompensationMixinFields0[2].Descriptor()
+	// matchvoidcompensation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	matchvoidcompensation.DefaultCreatedAt = matchvoidcompensationDescCreatedAt.Default.(func() time.Time)
+	// matchvoidcompensationDescUpdatedAt is the schema descriptor for updated_at field.
+	matchvoidcompensationDescUpdatedAt := matchvoidcompensationMixinFields0[4].Descriptor()
+	// matchvoidcompensation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	matchvoidcompensation.DefaultUpdatedAt = matchvoidcompensationDescUpdatedAt.Default.(func() time.Time)
+	// matchvoidcompensation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	matchvoidcompensation.UpdateDefaultUpdatedAt = matchvoidcompensationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// matchvoidcompensationDescDeleteReason is the schema descriptor for delete_reason field.
+	matchvoidcompensationDescDeleteReason := matchvoidcompensationMixinFields0[8].Descriptor()
+	// matchvoidcompensation.DeleteReasonValidator is a validator for the "delete_reason" field. It is called by the builders before save.
+	matchvoidcompensation.DeleteReasonValidator = matchvoidcompensationDescDeleteReason.Validators[0].(func(string) error)
+	// matchvoidcompensationDescVersion is the schema descriptor for version field.
+	matchvoidcompensationDescVersion := matchvoidcompensationMixinFields0[9].Descriptor()
+	// matchvoidcompensation.DefaultVersion holds the default value on creation for the version field.
+	matchvoidcompensation.DefaultVersion = matchvoidcompensationDescVersion.Default.(int64)
+	// matchvoidcompensationDescXpEntries is the schema descriptor for xp_entries field.
+	matchvoidcompensationDescXpEntries := matchvoidcompensationFields[3].Descriptor()
+	// matchvoidcompensation.DefaultXpEntries holds the default value on creation for the xp_entries field.
+	matchvoidcompensation.DefaultXpEntries = matchvoidcompensationDescXpEntries.Default.(int)
+	// matchvoidcompensationDescSeasonPointEntries is the schema descriptor for season_point_entries field.
+	matchvoidcompensationDescSeasonPointEntries := matchvoidcompensationFields[4].Descriptor()
+	// matchvoidcompensation.DefaultSeasonPointEntries holds the default value on creation for the season_point_entries field.
+	matchvoidcompensation.DefaultSeasonPointEntries = matchvoidcompensationDescSeasonPointEntries.Default.(int)
+	// matchvoidcompensationDescEventPointEntries is the schema descriptor for event_point_entries field.
+	matchvoidcompensationDescEventPointEntries := matchvoidcompensationFields[5].Descriptor()
+	// matchvoidcompensation.DefaultEventPointEntries holds the default value on creation for the event_point_entries field.
+	matchvoidcompensation.DefaultEventPointEntries = matchvoidcompensationDescEventPointEntries.Default.(int)
+	// matchvoidcompensationDescID is the schema descriptor for id field.
+	matchvoidcompensationDescID := matchvoidcompensationMixinFields0[0].Descriptor()
+	// matchvoidcompensation.DefaultID holds the default value on creation for the id field.
+	matchvoidcompensation.DefaultID = matchvoidcompensationDescID.Default.(func() uuid.UUID)
 	mediaassetMixin := schema.MediaAsset{}.Mixin()
 	mediaassetMixinHooks0 := mediaassetMixin[0].Hooks()
 	mediaasset.Hooks[0] = mediaassetMixinHooks0[0]

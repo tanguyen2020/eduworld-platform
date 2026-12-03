@@ -31,6 +31,8 @@ var migrations = map[string][]string{
 	"20261231000006_f107_tournament.sql": {"challenges", "tournaments", "tournament_entries", "tournament_groups", "bracket_nodes",
 		"tournament_results", "tournament_rewards", "tenant_resource_assignments"},
 	"20261231000007_f108_config_console.sql": {},
+	"20270205000142_f142_match_void.sql": {"integrity_reviews", "match_voids", "rating_recomputes", "rating_recompute_steps",
+		"bracket_node_annotations"},
 }
 
 // added lists, per migration file, the columns and indexes it adds to ent tables created by an earlier migration
@@ -41,6 +43,9 @@ type addition struct {
 }
 
 var added = map[string][]addition{
+	"20270205000142_f142_match_void.sql": {
+		{"match_results", []string{"completed_event_id"}, nil},
+	},
 	"20261231000007_f108_config_console.sql": {
 		{"game_config_versions", []string{"review_note", "published_by"}, nil},
 		{"content_releases", []string{"effective_from"}, nil},
@@ -101,7 +106,9 @@ func schemas() map[string]string {
 		"leaderboard_definitions": c.LeaderboardDefinition, "leaderboard_snapshots": c.LeaderboardSnapshot, "seasons": c.Season,
 		"season_results": c.SeasonResult, "challenges": c.Challenge, "tournaments": c.Tournament, "tournament_entries": c.TournamentEntry,
 		"tournament_groups": c.TournamentGroup, "bracket_nodes": c.BracketNode, "tournament_results": c.TournamentResult,
-		"tournament_rewards": c.TournamentReward, "tenant_resource_assignments": c.TenantResourceAssignment}
+		"tournament_rewards": c.TournamentReward, "tenant_resource_assignments": c.TenantResourceAssignment,
+		"integrity_reviews": c.IntegrityReview, "match_voids": c.MatchVoid, "rating_recomputes": c.RatingRecompute,
+		"rating_recompute_steps": c.RatingRecomputeStep, "bracket_node_annotations": c.BracketNodeAnnotation}
 }
 
 func tablesOf(t *testing.T, names []string) []*schema.Table {

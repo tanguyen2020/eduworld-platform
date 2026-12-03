@@ -112,6 +112,8 @@ type Tx struct {
 	LevelVersion *LevelVersionClient
 	// LoginEvent is the client for interacting with the LoginEvent builders.
 	LoginEvent *LoginEventClient
+	// MatchVoidCompensation is the client for interacting with the MatchVoidCompensation builders.
+	MatchVoidCompensation *MatchVoidCompensationClient
 	// MediaAsset is the client for interacting with the MediaAsset builders.
 	MediaAsset *MediaAssetClient
 	// MediaUsage is the client for interacting with the MediaUsage builders.
@@ -381,6 +383,7 @@ func (tx *Tx) init() {
 	tx.LevelSession = NewLevelSessionClient(tx.config)
 	tx.LevelVersion = NewLevelVersionClient(tx.config)
 	tx.LoginEvent = NewLoginEventClient(tx.config)
+	tx.MatchVoidCompensation = NewMatchVoidCompensationClient(tx.config)
 	tx.MediaAsset = NewMediaAssetClient(tx.config)
 	tx.MediaUsage = NewMediaUsageClient(tx.config)
 	tx.MiniGameConfig = NewMiniGameConfigClient(tx.config)

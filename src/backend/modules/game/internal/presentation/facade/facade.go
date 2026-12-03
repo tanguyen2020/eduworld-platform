@@ -21,6 +21,8 @@ type Facade struct {
 	GameAdmin
 	// PartyActivities serves the party activities of the Party Lobby (competition, F103).
 	PartyActivities
+	// MatchVoid serves getMatchVoidCompensation (competition, F142).
+	MatchVoid
 	// Trash serves listTrash and restoreTrashItem of the game resources (identity, ADR-0028, F057).
 	Trash
 }

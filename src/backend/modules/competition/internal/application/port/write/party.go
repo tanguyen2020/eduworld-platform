@@ -45,6 +45,11 @@ type EventPublisher interface {
 	Publish(ctx context.Context, e Event) error
 }
 
+// EventIDPublisher also returns the event id it wrote (F142: the id of match.completed kept on match_results).
+type EventIDPublisher interface {
+	PublishID(ctx context.Context, e Event) (uuid.UUID, error)
+}
+
 // Auditor records audit events in the transaction (audit.recorded via the outbox).
 type Auditor interface {
 	Record(ctx context.Context, e audit.Event) error

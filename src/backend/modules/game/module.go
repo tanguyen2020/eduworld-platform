@@ -96,6 +96,8 @@ type Facade interface {
 	ListPartyActivityCandidates(ctx context.Context, req api.ListPartyActivityCandidatesRequestObject) (api.ListPartyActivityCandidatesResponseObject, error)
 	CheckPartyActivityEligibility(ctx context.Context, req api.CheckPartyActivityEligibilityRequestObject) (api.CheckPartyActivityEligibilityResponseObject, error)
 	StartPartyActivity(ctx context.Context, req api.StartPartyActivityRequestObject) (api.StartPartyActivityResponseObject, error)
+	// F142: the compensation of a void of a match result (caller competition, Game Operations Console).
+	GetMatchVoidCompensation(ctx context.Context, req api.GetMatchVoidCompensationRequestObject) (api.GetMatchVoidCompensationResponseObject, error)
 }
 
 // Imports are the facades module game calls: getHubPosition of module competition (F071 T049, interaction distance of a
@@ -421,6 +423,7 @@ func Register(r *module.Registry) (*Module, error) {
 	m := &Module{hub: hub, learning: learningLate, chat: chatLate, nick: nickScreens, facade: facade.Facade{Ops: r.ReconcileSource(Name), Lifecycle: command.StudentLifecycle{UoW: core.UoW, Sessions: write.SessionRepo{},
 		Profiles: write.ProfileRepo{}, Presets: write.PresetRepo{}, XP: progressionUC, Analytics: anonymizer, Audit: write.Auditor{R: core.Recorder}},
 		GameAdmin: facade.GameAdmin{Assignments: assignUC, Catalog: adminQueries},
+		MatchVoid: facade.MatchVoid{Compensations: query.MatchVoidCompensation{Read: core.ReadSession, Model: read.MatchVoids{}}},
 		Trash: facade.Trash{TrashList: query.Trash{Read: core.ReadSession, Model: read.Trash{}, Cursors: cursors},
 			TrashRestore: command.RestoreTrash{UoW: core.UoW, Store: write.TrashRepo{}, Events: write.Publisher{W: core.Writer},
 				Audit: write.Auditor{R: core.Recorder}}, Idempotency: core.Idempotency},
@@ -551,6 +554,12 @@ func Register(r *module.Registry) (*Module, error) {
 	})
 	r.Consumer("game.liveops_progress_competition", func(js jetstream.JetStream) outbox.ConsumerOptions {
 		return consumer.LiveOpsProgressCompetitionOptions(consumer.LiveOpsProgress{LiveOps: liveOpsUC}, core.UoW, core.App, js)
+	})
+	// F142: match.voided → compensating XP / season / event point entries (ADR-0109 §8), read back by getMatchVoidCompensation.
+	matchVoidUC := command.MatchVoidCompensation{XP: write.ProgressionRepo{}, LiveOps: liveopssql.Store{}, Store: write.MatchVoidRepo{},
+		Events: write.Publisher{W: core.Writer}}
+	r.Consumer(messaging.MatchVoidCompensationName, func(js jetstream.JetStream) outbox.ConsumerOptions {
+		return consumer.MatchVoidCompensationOptions(consumer.MatchVoidCompensation{Compensator: matchVoidUC}, core.UoW, core.App, js)
 	})
 	r.Consumer("game.challenge_progress", func(js jetstream.JetStream) outbox.ConsumerOptions {
 		return consumer.ChallengeProgressOptions(consumer.ChallengeProgress{Challenges: challengeUC}, core.UoW, core.App, js)

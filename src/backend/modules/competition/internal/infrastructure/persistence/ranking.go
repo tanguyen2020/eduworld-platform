@@ -335,8 +335,9 @@ func (RankingStore) PointDay(ctx context.Context, tenant, student uuid.UUID, day
 		return points.Day{}, err
 	}
 	var d points.Day
+	// F142: the compensation of a voided match (match_void) never refunds the daily cap.
 	// tenancyguard:ok append-only ledger of the event tenant (RLS + explicit tenant_id), no deleted_at (TA)
-	err = t.QueryRowContext(ctx, `SELECT COALESCE(SUM(amount), 0), COUNT(*) FILTER (WHERE source_type = 'match')
+	err = t.QueryRowContext(ctx, `SELECT COALESCE(SUM(amount) FILTER (WHERE source_type <> 'match_void'), 0), COUNT(*) FILTER (WHERE source_type = 'match')
 		FROM competition.competition_point_ledger WHERE tenant_id = $1 AND student_id = $2 AND day_key = $3::date`, tenant, student,
 		dayArg(day)).Scan(&d.Total, &d.Matches)
 	if err != nil {
