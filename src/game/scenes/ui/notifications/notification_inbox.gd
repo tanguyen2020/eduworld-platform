@@ -18,6 +18,7 @@ const KIND_ICONS: Dictionary = {
 	"friend_request": "heart", "party_invitation": "party", "assignment_new": "assignments", "assignment_due": "clock",
 	"assignment_results_released": "tick", "level_reached": "star", "achievement_unlocked": "medal",
 	"reward_granted": "gift", "quest_available": "journal", "tournament_update": "flag", "moderation_notice": "info",
+	"match_result_adjusted": "info",
 }
 const DEFAULT_ICON: String = "bell"
 const ROW_ICON_SCALE: float = 1.2

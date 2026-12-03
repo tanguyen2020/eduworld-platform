@@ -344,6 +344,9 @@ msgstr "[!! Šöɱëţĥïñğ ŵëñţ ŵŕöñğ, þĺëášë ţŕý áğáï
 msgid "ui.arena.find_match"
 msgstr "[!! Fïñđ ɱáţçĥ ~~~~ !!]"
 
+msgid "ui.arena.history.adjusted"
+msgstr "[!! Åđĵüšţëđ ~~~~ !!]"
+
 msgid "ui.arena.history.all"
 msgstr "[!! Åĺĺ ~~ !!]"
 
@@ -3949,6 +3952,9 @@ msgstr "[!! Ñöţïƒïçáţïöñš ~~~~~~ !!]"
 
 msgid "ui.notification.inbox.when"
 msgstr "[!! {date} áţ {time} ~~~~~~~ !!]"
+
+msgid "ui.notification.match_result_adjusted"
+msgstr "[!! Å ɱáţçĥ ýöü þĺáýëđ ïñ ŵáš çĥëçķëđ áğáïñ, šö ïţš ŕëšüĺţ áñđ þöïñţš ĥávë ƀëëñ áđĵüšţëđ. Ķëëþ þĺáýïñğ ƒáïŕ áñđ ĥávë ƒüñ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
 msgid "ui.notification.moderation.report_handled"
 msgstr "[!! Ýöüŕ ŕëþöŕţ ĥáš ƀëëñ ĥáñđĺëđ. Ţĥáñķ ýöü! ~~~~~~~~~~~~~~~~ !!]"

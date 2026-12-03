@@ -12,7 +12,7 @@ extends RefCounted
 const KINDS: PackedStringArray = [
 	"assignment_new", "assignment_due", "party_invitation", "friend_request", "quest_available", "reward_granted",
 	"tournament_update", "moderation_notice", "system", "assignment_results_released", "level_reached",
-	"achievement_unlocked",
+	"achievement_unlocked", "club_invitation", "club_join_request", "club_approved", "match_result_adjusted",
 ]
 ## Contract bounds (ADR-0041): params ≤ 20 entries of ≤ 255 characters; kind/ref_type/action.kind ≤ 64; code ≤ 128.
 const MAX_PARAMS: int = 20
@@ -29,6 +29,8 @@ const MESSAGE_KEYS: PackedStringArray = [
 	"ui.notification.assignment.new", "ui.notification.assignment.results_released",
 	"ui.notification.progression.level_reached", "ui.notification.achievement.unlocked",
 	"ui.notification.moderation.report_handled", "ui.notification.assignments_pending",
+	# F142-AC-26: the same neutral sentence for every participant of a voided match (ANTI_CHEAT §9.1, no params).
+	"ui.notification.match_result_adjusted",
 ]
 
 var notification_id: String = ""

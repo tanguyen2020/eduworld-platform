@@ -339,6 +339,9 @@ msgstr ""
 msgid "ui.arena.find_match"
 msgstr ""
 
+msgid "ui.arena.history.adjusted"
+msgstr ""
+
 msgid "ui.arena.history.all"
 msgstr ""
 
@@ -3787,6 +3790,9 @@ msgid "ui.notification.inbox.title"
 msgstr ""
 
 msgid "ui.notification.inbox.when"
+msgstr ""
+
+msgid "ui.notification.match_result_adjusted"
 msgstr ""
 
 msgid "ui.notification.moderation.report_handled"

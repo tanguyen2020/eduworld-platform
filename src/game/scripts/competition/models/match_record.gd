@@ -14,6 +14,9 @@ var started_at: String = ""
 var ended_at: String = ""
 var end_reason: String = ""
 var question_count: int = 0
+## F142-AC-27: the server flag `result_adjusted` (the match was reviewed and its result adjusted — a voided match).
+## A neutral flag only: no reason, no decider, no suspect is ever sent (R16). False when absent or not a bool.
+var result_adjusted: bool = false
 ## `{player: PublicPlayerModel, team, outcome, score (-1 none), correct_count (-1 none), competition_points (-1 none)}`.
 var participants: Array[Dictionary] = []
 ## `{index, question (QuestionRenderModel or null), correct_response, explanation, my_answer_correct (null/bool), my_points}`.
@@ -37,6 +40,7 @@ static func from_dict(data: Variant) -> MatchRecord:
 	m.ended_at = DataRead.str_of(d, "ended_at")
 	m.end_reason = DataRead.str_of(d, "end_reason")
 	m.question_count = maxi(0, DataRead.int_of(d, "question_count"))
+	m.result_adjusted = d.get("result_adjusted") is bool and bool(d["result_adjusted"])
 	for raw: Variant in DataRead.arr_of(d, "participants"):
 		if not raw is Dictionary:
 			continue

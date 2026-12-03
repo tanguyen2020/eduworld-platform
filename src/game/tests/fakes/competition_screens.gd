@@ -9,14 +9,15 @@ extends RefCounted
 ## deltas of 2026-11-27: `duel_incoming` (a friend's duel prompt on the HUD), `result_encouragement` (loss streak line with
 ## the subject / topic), `tournament_error` (`409 TOURNAMENT_FULL` on sign-up); T049 (F109-AC-16): `result_report` (the
 ## report sheet of the result with a reason chosen and a sample note typed) and `history_report` (the sheet of a past
-## match, empty note).
+## match, empty note); F142 T041 (F142-AC-27): `history_adjusted` / `history_adjusted_detail` (the server flag
+## `result_adjusted` on the first match: the neutral "adjusted" words on its card and in its detail).
 
 const VIEWS: PackedStringArray = [
 	"arena", "leaderboard_goal", "leaderboard_top", "leaderboard_ranked", "history", "history_detail", "tournaments",
 	"tournament_bracket", "duel", "queue", "queue_timeout", "ready_check", "battle_question", "battle_recorded",
 	"battle_reveal", "battle_team", "battle_reconnect", "result_win", "result_loss", "result_quiz_goal",
 	"result_quiz_rank", "result_cancelled", "duel_incoming", "result_encouragement", "tournament_error",
-	"result_report", "history_report",
+	"result_report", "history_report", "history_adjusted", "history_adjusted_detail",
 ]
 ## TEST-ONLY sample words of the note in `result_report` (placeholder text, AGENTS R17).
 const SAMPLE_NOTE: String = "Bạn ấy nói lời không hay trong trận"
@@ -67,6 +68,13 @@ static func build(view: String, parent: Control, services: ServiceLocator, http:
 		http.clear(CompetitionFixtures.ROUTE_BOARDS).reply(CompetitionFixtures.ROUTE_BOARDS, 200, {"data": shown})
 	elif view.begins_with("history"):
 		tab = ArenaScreen.TAB_HISTORY
+		if view.begins_with("history_adjusted"):
+			var page: Dictionary = CompetitionFixtures.openapi("listMyMatches.200", self_id)
+			((page["data"] as Array)[0] as Dictionary)["result_adjusted"] = true
+			http.clear(CompetitionFixtures.ROUTE_MATCHES).reply(CompetitionFixtures.ROUTE_MATCHES, 200, page)
+			var one: Dictionary = CompetitionFixtures.openapi("getMatch.200", self_id)
+			one["result_adjusted"] = true
+			http.clear(CompetitionFixtures.ROUTE_MATCH).reply(CompetitionFixtures.ROUTE_MATCH, 200, one)
 	elif view.begins_with("tournament"):
 		tab = ArenaScreen.TAB_TOURNAMENTS
 		if view == "tournament_error":
@@ -85,7 +93,7 @@ static func build(view: String, parent: Control, services: ServiceLocator, http:
 	await screen.open({"tab": tab})
 	await _frames(parent, FRAMES)
 	match view:
-		"history_detail":
+		"history_detail", "history_adjusted_detail":
 			await screen.history().open_detail(CompetitionFixtures.MATCH_ID)
 		"history_report":
 			await screen.history().open_detail(CompetitionFixtures.MATCH_ID)

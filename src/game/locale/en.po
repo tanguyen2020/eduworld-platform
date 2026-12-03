@@ -1122,6 +1122,9 @@ msgstr "Notifications"
 msgid "ui.notification.inbox.when"
 msgstr "{date} at {time}"
 
+msgid "ui.notification.match_result_adjusted"
+msgstr "A match you played in was checked again, so its result and points have been adjusted. Keep playing fair and have fun!"
+
 msgid "ui.notification.moderation.report_handled"
 msgstr "Your report has been handled. Thank you!"
 
@@ -3617,6 +3620,9 @@ msgstr "Thanks for telling the teachers."
 
 msgid "ui.arena.safety.blocked"
 msgstr "This player is blocked."
+
+msgid "ui.arena.history.adjusted"
+msgstr "Adjusted"
 
 msgid "ui.arena.history.all"
 msgstr "All"

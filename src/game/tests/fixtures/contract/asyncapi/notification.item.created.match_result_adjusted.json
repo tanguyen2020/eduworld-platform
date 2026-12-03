@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "type": "notification.item.created",
+  "seq": 79,
+  "ts": 1763712095000,
+  "payload": {
+    "notification_id": "0193b0a0-0000-7000-8000-000000000c14",
+    "kind": "match_result_adjusted",
+    "message_code": "match_result_adjusted",
+    "params": {},
+    "ref_type": "match",
+    "ref_id": "0193b0a0-0000-7000-8000-000000000501",
+    "action": {
+      "kind": "open_match_history",
+      "id": "0193b0a0-0000-7000-8000-000000000501"
+    },
+    "created_at": 1763712095000
+  }
+}

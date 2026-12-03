@@ -65,7 +65,8 @@ func _on_compact_changed(_compact: bool) -> void:
 	_fit_play()
 
 
-## WorldRoot: `ui_requested("arena", {tab, tournament_id, duel})`.
+## WorldRoot: `ui_requested("arena", {tab, tournament_id, duel, id})`. F142 (T041): `{tab: "history", id: match_id}` — the
+## notification deep link `open_match_history` — opens the history tab on the detail of that match.
 func open(args: Dictionary = {}) -> void:
 	if services == null and AppState.services != null:
 		services = AppState.get_services()
@@ -76,6 +77,8 @@ func open(args: Dictionary = {}) -> void:
 	if args.get("tournament_id") is String and Uuid.is_valid(String(args["tournament_id"])):
 		_tournaments.open_id = String(args["tournament_id"])
 		next = TAB_TOURNAMENTS
+	if next == TAB_HISTORY and args.get("id") is String and Uuid.is_valid(String(args["id"])):
+		_history.open_id = String(args["id"])
 	_show_tab(next)
 	if args.get("duel") is Dictionary:
 		var incoming: DuelModel = DuelModel.from_dict(args["duel"])

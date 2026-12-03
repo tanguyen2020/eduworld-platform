@@ -1122,6 +1122,9 @@ msgstr "Thông báo"
 msgid "ui.notification.inbox.when"
 msgstr "{date} lúc {time}"
 
+msgid "ui.notification.match_result_adjusted"
+msgstr "Một trận đấu em tham gia đã được kiểm tra lại, nên kết quả và điểm của trận đó đã được điều chỉnh. Hãy tiếp tục thi đấu công bằng và vui vẻ nhé!"
+
 msgid "ui.notification.moderation.report_handled"
 msgstr "Báo cáo của em đã được xử lý. Cảm ơn em nhé!"
 
@@ -3617,6 +3620,9 @@ msgstr "Cảm ơn em đã báo cho thầy cô."
 
 msgid "ui.arena.safety.blocked"
 msgstr "Đã chặn bạn này."
+
+msgid "ui.arena.history.adjusted"
+msgstr "Đã điều chỉnh"
 
 msgid "ui.arena.history.all"
 msgstr "Tất cả"

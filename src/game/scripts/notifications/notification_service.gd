@@ -70,12 +70,14 @@ const ACTION_SCREENS: Dictionary = {
 	# that club; `open_event` (reserved, no event notification in Release 1.0) opens the Event center on that event.
 	"open_club": [&"friends", {"tab": "clubs"}],
 	"open_event": [&"event_center", {"tab": "events"}],
+	# F142 (T041): a match whose result was adjusted opens the history tab of the arena on that match (`id` = match_id).
+	"open_match_history": [&"arena", {"tab": "history"}],
 }
 ## F109-AC-26: kinds that open a screen without an `action` — the screen gets the `ref_id` as `tournament_id`
 ## (`ref_type = tournament`).
 const KIND_SCREENS: Dictionary = {"tournament_update": [&"arena", {"tab": "tournaments"}]}
 ## Actions whose target screen needs the action id (F102: the invitation to show, or "Lời mời đã hết hạn").
-const ACTION_WITH_ID: PackedStringArray = ["open_party_invitation", "open_club", "open_event"]
+const ACTION_WITH_ID: PackedStringArray = ["open_party_invitation", "open_club", "open_event", "open_match_history"]
 
 var realtime: GameRealtimeClient = null
 ## Settings autoload (or a test stub) holding the local popup switch `notification_popups` (spec Assumptions:

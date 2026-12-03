@@ -35,6 +35,8 @@ const SCREENS: PackedStringArray = [
 	"rotate_prompt",
 	# F123: in-game notifications — bell count + toasts on the HUD, the inbox (rows / empty), the Settings tab.
 	"hub_notifications", "notifications", "notifications_empty", "settings_notifications",
+	# F142 T041 (AC-26): the neutral "match result adjusted" notification on top of the inbox (Xem → match history).
+	"notifications_adjusted",
 	# F102: the Party screen (leader, member with a reconnecting leader, alone + invitation), the invite picker, the
 	# activity choice, the leave confirmation, the 3-2-1 countdown and the HUD party strip + invitation popup.
 	"party", "party_member", "party_alone", "party_invite", "party_activity", "party_confirm", "party_countdown",
@@ -53,6 +55,8 @@ const SCREENS: PackedStringArray = [
 	"arena_duel_incoming", "arena_result_encouragement", "arena_tournament_error",
 	# F109 T049 (AC-16): the arena report sheet with its optional note (result: reason + sample note; history: empty).
 	"arena_result_report", "arena_history_report",
+	# F142 T041 (AC-27): the neutral "adjusted" flag of a voided match on the history card and in its detail.
+	"arena_history_adjusted", "arena_history_adjusted_detail",
 	# F138: textured characters in game — the Wardrobe studio preview, the hub with other students around, an emote
 	# played from the open emote wheel.
 	"wardrobe_studio", "hub_crowd", "hub_emote", "hub_emote_play",
@@ -477,6 +481,19 @@ func _screen_hub_notifications() -> Node:
 ## F123: the inbox from the bell (rows newest first, "Mới" on the unread ones).
 func _screen_notifications() -> Node:
 	var world: Node = await _world()
+	await _open_panel(world, &"notification_inbox")
+	return world
+
+
+## F142 T041 (F142-AC-26): a voided match notification (same neutral sentence for everyone) on top of the inbox.
+func _screen_notifications_adjusted() -> Node:
+	var world: Node = await _world()
+	var items: Array = NotificationFixtures.sample_items()
+	items.push_front(NotificationFixtures.item("match_result_adjusted", "match_result_adjusted", {}, false,
+			"open_match_history", "2026-11-21T09:00:00Z"))
+	_harness.http.clear(NotificationFixtures.ROUTE_LIST).reply(NotificationFixtures.ROUTE_LIST, 200,
+			NotificationFixtures.page(items, 3))
+	AppState.get_services().notifications.reset()
 	await _open_panel(world, &"notification_inbox")
 	return world
 

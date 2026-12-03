@@ -6,10 +6,14 @@ extends VBoxContainer
 ## nickname only (R16), the student's score, the review after the match (question, ✓ / ✗ in words, right answer) and
 ## "Báo cáo người chơi" / "Chặn" (F119 ChatPlayerSafety + report sheet, F109-AC-16). A 404 shows "Không tìm thấy" and
 ## no data (AC-29). UI only.
+## F142-AC-27: a match the server marks `result_adjusted` (voided after a review) shows neutral words
+## (key `ui.arena.history.adjusted`) on its card and in its detail — never a reason, a decider or a suspect (R16).
 
 var service: MatchHistoryService = null
 var modes: Array[ArenaModeModel] = []
 var self_id: String = ""
+## F142 (T041): the match to show once the list is loaded (deep link `open_match_history` of a notification); used once.
+var open_id: String = ""
 var _filters: HBoxContainer = null
 var _group: ButtonGroup = ButtonGroup.new()
 var _notice: Dictionary = {}
@@ -77,6 +81,10 @@ func bind(next: MatchHistoryService, chat: ChatService, social: SocialService, r
 func refresh() -> void:
 	_render_filters()
 	await _load(false)
+	if not open_id.is_empty():
+		var target: String = open_id
+		open_id = ""
+		await open_detail(target)
 
 
 # ---------- test hooks ----------
@@ -137,6 +145,8 @@ func open_detail(match_id: String) -> void:
 	_detail.add_child(back)
 	var mine: Dictionary = m.row_of(self_id)
 	_detail.add_child(_outcome_line(m, mine))
+	if m.result_adjusted:
+		_detail.add_child(adjusted_tag(&"InstructionLabel"))
 	for p: Dictionary in m.participants:
 		var pl: PublicPlayerModel = p["player"] as PublicPlayerModel
 		var tag_key: String = "ui.arena.history.you" if pl.user_id == self_id else ""
@@ -238,6 +248,8 @@ func _card(m: MatchRecord) -> PanelContainer:
 			"names": ", ".join(names)}), &"MutedLabel")
 		vs.name = "Others"
 		texts.add_child(vs)
+	if m.result_adjusted:
+		texts.add_child(adjusted_tag(&"MutedLabel"))
 	if int(mine.get("competition_points", -1)) > 0:
 		texts.add_child(UiBuild.data_label(TranslationServer.translate("ui.arena.result.points").format({
 			"points": ArenaUi.num(float(int(mine["competition_points"])))}), &"MutedLabel"))
@@ -256,6 +268,18 @@ func _outcome_line(m: MatchRecord, mine: Dictionary) -> Control:
 	var key: String = CompetitionText.outcome_key(outcome)
 	return ArenaUi.coach_line(key, {"topic": TranslationServer.translate("ui.arena.result.topic_any")},
 			CloudyMascot.Mood.HAPPY if outcome == "win" else CloudyMascot.Mood.ENCOURAGE)
+
+
+## F142-AC-27: the neutral "adjusted" words (an info icon beside them, words not colour only), from the server flag.
+static func adjusted_tag(variation: StringName) -> HBoxContainer:
+	var row: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
+	row.name = "AdjustedTag"
+	row.add_child(UiBuild.icon_rect("info"))
+	var words: Label = UiBuild.label("ui.arena.history.adjusted", variation, false)
+	words.name = "Adjusted"
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	return row
 
 
 static func review_row(r: Dictionary) -> PanelContainer:

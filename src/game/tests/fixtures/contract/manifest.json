@@ -965,6 +965,10 @@
       "source": "specs/asyncapi/eduworld-realtime.v1.yaml#/components/messages/NotificationItemCreated/examples/club_approved",
       "sha256": "fc0a270b8b180ac50309b47903abb91f8ab427bce164617f2a6a5756f7fd9dfb"
     },
+    "asyncapi/notification.item.created.match_result_adjusted.json": {
+      "source": "specs/asyncapi/eduworld-realtime.v1.yaml#/components/messages/NotificationItemCreated/examples/match_result_adjusted",
+      "sha256": "1d6a059377cf2098fe71f3b2adc115eca76d9f76d4be166f1a64c982a8a5a3b9"
+    },
     "asyncapi/notification.item.created.tournament_update.json": {
       "source": "specs/asyncapi/eduworld-realtime.v1.yaml#/components/messages/NotificationItemCreated/examples/tournament_update",
       "sha256": "f9ced93a8aa895ed242fc57ee2512851a6e25988f3ec10f23d5df3c6efd6605d"
