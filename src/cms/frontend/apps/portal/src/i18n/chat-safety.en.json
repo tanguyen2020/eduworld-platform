@@ -245,6 +245,7 @@
       "published": "Published"
     },
     "termSeverity": {
+      "watch": "Watch",
       "low": "Low",
       "medium": "Medium",
       "high": "High",
@@ -385,6 +386,7 @@
       "slowModeOf": "{{channel}} slow mode",
       "strictness": "Strictness",
       "strictnessOf": "{{channel}} strictness",
+      "strictnessInherited": "As set above",
       "tab": "Chat policy",
       "to": "{{channel}} end time"
     },

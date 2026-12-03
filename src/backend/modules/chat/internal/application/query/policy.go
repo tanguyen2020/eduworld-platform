@@ -136,8 +136,9 @@ func (q Policies) GetPlatform(ctx context.Context) (out read.PolicyRow, err erro
 }
 
 // GetEffective serves getEffectiveChatPolicy (school.settings.read in that school): platform ∩ common defaults ∩ tenant ∩
-// school for one channel type, the same for every student of the school (R15).
-func (q Policies) GetEffective(ctx context.Context, school uuid.UUID, channelType string) (out EffectiveView, err error) {
+// school for one channel type, the same for every student of the school (R15). aboveSchool leaves the school level out:
+// the limits of the school editor, which must not be bounded by the school's own rule (F122 T050 2026-12-03).
+func (q Policies) GetEffective(ctx context.Context, school uuid.UUID, channelType string, aboveSchool bool) (out EffectiveView, err error) {
 	ctx, done := observability.UseCase(ctx, "chat.query.GetEffectiveChatPolicy")
 	defer func() { done(err) }()
 	p, tenant, err := staff(ctx)
@@ -166,6 +167,9 @@ func (q Policies) GetEffective(ctx context.Context, school uuid.UUID, channelTyp
 	})
 	if err != nil {
 		return out, err
+	}
+	if aboveSchool {
+		levels.School = nil
 	}
 	if err := authz.Require(ctx, p, authz.PermSchoolSettingsRead, authz.Resource{TenantID: &tenant, SchoolID: &school}); err != nil {
 		return out, err

@@ -1,6 +1,8 @@
 // School chat policy (F122 US8; F122-AC-21, AC-22, AC-28; FR-MOD-004, ADR-0020, ADR-0078, ADR-0095): getChatPolicy (scope
 // school) + getEffectiveChatPolicy per channel type. Controls per channel type only — `direct`, `world`, `area`: on/off,
-// narrower hours, slow mode, stricter `strictness`; `match`/`team`/`party` are locked "Luôn bật" (only slow mode ≤ 10 s and
+// narrower hours, slow mode, stricter `strictness` (an inherited one is the `strictness` of getEffectiveChatPolicy, sent back
+// as is: an enabled rule must carry one and a lower level may only raise it — T050 2026-12-03); `match`/`team`/`party` are
+// locked "Luôn bật" (only slow mode ≤ 10 s and
 // strictness); no class/study_group channel, no grade or age control, no real-name option. The values of the levels above
 // are the limits shown next to each control; a channel without a school rule says "Kế thừa". The school preset
 // (`standard` / `quick_message_emote_only`) applies to the whole school. Save = putChatPolicy with If-Match and a mandatory
@@ -34,7 +36,8 @@ interface CardState {
   from?: string;
   to?: string;
   slowMode: number;
-  strictness: Strictness;
+  /** Strictness the school set; undefined = inherited (the effective `strictness` of the levels above). */
+  strictness?: Strictness;
 }
 
 function initialCard(ch: ChannelType, rule: Rule | undefined, eff: EffectivePolicy | null): CardState {
@@ -46,7 +49,7 @@ function initialCard(ch: ChannelType, rule: Rule | undefined, eff: EffectivePoli
     from: hours?.from,
     to: hours?.to,
     slowMode: Number(rule?.slow_mode_seconds ?? eff?.slow_mode_seconds ?? 0),
-    strictness: validation?.strictness ?? 'standard',
+    strictness: validation?.strictness,
   };
 }
 
@@ -54,7 +57,10 @@ function initialCard(ch: ChannelType, rule: Rule | undefined, eff: EffectivePoli
 export function buildRule(ch: ChannelType, s: CardState, eff: EffectivePolicy | null): Rule {
   if (!s.enabled && !ALWAYS_ON.includes(ch)) return { channel_type: ch, enabled: false, allowed_kinds: [] };
   const kinds = eff?.allowed_kinds ?? ['emoji', 'quick'];
-  const rule: Rule = { channel_type: ch, enabled: true, allowed_kinds: kinds, slow_mode_seconds: s.slowMode, validation: { strictness: s.strictness } };
+  const rule: Rule = { channel_type: ch, enabled: true, allowed_kinds: kinds, slow_mode_seconds: s.slowMode };
+  // an enabled rule must carry a strictness (chat-policy.schema.json): the inherited one unless the school raised it;
+  // "standard" only when the server does not tell the level above (older core-api)
+  rule.validation = { strictness: s.strictness ?? eff?.strictness ?? 'standard' };
   if (kinds.includes('text')) {
     rule.max_text_length = eff?.max_text_length ?? 1;
     rule.rate = eff?.rate ?? { messages_per_minute: 1 };
@@ -130,7 +136,8 @@ function ChannelCard({ ch, state, eff, error, onChange, readOnly }: {
             <Typography.Text>{t('chatSafety.policy.strictness')}</Typography.Text>
             <SearchSelect
               aria-label={t('chatSafety.policy.strictnessOf', { channel: t(`chatSafety.channel.${ch}`) })}
-              value={state.strictness}
+              value={state.strictness ?? eff?.strictness}
+              placeholder={t('chatSafety.policy.strictnessInherited')}
               disabled={readOnly}
               onChange={(v: Strictness) => set({ strictness: v })}
               options={STRICTNESS.map((v) => ({ value: v, label: t(`chatSafety.strictness.${v}`) }))}

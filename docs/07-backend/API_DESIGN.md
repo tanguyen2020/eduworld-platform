@@ -703,7 +703,7 @@ Gửi đáp án trong trận **chỉ qua WebSocket** (server-authoritative state
 | POST | `/chat/reports` | Báo cáo tin nhắn/người dùng | Mọi role | B | P5 |
 | POST | `/chat/direct-channels` | Mở/lấy channel `direct` với một bạn bè (`openDirectChannel`, F120): `201` tạo, `200` đã có, kèm `peer` (thẻ công khai người kia — delta F112-5); không bạn bè/block/policy tắt → `403 CHAT_NOT_ALLOWED` | STU | T | P5 |
 | GET/PUT | `/tenant/chat-policies/{scope_type}/{scope_id}` | Chat policy cấp `tenant`/`school` (`getChatPolicy`/`putChatPolicy`, F120): chỉ siết chặt hơn cấp trên, `If-Match` (lần đầu `"0"`), `reason`; `422 CHAT_POLICY_RELAX_NOT_ALLOWED`/`CHAT_POLICY_ALWAYS_ON`/`VALIDATION_FAILED` | TA (`tenant.settings.*`), SA (`school.settings.*`, trường mình) | T | P5 |
-| GET | `/tenant/chat-policies:effective` | Policy hiệu lực của một loại channel trong trường (`?school_id&channel_type`) | SA (`school.settings.read`) | T | P5 |
+| GET | `/tenant/chat-policies:effective` | Policy hiệu lực của một loại channel trong trường (`?school_id&channel_type`, `exclude_school=true` = chỉ các cấp trên trường), gồm `strictness` hiệu lực | SA (`school.settings.read`) | T | P5 |
 | GET/PUT | `/admin/chat/policies/platform` | Chat policy cấp platform (gateway nội bộ) | SYS (`platform.settings.write`) | T | P5 |
 | GET/PUT | `/admin/chat/common-tenant-social` | Công tắc DM/World/kết bạn/Area tự do của tenant `common` (mặc định bật DM/World/kết bạn — owner 2026-11-28; `X-Tenant-Id`, `reason`, audit; ADR-0078) | SYS | B (PUT) | P5 |
 

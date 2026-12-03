@@ -1,6 +1,6 @@
 // "Gửi thông báo trường" (F122-AC-05, MODERATION §6.4): one school among the `school_ids` of the case, only the related
-// students of that school (the school of each student comes from the case messages, `sender_school_id`; ≤ 20), a summary
-// from the template (10–1000 characters, "không chép nội dung chat") → notifySchoolForCase with Idempotency-Key. A student
+// students of that school (the school of each student comes from the case messages, `sender_school_id`, or is the only school of a
+// one-school case; ≤ 20), a summary from the template (10–1000 characters, "không chép nội dung chat") → notifySchoolForCase with Idempotency-Key. A student
 // is shown by nickname or id only (R16). The server checks everything again.
 import { Alert, Button, Checkbox, Drawer, Flex, Form, Input, Typography } from 'antd';
 import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect } from '@eduworld/ops-ui';
@@ -29,7 +29,11 @@ export function NotifySchoolDrawer({ c, onClose }: { c: ModerationCaseDetail; on
     for (const x of messages.rows) if (!m.has(x.sender_id)) m.set(x.sender_id, { school: x.sender_school_id, nickname: x.sender_nickname });
     return m;
   }, [messages.rows]);
-  const students = (c.subject_user_ids ?? []).filter((id) => school && known.get(id)?.school === school);
+  // a student absent from the messages (case of a reported nickname: no message evidence) belongs to the only school of a
+  // one-school case — its school_ids hold the school of every subject (T050 2026-12-03); with several schools it stays unknown
+  const onlySchool = c.school_ids?.length === 1 ? c.school_ids[0] : undefined;
+  const schoolOf = (id: string) => (known.has(id) ? known.get(id)?.school : onlySchool);
+  const students = (c.subject_user_ids ?? []).filter((id) => school && schoolOf(id) === school);
   return (
     <Drawer open title={t('chatSafety.notify.title')} onClose={onClose} width="min(32rem, 100vw)" destroyOnHidden>
       <Form

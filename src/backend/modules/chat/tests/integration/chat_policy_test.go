@@ -96,9 +96,19 @@ func TestChatPolicyPutLevels(t *testing.T) {
 		t.Fatalf("get school level: %d %s", g.status, g.raw)
 	}
 	eff := c.portal(admin, c.tenantA, http.MethodGet, "/tenant/chat-policies:effective?school_id="+c.schoolA.String()+"&channel_type=direct", nil, nil)
+	// strictness = the highest of the levels (T050 2026-12-03: the portal sends it back for an inherited channel)
 	if eff.status != http.StatusOK || eff.body["enabled"] != true || eff.body["preset"] != "quick_message_emote_only" ||
-		len(eff.body["sources"].([]any)) != 2 || strings.Contains(eff.raw, "categories") {
+		eff.body["strictness"] != "strict" || len(eff.body["sources"].([]any)) != 2 || strings.Contains(eff.raw, "categories") {
 		t.Fatalf("effective: %d %s", eff.status, eff.raw)
+	}
+	// exclude_school=true: the levels above the school only — the limits of the school editor (T050 2026-12-03)
+	above := c.portal(admin, c.tenantA, http.MethodGet, "/tenant/chat-policies:effective?school_id="+c.schoolA.String()+"&channel_type=direct&exclude_school=true", nil, nil)
+	if hours, _ := above.body["allowed_hours"].([]any); above.status != http.StatusOK || above.body["preset"] != "standard" || above.body["strictness"] != "strict" ||
+		len(above.body["sources"].([]any)) != 1 || len(hours) != 1 || hours[0].(map[string]any)["from"] != "06:30" {
+		t.Fatalf("effective above the school: %d %s", above.status, above.raw)
+	}
+	if r := c.portal(admin, c.tenantA, http.MethodGet, "/tenant/chat-policies:effective?school_id="+c.schoolA.String()+"&channel_type=direct&exclude_school=maybe", nil, nil); r.status != 422 {
+		t.Fatalf("exclude_school not a boolean: %d %s", r.status, r.raw)
 	}
 	// Audit before/after and the event (ids, versions; no message content).
 	if n := countOf(c.audits(), "chat_policy.updated"); n != 2 {

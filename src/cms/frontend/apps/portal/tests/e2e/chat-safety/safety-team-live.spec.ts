@@ -11,9 +11,13 @@
 //   EW_E2E_TERMS_TENANT      — name of the tenant of steps 15–16 (pgd-demo, e.g. /PGD/)
 // plus EW_E2E_PORTAL_URL, EW_E2E_PASSWORD. The term added is a neutral placeholder (R15: no sensitive word in code); the
 // toggled category is restored. Sanctions are short (1 minute). No secret is written anywhere (AGENTS R4).
-import { expect, test, type Page, type Request } from '@playwright/test';
+// The describe "quickstart T050" at the end runs every other step of the quickstart (live run 2026-12-03, see there).
+import { expect, test, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { e2eReady, signIn } from '../support/auth';
+import { flagRow, holdPermissions, readFlag, setFlag, type FlagState, type FlagTarget } from '../support/featureFlags';
 import { openOptions, openSelect, spaGoto } from '../support/nav';
+import { apiPath, recordNetwork, type NetworkLog } from '../support/network';
+import { enterTenant, openSession, type Session } from '../support/session';
 
 const CHAT_CASE = process.env.EW_E2E_CHAT_CASE_ID ?? '';
 const NICK_CASE = process.env.EW_E2E_NICKNAME_CASE_ID ?? '';
@@ -203,5 +207,923 @@ test.describe('@F122-live Safety Team ghi trong tenant của case', () => {
     await expect(page.getByText('Platform không cho tenant bật/tắt nhóm này').first()).toBeVisible();
     expect(tenantHeaders.length).toBeGreaterThanOrEqual(4);
     expect(new Set(tenantHeaders).size).toBe(1);
+  });
+});
+
+// ── Quickstart T050, every other step (live run 2026-12-03) ─────────────────────────────────────────────────────────────
+// Each account signs in at most once per run (support/session.ts keeps its cookies). Writes on the shared stack are
+// limited to: one school notification on an open case of TH Demo A (step 5, once — skipped when the case already has
+// one) and its acknowledgement (step 19); a placeholder platform term added then soft deleted and a publish whose content
+// equals the published catalogue (steps 7–8, skipped when someone else has drafts); moderation switch requests of TH Demo A
+// (steps 11, 27), turned back on and verified in `finally`; the chat policy of school DEMOA1 (steps 21, 22, 28) put back
+// to the inherited values; the platform default of `menu.live_ops.tenant_terms` (step 29) put back to its first value.
+// Step 25 (internal gateway down) is SIMULATED with a Playwright route that drops `/__internal` (UI evidence only).
+
+const TH_DEMO_A = /TH Demo A|th-demo-a/;
+const LIVE_OPS_CHUNK = /\/src\/workspaces\/live-ops\/index\.tsx$|\/assets\/workspace-live-ops-[^/]*\.js$/;
+const PLATFORM_CHUNK = /\/src\/workspaces\/platform-admin\/index\.tsx$|\/assets\/workspace-platform-admin-[^/]*\.js$/;
+const FORBIDDEN = 'Không có quyền truy cập';
+
+/** First API response whose path matches `re` (any method unless given). */
+function apiResponse(page: Page, re: RegExp, method?: string, timeout = 60_000) {
+  return page.waitForResponse((r) => re.test(new URL(r.url()).pathname) && (!method || r.request().method() === method), { timeout });
+}
+
+async function withSession<T>(browser: Browser, user: string, fn: (s: Session) => Promise<T>, onContext?: (c: BrowserContext) => void | Promise<void>): Promise<T> {
+  const s = await openSession(browser, user, onContext);
+  try {
+    return await fn(s);
+  } finally {
+    await s.close();
+  }
+}
+
+/** putChatPolicy / getChatPolicy of a school level. */
+const SCHOOL_POLICY = /\/tenant\/chat-policies\/school\/[^/]+$/;
+
+/** Rows of the table of the active tab (or of the page when there is no tab). */
+const tableRows = (page: Page) => page.locator('.ant-table-tbody tr.ant-table-row:visible');
+
+/** Progress line of a long live test (stdout of the list reporter), so a stall shows where it is. */
+const started = Date.now();
+const mark = (label: string) => process.stdout.write(`[T050 +${Math.round((Date.now() - started) / 1000)}s] ${label}\n`);
+
+test.describe('@F122-live quickstart T050 (các bước còn lại)', () => {
+  test.skip(!e2eReady, 'real stack not configured (EW_E2E_PORTAL_URL, EW_E2E_PASSWORD) — OQ F051-9');
+  test.describe.configure({ timeout: 15 * 60_000 });
+  test.use({ actionTimeout: 45_000, navigationTimeout: 90_000 });
+
+  test('steps 1, 2, 9: queue of the Safety Moderator, case evidence, read-only catalogue, switches 403', async ({ browser }) => {
+    let net!: NetworkLog;
+    const consoleLines: string[] = [];
+    await withSession(
+      browser,
+      'sm.antoan',
+      async ({ page }) => {
+        await spaGoto(page, '/live-ops/moderation-cases');
+        const nav = page.getByRole('navigation', { name: 'Menu điều hướng' });
+        await expect(page.getByRole('columnheader', { name: 'Tenant', exact: true })).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole('columnheader', { name: 'Hạn xử lý', exact: true })).toBeVisible();
+        // only the Kiểm duyệt menus (F122-AC-24) — no Live dashboard / Game Analytics
+        await expect(nav.getByRole('menuitem')).toHaveText(['Hàng đợi case kiểm duyệt', 'Sanction', 'Từ bổ sung của tenant']);
+        // step 1: tenant filter from listModerationCaseTenants (never listTenants), p1 of two tenants
+        await openSelect(page, 'Lọc tenant');
+        await expect(openOptions(page).first()).toBeVisible();
+        const names = (await openOptions(page).allTextContents()).map((x) => x.trim());
+        expect(names.length).toBeGreaterThanOrEqual(2);
+        for (const n of names.slice(0, 2)) await openOptions(page).filter({ hasText: n }).first().click();
+        await page.keyboard.press('Escape');
+        const p1 = page.waitForResponse((r) => /\/admin\/moderation\/cases$/.test(new URL(r.url()).pathname) && new URL(r.url()).searchParams.get('severity') === 'p1');
+        await pick(page, 'Mức', 'Nghiêm trọng (p1)');
+        const p1Url = new URL((await p1).url());
+        const tenantParams = [...p1Url.searchParams.entries()].filter(([k]) => k.startsWith('tenant_ids')).flatMap(([, v]) => v.split(','));
+        expect(tenantParams.length).toBe(2);
+        const rows = tableRows(page);
+        await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+        for (const txt of await rows.allTextContents()) expect(txt).toContain('Nghiêm trọng (p1)');
+        expect(net.api().some((r) => apiPath(r) === '/admin/moderation/case-tenants')).toBe(true);
+        expect(net.api().some((r) => apiPath(r) === '/admin/tenants')).toBe(false);
+        test.info().annotations.push({ type: 'step-1', description: `tenants in the filter: ${names.join(', ')}; p1 rows: ${await rows.count()}` });
+
+        // step 2: open a p1 case of mine — evidence (original, revision), history, search inside the case only
+        await rows.first().getByRole('link', { name: 'Mở', exact: true }).click();
+        await expect(page.getByText('Bằng chứng', { exact: true })).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByText('Nội dung gốc').first()).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByText('Bản sửa').first()).toBeVisible();
+        await expect(page.getByText('Lịch sử thao tác', { exact: true })).toBeVisible();
+        await expect(page.getByRole('searchbox')).toHaveCount(1);
+        const search = page.waitForResponse((r) => /\/admin\/moderation\/cases\/[^/]+\/messages$/.test(new URL(r.url()).pathname) && new URL(r.url()).searchParams.get('q') === 'Hẹn');
+        await page.getByRole('searchbox', { name: 'Tìm trong case này' }).fill('Hẹn');
+        await page.getByRole('searchbox', { name: 'Tìm trong case này' }).press('Enter');
+        expect((await search).status()).toBe(200);
+
+        // step 9: catalogue read only (D, T062) — no term text in storage or console; switches → 403
+        await spaGoto(page, '/platform-admin/chat-safety');
+        await page.getByRole('tab', { name: 'Từ', exact: true }).click({ timeout: 60_000 });
+        const termsPane = page.locator('.ant-tabs-tabpane-active');
+        await expect(termsPane.locator('.ant-table-tbody tr:not(.ant-table-measure-row)').first()).toBeVisible({ timeout: 30_000 });
+        for (const b of ['Thêm từ', 'Thêm nhóm từ', 'Publish', 'Xóa', 'Sửa']) await expect(page.getByRole('button', { name: b, exact: true })).toHaveCount(0);
+        const terms = (await termsPane.locator('.ant-table-tbody tr.ant-table-row td:first-child').allTextContents()).map((x) => x.trim()).filter(Boolean);
+        const stored = await page.evaluate(() => JSON.stringify({ ...window.localStorage }) + JSON.stringify({ ...window.sessionStorage }));
+        for (const term of terms) {
+          expect(stored.includes(term), 'term in browser storage').toBe(false);
+          expect(consoleLines.some((l) => l.includes(term)), 'term in console').toBe(false);
+        }
+        test.info().annotations.push({ type: 'step-9', description: `${terms.length} terms of the first page checked against storage and console` });
+        await spaGoto(page, '/platform-admin/moderation-switches');
+        await expect(page.getByText(FORBIDDEN)).toBeVisible({ timeout: 60_000 });
+      },
+      (c) => {
+        net = recordNetwork(c);
+        c.on('console', (m) => consoleLines.push(m.text()));
+      },
+    );
+  });
+
+  test('steps 5, 6: notify the school of a TH Demo A case; common tenant case has no button; platform notifications', async ({ browser }) => {
+    await withSession(browser, 'sm.antoan', async ({ page }) => {
+      await spaGoto(page, '/live-ops/moderation-cases');
+      const rows = tableRows(page);
+      await expect(rows.first()).toBeVisible({ timeout: 60_000 });
+      // an open (not closed) case of TH Demo A
+      const open = rows.filter({ hasText: TH_DEMO_A }).filter({ hasNotText: 'Đã đóng' }).first();
+      test.skip(!(await open.count()), 'no open case of TH Demo A on the stack');
+      await open.getByRole('link', { name: 'Mở', exact: true }).click();
+      await expect(page.getByText('Xử lý case')).toBeVisible({ timeout: 30_000 });
+      const notifications = page.locator('.ant-card').filter({ has: page.getByText('Thông báo nhà trường', { exact: true }) });
+      const already = (await notifications.locator('.ant-list-item').count()) > 0;
+      await page.getByRole('button', { name: 'Gửi thông báo trường', exact: true }).click();
+      const drawer = page.getByRole('dialog', { name: 'Gửi thông báo nhà trường' });
+      await expect(drawer.getByText('Chọn trường trước.')).toBeVisible();
+      await openSelect(page, 'Trường nhận thông báo');
+      expect(await openOptions(page).count()).toBeGreaterThanOrEqual(1);
+      await openOptions(page).first().click();
+      const students = drawer.getByRole('checkbox');
+      await expect(students.first()).toBeVisible({ timeout: 15_000 });
+      expect(await students.count()).toBeLessThanOrEqual(20);
+      if (already) {
+        test.info().annotations.push({ type: 'step-5', description: 'the case already has a school notification: not sent again' });
+        await page.keyboard.press('Escape');
+        await expect(drawer).toBeHidden();
+      } else {
+        await students.first().check();
+        const summary = drawer.getByLabel('Tóm tắt cho nhà trường');
+        await expect(summary).toHaveAttribute('maxlength', '1000');
+        await summary.fill('Vụ việc: nickname không phù hợp (E2E F122 bước 5). Biện pháp đã áp dụng: đặt lại nickname. Đề nghị nhà trường nhắc nhở học sinh.');
+        const sent = apiResponse(page, /\/admin\/moderation\/cases\/[^/]+:notify-school$/, 'POST');
+        await drawer.getByRole('button', { name: 'Gửi thông báo', exact: true }).click();
+        const res = await sent;
+        expect(res.status()).toBeLessThan(300);
+        const h = await res.request().allHeaders();
+        expect(h['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
+        expect(h['x-tenant-id']).toMatch(/^[0-9a-f-]{36}$/);
+        await expect(notifications.locator('.ant-list-item').first()).toBeVisible({ timeout: 30_000 });
+      }
+      // a case of the common tenant: no notify button, "liên hệ trực tiếp"
+      await spaGoto(page, '/live-ops/moderation-cases');
+      await rows.filter({ hasText: 'EduWorld chung' }).first().getByRole('link', { name: 'Mở', exact: true }).click({ timeout: 60_000 });
+      await expect(page.getByText(/Safety Team liên hệ trực tiếp/)).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('button', { name: 'Gửi thông báo trường' })).toHaveCount(0);
+      // step 6: platform view of the school notifications, overdue / acknowledged filters
+      await spaGoto(page, '/live-ops/moderation-cases');
+      await page.getByRole('tab', { name: 'Thông báo nhà trường', exact: true }).click({ timeout: 60_000 });
+      const pane = page.locator('.ant-tabs-tabpane-active');
+      for (const col of ['Tenant', 'Gửi lúc', 'Hạn xác nhận', 'Kết quả liên hệ']) await expect(pane.getByRole('columnheader', { name: col, exact: true })).toBeVisible({ timeout: 30_000 });
+      const overdue = page.waitForResponse((r) => /school-notifications/.test(r.url()) && new URL(r.url()).searchParams.get('overdue') === 'true');
+      await pick(page, 'Trạng thái', 'Quá hạn');
+      expect((await overdue).status()).toBe(200);
+      const acked = page.waitForResponse((r) => /school-notifications/.test(r.url()) && new URL(r.url()).searchParams.get('acknowledged') === 'true');
+      await pick(page, 'Trạng thái', 'Đã xác nhận');
+      expect((await acked).status()).toBe(200);
+      await pick(page, 'Trạng thái', 'Tất cả');
+      await expect(tableRows(page).filter({ hasText: TH_DEMO_A }).first()).toBeVisible({ timeout: 30_000 });
+    });
+  });
+
+  test('steps 18, 19, 20: the school sees it (phone too) and acknowledges once — 409 the second time', async ({ browser }) => {
+    let net!: NetworkLog;
+    await withSession(
+      browser,
+      'ad.truong.a',
+      async ({ page, context }) => {
+        await spaGoto(page, '/school-lms/safety-notifications');
+        const rows = tableRows(page);
+        await expect(rows.first().or(page.locator('.ant-empty:visible').first())).toBeVisible({ timeout: 60_000 });
+        expect(net.api().some((r) => apiPath(r) === '/tenant/safety/school-notifications' && r.queryNames.includes('created_from'))).toBe(true);
+        test.skip(!(await rows.count()), 'no notification waiting for acknowledgement (step 5 sends one; acknowledged on an earlier run)');
+        await expect(page.getByTestId('safety-notifications-badge')).toBeVisible();
+        await expect(page.getByText('Thông báo không chứa nội dung chat của học sinh.')).toBeVisible();
+        const title = ((await rows.first().getByRole('link').first().textContent()) ?? '').trim();
+        // step 20: 390 px → cards (no table) and a detail page with the confirm button
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(page.getByTestId('responsive-cards')).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByRole('columnheader')).toHaveCount(0);
+        await page.getByRole('link', { name: title }).first().click();
+        await expect(page.getByTestId('notification-detail')).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByRole('button', { name: 'Xác nhận đã liên hệ phụ huynh' })).toBeVisible();
+        await page.setViewportSize({ width: 1280, height: 900 });
+        const detailUrl = new URL(page.url()).pathname;
+        // students: grade_level and display_name are optional in the contract and not filled by module chat yet (F121 WP-C1 delta "chờ áp")
+        const grade = await page.getByTestId('notification-detail').getByText(/Khối \d/).count();
+        test.info().annotations.push({ type: 'step-18', description: grade ? 'grade shown' : 'grade not returned by the API (student id only)' });
+        // step 19: a second tab opens the same notification, the first acknowledges, the second gets 409
+        const other = await context.newPage();
+        await other.goto(detailUrl);
+        await expect(other.getByRole('button', { name: 'Xác nhận đã liên hệ phụ huynh' })).toBeVisible({ timeout: 60_000 });
+        await page.getByRole('button', { name: 'Xác nhận đã liên hệ phụ huynh' }).click();
+        await expect(page.getByText('Chọn kết quả liên hệ.')).toBeVisible();
+        await page.getByLabel('Không cần liên hệ', { exact: true }).check();
+        await expect(page.getByLabel('Ghi chú liên hệ')).toHaveAttribute('maxlength', '500');
+        await page.getByLabel('Ghi chú liên hệ').fill('E2E F122 bước 19: kiểm thử, không cần liên hệ');
+        const ack = apiResponse(page, /\/school-notifications\/[^/]+:acknowledge$/, 'POST');
+        await page.getByRole('button', { name: 'Xác nhận đã liên hệ phụ huynh' }).click();
+        const ackRes = await ack;
+        expect(ackRes.status()).toBeLessThan(300);
+        expect((await ackRes.request().allHeaders())['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
+        await expect(page.getByText('Đã xác nhận.')).toBeVisible({ timeout: 30_000 });
+        await other.getByLabel('Đã liên hệ phụ huynh', { exact: true }).check();
+        const again = apiResponse(other, /\/school-notifications\/[^/]+:acknowledge$/, 'POST');
+        await other.getByRole('button', { name: 'Xác nhận đã liên hệ phụ huynh' }).click();
+        expect((await again).status()).toBe(409);
+        await expect(other.getByText('Thông báo đã được xác nhận. Đã tải lại.').or(other.getByText('Đã xác nhận.')).first()).toBeVisible({ timeout: 30_000 });
+        await other.close();
+      },
+      (c) => {
+        net = recordNetwork(c);
+      },
+    );
+  });
+
+  test('steps 7, 8: platform catalogue — filters in SQL, placeholder added then soft deleted, test text, publish', async ({ browser }) => {
+    await withSession(browser, 'sa.admin', async ({ page }) => {
+      await spaGoto(page, '/platform-admin/chat-safety');
+      await page.getByRole('tab', { name: 'Từ', exact: true }).click({ timeout: 60_000 });
+      const pane = page.locator('.ant-tabs-tabpane-active');
+      const termsReq = (pred: (q: URLSearchParams) => boolean) =>
+        page.waitForResponse((r) => /\/admin\/chat\/sensitive-terms$/.test(new URL(r.url()).pathname) && r.request().method() === 'GET' && pred(new URL(r.url()).searchParams));
+      // drafts of anyone before this run (a publish would ship them)
+      let req = termsReq((q) => q.get('status') === 'draft');
+      await pick(page, 'Trạng thái', 'Bản nháp');
+      expect((await req).status()).toBe(200);
+      await page.waitForTimeout(1500);
+      const foreignDrafts = await pane.locator('.ant-table-tbody tr.ant-table-row').count();
+      req = termsReq((q) => q.get('status') === 'draft' && q.get('locale') === 'en');
+      await pick(page, 'Ngôn ngữ', 'en');
+      expect((await req).status()).toBe(200);
+      req = termsReq((q) => q.get('status') === 'draft' && q.get('locale') === 'en' && q.get('match_type') === 'word');
+      await pick(page, 'Kiểu khớp', 'Từ');
+      expect((await req).status()).toBe(200);
+      // step 7: add a neutral placeholder (R15), validation first
+      const placeholder = `zz e2e placeholder ${Date.now().toString(36)}`;
+      await page.getByRole('button', { name: 'Thêm từ', exact: true }).click();
+      const add = page.getByRole('dialog', { name: 'Thêm từ' });
+      await add.getByRole('button', { name: 'Lưu', exact: true }).click();
+      await expect(add.getByText('Chọn nhóm từ.')).toBeVisible();
+      await expect(add.getByLabel('Từ / cụm từ', { exact: true })).toHaveAttribute('maxlength', '200');
+      await add.getByRole('combobox', { name: 'Nhóm từ', exact: true }).click({ force: true });
+      await openOptions(page).first().click();
+      await add.getByLabel('Từ / cụm từ', { exact: true }).fill(placeholder);
+      await add.getByRole('combobox', { name: 'Ngôn ngữ', exact: true }).click({ force: true });
+      await openOptions(page).filter({ hasText: /^en$/ }).first().click();
+      const created = apiResponse(page, /\/admin\/chat\/sensitive-terms$/, 'POST');
+      await add.getByRole('button', { name: 'Lưu', exact: true }).click();
+      expect((await created).status()).toBeLessThan(300);
+      const row = pane.locator('tr').filter({ hasText: placeholder });
+      await expect(row).toBeVisible({ timeout: 30_000 });
+      await row.getByRole('button', { name: 'Xóa', exact: true }).click();
+      const confirm = page.getByRole('dialog').filter({ hasText: 'Xóa từ này? (xóa mềm)' });
+      const deleted = apiResponse(page, /\/admin\/chat\/sensitive-terms\/[^/]+$/, 'DELETE');
+      await confirm.getByRole('button', { name: 'Xóa', exact: true }).click();
+      expect((await deleted).status()).toBeLessThan(300);
+      await expect(row).toHaveCount(0, { timeout: 30_000 });
+      // step 8: test a text → decision (+ masked text when masked)
+      await page.getByRole('tab', { name: 'Thử chuỗi', exact: true }).click();
+      await page.getByLabel('Chuỗi cần thử').fill('xin chào các bạn, hẹn gặp lại');
+      const tested = apiResponse(page, /sensitive-terms:test$/, 'POST');
+      await page.locator('.ant-tabs-tabpane-active').getByRole('button', { name: 'Thử chuỗi', exact: true }).click();
+      expect((await tested).status()).toBe(200);
+      const result = page.getByRole('region', { name: 'Kết quả thử chuỗi' });
+      await expect(result.getByText('Quyết định')).toBeVisible();
+      await expect(result.locator('[data-decision]')).toBeVisible();
+      // publish: summary required, then the version list with the regression figures
+      await page.getByRole('tab', { name: 'Phiên bản', exact: true }).click();
+      const versions = page.locator('.ant-tabs-tabpane-active');
+      for (const col of ['Recall', 'Tỉ lệ chặn nhầm']) await expect(versions.getByRole('columnheader', { name: col, exact: true })).toBeVisible({ timeout: 30_000 });
+      if (foreignDrafts > 0) {
+        test.info().annotations.push({ type: 'step-8', description: `publish not run: ${foreignDrafts} draft term(s) of someone else would ship` });
+        return;
+      }
+      const before = await versions.locator('.ant-table-tbody tr.ant-table-row').count();
+      await versions.getByRole('button', { name: 'Publish', exact: true }).click();
+      const dlg = page.getByRole('dialog', { name: 'Publish danh mục' });
+      await dlg.getByRole('button', { name: 'Publish', exact: true }).click();
+      await expect(dlg.locator('.ant-form-item-explain-error').first()).toBeVisible();
+      await dlg.getByLabel('Tóm tắt thay đổi', { exact: true }).fill('E2E F122 bước 8: publish kiểm thử, nội dung không đổi');
+      const published = apiResponse(page, /:publish$/, 'POST');
+      await dlg.getByRole('button', { name: 'Publish', exact: true }).click();
+      expect((await published).status()).toBeLessThan(300);
+      await expect.poll(() => versions.locator('.ant-table-tbody tr.ant-table-row').count(), { timeout: 30_000 }).toBeGreaterThan(before);
+    });
+  });
+});
+
+/** Switch of `step` on the TH Demo A row of the switches table (aria-label "<step> — <tenant name>"). */
+const tenantSwitch = (page: Page, step: string) => page.getByRole('switch', { name: new RegExp(`^${step} — (TH Demo A|th-demo-a)$`) });
+const SWITCH_WRITE = /\/admin\/chat\/moderation-switches$/;
+const SWITCHES = '/platform-admin/moderation-switches';
+
+/** Opens the switches screen of a System Admin filtered on TH Demo A (topbar filter). */
+async function openSwitches(page: Page) {
+  await spaGoto(page, SWITCHES);
+  await expect(page.getByRole('heading', { level: 1, name: 'Công tắc kiểm duyệt' })).toBeVisible({ timeout: 60_000 });
+  // the topbar filter is kept by the session (a second click on the option would clear it): pick it only when the row is not there
+  const filtered = await tenantSwitch(page, 'Lọc spam').waitFor({ timeout: 15_000 }).then(() => true, () => false);
+  if (!filtered) {
+    // the topbar filter (the screen repeats it above the table; both hold the same selection)
+    await page.getByRole('combobox', { name: 'Lọc tenant', exact: true }).first().click({ force: true });
+    await openOptions(page).filter({ hasText: /Demo A/ }).first().click();
+    await page.keyboard.press('Escape');
+  }
+  await expect(tenantSwitch(page, 'Lọc spam')).toBeVisible({ timeout: 60_000 });
+}
+
+/** Requests a switch change of the TH Demo A row through its dialog; returns the write response. */
+async function requestSwitch(page: Page, step: string, reason: string, hours?: string) {
+  await tenantSwitch(page, step).click();
+  const dlg = page.getByRole('dialog', { name: new RegExp(step) });
+  await dlg.getByLabel('Lý do', { exact: true }).fill(reason);
+  if (hours) {
+    await dlg.getByRole('combobox', { name: /Tự bật lại sau/ }).click({ force: true });
+    await openOptions(page).filter({ hasText: new RegExp(`^${hours}$`) }).first().click();
+  }
+  const write = page.waitForResponse((r) => SWITCH_WRITE.test(new URL(r.url()).pathname) && r.request().method() !== 'GET', { timeout: 60_000 });
+  await dlg.getByRole('button', { name: hours ? 'Gửi yêu cầu tắt' : 'Bật lại', exact: true }).click();
+  return { dlg, res: await write };
+}
+
+/** Pending requests table row proposed with `reason`. */
+const pendingRow = (page: Page, reason: string) => page.getByRole('region', { name: 'Yêu cầu chờ phê duyệt' }).locator('tr').filter({ hasText: reason });
+
+/** Puts every switch of TH Demo A back on (approving with the second admin when the change is queued). */
+async function restoreSwitches(admin: Page, admin2: Page, original: Record<string, boolean>, tag: string) {
+  await openSwitches(admin);
+  for (const [step, on] of Object.entries(original)) {
+    const sw = tenantSwitch(admin, step);
+    if (((await sw.getAttribute('aria-checked')) === 'true') === on) continue;
+    const reason = `E2E F122 ${tag}: khôi phục ${step} như trước kiểm thử`;
+    const { dlg, res } = await requestSwitch(admin, step, reason, on ? undefined : '1 giờ');
+    expect(res.status(), `restore ${step}`).toBeLessThan(300);
+    const body = (await res.json().catch(() => ({}))) as { status?: string };
+    if (body.status === 'pending_approval') {
+      await dlg.getByRole('button', { name: 'Đóng', exact: true }).click();
+      await openSwitches(admin2);
+      const approve = apiResponse(admin2, /moderation-switch-requests\/[^/]+:approve$|:approve$/, 'POST');
+      await pendingRow(admin2, reason).getByRole('button', { name: 'Phê duyệt', exact: true }).click();
+      expect((await approve).status()).toBeLessThan(300);
+    }
+  }
+  await openSwitches(admin);
+  for (const [step, on] of Object.entries(original)) await expect(tenantSwitch(admin, step)).toHaveAttribute('aria-checked', String(on), { timeout: 60_000 });
+}
+
+
+/** Teardown of the switch tests: rejects every request of an E2E run still pending, then puts TH Demo A back (verified). */
+async function cleanupSwitches(admin: Page, admin2: Page, original: Record<string, boolean>) {
+  await openSwitches(admin2).catch(() => undefined);
+  const mine = admin2.getByRole('region', { name: 'Yêu cầu chờ phê duyệt' }).locator('tr').filter({ hasText: 'E2E F122' });
+  while ((await mine.count().catch(() => 0)) > 0) {
+    await mine.first().getByRole('button', { name: 'Từ chối', exact: true }).click();
+    const rej = admin2.getByRole('dialog', { name: 'Từ chối yêu cầu tắt kiểm duyệt' });
+    await rej.getByLabel('Lý do từ chối').fill('E2E F122: dọn yêu cầu kiểm thử còn treo');
+    await rej.getByRole('button', { name: 'Từ chối', exact: true }).click();
+    await expect(rej).toBeHidden({ timeout: 30_000 });
+  }
+  await restoreSwitches(admin, admin2, original, 'teardown');
+}
+
+test.describe('@F122-live quickstart T050 — công tắc kiểm duyệt (bước 10–14, 27)', () => {
+  test.skip(!e2eReady, 'real stack not configured (EW_E2E_PORTAL_URL, EW_E2E_PASSWORD) — OQ F051-9');
+  test.describe.configure({ timeout: 20 * 60_000 });
+  // bounded actions: without them a missing element (or a reload that never fires load) waits for the whole test
+  test.use({ actionTimeout: 45_000, navigationTimeout: 90_000 });
+
+  test('steps 10–14, 27: request spam off for TH Demo A, second admin approves, banners, history; restored', async ({ browser }) => {
+    const admin = await openSession(browser, 'sa.admin');
+    const admin2 = await openSession(browser, 'sa.admin2');
+    const reason = `E2E F122 bước 11: tắt lọc spam để kiểm thử banner ${Date.now().toString(36)}`;
+    const steps = ['Toàn bộ kiểm duyệt', 'Danh mục từ nhạy cảm', 'Lọc spam', 'Phát hiện bắt nạt', 'Phân tích sau'];
+    const original: Record<string, boolean> = {};
+    try {
+      const page = admin.page;
+      // step 10: platform row + TH Demo A, 6 switches per row (all + 4 steps; PII / grooming "Luôn bật")
+      await openSwitches(page);
+      for (const s of steps) original[s] = (await tenantSwitch(page, s).getAttribute('aria-checked')) === 'true';
+      expect(Object.values(original).every(Boolean), 'TH Demo A starts with every step on').toBe(true);
+      for (const col of [...steps, 'Thông tin cá nhân (PII)', 'Phát hiện dụ dỗ']) await expect(page.getByRole('columnheader', { name: col, exact: true })).toBeVisible();
+      await expect(page.getByRole('cell', { name: 'Platform', exact: true })).toBeVisible();
+      expect(await page.getByText('Luôn bật').count()).toBeGreaterThanOrEqual(4);
+      expect(await page.getByRole('switch').count()).toBe(10); // 5 on the platform row + 5 on TH Demo A
+      mark('step 10 ok');
+      // step 11: no reason → refused by the form (no request); short reason → refused; reason + 2 hours → queued
+      const writes: string[] = [];
+      page.on('request', (r) => {
+        if (SWITCH_WRITE.test(new URL(r.url()).pathname) && r.method() !== 'GET') writes.push(r.headers()['x-tenant-id'] ?? '');
+      });
+      await tenantSwitch(page, 'Lọc spam').click();
+      const dlg = page.getByRole('dialog', { name: 'Tắt Lọc spam' });
+      await expect(dlg.getByText(/học sinh 6–15 tuổi/)).toBeVisible();
+      await dlg.getByRole('button', { name: 'Gửi yêu cầu tắt', exact: true }).click();
+      await expect(dlg.getByText('Chọn thời hạn.')).toBeVisible();
+      await expect(dlg.locator('.ant-form-item-explain-error')).toHaveCount(2);
+      expect(writes).toHaveLength(0);
+      await expect(dlg.getByLabel('Lý do', { exact: true })).toHaveAttribute('maxlength', '1000');
+      await dlg.getByLabel('Lý do', { exact: true }).fill('ngắn quá');
+      await dlg.getByRole('combobox', { name: /Tự bật lại sau/ }).click({ force: true });
+      await openOptions(page).filter({ hasText: /^2 giờ$/ }).first().click();
+      const short = page.waitForResponse((r) => SWITCH_WRITE.test(new URL(r.url()).pathname) && r.request().method() !== 'GET', { timeout: 10_000 }).catch(() => null);
+      await dlg.getByRole('button', { name: 'Gửi yêu cầu tắt', exact: true }).click();
+      const shortRes = await short;
+      if (shortRes) expect(shortRes.status(), 'reason < 10 refused by the server').toBe(422);
+      await expect(dlg.locator('.ant-form-item-explain-error').first()).toBeVisible();
+      test.info().annotations.push({ type: 'step-11', description: shortRes ? `short reason → ${shortRes.status()} on the field` : 'short reason refused by the form' });
+      await dlg.getByLabel('Lý do', { exact: true }).fill(reason);
+      const queued = page.waitForResponse((r) => SWITCH_WRITE.test(new URL(r.url()).pathname) && r.request().method() !== 'GET', { timeout: 60_000 });
+      await dlg.getByRole('button', { name: 'Gửi yêu cầu tắt', exact: true }).click();
+      const q = await queued;
+      expect(q.status()).toBeLessThan(300);
+      expect(((await q.json()) as { status?: string }).status).toBe('pending_approval');
+      expect((await q.request().allHeaders())['x-tenant-id']).toMatch(/^[0-9a-f-]{36}$/);
+      await expect(dlg.getByText('Chờ phê duyệt')).toBeVisible();
+      await dlg.getByRole('button', { name: 'Đóng', exact: true }).click();
+      mark('step 11 queued');
+      // step 27: the proposer sees the request without Approve / Reject; the switch is still on (not effective yet)
+      await expect(pendingRow(page, reason)).toBeVisible({ timeout: 30_000 });
+      await expect(pendingRow(page, reason).getByText('Yêu cầu của bạn — cần System Admin khác duyệt')).toBeVisible();
+      await expect(pendingRow(page, reason).getByRole('button', { name: 'Phê duyệt' })).toHaveCount(0);
+      await expect(tenantSwitch(page, 'Lọc spam')).toHaveAttribute('aria-checked', 'true');
+      mark('step 27 proposer view ok');
+      // step 27: sa.admin2 approves → the switch is off
+      await openSwitches(admin2.page);
+      const approve = apiResponse(admin2.page, /:approve$/, 'POST');
+      await pendingRow(admin2.page, reason).getByRole('button', { name: 'Phê duyệt', exact: true }).click();
+      expect((await approve).status()).toBeLessThan(300);
+      await expect(tenantSwitch(admin2.page, 'Lọc spam')).toHaveAttribute('aria-checked', 'false', { timeout: 60_000 });
+
+      mark('approved, spam off');
+      // step 13: banners — tenant staff of TH Demo A (no reason), System Admin with / without the tenant filter
+      await withSession(browser, 'ad.truong.a', async ({ page: school }) => {
+        const banner = school.getByTestId('moderation-disabled-banner');
+        await expect
+          .poll(
+            async () => {
+              await school.reload();
+              return banner.waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false);
+            },
+            { timeout: 4 * 60_000, intervals: [10_000] },
+          )
+          .toBe(true);
+        await expect(banner).toContainText('Đang tắt kiểm duyệt: Lọc spam — đến');
+        await expect(banner).not.toContainText(reason);
+        await expect(banner).not.toContainText('E2E');
+      });
+      mark('school banner ok');
+      await openSwitches(page);
+      await expect(page.getByTestId('moderation-disabled-banner')).toContainText(/Lọc spam — đến/, { timeout: 90_000 });
+      // clear the topbar filter: the multi-select drops TH Demo A when its option is clicked again
+      await page.getByRole('combobox', { name: 'Lọc tenant', exact: true }).first().click({ force: true });
+      await openOptions(page).filter({ hasText: /Demo A/ }).first().click();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('moderation-disabled-banner')).toContainText(/\d+ tenant đang tắt ít nhất một bước/, { timeout: 90_000 });
+      await expect(page.getByTestId('moderation-disabled-banner').getByRole('link', { name: 'Xem công tắc kiểm duyệt' })).toBeVisible();
+      mark('admin banners ok');
+      // the Safety Moderator does not read listModerationSwitches (Clarifications 2026-11-24): no banner, no refused call
+      await withSession(browser, 'sm.antoan', async ({ page: sm }) => {
+        await spaGoto(sm, '/live-ops/moderation-cases');
+        await expect(sm.getByRole('columnheader', { name: 'Tenant', exact: true })).toBeVisible({ timeout: 60_000 });
+        await expect(sm.getByTestId('moderation-disabled-banner')).toHaveCount(0);
+      });
+      mark('sm no banner ok');
+      // step 14: a school of another tenant sees no banner
+      await withSession(browser, 'ad.truong.b', async ({ page: other }) => {
+        const status = other.waitForResponse((r) => /\/tenant\/chat\/moderation-status$/.test(new URL(r.url()).pathname), { timeout: 90_000 });
+        await other.reload();
+        expect((await status).status()).toBe(200);
+        await other.waitForTimeout(3000);
+        await expect(other.getByTestId('moderation-disabled-banner')).toHaveCount(0);
+      });
+
+      mark('step 14 ok');
+      // step 12: history — before / after, reason, actor, approver, source
+      await openSwitches(page);
+      await page.getByRole('tab', { name: 'Lịch sử', exact: true }).click();
+      const hist = page.locator('.ant-tabs-tabpane-active tr').filter({ hasText: reason }).first();
+      await expect(hist).toBeVisible({ timeout: 30_000 });
+      await expect(hist).toContainText('Mọi bước bật');
+      await expect(hist).toContainText('Lọc spam');
+      await expect(hist).toContainText('Đã duyệt');
+      expect(await hist.locator('code').count()).toBeGreaterThanOrEqual(2); // actor + approver
+      await page.getByRole('tab', { name: 'Công tắc', exact: true }).click();
+
+      mark('step 12 ok');
+      // restore spam (step 13: the banner of TH Demo A goes away)
+      await restoreSwitches(page, admin2.page, original, 'bước 13');
+      await withSession(browser, 'ad.truong.a', async ({ page: school }) => {
+        await expect
+          .poll(
+            async () => {
+              await school.reload();
+              await school.getByRole('navigation', { name: 'Menu điều hướng' }).first().waitFor({ timeout: 30_000 });
+              await school.waitForTimeout(3000);
+              return school.getByTestId('moderation-disabled-banner').count();
+            },
+            { timeout: 4 * 60_000, intervals: [10_000] },
+          )
+          .toBe(0);
+      });
+
+      mark('restored, school banner gone');
+    } finally {
+      mark('finally');
+      if (Object.keys(original).length) await cleanupSwitches(admin.page, admin2.page, original);
+      await admin.close();
+      await admin2.close();
+    }
+  });
+
+  test('step 27 (reject): another System Admin rejects a request with a reason — gone, switch unchanged', async ({ browser }) => {
+    const admin = await openSession(browser, 'sa.admin');
+    const admin2 = await openSession(browser, 'sa.admin2');
+    const steps = ['Toàn bộ kiểm duyệt', 'Danh mục từ nhạy cảm', 'Lọc spam', 'Phát hiện bắt nạt', 'Phân tích sau'];
+    const original: Record<string, boolean> = {};
+    try {
+      const page = admin.page;
+      await openSwitches(page);
+      for (const s of steps) original[s] = (await tenantSwitch(page, s).getAttribute('aria-checked')) === 'true';
+      expect(Object.values(original).every(Boolean), 'TH Demo A starts with every step on').toBe(true);
+      // step 27: another request, rejected by sa.admin2 with a reason → gone, switch unchanged
+      const reason2 = `E2E F122 bước 27: yêu cầu sẽ bị từ chối ${Date.now().toString(36)}`;
+      const { dlg: dlg2, res: r2 } = await requestSwitch(page, 'Phát hiện bắt nạt', reason2, '1 giờ');
+      expect(r2.status()).toBeLessThan(300);
+      await dlg2.getByRole('button', { name: 'Đóng', exact: true }).click();
+      await openSwitches(admin2.page);
+      await pendingRow(admin2.page, reason2).getByRole('button', { name: 'Từ chối', exact: true }).click();
+      const rej = admin2.page.getByRole('dialog', { name: 'Từ chối yêu cầu tắt kiểm duyệt' });
+      await rej.getByRole('button', { name: 'Từ chối', exact: true }).click();
+      await expect(rej.getByText('Nhập lý do.')).toBeVisible();
+      await rej.getByLabel('Lý do từ chối').fill('E2E F122 bước 27: không đủ căn cứ để tắt');
+      const rejected = apiResponse(admin2.page, /:reject$/, 'POST');
+      await rej.getByRole('button', { name: 'Từ chối', exact: true }).click();
+      const rr = await rejected;
+      expect(rr.status()).toBeLessThan(300);
+      const rh = await rr.request().allHeaders();
+      expect(rh['if-match']).toBeTruthy();
+      expect(rh['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
+      await expect(pendingRow(admin2.page, reason2)).toHaveCount(0, { timeout: 30_000 });
+      await expect(tenantSwitch(admin2.page, 'Phát hiện bắt nạt')).toHaveAttribute('aria-checked', 'true');
+    } finally {
+      if (Object.keys(original).length) await cleanupSwitches(admin.page, admin2.page, original);
+      await admin.close();
+      await admin2.close();
+    }
+  });
+});
+
+test.describe('@F122-live quickstart T050 — trường, phân quyền, lỗi, công tắc menu (bước 17, 21–22, 24–26, 28–29)', () => {
+  test.skip(!e2eReady, 'real stack not configured (EW_E2E_PORTAL_URL, EW_E2E_PASSWORD) — OQ F051-9');
+  test.describe.configure({ timeout: 15 * 60_000 });
+  test.use({ actionTimeout: 45_000, navigationTimeout: 90_000 });
+
+  test('step 17: Tenant Admin reads the tenant categories only (no term, no write)', async ({ browser }) => {
+    await withSession(browser, 'ad.donvi', async ({ page }) => {
+      await spaGoto(page, '/school-lms/chat-safety');
+      await page.getByRole('tab', { name: 'Nhóm từ', exact: true }).click({ timeout: 60_000 });
+      const pane = page.locator('.ant-tabs-tabpane-active');
+      for (const col of ['Tên nhóm từ', 'Mô tả', 'Mức', 'Trong tenant']) await expect(pane.getByRole('columnheader', { name: col, exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(pane.locator('.ant-table-tbody tr.ant-table-row').first()).toBeVisible({ timeout: 30_000 });
+      await expect(pane.getByRole('button')).toHaveCount(await pane.getByRole('button', { name: 'Tải thêm' }).count());
+      await expect(pane.getByRole('switch')).toHaveCount(0);
+      await expect(pane.getByRole('columnheader', { name: 'Từ / cụm từ' })).toHaveCount(0);
+      await expect(pane.getByText(/^chatSafety\./)).toHaveCount(0); // every label translated (severity `watch`, T050 2026-12-03)
+    });
+  });
+
+  test('steps 21, 22, 28: school chat policy — relax refused on the card, narrow + DM off saved, preset; put back', async ({ browser }) => {
+    await withSession(browser, 'ad.truong.a', async ({ page }) => {
+      // a reload drops the edits of the panel (they outlive an in-app navigation)
+      const open = async () => {
+        await spaGoto(page, '/school-lms/chat-safety');
+        await page.reload();
+        await expect(page.getByTestId('policy-card-direct')).toBeVisible({ timeout: 60_000 });
+      };
+      // the platform sets "strict" on every channel; core-api images without the effective `strictness` (T050 fix) leave
+      // the card on "Chuẩn", so the test raises it to "Nghiêm" itself — what a School Admin does on such an image
+      const strict = async (channel: string) => {
+        const select = page.getByRole('combobox', { name: `Độ nghiêm ${channel}`, exact: true });
+        const card = select.locator('xpath=ancestor::div[contains(@class,"ant-select")][1]');
+        if (((await card.textContent()) ?? '').trim() === 'Nghiêm') return;
+        await pick(page, `Độ nghiêm ${channel}`, /^Nghiêm$/);
+      };
+      const reason = page.getByLabel('Lý do', { exact: true });
+      const save = async (why: string) => {
+        await reason.fill(why);
+        const put = apiResponse(page, /\/tenant\/chat-policies\/school\/[^/]+$/, 'PUT');
+        await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+        return put;
+      };
+      const setTime = async (label: string, v: string) => {
+        const input = page.getByRole('textbox', { name: label, exact: true });
+        await input.click();
+        await input.fill(v);
+        await input.press('Enter');
+      };
+      // effective policies read before any write (no school rule yet = the levels above): the values the teardown puts back
+      const above = new Map<string, Record<string, unknown>>();
+      page.on('response', async (r) => {
+        if (!/chat-policies:effective$/.test(new URL(r.url()).pathname) || r.status() !== 200) return;
+        const ch = new URL(r.url()).searchParams.get('channel_type') ?? '';
+        if (!above.has(ch)) above.set(ch, (await r.json().catch(() => ({}))) as Record<string, unknown>);
+      });
+      const doc = page.waitForResponse((r) => SCHOOL_POLICY.test(new URL(r.url()).pathname) && r.request().method() === 'GET', { timeout: 60_000 });
+      await open();
+      // a school level cannot be removed (no delete operation): run on DEMOA1 only when it has none, or when the one it has
+      // is the put-back of an earlier run of this test (rules equal to the levels above)
+      const existing = await doc;
+      const ownReason = existing.status() === 200 ? (((await existing.json()) as { reason?: string }).reason ?? '') : '';
+      test.skip(existing.status() === 200 && !ownReason.startsWith('E2E F122'), 'DEMOA1 has its own chat policy: not overwritten by the test');
+      if (existing.status() === 200) test.info().annotations.push({ type: 'step-21', description: `DEMOA1 school level of an earlier run: "${ownReason}"` });
+      const limit = ((await page.getByTestId('policy-card-direct').getByText(/^Cấp trên:/).textContent()) ?? '').trim();
+      let wrote = false;
+      try {
+        // step 22: match / team / party locked "Luôn bật"; no grade / class control; relaxing the hours is refused on the card
+        for (const ch of ['match', 'team', 'party']) {
+          await expect(page.getByTestId(`policy-card-${ch}`).getByText('Luôn bật')).toBeVisible();
+          await expect(page.getByTestId(`policy-card-${ch}`).getByRole('switch')).toHaveCount(0);
+        }
+        await expect(page.locator('.ant-tabs-tabpane-active').getByText(/Khối|lớp|tên thật/i)).toHaveCount(0);
+        const shown = ((await page.getByTestId('policy-card-world').locator('.ant-select').last().textContent()) ?? '').trim();
+        test.info().annotations.push({ type: 'step-21', description: `inherited strictness shown on the World card: ${shown}` });
+        await strict('Nhắn riêng');
+        await setTime('Giờ bắt đầu Nhắn riêng', '05:00');
+        await setTime('Giờ kết thúc Nhắn riêng', '23:00');
+        const relax = await save('E2E F122 bước 22: thử nới giờ vượt cấp trên');
+        wrote = relax.status() < 300;
+        expect(relax.status()).toBe(422);
+        const problem = (await relax.json()) as { code?: string; field?: string; channel_type?: string };
+        expect(problem).toMatchObject({ code: 'CHAT_POLICY_RELAX_NOT_ALLOWED', field: 'allowed_hours', channel_type: 'direct' });
+        await expect(page.getByTestId('policy-card-direct').getByRole('alert')).toContainText('(giờ chat)');
+        // step 21: DM off + world hours narrowed → 200, own vs inherited labels
+        await open();
+        await page.getByRole('switch', { name: 'Bật Nhắn riêng', exact: true }).click();
+        await strict('World');
+        await setTime('Giờ bắt đầu World', '07:00');
+        await setTime('Giờ kết thúc World', '20:00');
+        const narrowed = await save('E2E F122 bước 21: tắt nhắn riêng, thu hẹp giờ world');
+        wrote = true;
+        expect(narrowed.status()).toBe(200);
+        expect((await narrowed.request().allHeaders())['if-match']).toBeTruthy();
+        await expect(page.getByText('Đã lưu chính sách chat của trường.')).toBeVisible();
+        await open();
+        await expect(page.getByTestId('policy-card-direct').getByText('Trường đặt')).toBeVisible();
+        await expect(page.getByTestId('policy-card-world').getByText('Trường đặt')).toBeVisible();
+        await expect(page.getByTestId('policy-card-area').getByText('Kế thừa')).toBeVisible();
+        await expect(page.getByRole('switch', { name: 'Bật Nhắn riêng', exact: true })).toHaveAttribute('aria-checked', 'false');
+        // step 28: preset for the whole school, no grade choice
+        await page.getByRole('radio', { name: /^Chỉ tin nhắn nhanh và biểu tượng cảm xúc/ }).check();
+        const preset = await save('E2E F122 bước 28: chế độ chỉ tin nhắn nhanh cho cả trường');
+        expect(preset.status()).toBe(200);
+        expect(((await preset.request().postDataJSON()) as { chat_policy_preset?: string }).chat_policy_preset).toBe('quick_message_emote_only');
+      } finally {
+        if (wrote) {
+          // back to the inherited values: preset standard, DM on, no school hours (a school policy cannot be removed — no
+          // delete operation — so the rules left equal the values of the levels above)
+          await open();
+          await page.getByRole('radio', { name: /^Chuẩn/ }).check();
+          const dm = page.getByRole('switch', { name: 'Bật Nhắn riêng', exact: true });
+          if ((await dm.getAttribute('aria-checked')) === 'false' && (await dm.isDisabled())) {
+            // core-api without exclude_school (T050 fix not deployed): the effective policy holds the school's own "off",
+            // so the editor cannot turn DM back on — the save is rewritten to the values read before the test wrote
+            test.info().annotations.push({ type: 'step-21', description: 'teardown through a rewritten save: DM switch locked by the school level (core-api before exclude_school)' });
+            const back = (ch: string) => {
+              const e = above.get(ch) ?? {};
+              return { channel_type: ch, enabled: true, allowed_kinds: e.allowed_kinds, slow_mode_seconds: e.slow_mode_seconds ?? 0, validation: { strictness: (e.strictness as string) ?? 'strict' },
+                max_text_length: e.max_text_length, rate: e.rate };
+            };
+            expect(above.get('direct')?.enabled, 'effective direct read before the test').toBe(true);
+            await page.route(SCHOOL_POLICY, async (r) => {
+              if (r.request().method() !== 'PUT') return r.continue();
+              const sent = r.request().postDataJSON() as { reason: string; chat_policy_preset: string };
+              return r.continue({ postData: JSON.stringify({ ...sent, rules: [back('direct'), back('world')] }) });
+            });
+          } else if ((await dm.getAttribute('aria-checked')) === 'false') await dm.click();
+          // controls of a channel that is off are not rendered (the rewritten save covers them)
+          for (const ch of ['Nhắn riêng', 'World']) if (await page.getByRole('combobox', { name: `Độ nghiêm ${ch}`, exact: true }).count()) await strict(ch);
+          for (const ch of ['Nhắn riêng', 'World']) {
+            for (const end of ['Giờ bắt đầu', 'Giờ kết thúc']) {
+              const input = page.getByRole('textbox', { name: `${end} ${ch}`, exact: true });
+              if (!(await input.count()) || !(await input.inputValue())) continue;
+              await input.hover();
+              await input.locator('xpath=ancestor::div[contains(@class,"ant-picker")][1]').locator('.ant-picker-clear').click();
+            }
+          }
+          const restored = await save('E2E F122: khôi phục giá trị kế thừa sau kiểm thử');
+          await page.unroute(SCHOOL_POLICY);
+          expect(restored.status()).toBe(200);
+          // the stored document (the save may have been rewritten above)
+          const body = (await restored.json()) as { chat_policy_preset: string; rules: { channel_type: string; enabled?: boolean; allowed_hours?: unknown }[] };
+          expect(body.chat_policy_preset).toBe('standard');
+          for (const r of body.rules) {
+            expect(r.enabled, `${r.channel_type} enabled`).not.toBe(false);
+            expect(r.allowed_hours, `${r.channel_type} hours`).toBeUndefined();
+          }
+          await open();
+          await expect(page.getByRole('switch', { name: 'Bật Nhắn riêng', exact: true })).toHaveAttribute('aria-checked', 'true');
+          await expect(page.getByRole('radio', { name: /^Chuẩn/ })).toBeChecked();
+          await expect(page.getByTestId('policy-card-direct').getByText(/^Cấp trên:/)).toHaveText(limit);
+        }
+      }
+    });
+  });
+
+  test('step 24: tenant staff and the content admin get the 403 page on E/D chat-safety URLs, without the chunk', async ({ browser }) => {
+    for (const [user, tenant] of [['ad.truong.a'], ['qlcm.truong.a', /Demo A/], ['cm.noidung']] as const) {
+      let net!: NetworkLog;
+      await withSession(
+        browser,
+        user,
+        async ({ page }) => {
+          if (tenant) await enterTenant(page, tenant);
+          await page.getByRole('navigation', { name: 'Menu điều hướng' }).first().waitFor({ timeout: 60_000 });
+          for (const path of ['/live-ops/moderation-cases', '/live-ops/tenant-terms', '/platform-admin/moderation-switches', '/platform-admin/chat-safety']) {
+            await spaGoto(page, path);
+            await expect(page.getByText(FORBIDDEN), `${user} ${path}`).toBeVisible({ timeout: 60_000 });
+          }
+          const chunks = net.all().filter((r) => LIVE_OPS_CHUNK.test(r.path) || PLATFORM_CHUNK.test(r.path));
+          expect(chunks.map((r) => r.path), `${user}: no E/D chunk`).toEqual([]);
+          expect(net.api().filter((r) => /\/admin\/(moderation|chat)\//.test(apiPath(r))), `${user}: no E/D API call`).toEqual([]);
+        },
+        (c) => {
+          net = recordNetwork(c);
+        },
+      );
+    }
+  });
+
+  test('steps 25, 26: VPN notice (SIMULATED: internal gateway dropped by a route), limits with counters, retry keeps the key', async ({ browser }) => {
+    await withSession(browser, 'sm.antoan', async ({ page, context }) => {
+      // step 25 — SIMULATION (UI evidence only): every request to the internal gateway prefix fails like an unreachable VPN
+      await spaGoto(page, '/live-ops/tenant-terms');
+      let blocked = 0;
+      await context.route(/\/__internal\//, (r) => {
+        blocked += 1;
+        return r.abort('connectionfailed');
+      });
+      // a fresh load: no cached query, every E/D call goes through the dropped route (the client retries with backoff first)
+      await spaGoto(page, '/live-ops/moderation-cases');
+      await page.reload();
+      await expect(page.getByText(/Cần kết nối mạng quản trị \(VPN\)/).first()).toBeVisible({ timeout: 120_000 });
+      test.info().annotations.push({ type: 'step-25', description: `SIMULATED: ${blocked} request(s) to the internal gateway dropped` });
+      await context.unroute(/\/__internal\//);
+      // step 26a: pasted long text is cut at maxLength with a counter (case note 1000)
+      await spaGoto(page, '/live-ops/tenant-terms');
+      await spaGoto(page, '/live-ops/moderation-cases');
+      const rows = tableRows(page);
+      await expect(rows.first()).toBeVisible({ timeout: 60_000 });
+      await rows.filter({ hasText: TH_DEMO_A }).filter({ hasNotText: 'Đã đóng' }).first().getByRole('link', { name: 'Mở', exact: true }).click();
+      const note = page.locator('form[id="case_act"], form[name="case_act"]').first().getByLabel('Ghi chú', { exact: true });
+      await note.fill('x'.repeat(1200));
+      expect((await note.inputValue()).length).toBe(1000);
+      await expect(page.getByText('1000/1000')).toBeVisible();
+      await note.fill('');
+      // step 26b: the network drops during a confirmation; the retry of the same intent sends the same Idempotency-Key
+      await spaGoto(page, '/live-ops/tenant-terms');
+      await openSelect(page, 'Lọc tenant');
+      await openOptions(page).filter({ hasText: TH_DEMO_A }).first().click();
+      await page.keyboard.press('Escape');
+      await page.getByRole('tab', { name: 'Nhóm từ', exact: true }).click({ timeout: 60_000 });
+      const sw = page.getByRole('switch', { name: 'Bật/tắt Chính trị, tôn giáo', exact: true });
+      const wasOn = (await sw.getAttribute('aria-checked')) === 'true';
+      const keys: string[] = [];
+      let dropped = false;
+      await context.route(/tenant-categories\/[^/]+:toggle$/, async (r) => {
+        keys.push(r.request().headers()['idempotency-key'] ?? '');
+        if (!dropped) {
+          dropped = true;
+          return r.abort('internetdisconnected');
+        }
+        return r.continue();
+      });
+      try {
+        // the first attempt is dropped; the API client retries the write by itself (it carries an Idempotency-Key —
+        // shared/api/client.ts) with the SAME key, and the toggle lands once
+        const ok = page.waitForResponse((r) => /tenant-categories\/[^/]+:toggle$/.test(new URL(r.url()).pathname) && r.request().method() !== 'GET', { timeout: 60_000 });
+        await sw.click();
+        const dlg = page.getByRole('dialog');
+        await dlg.getByLabel('Lý do', { exact: true }).fill('E2E F122 bước 26: mạng rớt rồi thử lại YC-E2E-026');
+        await dlg.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+        expect((await ok).status()).toBeLessThan(300);
+        expect(keys).toHaveLength(2);
+        expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+        expect(keys[1], 'retry keeps the Idempotency-Key').toBe(keys[0]);
+        await expect(dlg).toBeHidden({ timeout: 30_000 });
+        await expect(sw).toHaveAttribute('aria-checked', String(!wasOn), { timeout: 30_000 });
+      } finally {
+        await context.unroute(/tenant-categories\/[^/]+:toggle$/);
+        // put the category back as it was (verified)
+        if (((await sw.getAttribute('aria-checked')) === 'true') !== wasOn) {
+          await sw.click();
+          const dlg = page.getByRole('dialog');
+          await dlg.getByLabel('Lý do', { exact: true }).fill('E2E F122 bước 26: khôi phục như trước');
+          const back = page.waitForResponse((r) => /tenant-categories\/[^/]+:toggle$/.test(new URL(r.url()).pathname) && r.request().method() !== 'GET');
+          await dlg.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+          expect((await back).status()).toBeLessThan(300);
+        }
+        await expect(sw).toHaveAttribute('aria-checked', String(wasOn), { timeout: 30_000 });
+      }
+    });
+  });
+
+  test('step 29: platform default of menu.live_ops.tenant_terms off → menu gone, 403 FEATURE_DISABLED; the case queue cannot be turned off', async ({ browser }) => {
+    const flag: FlagTarget = { key: 'menu.live_ops.tenant_terms', kind: 'Menu' };
+    let hold: Awaited<ReturnType<typeof holdPermissions>> | undefined;
+    const sm = await openSession(browser, 'sm.antoan', async (c) => {
+      hold = await holdPermissions(c, /\/admin\/chat\/tenant-(terms|categories)/);
+    });
+    const admin = await openSession(browser, 'sa.admin');
+    let original: FlagState | undefined;
+    let queueTurnedOff = false;
+    const link = sm.page.locator('nav[aria-label="Menu điều hướng"] a[href="/live-ops/tenant-terms"]');
+    const pickTenant = async () => {
+      await spaGoto(sm.page, '/live-ops/moderation-cases');
+      await spaGoto(sm.page, '/live-ops/tenant-terms');
+      const listed = sm.page.waitForResponse((r) => /\/admin\/chat\/tenant-(terms|categories)/.test(new URL(r.url()).pathname), { timeout: 60_000 });
+      await openSelect(sm.page, 'Lọc tenant');
+      await openOptions(sm.page).filter({ hasText: TH_DEMO_A }).first().click();
+      await sm.page.keyboard.press('Escape');
+      return listed;
+    };
+    try {
+      expect((await pickTenant()).status()).toBe(200);
+      await expect(link.first()).toBeVisible();
+      original = await readFlag(admin.page, flag);
+      await setFlag(admin.page, flag, 'off', 'E2E F122 bước 29: tắt tạm menu từ bổ sung của tenant');
+      // the backend applies the change within tens of seconds: the stale portal (permissions held) asks again until refused
+      await expect
+        .poll(
+          async () => {
+            if (!hold!.disabledSeen()) {
+              await sm.page.reload();
+              await sm.page.getByRole('navigation', { name: 'Menu điều hướng' }).first().waitFor({ timeout: 30_000 }).catch(() => undefined);
+              await pickTenant().catch(() => undefined);
+            }
+            return hold!.disabledSeen();
+          },
+          { timeout: 4 * 60_000, intervals: [15_000] },
+        )
+        .toBe(true);
+      expect(hold!.featureKey()).toBe('menu.live_ops.tenant_terms');
+      test.info().annotations.push({ type: 'step-29', description: `refused calls: ${hold!.apiCalls().join(', ')}` });
+      await expect(sm.page.getByText('Tính năng đang tắt').first()).toBeVisible({ timeout: 30_000 });
+      await expect.poll(() => hold!.reloadsAfterRelease(), { timeout: 60_000 }).toBeGreaterThan(0);
+      await expect(link).toHaveCount(0, { timeout: 60_000 });
+      // the case queue is protected: the editor offers no "Tắt"; a request that still asks for it gets 422 from the server
+      const row = await flagRow(admin.page, { key: 'menu.live_ops.moderation_cases', kind: 'Menu' });
+      await row.getByRole('button', { name: 'Sửa' }).click();
+      const dialog = admin.page.getByRole('dialog');
+      await expect(dialog.getByText('Mục được bảo vệ: không tắt được.')).toBeVisible();
+      await expect(dialog.getByLabel('Tắt', { exact: true })).toBeDisabled();
+      await admin.page.route(/\/admin\/feature-flags\/menu\.live_ops\.moderation_cases$/, async (r) => {
+        const body = { ...(r.request().postDataJSON() as Record<string, unknown>), state: 'disabled' };
+        return r.continue({ postData: JSON.stringify(body) });
+      });
+      await dialog.getByLabel('Lý do').fill('E2E F122 bước 29: thử tắt hàng đợi case (phải bị từ chối)');
+      const refused = admin.page.waitForResponse((r) => /\/feature-flags\/menu\.live_ops\.moderation_cases$/.test(r.url()) && r.request().method() === 'PUT');
+      await dialog.getByRole('button', { name: 'Lưu' }).click();
+      const res = await refused;
+      queueTurnedOff = res.status() < 300;
+      expect(res.status()).toBe(422);
+      expect(((await res.json()) as { code?: string }).code).toBe('FEATURE_NOT_DISABLEABLE');
+      await admin.page.unroute(/\/admin\/feature-flags\/menu\.live_ops\.moderation_cases$/);
+      await dialog.getByRole('button', { name: /Hủy|Cancel/ }).click();
+      await expect(sm.page.locator('nav[aria-label="Menu điều hướng"] a[href="/live-ops/moderation-cases"]').first()).toBeVisible();
+    } finally {
+      await admin.page.unroute(/\/admin\/feature-flags\//).catch(() => undefined);
+      if (queueTurnedOff) await setFlag(admin.page, { key: 'menu.live_ops.moderation_cases', kind: 'Menu' }, 'on', 'E2E F122 bước 29: khôi phục hàng đợi case');
+      if (original) {
+        await setFlag(admin.page, flag, original, 'E2E F122 bước 29: khôi phục sau kiểm thử');
+        expect(await readFlag(admin.page, flag), 'flag restored').toBe(original);
+      }
+      await sm.close();
+      await admin.close();
+    }
+  });
+});
+
+test.describe('@F122-live quickstart T050 — club (bước 23, phần đọc)', () => {
+  test.skip(!e2eReady, 'real stack not configured (EW_E2E_PORTAL_URL, EW_E2E_PASSWORD) — OQ F051-9');
+  test.describe.configure({ timeout: 10 * 60_000 });
+  test.use({ actionTimeout: 45_000, navigationTimeout: 90_000 });
+
+  // Approve and "Gỡ thành viên" are not run: a club waiting for approval needs a student to create it in the game and a
+  // removable member needs a second student to join (student logins + the one-device rule on the shared stack), and a
+  // removal cannot be undone from the portal. Only the read side runs here.
+  test('step 23 (read): clubs of the school by status, members by nickname with cursor pages, no club chat screen', async ({ browser }) => {
+    await withSession(browser, 'ad.truong.a', async ({ page }) => {
+      await spaGoto(page, '/school-lms/clubs');
+      await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toBeVisible({ timeout: 60_000 });
+      const listed = page.waitForResponse((r) => /\/social\/clubs$/.test(new URL(r.url()).pathname) && new URL(r.url()).searchParams.get('status') === 'active');
+      await pick(page, 'Trạng thái', 'Đang hoạt động');
+      expect((await listed).status()).toBe(200);
+      await page.waitForTimeout(2000);
+      const rows = tableRows(page);
+      const count = await rows.count();
+      test.info().annotations.push({ type: 'step-23', description: `active clubs of DEMOA1: ${count}` });
+      if (!count) return;
+      const members = page.waitForResponse((r) => /\/clubs\/[^/]+\/members$/.test(new URL(r.url()).pathname));
+      await rows.first().getByRole('button', { name: 'Thành viên', exact: true }).click();
+      expect((await members).status()).toBe(200);
+      const dlg = page.getByRole('dialog');
+      await expect(dlg.getByRole('columnheader', { name: 'Biệt danh', exact: true })).toBeVisible();
+      await dlg.getByRole('button', { name: 'Close' }).click();
+    });
   });
 });

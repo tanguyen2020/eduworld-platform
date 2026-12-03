@@ -11,14 +11,13 @@ import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect, SensitiveTerm
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
-import { LIMITS, SafetyError } from '../../../shared/chatSafety/ui';
+import { LIMITS, SafetyError, SENSITIVE_SEVERITIES } from '../../../shared/chatSafety/ui';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useMediaQuery } from '../../../shell/useMediaQuery';
 import { PublishDialog } from '../../../shared/chatSafety/PublishDialog';
 import { formatTime } from '../ui';
 import { useAllCategories, useAllowlist, useCatalogWrites, useCategories, useTerms, useTestTerms, useVersions, type Category, type CategoryInput, type Term, type TermFilters } from './api';
 
-const SEVERITIES = ['low', 'medium', 'high', 'critical'] as const;
 const ACTIONS = ['allow', 'mask', 'block', 'hold_for_review', 'block_and_alert'] as const;
 const MATCH_TYPES = ['word', 'phrase', 'pattern'] as const;
 
@@ -58,7 +57,7 @@ function CategoryDialog({ editing, writes, onClose }: { editing: Category | 'new
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} {...openapiInputProps(LIMITS.categoryDescription)} />
         </Form.Item>
         <Form.Item name="severity" label={t('chatSafety.categories.severity')}>
-          <SearchSelect aria-label={t('chatSafety.categories.severity')} options={SEVERITIES.map((s) => ({ value: s, label: t(`chatSafety.termSeverity.${s}`) }))} />
+          <SearchSelect aria-label={t('chatSafety.categories.severity')} options={SENSITIVE_SEVERITIES.map((s) => ({ value: s, label: t(`chatSafety.termSeverity.${s}`) }))} />
         </Form.Item>
         <Form.Item name="default_action" label={t('chatSafety.categories.defaultAction')}>
           <SearchSelect aria-label={t('chatSafety.categories.defaultAction')} options={ACTIONS.map((a) => ({ value: a, label: t(`chatSafety.decision.${a}`) }))} />

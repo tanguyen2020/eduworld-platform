@@ -245,6 +245,7 @@
       "published": "Đã phát hành"
     },
     "termSeverity": {
+      "watch": "Theo dõi",
       "low": "Thấp",
       "medium": "Trung bình",
       "high": "Cao",
@@ -385,6 +386,7 @@
       "slowModeOf": "Slow mode {{channel}}",
       "strictness": "Độ nghiêm",
       "strictnessOf": "Độ nghiêm {{channel}}",
+      "strictnessInherited": "Theo cấp trên",
       "tab": "Chính sách chat",
       "to": "Giờ kết thúc {{channel}}"
     },

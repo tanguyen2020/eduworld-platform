@@ -97,7 +97,8 @@ export function useEffectivePolicies(schoolId: string | undefined) {
       queryFn: async () => {
         try {
           return await api.call<EffectivePolicy>(
-            api.client.GET('/tenant/chat-policies:effective', { params: { query: { school_id: schoolId!, channel_type: ch } }, headers: scope.headers }),
+            // the levels ABOVE the school (exclude_school): the limits of the editor, not bounded by the school's own rule (T050)
+            api.client.GET('/tenant/chat-policies:effective', { params: { query: { school_id: schoolId!, channel_type: ch, exclude_school: true } }, headers: scope.headers }),
           );
         } catch (e) {
           if (e instanceof ApiError && e.status === 404) return null; // no rule above: the channel is off for the school

@@ -31,7 +31,7 @@ type PolicyCommands interface {
 type PolicyQueries interface {
 	GetLevel(ctx context.Context, scopeType string, scopeID uuid.UUID) (read.PolicyRow, error)
 	GetPlatform(ctx context.Context) (read.PolicyRow, error)
-	GetEffective(ctx context.Context, school uuid.UUID, channelType string) (query.EffectiveView, error)
+	GetEffective(ctx context.Context, school uuid.UUID, channelType string, aboveSchool bool) (query.EffectiveView, error)
 	GetCommonOverride(ctx context.Context) (read.CommonOverrideRow, error)
 }
 
@@ -212,7 +212,14 @@ func (h PolicyHandlers) effective(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, problem.Invalid("school_id", problem.SubInvalid, "must be a UUID"))
 		return
 	}
-	v, err := h.Queries.GetEffective(r.Context(), school, r.URL.Query().Get("channel_type"))
+	aboveSchool := false
+	if raw := r.URL.Query().Get("exclude_school"); raw != "" {
+		if aboveSchool, err = strconv.ParseBool(raw); err != nil {
+			fail(w, r, problem.Invalid("exclude_school", problem.SubInvalid, "must be true or false"))
+			return
+		}
+	}
+	v, err := h.Queries.GetEffective(r.Context(), school, r.URL.Query().Get("channel_type"), aboveSchool)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -233,6 +240,9 @@ func (h PolicyHandlers) effective(w http.ResponseWriter, r *http.Request) {
 			out["rate"] = rate
 		}
 		out["slow_mode_seconds"] = e.SlowModeSeconds
+		if e.Strictness != "" {
+			out["strictness"] = e.Strictness // the highest level: a lower level may only raise it (F122 T050)
+		}
 		hours := []policy.TimeWindow{}
 		for _, ws := range e.Hours {
 			hours = append(hours, ws...)

@@ -21,7 +21,7 @@ const STATE_LABEL: Record<FlagState, string> = { on: 'Bật', off: 'Tắt', inhe
 const FLAGS_PATH = '/platform-admin/feature-toggles';
 
 /** Opens the flag list filtered by kind (and tenant) and loads pages until the row of the key is there. */
-async function flagRow(page: Page, f: FlagTarget): Promise<Locator> {
+export async function flagRow(page: Page, f: FlagTarget): Promise<Locator> {
   await spaGoto(page, FLAGS_PATH);
   await openSelect(page, 'Loại');
   await openOptions(page).filter({ hasText: new RegExp(`^${f.kind}$`) }).first().click();

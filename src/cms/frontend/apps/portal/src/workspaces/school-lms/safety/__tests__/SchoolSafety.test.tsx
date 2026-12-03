@@ -152,6 +152,36 @@ describe('Chính sách chat trường (F122-AC-21, AC-22, AC-28) và nhóm từ 
     expect(state.schoolPolicy?.version).toBe(1);
     // after saving the card is the school's own rule and the next save sends If-Match "1"
     expect(await within(screen.getByTestId('policy-card-direct')).findByText('Trường đặt')).toBeInTheDocument();
+    // T050 2026-12-03: the limits are the levels ABOVE the school (exclude_school=true) — the school turns its own DM back on
+    expect(backend.calls('GET', '/tenant/chat-policies:effective').every((r) => new URLSearchParams(r.search).get('exclude_school') === 'true')).toBe(true);
+    const dm = within(screen.getByTestId('policy-card-direct')).getByRole('switch', { name: 'Bật Nhắn riêng' });
+    await waitFor(() => expect(dm).not.toBeDisabled());
+    const before = backend.calls('PUT', `/tenant/chat-policies/school/${CS.schoolA}`).length;
+    await user.click(dm);
+    fireEvent.change(screen.getByLabelText('Lý do'), { target: { value: 'Trường mở lại nhắn riêng sau họp phụ huynh' } });
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(backend.calls('PUT', `/tenant/chat-policies/school/${CS.schoolA}`)).toHaveLength(before + 1));
+    const reopened = backend.calls('PUT', `/tenant/chat-policies/school/${CS.schoolA}`).at(-1)!;
+    expect(reopened.headers['if-match']).toBe('"1"');
+    expect((reopened.body as { rules: unknown[] }).rules).toEqual([expect.objectContaining({ channel_type: 'direct', enabled: true, validation: { strictness: 'strict' } })]);
+  });
+
+  it('F122-AC-21 (T050 2026-12-03): an inherited channel sends back the strictness of the levels above (not "standard", a relaxation of "strict"); a raised one is sent', async () => {
+    const { backend, user } = await renderSafety('/school-lms/chat-safety', { account: 'ad.truong.a' });
+    const match = await screen.findByTestId('policy-card-match');
+    // the inherited strictness is the effective one of the levels above (platform "strict"), not "Chuẩn"
+    expect(within(match).getByText('Nghiêm')).toBeInTheDocument();
+    expect(within(match).queryByText('Chuẩn')).toBeNull();
+    fireEvent.change(within(match).getByRole('spinbutton'), { target: { value: '8' } });
+    fireEvent.blur(within(match).getByRole('spinbutton'));
+    await pick(user, 'Độ nghiêm World', 'Rất nghiêm');
+    fireEvent.change(screen.getByLabelText('Lý do'), { target: { value: 'Giảm tốc độ chat trong trận cho cả trường' } });
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    expect(await screen.findByText('Đã lưu chính sách chat của trường.')).toBeInTheDocument();
+    const rules = (backend.calls('PUT', `/tenant/chat-policies/school/${CS.schoolA}`).at(-1)!.body as { rules: { channel_type: string; validation?: unknown }[] }).rules;
+    const byType = new Map(rules.map((r) => [r.channel_type, r]));
+    expect(byType.get('match')?.validation).toEqual({ strictness: 'strict' });
+    expect(byType.get('world')?.validation).toEqual({ strictness: 'very_strict' });
   });
 
   it('F122-AC-22: CHAT_POLICY_ALWAYS_ON and VALIDATION_FAILED by code', async () => {

@@ -13,7 +13,7 @@
 // F122-AC-26 maxLength + counters; the same Idempotency-Key on a retry of the same intent.
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CS, renderSafety, T_A, T_COMMON } from '../../../../test/chat-safety-mock';
+import { chatSafetyState, CS, renderSafety, T_A, T_COMMON } from '../../../../test/chat-safety-mock';
 import { problem, stopPortals, TENANTS } from '../../../../test/portal-harness';
 
 vi.setConfig({ testTimeout: 900_000 }); // whole-portal screens on a shared, throttled CPU (other agents run tests too)
@@ -245,6 +245,24 @@ describe('Thông báo nhà trường (F122-AC-05)', () => {
     expect(call.headers['x-tenant-id']).toBe(T_A);
     expect(call.headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
     expect(call.body).toEqual({ school_id: CS.schoolA, student_ids: [CS.studentA], summary: 'Học sinh bị trêu chọc lặp lại; đã khóa chat 24 giờ.' });
+  });
+
+  it('nickname case (T050 2026-12-03): one school and no message evidence — its students are still listed', async () => {
+    // live run: the case of a nickname report has no message, so the school of its student was never known and the drawer
+    // said "Không có học sinh liên quan thuộc trường này" — the school could not be notified. With one school on the case,
+    // its students are the students of that school (the server checks each one again, notifySchoolForCase).
+    const state = chatSafetyState();
+    state.messages = [];
+    Object.assign(state.cases[0]!, { school_ids: [CS.schoolA], subject_user_ids: [CS.studentA], target_type: 'user', evidence_message_ids: [] });
+    const { backend, user } = await renderSafety(`/live-ops/moderation-cases/${CS.caseA}`, { account: 'sm.antoan', state });
+    await user.click(await screen.findByRole('button', { name: 'Gửi thông báo trường' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Gửi thông báo nhà trường' });
+    await pick(user, 'Trường nhận thông báo', CS.schoolA);
+    await user.click(await within(drawer).findByRole('checkbox', { name: CS.studentA }));
+    fireEvent.change(within(drawer).getByLabelText('Tóm tắt cho nhà trường'), { target: { value: 'Nickname không phù hợp; đã đặt lại nickname.' } });
+    await user.click(within(drawer).getByRole('button', { name: 'Gửi thông báo' }));
+    await waitFor(() => expect(backend.calls('POST', `/admin/moderation/cases/${CS.caseA}:notify-school`)).toHaveLength(1));
+    expect(backend.calls('POST', `/admin/moderation/cases/${CS.caseA}:notify-school`)[0]!.body).toMatchObject({ school_id: CS.schoolA, student_ids: [CS.studentA] });
   });
 
   it('a case of the common tenant has no notify button but "Liên hệ trực tiếp"', async () => {

@@ -4045,6 +4045,13 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/ChannelType'
+        - name: exclude_school
+          in: query
+          required: false
+          description: 'true = chỉ các cấp trên trường (platform ∩ mặc định tenant chung ∩ tenant), không gồm rule của chính trường — giới hạn cho trình sửa chính sách trường (F122 T050)'
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: OK
@@ -8523,6 +8530,13 @@ components:
         slow_mode_seconds:
           type: integer
           minimum: 0
+        strictness:
+          type: string
+          description: Độ nghiêm cao nhất của các cấp (`validation.strictness`); cấp dưới chỉ được nâng — portal gửi lại giá trị này cho channel kế thừa (F122 T050). Vắng khi channel tắt hoặc không cấp nào đặt
+          enum:
+            - standard
+            - strict
+            - very_strict
         allowed_hours:
           type: array
           maxItems: 14

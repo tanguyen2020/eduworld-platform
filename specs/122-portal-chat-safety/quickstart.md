@@ -60,14 +60,40 @@ make web-test
 
 ## 5. Kết quả chạy thật (T050)
 
-Bước 3, 4, 15, 16 chạy bằng `sm.antoan` ngày 2026-11-29 (portal dev từ worktree, Playwright `apps/portal/tests/e2e/chat-safety/safety-team-live.spec.ts` 3/3, stack image `6b499803`); chi tiết ở [tasks.md](tasks.md) T050. Lượt 2026-12-03 **không chạy được**: mọi container `eduworld-*` của stack compose đã dừng (`Exited (255)`, không cổng 9080/9180/8180 nào mở) và lượt này không được khởi động lại container — các bước còn lại giữ "chưa chạy".
+- **2026-11-29:** bước 3, 4, 15, 16 bằng `sm.antoan` (portal dev từ worktree, stack image `6b499803`); chi tiết ở [tasks.md](tasks.md) T050.
+- **2026-12-03:** mọi bước còn lại trên stack local đang chạy (gateway `:9080`, gateway nội bộ `:9180`), portal dev từ worktree (Vite `:5173`, mã đã sửa của lượt này), backend **chưa build lại** (image hiện hành). Playwright `apps/portal/tests/e2e/chat-safety/safety-team-live.spec.ts`, các describe `@F122-live quickstart T050 …` (tài khoản seed, mật khẩu qua biến môi trường). Ghi chú "stack dừng" của lượt trước cùng ngày là sai. Mọi công tắc, cờ và chính sách test đổi đều được khôi phục và kiểm lại trong teardown: `spam` của TH Demo A (tắt ~30 giây mỗi lượt chạy bước 10–14), cờ `menu.live_ops.tenant_terms` (bước 29), nhóm từ "Chính trị, tôn giáo" (bước 26), chính sách chat của DEMOA1 (bước 21/28 — không xóa được tài liệu cấp trường, nên còn lại một tài liệu `E2E F122: khôi phục …` có rule bằng giá trị cấp trên, preset `standard`, không giờ riêng).
 
 | # | Kết quả | Đạt |
 |---|---|---|
-| 1, 2 | Chưa chạy với stack thật (Playwright `chat-safety.spec.ts` chỉ đọc — chưa chạy lại trên stack) | — |
-| 3 | Nhận case ở hàng chờ (T067) `200`, `restrict_text` 1 phút `200`, đóng case `200`; mọi lệnh ghi có `Idempotency-Key`, `If-Match`, `X-Tenant-Id` = tenant case. "Ẩn tin" không chạy (case báo cáo nickname, không có tin trong bằng chứng) | ✓ (trừ ẩn tin) |
-| 4 | Tab thứ hai với ETag cũ → `412` + "Case đã được người khác thay đổi — đã tải lại"; `account_lock` → `403` + "Bạn không có quyền thực hiện thao tác này. Mã truy vết: …" | ✓ |
-| 5–14 | Chưa chạy (stack dừng 2026-12-03) | — |
-| 15 | Trên `th-demo-a`: thêm từ placeholder `2xx`; publish thiếu mã yêu cầu bị chặn; có `YC-E2E-015` → `2xx` | ✓ |
-| 16 | "Chính trị, tôn giáo" tắt rồi bật lại có lý do (`2xx`, trạng thái khôi phục); "Từ thô tục" khóa | ✓ |
-| 17–29 | Chưa chạy (stack dừng 2026-12-03) | — |
+| 1 | `sm.antoan`: chỉ menu Kiểm duyệt (+ danh mục D chỉ đọc); cột Tenant, SLA; dropdown tenant từ `listModerationCaseTenants` ("EduWorld chung", "th-demo-a" — TH Demo A hiện mã vì projection tên tenant chưa có tên hiển thị), không gọi `listTenants`; lọc p1 → `severity=p1` (26 dòng) | ✓ |
+| 2 | Mở case p1: bằng chứng (gốc, revision), lịch sử; ô tìm `q` chỉ gọi `…/cases/{id}/messages` của case | ✓ |
+| 3 | (2026-11-29) Nhận case ở hàng chờ `200`, `restrict_text` `200`, đóng `200`; header đủ. "Ẩn tin" không chạy (case nickname) | ✓ (trừ ẩn tin) |
+| 4 | (2026-11-29) ETag cũ → `412` + tải lại; `account_lock` → `403` + mã truy vết | ✓ |
+| 5 | Case mở của TH Demo A: chọn trường → danh sách học sinh của trường đó (≤ 20); gửi `2xx` (lượt chạy sau: case đã có thông báo, không gửi lại); case tenant chung không có nút, ghi "liên hệ trực tiếp". **Lỗi đã sửa (T068):** case nickname (không có tin trong bằng chứng) không liệt kê học sinh nào | ✓ |
+| 6 | "Thông báo nhà trường" của platform: lọc `overdue=true`, `acknowledged=true` đúng tham số, danh sách theo trạng thái | ✓ |
+| 7 | `sa.admin`: lọc Ngôn ngữ/Kiểu khớp/Trạng thái → `listSensitiveTerms?locale=…&match_type=…&status=…`; thêm term placeholder (validate trước) rồi xóa mềm có xác nhận. **Lỗi đã sửa (T069):** mức `watch` hiện khóa i18n thô | ✓ |
+| 8 | Thử chuỗi → quyết định (+ `masked_text` khi che); tab Phiên bản có Recall / Tỉ lệ chặn nhầm; publish thiếu tóm tắt bị chặn, có tóm tắt → `2xx`, phiên bản danh mục 2 (Recall 100%, chặn nhầm 0%; test chỉ publish khi không có bản nháp của người khác) | ✓ |
+| 9 | `sm.antoan` mở danh mục: chỉ đọc (không Thêm/Sửa/Xóa/Publish), không nội dung term trong `localStorage`/console; `/platform-admin/moderation-switches` → trang 403 | ✓ |
+| 10 | `sa.admin` lọc TH Demo A: dòng Platform + TH Demo A, 10 công tắc (5 + 5), PII/dụ dỗ "Luôn bật". Phần "bước cấp trên tắt bị khóa" **không chạy** (phải tắt một bước platform trên stack dùng chung) — phủ bởi Vitest `ChatSafety.test.tsx` (`a step off at platform level is locked on tenant rows`) | ✓ (một phần) |
+| 11 | Không lý do/thời hạn → lỗi form, không request; lý do ngắn bị form chặn; lý do + "2 giờ" → `2xx` `pending_approval`, có `X-Tenant-Id` | ✓ |
+| 12 | Lịch sử: trước/sau "Mọi bước bật" → "Lọc spam", lý do, "Đã duyệt", actor + approver | ✓ |
+| 13 | `ad.truong.a`: banner "Đang tắt kiểm duyệt: Lọc spam — đến …" không có lý do; `sa.admin` lọc TH Demo A thấy banner; bỏ lọc → "N tenant đang tắt ít nhất một bước" + link Công tắc; bật lại → banner trường mất. `sm.antoan` không có banner (Clarifications 2026-11-24). **Chưa chạy:** "tua quá hạn → mất ≤ 60 s" (không đổi đồng hồ, không chờ hết hạn trên stack dùng chung) | ✓ (một phần) |
+| 14 | `ad.truong.b`: `moderation-status` `200`, không banner | ✓ |
+| 15, 16 | (2026-11-29) từ bổ sung có mã yêu cầu; nhóm từ bật/tắt, "Từ thô tục" khóa | ✓ |
+| 17 | `ad.donvi`: nhóm từ của tenant chỉ đọc (không công tắc, không cột term, mọi nhãn đã dịch) | ✓ |
+| 18 | `ad.truong.a`: danh sách gọi `created_from` (30 ngày), badge, không vùng chat; chi tiết có học sinh **theo mã** — module chat chưa trả `grade_level`/`display_name` (delta F121 WP-C1 "chờ áp", [Proposed]) | ✓ (thiếu khối) |
+| 19 | Tab thứ hai mở cùng thông báo; tab đầu xác nhận `2xx`; tab hai → `409` + "Thông báo đã được xác nhận" | ✓ |
+| 20 | 390 px: dạng thẻ (không bảng) + trang chi tiết có nút xác nhận | ✓ |
+| 21 | Tắt nhắn riêng + thu hẹp giờ World 07:00–20:00 → `200` có `If-Match`; thẻ "Trường đặt"/"Kế thừa" đúng. **Lỗi đã sửa (T070):** kênh kế thừa gửi `strictness: standard` (platform `strict`) → mọi lần lưu `422`; trường tắt nhắn riêng rồi không bật lại được. Trên image hiện hành test tự chọn "Nghiêm" và teardown ghi lại bằng request sửa body — **cần build lại `core-api`** để trình sửa chạy đúng không cần thao tác đó | ✓ |
+| 22 | `match`/`team`/`party` "Luôn bật", không control khối/lớp; nới giờ 05:00–23:00 → `422 CHAT_POLICY_RELAX_NOT_ALLOWED` (`field: allowed_hours`, `channel_type: direct`), hiện "(giờ chat)" trên thẻ Nhắn riêng | ✓ |
+| 23 | Màn club của trường: lọc trạng thái → `listClubs?status=active` `200` (DEMOA1: 0 club đang hoạt động). **Chưa chạy:** duyệt club `pending_approval`, Thành viên, Gỡ thành viên — seed không có club; cần học sinh tạo club trong game và thành viên thứ hai, thao tác gỡ không hoàn tác được | một phần |
+| 24 | `ad.truong.a`, `qlcm.truong.a` (vào TH Demo A), `cm.noidung`: 4 URL E/D → trang 403, không tải chunk live-ops/platform, không gọi API E/D | ✓ |
+| 25 | **MÔ PHỎNG (chỉ bằng chứng UI):** route chặn mọi request tới tiền tố gateway nội bộ (6 request bị chặn) → "Cần kết nối mạng quản trị (VPN)". Không tắt gateway thật (stack dùng chung) | ✓ (mô phỏng) |
+| 26 | Ghi chú case dán 1200 ký tự → còn 1000, "1000/1000"; rớt mạng lúc xác nhận nhóm từ → client tự thử lại với **cùng** `Idempotency-Key`, ghi đúng một lần; khôi phục và kiểm lại | ✓ |
+| 27 | Người đề xuất thấy "Yêu cầu của bạn — cần System Admin khác duyệt", không nút Phê duyệt; `sa.admin2` duyệt → công tắc tắt; yêu cầu khác bị `sa.admin2` từ chối (thiếu lý do bị chặn) → `2xx` có `If-Match`, `Idempotency-Key`, yêu cầu biến mất, công tắc không đổi | ✓ |
+| 28 | Preset `quick_message_emote_only` cho cả trường → `200` (body `chat_policy_preset`), không lựa chọn theo khối | ✓ |
+| 29 | Tắt mặc định platform `menu.live_ops.tenant_terms` → `sm.antoan` nhận `403 FEATURE_DISABLED`, "Tính năng đang tắt", menu mất; `menu.live_ops.moderation_cases` "Mục được bảo vệ: không tắt được", gửi `disabled` → `422 FEATURE_NOT_DISABLEABLE`; cờ khôi phục và kiểm lại | ✓ |
+
+**Sau khi stack được tạo lại từ image `ead05b3e` (2026-12-03, Keycloak khởi động lại):** không chạy lại được từ worktree: cổng `:5173` đã có tiến trình khác giữ, còn gateway công khai chỉ cho CORS từ `http://localhost:5173`/`:8060` (`deploy/apisix/standalone/public/apisix.yaml`), nên portal ở cổng khác báo "Cannot reach the server" ngay khi đăng nhập (môi trường, không phải lỗi sản phẩm). Kết quả bảng trên là của stack trước khi tạo lại.
+
+**Còn mở trước khi đánh dấu T050:** bước 13 (tua quá hạn), bước 23 (duyệt/gỡ thành viên club), bước 10 (khóa theo cấp trên trên stack thật), cột khối bước 18 (delta F121 WP-C1); build lại image `core-api` rồi chạy lại bước 21/28 không cần sửa body (T070).

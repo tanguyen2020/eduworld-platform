@@ -187,15 +187,15 @@ export function chatSafetyState() {
 export type ChatSafetyState = ReturnType<typeof chatSafetyState>;
 
 const EFFECTIVE: Record<string, Record<string, unknown>> = {
-  direct: { channel_type: 'direct', enabled: true, allowed_kinds: ['text', 'emoji', 'quick'], max_text_length: 200, rate: { messages_per_minute: 10, burst: 2 }, slow_mode_seconds: 0,
+  direct: { channel_type: 'direct', enabled: true, allowed_kinds: ['text', 'emoji', 'quick'], max_text_length: 200, rate: { messages_per_minute: 10, burst: 2 }, slow_mode_seconds: 0, strictness: 'strict',
     allowed_hours: [{ days: 'mon-sun', from: '06:30', to: '21:30' }], sources: [{ scope_type: 'platform', version: 5 }] },
-  world: { channel_type: 'world', enabled: true, allowed_kinds: ['text', 'emoji', 'quick'], max_text_length: 120, rate: { messages_per_minute: 6, burst: 2 }, slow_mode_seconds: 5,
+  world: { channel_type: 'world', enabled: true, allowed_kinds: ['text', 'emoji', 'quick'], max_text_length: 120, rate: { messages_per_minute: 6, burst: 2 }, slow_mode_seconds: 5, strictness: 'strict',
     allowed_hours: [{ days: 'mon-sun', from: '06:30', to: '21:30' }], sources: [{ scope_type: 'platform', version: 5 }] },
-  area: { channel_type: 'area', enabled: true, allowed_kinds: ['text', 'emoji', 'quick'], max_text_length: 120, rate: { messages_per_minute: 6, burst: 2 }, slow_mode_seconds: 5,
+  area: { channel_type: 'area', enabled: true, allowed_kinds: ['text', 'emoji', 'quick'], max_text_length: 120, rate: { messages_per_minute: 6, burst: 2 }, slow_mode_seconds: 5, strictness: 'strict',
     allowed_hours: [], sources: [{ scope_type: 'platform', version: 5 }] },
-  team: { channel_type: 'team', enabled: true, allowed_kinds: ['text', 'emoji', 'quick', 'sticker', 'gif'], max_text_length: 200, rate: { messages_per_minute: 20, burst: 5 }, slow_mode_seconds: 0, allowed_hours: [], sources: [{ scope_type: 'platform', version: 5 }] },
-  match: { channel_type: 'match', enabled: true, allowed_kinds: ['text', 'emoji', 'quick', 'sticker', 'gif'], max_text_length: 200, rate: { messages_per_minute: 20, burst: 5 }, slow_mode_seconds: 0, allowed_hours: [], sources: [{ scope_type: 'platform', version: 5 }] },
-  party: { channel_type: 'party', enabled: true, allowed_kinds: ['text', 'emoji', 'quick', 'sticker', 'gif'], max_text_length: 200, rate: { messages_per_minute: 20, burst: 5 }, slow_mode_seconds: 0, allowed_hours: [], sources: [{ scope_type: 'platform', version: 5 }] },
+  team: { channel_type: 'team', enabled: true, allowed_kinds: ['text', 'emoji', 'quick', 'sticker', 'gif'], max_text_length: 200, rate: { messages_per_minute: 20, burst: 5 }, slow_mode_seconds: 0, strictness: 'strict', allowed_hours: [], sources: [{ scope_type: 'platform', version: 5 }] },
+  match: { channel_type: 'match', enabled: true, allowed_kinds: ['text', 'emoji', 'quick', 'sticker', 'gif'], max_text_length: 200, rate: { messages_per_minute: 20, burst: 5 }, slow_mode_seconds: 0, strictness: 'strict', allowed_hours: [], sources: [{ scope_type: 'platform', version: 5 }] },
+  party: { channel_type: 'party', enabled: true, allowed_kinds: ['text', 'emoji', 'quick', 'sticker', 'gif'], max_text_length: 200, rate: { messages_per_minute: 20, burst: 5 }, slow_mode_seconds: 0, strictness: 'strict', allowed_hours: [], sources: [{ scope_type: 'platform', version: 5 }] },
 };
 
 /** Cursor page of a list (`cursor` = start index). */
@@ -466,7 +466,13 @@ export function installChatSafetyMock(backend: MockPortalBackend, state: ChatSaf
       state.schoolPolicy = { policy_id: '0193a4d2-a600-7000-8000-000000000001', scope_type: 'school', scope_id: x[1], version: (Number(state.schoolPolicy?.version ?? 0)) + 1, ...body };
       return json(200, state.schoolPolicy, { ETag: `"${String(state.schoolPolicy.version)}"` });
     }
-    if (key === 'GET /tenant/chat-policies:effective') return json(200, EFFECTIVE[q.get('channel_type') ?? ''] ?? EFFECTIVE.direct);
+    if (key === 'GET /tenant/chat-policies:effective') {
+      // EFFECTIVE = the levels above the school; without exclude_school=true the school rule takes part (as core-api does)
+      const above = (EFFECTIVE[q.get('channel_type') ?? ''] ?? EFFECTIVE.direct)!;
+      const own = ((state.schoolPolicy?.rules ?? []) as { channel_type: string; enabled?: boolean }[]).find((r) => r.channel_type === above.channel_type);
+      if (q.get('exclude_school') === 'true' || !own || own.enabled !== false) return json(200, above);
+      return json(200, { ...above, enabled: false, allowed_kinds: [], sources: [...(above.sources as unknown[]), { scope_type: 'school', version: state.schoolPolicy?.version }] });
+    }
     // ---- club members for staff (F122 T061) ----
     if ((x = m(/^\/tenant\/social\/clubs\/([^/:]+)\/members$/)) && rec.method === 'GET') {
       const rows = state.clubMembers[x[1]!];

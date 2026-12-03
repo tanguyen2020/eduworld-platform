@@ -13100,6 +13100,11 @@ export interface components {
                 scope_type: "platform" | "common_tenant_defaults" | "tenant" | "school";
                 version?: number;
             }[];
+            /**
+             * @description Độ nghiêm cao nhất của các cấp (`validation.strictness`); cấp dưới chỉ được nâng — portal gửi lại giá trị này cho channel kế thừa (F122 T050). Vắng khi channel tắt hoặc không cấp nào đặt
+             * @enum {string}
+             */
+            strictness?: "standard" | "strict" | "very_strict";
         };
         /** @description Role hiệu lực rút gọn của Principal (tóm tắt từ UserRole, ADR-0066) */
         EffectiveRole: {
@@ -44034,6 +44039,8 @@ export interface operations {
         parameters: {
             query: {
                 channel_type: components["schemas"]["ChannelType"];
+                /** @description true = chỉ các cấp trên trường (platform ∩ mặc định tenant chung ∩ tenant), không gồm rule của chính trường — giới hạn cho trình sửa chính sách trường (F122 T050) */
+                exclude_school?: boolean;
                 school_id: components["schemas"]["Uuid"];
             };
             header?: {

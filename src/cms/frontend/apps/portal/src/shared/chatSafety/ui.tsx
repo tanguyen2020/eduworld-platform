@@ -33,6 +33,9 @@ export const LIMITS = {
   userId: { source: 'schemas/Uuid', maxLength: 36 },
 } as const;
 
+/** Category severities of the contract (`SensitiveSeverity`), mildest first; `watch` = observe only (seed `context_watch`). */
+export const SENSITIVE_SEVERITIES = ['watch', 'low', 'medium', 'high', 'critical'] as const;
+
 /** Max students of one school notification (SchoolSafetyNotificationCreate.student_ids.maxItems). */
 export const MAX_NOTIFIED_STUDENTS = 20;
 
