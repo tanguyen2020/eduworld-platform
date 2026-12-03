@@ -1,4 +1,4 @@
-h1:H+X5olKRWlb5mGUqEtF2tYm0Wx7zx4pUI1YTJB5+9m8=
+h1:nOy/IAWWwHxCdoJYE+UQHKK9ydV4MOFYxL5x5/uLqcI=
 00000000000001_baseline.sql h1:V+RVDz3UEtGF7iZgjrvxor6e/BKQrfoOtRtOiI3rPRg=
 20261118000001_infra.sql h1:UYIO1YaVfAbTd0wW/x+b2X72bbf64ReWEsVYVT2aJ1M=
 20261119000010_infra_platform_grants.sql h1:7/0pq0LI7ubjoqTTP3umbcLxCUX0+IobbmQVQXbcwzM=
@@ -41,3 +41,4 @@ h1:H+X5olKRWlb5mGUqEtF2tYm0Wx7zx4pUI1YTJB5+9m8=
 20270101000103_f103_boss_question_plans.sql h1:s43covqRRnonFPjWq1NyD0/j+hQDsGeHL+DJGvtcwPU=
 20270201000134_infra_reconcile_grants.sql h1:pSapZsMoIfLHEJDBUHty7BQElTFVQSlYNy6NPvFS6Zg=
 20270202000028_f028_import_items.sql h1:CQWvFhYUwLPOVM5ditik8tTRCJiFpRhdJ4mHZyPDsR8=
+20270203000043_f043_progress_days.sql h1:+hDEvG1FF+8TPZLMosUJsWX6ysHU9IaSoDMBonJx3vc=

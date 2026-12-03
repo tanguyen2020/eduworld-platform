@@ -211,6 +211,7 @@ Bảng trên gồm hai loại: **read model trạng thái hiện tại** (`objec
 | Bảng rollup | Chiều | Độ hạt | Cột đo chính |
 |---|---|---|---|
 | `learning.progress_daily` | học sinh, `grade_level` (khối lúc event, ADR-0095), môn | ngày | số hoạt động, câu trả lời, câu đúng (tử/mẫu), câu `rapid_guess`, câu có gợi ý, giây học, hist thời gian |
+| `learning.progress_days` | học sinh, môn, trường, khối (khối ghi trên dòng `progress_daily`) | bitmap ngày từ `first_day` tới `last_day` | ngày có dòng `progress_daily` — nguồn đếm `active_students` distinct của dashboard trường và báo cáo tenant/platform (cùng định nghĩa §7; schema: DATABASE_DESIGN §2.7) |
 | `learning.rollup_school_daily` / `_weekly` / `_monthly` | trường, khối (lúc event), môn | ngày / tuần / tháng | học sinh hoạt động (distinct, chốt cuối ngày), hoạt động hoàn thành, độ chính xác (tử/mẫu), `rapid_guess` (tử/mẫu), giây học, bài giao nộp đúng hạn (tử/mẫu, khối lúc được giao) |
 | `learning.rollup_grade_objective_weekly` | trường, khối (lúc event), LO | tuần | số evidence, đúng (tử/mẫu), phân bố level cuối tuần |
 | `learning.rollup_tenant_daily` / `_weekly` / `_monthly` | khối, môn | ngày / tuần / tháng | như cấp trường + số trường có hoạt động |

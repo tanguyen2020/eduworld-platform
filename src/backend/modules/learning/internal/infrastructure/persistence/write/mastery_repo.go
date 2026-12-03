@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/write"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/analytics"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mastery"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
@@ -346,8 +347,13 @@ func (MasteryRepo) AddDaily(ctx context.Context, d write.ProgressDelta) error {
 	if err != nil {
 		return err
 	}
-	// tenancyguard:ok derived progress_daily has no deleted_at (DATABASE_DESIGN §2.7); insert/update of the session tenant (RLS)
-	_, err = tx.ExecContext(ctx, `INSERT INTO learning.progress_daily (tenant_id, student_id, subject_id, bucket_date, metric_version, school_id,
+	// The day of progress_days (source of active_cells/active_students/active_by_grade, F043 T029) is written in the same
+	// statement, in the row of the school and grade stored on the progress row (grade 0 = unknown): the bitmap grows at
+	// either end when the day lies outside [first_day, last_day]. When the grade of the progress row becomes known, the day
+	// written before in the row of grade 0 is cleared, so the bitmaps always mirror COALESCE(progress_daily.grade_level, 0).
+	day := analytics.DateOf(d.Day)
+	// tenancyguard:ok derived progress_daily/progress_days have no deleted_at (DATABASE_DESIGN §2.7); insert/update of the session tenant (RLS)
+	_, err = tx.ExecContext(ctx, `WITH p AS (INSERT INTO learning.progress_daily (tenant_id, student_id, subject_id, bucket_date, metric_version, school_id,
 			activities_completed, items_answered, items_correct, items_rapid_guess, items_with_hint, active_seconds, lessons_completed,
 			items_correct_rapid_guess, grade_level)
 		VALUES ($1, $2, $3, $4::date, 1, $5,
@@ -363,8 +369,21 @@ func (MasteryRepo) AddDaily(ctx context.Context, d write.ProgressDelta) error {
 			active_seconds = progress_daily.active_seconds + EXCLUDED.active_seconds,
 			lessons_completed = progress_daily.lessons_completed + EXCLUDED.lessons_completed,
 			grade_level = COALESCE(progress_daily.grade_level, EXCLUDED.grade_level),
-			computed_at = now()`,
-		d.TenantID, d.StudentID, d.SubjectID, d.Day.Format(time.DateOnly), d.SchoolID, d.ActivitiesCompleted, d.Items.Answered,
+			computed_at = now()
+		RETURNING school_id, COALESCE(grade_level, 0) AS grade_level),
+		z AS (UPDATE learning.progress_days y SET days = set_bit(y.days, $4::date - y.first_day, 0), computed_at = now()
+			FROM p WHERE p.grade_level <> 0 AND y.tenant_id = $1 AND y.grade_level = 0 AND y.subject_id = $3 AND y.school_id = p.school_id
+				AND y.student_id = $2 AND y.metric_version = 1 AND $4::date BETWEEN y.first_day AND y.last_day
+				AND get_bit(y.days, $4::date - y.first_day) = 1)
+		INSERT INTO learning.progress_days AS y (tenant_id, grade_level, subject_id, school_id, student_id, metric_version, first_day,
+			last_day, days)
+		SELECT $1, p.grade_level, $3, p.school_id, $2, 1, $4::date, $4::date, B'1' FROM p
+		ON CONFLICT (tenant_id, grade_level, subject_id, school_id, student_id, metric_version) DO UPDATE SET
+			days = CASE WHEN EXCLUDED.first_day < y.first_day THEN B'1' || repeat('0', y.first_day - EXCLUDED.first_day - 1)::varbit || y.days
+				WHEN EXCLUDED.first_day > y.last_day THEN y.days || repeat('0', EXCLUDED.first_day - y.last_day - 1)::varbit || B'1'
+				ELSE set_bit(y.days, EXCLUDED.first_day - y.first_day, 1) END,
+			first_day = LEAST(y.first_day, EXCLUDED.first_day), last_day = GREATEST(y.last_day, EXCLUDED.last_day), computed_at = now()`,
+		d.TenantID, d.StudentID, d.SubjectID, day.Format(time.DateOnly), d.SchoolID, d.ActivitiesCompleted, d.Items.Answered,
 		d.Items.Correct, d.Items.RapidGuess, d.Items.WithHint, d.ActiveSeconds, d.LessonsCompleted, d.Items.CorrectRapid, d.GradeLevel)
 	if err != nil {
 		return fmt.Errorf("progress daily: %w", err)

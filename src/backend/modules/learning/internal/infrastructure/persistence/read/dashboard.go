@@ -99,7 +99,11 @@ func (d dq) explain(ctx context.Context, q string, args []any) {
 	if !ok {
 		return
 	}
-	rows, err := d.tx.QueryContext(ctx, "EXPLAIN "+q, args...)
+	prefix := "EXPLAIN "
+	if p.Analyze {
+		prefix = "EXPLAIN (ANALYZE, TIMING OFF, BUFFERS) "
+	}
+	rows, err := d.tx.QueryContext(ctx, prefix+q, args...)
 	if err != nil {
 		p.add(d.id, "EXPLAIN failed: "+err.Error())
 		return
@@ -128,9 +132,12 @@ func (d dq) row(ctx context.Context, q string, args ...any) *sql.Row {
 	return d.tx.QueryRowContext(ctx, q, args...)
 }
 
-// Plans collects the query plans of the catalog (TEST hook of the EXPLAIN check: never set by a binary).
+// Plans collects the query plans of the catalog (TEST hook of the EXPLAIN check: never set by a binary). With Analyze the
+// statements run under EXPLAIN (ANALYZE, TIMING OFF, BUFFERS) before their real run (load test of F043 T029: twice the work,
+// test only; no per-node timing, whose clock reads cost more than the statement on a virtual machine).
 type Plans struct {
 	mu      sync.Mutex
+	Analyze bool
 	ByQuery map[string][]string
 }
 
@@ -150,16 +157,22 @@ func (p *Plans) add(id, plan string) {
 	p.ByQuery[id] = append(p.ByQuery[id], plan)
 }
 
-// Prepare implements read.DashboardReader: statement_timeout of the transaction (the role default is the same value).
+// Prepare implements read.DashboardReader: statement_timeout of the transaction (the role default is the same value) and
+// a custom plan for every catalog statement. The catalog statements take optional filters ($n IS NULL OR …) and date
+// windows whose selectivity decides the plan; the driver caches prepared statements per connection, and after five
+// executions PostgreSQL may switch such a statement to a generic plan that ignores the values (load test of F043 T029:
+// the tenant summary went from 0.5–0.9 s to 1.3–1.4 s on its sixth execution). Planning costs milliseconds here.
 func (DashboardModel) Prepare(ctx context.Context, timeout time.Duration) error {
 	q, err := sqlTx(ctx)
 	if err != nil {
 		return err
 	}
-	if timeout <= 0 {
-		return nil
+	stmt, args := `SELECT set_config('plan_cache_mode', 'force_custom_plan', true)`, []any{}
+	if timeout > 0 {
+		stmt += `, set_config('statement_timeout', $1, true)`
+		args = append(args, strconv.FormatInt(timeout.Milliseconds(), 10))
 	}
-	if _, err := q.ExecContext(ctx, `SELECT set_config('statement_timeout', $1, true)`, strconv.FormatInt(timeout.Milliseconds(), 10)); err != nil {
+	if _, err := q.ExecContext(ctx, stmt, args...); err != nil {
 		return dashErr("prepare", err)
 	}
 	return nil
@@ -316,39 +329,49 @@ func (DashboardModel) SchoolSeries(ctx context.Context, sc read.DashScope, rg an
 	return out, a.m, dashErr("school_series", rows.Err())
 }
 
-// ActiveStudents implements read.DashboardReader (query active_students: progress_daily, bounded window; grade = grade
-// recorded on the row, visible grades only).
+// activeIn is the predicate "the progress_days row y has a day in [from, to]" (F043 T029), from and to being the SQL
+// expressions of two date parameters: a row inside the period counts when it has a day (n_days > 0), a row overlapping it
+// tests the bits of the overlap (bit n = first_day + n), a row outside it never counts.
+func activeIn(from, to string) string {
+	return fmt.Sprintf(`y.n_days > 0 AND y.first_day <= %[2]s AND y.last_day >= %[1]s
+		AND ((y.first_day >= %[1]s AND y.last_day <= %[2]s) OR position(B'1' IN substring(y.days
+			FROM GREATEST(%[1]s - y.first_day, 0) + 1 FOR LEAST(%[2]s, y.last_day) - GREATEST(%[1]s, y.first_day) + 1)) > 0)`, from, to)
+}
+
+// activeDays selects from the progress_days rows y of the scope of active_students/active_by_grade that have a day in
+// the window $6..$7: the days of progress_daily are read from their bitmaps (one row per student × subject × school ×
+// grade, F043 T029); grade 0 = no grade on the progress row.
+// tenancyguard:ok derived progress_days (no deleted_at): explicit tenant_id, scope and bounded window
+var activeDays = `SELECT %s FROM learning.progress_days y
+	WHERE y.tenant_id = $1 AND ($2::uuid[] IS NULL OR y.school_id = ANY($2::uuid[]))
+		AND ($3::int IS NULL OR y.grade_level = $3) AND ($4::int[] IS NULL OR y.grade_level = ANY($4::int[]))
+		AND ($5::uuid[] IS NULL OR y.subject_id = ANY($5::uuid[])) AND y.metric_version = 1
+		AND ` + activeIn("$6::date", "$7::date")
+
+// ActiveStudents implements read.DashboardReader (query active_students: distinct students with a progress_daily row in
+// the window; grade = grade recorded on the row, visible grades only).
 func (DashboardModel) ActiveStudents(ctx context.Context, sc read.DashScope, from, to time.Time) (int, error) {
 	q, err := dtx(ctx, "active_students")
 	if err != nil {
 		return 0, err
 	}
 	var n int
-	// tenancyguard:ok derived progress_daily (no deleted_at): explicit tenant_id, scope and window
-	err = q.row(ctx, `SELECT count(DISTINCT p.student_id) FROM learning.progress_daily p
-		WHERE p.tenant_id = $1 AND ($2::uuid[] IS NULL OR p.school_id = ANY($2::uuid[]))
-			AND ($3::int IS NULL OR p.grade_level = $3) AND ($4::int[] IS NULL OR COALESCE(p.grade_level, 0) = ANY($4::int[]))
-			AND ($5::uuid[] IS NULL OR p.subject_id = ANY($5::uuid[])) AND p.bucket_date BETWEEN $6::date AND $7::date
-			AND p.metric_version = 1`, sc.TenantID, strIDs(sc.SchoolIDs), sc.GradeLevel, grades(sc.Grades), strIDs(sc.SubjectIDs), day(from),
-		day(to)).Scan(&n)
+	// tenancyguard:ok derived progress_days (no deleted_at): explicit tenant_id, scope and window
+	err = q.row(ctx, fmt.Sprintf(activeDays, `count(DISTINCT y.student_id)`), sc.TenantID, strIDs(sc.SchoolIDs), sc.GradeLevel,
+		grades(sc.Grades), strIDs(sc.SubjectIDs), day(from), day(to)).Scan(&n)
 	return n, dashErr("active_students", err)
 }
 
-// ActiveByGrade implements read.DashboardReader (query active_by_grade: progress_daily per grade recorded on the row, same
-// filters and window as active_students).
+// ActiveByGrade implements read.DashboardReader (query active_by_grade: active students per grade recorded on the row,
+// same filters and window as active_students).
 func (DashboardModel) ActiveByGrade(ctx context.Context, sc read.DashScope, from, to time.Time) (map[int]int, error) {
 	q, err := dtx(ctx, "active_by_grade")
 	if err != nil {
 		return nil, err
 	}
-	// tenancyguard:ok derived progress_daily (no deleted_at): explicit tenant_id, scope and window
-	rows, err := q.query(ctx, `SELECT COALESCE(p.grade_level, 0), count(DISTINCT p.student_id) FROM learning.progress_daily p
-		WHERE p.tenant_id = $1 AND ($2::uuid[] IS NULL OR p.school_id = ANY($2::uuid[]))
-			AND ($3::int IS NULL OR p.grade_level = $3) AND ($4::int[] IS NULL OR COALESCE(p.grade_level, 0) = ANY($4::int[]))
-			AND ($5::uuid[] IS NULL OR p.subject_id = ANY($5::uuid[])) AND p.bucket_date BETWEEN $6::date AND $7::date
-			AND p.metric_version = 1
-		GROUP BY 1 ORDER BY 1 LIMIT 13`, sc.TenantID, strIDs(sc.SchoolIDs), sc.GradeLevel, grades(sc.Grades), strIDs(sc.SubjectIDs), day(from),
-		day(to))
+	// tenancyguard:ok derived progress_days (no deleted_at): explicit tenant_id, scope and window
+	rows, err := q.query(ctx, fmt.Sprintf(activeDays, `y.grade_level, count(DISTINCT y.student_id)`)+` GROUP BY 1 ORDER BY 1 LIMIT 13`,
+		sc.TenantID, strIDs(sc.SchoolIDs), sc.GradeLevel, grades(sc.Grades), strIDs(sc.SubjectIDs), day(from), day(to))
 	if err != nil {
 		return nil, dashErr("active_by_grade", err)
 	}
@@ -378,7 +401,8 @@ func pgArray(xs []string) string {
 }
 
 // ActiveCells implements read.DashboardReader (query active_cells): the distinct students of progress_daily in [from, to]
-// of the given cells — per cell, per school (bySchool) or tenant, and over every cell — in one GROUPING SETS statement.
+// of the given cells — per cell, per school (bySchool) or tenant, and over every cell — in one statement, read from the
+// day bitmaps of progress_days (same days, bounded by students rather than days; F043 T029).
 func (DashboardModel) ActiveCells(ctx context.Context, tenantIDs []uuid.UUID, cells []read.CellKey, bySchool bool, from,
 	to time.Time) (read.ActiveCounts, error) {
 	out := read.ActiveCounts{Cells: map[string]int{}, Groups: map[uuid.UUID]int{}}
@@ -397,21 +421,38 @@ func (DashboardModel) ActiveCells(ctx context.Context, tenantIDs []uuid.UUID, ce
 			ss[i] = c.SchoolID.String()
 		}
 	}
-	// Constant column lists (never input): the cell grain and the group of the summary.
-	cellSet, group, school := "a.tenant_id", "a.tenant_id", "NULL::uuid"
+	// Constant column lists (never input): the cell grain and the group of the summary. Cells of a tenant summary always
+	// carry their school (SchoolCells); platform cells have none.
+	cellSchool, group, groupTenant, groupSchool, schoolCell := "NULL::uuid", "s.tenant_id", "g.grp", "NULL::uuid", ""
 	if bySchool {
-		cellSet, group, school = "a.tenant_id, a.school_id", "a.school_id", "a.school_id"
+		cellSchool, group, groupTenant, groupSchool, schoolCell = "a.school_id", "s.school_id", "NULL::uuid", "g.grp",
+			" AND v.school_id = y.school_id"
 	}
-	// tenancyguard:ok derived progress_daily (no deleted_at): tenant_id = ANY(tenants of the scope), explicit cells, bounded window
+	// The days of progress_daily are read from progress_days (one bitmap per student × subject × school × grade, F043 T029).
+	// a: the active rows of the visible cells (a semi-join on the cell list, whose estimate stays close to the rows: a join
+	// on unnest columns was estimated at a few rows and planned with sorts); s: the schools of each active student; g: one
+	// row per group (school, or tenant on the platform) and student, multi when the student is active in several schools
+	// of its tenant. A row of progress_days is one student × school in a cell, so the count of a cell is its rows, less
+	// the extra rows of the multi students (only on the platform, whose cells merge the schools). No hash of every cell ×
+	// student and a not materialised (each use rescans in parallel): measured by the load test of T029.
+	// tenancyguard:ok derived progress_days (no deleted_at): tenant_id = ANY(tenants of the scope), explicit cells, bounded window
 	rows, err := q.query(ctx, fmt.Sprintf(`WITH v AS (SELECT * FROM unnest($1::uuid[], $2::uuid[], $3::int[], $4::uuid[])
 				AS v(tenant_id, school_id, grade_level, subject_id)),
-			a AS (SELECT DISTINCT p.tenant_id, p.school_id, COALESCE(p.grade_level, 0) AS grade_level, p.subject_id, p.student_id
-				FROM learning.progress_daily p
-				JOIN v ON v.tenant_id = p.tenant_id AND (v.school_id IS NULL OR v.school_id = p.school_id)
-					AND v.grade_level = COALESCE(p.grade_level, 0) AND v.subject_id = p.subject_id
-				WHERE p.tenant_id = ANY($5::uuid[]) AND p.bucket_date BETWEEN $6::date AND $7::date AND p.metric_version = 1)
-		SELECT a.tenant_id, %[3]s, a.grade_level, a.subject_id, GROUPING(a.grade_level), GROUPING(%[2]s), count(DISTINCT a.student_id)
-		FROM a GROUP BY GROUPING SETS ((%[1]s, a.grade_level, a.subject_id), (%[2]s), ()) LIMIT 20000`, cellSet, group, school),
+			a AS NOT MATERIALIZED (SELECT y.tenant_id, y.school_id, y.grade_level, y.subject_id, y.student_id
+				FROM learning.progress_days y
+				WHERE EXISTS (SELECT 1 FROM v WHERE v.tenant_id = y.tenant_id AND v.grade_level = y.grade_level
+						AND v.subject_id = y.subject_id%[5]s)
+					AND y.tenant_id = ANY($5::uuid[]) AND y.metric_version = 1 AND %[6]s),
+			s AS MATERIALIZED (SELECT DISTINCT a.tenant_id, a.school_id, a.student_id FROM a),
+			g AS MATERIALIZED (SELECT %[2]s AS grp, s.student_id, count(*) > 1 AS multi FROM s GROUP BY 1, 2),
+			n AS (SELECT a.tenant_id, %[1]s AS school_id, a.grade_level, a.subject_id, count(*) AS cnt FROM a GROUP BY 1, 2, 3, 4),
+			d AS (SELECT a.tenant_id, a.grade_level, a.subject_id, count(*) - count(DISTINCT a.student_id) AS extra
+				FROM a JOIN g ON g.multi AND g.grp = a.tenant_id AND g.student_id = a.student_id GROUP BY 1, 2, 3)
+		SELECT n.tenant_id, n.school_id, n.grade_level, n.subject_id, 0, 0, n.cnt - COALESCE(d.extra, 0)
+			FROM n LEFT JOIN d ON d.tenant_id = n.tenant_id AND d.grade_level = n.grade_level AND d.subject_id = n.subject_id
+		UNION ALL SELECT %[3]s, %[4]s, NULL, NULL, 1, 0, count(*) FROM g GROUP BY g.grp
+		UNION ALL SELECT NULL, NULL, NULL, NULL, 1, 1, count(DISTINCT g.student_id) FROM g
+		LIMIT 20000`, cellSchool, group, groupTenant, groupSchool, schoolCell, activeIn("$6::date", "$7::date")),
 		pgArray(ts), pgArray(ss), pgArray(gs), pgArray(subs), strIDs(tenantIDs), day(from), day(to))
 	if err != nil {
 		return out, dashErr("active_cells", err)

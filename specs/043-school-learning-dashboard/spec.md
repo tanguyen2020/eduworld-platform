@@ -113,6 +113,8 @@ Dashboard luôn có khoảng thời gian giới hạn, độ hạt tự chọn, 
 | F043-AC-21 | NẾU replica dừng, THÌ HỆ THỐNG PHẢI trả `503` có thông báo và không chuyển truy vấn dashboard sang primary | NFR-PERF-018 | TC-DASH-007 |
 | F043-AC-22 | HỆ THỐNG PHẢI đạt p95 ≤ `dashboard_query_p95_target` và không truy vấn nào > `dashboard_statement_timeout` trên dữ liệu 2 năm của 50.000 học sinh; mọi truy vấn trong query catalog PHẢI dùng index/partition pruning, không Seq Scan trên bảng rollup ngày | NFR-PERF-017 · [DASHBOARD_DATA §15](../../docs/07-backend/DASHBOARD_DATA.md) | TC-DASH-010, TC-PERF-025, TC-DASH-001 |
 
+**Trạng thái F043-AC-22 (2026-12-04): chưa đạt bằng chứng lặp lại được.** Phần EXPLAIN (TC-DASH-001) pass. Kiểm thử tải chỉ chạy **local, trên dữ liệu tổng hợp, không phải staging** (`src/backend/modules/learning/tests/perf/analytics`). Sau sửa, TC-PERF-025 đạt ở 3/7 lần đo (p95 350–564 ms), đều vào lúc VM ít tranh chấp. Summary tenant/platform vẫn vượt 5 s ở một số lần, tùy tải của VM dùng chung. Chưa có lần chạy nào pass toàn bộ gate. Số liệu ở [tasks T029](tasks.md).
+
 ---
 
 ### User Story 4 — Hồ sơ học tập của một học sinh (Priority: P2)

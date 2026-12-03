@@ -148,6 +148,7 @@ sequenceDiagram
 | `*_weekly` | Theo **năm** | B-tree như trên | 3 năm [Confirmed] |
 | `*_monthly` | Không partition (nhỏ) hoặc theo năm | B-tree như trên | 5 năm [Confirmed] |
 | `learning.progress_daily` (cấp học sinh) | Theo tháng | B-tree `(tenant_id, school_id, bucket_date)`, `(tenant_id, student_id, bucket_date)` (index theo `class_id` của F043 đã DROP cùng cột — `20261230000001_adr0095_drop_class_course`); BRIN `(bucket_date)` | Theo LEARNING_ANALYTICS |
+| `learning.progress_days` (bitmap ngày có tiến độ, nguồn query `active_cells`, `active_students`, `active_by_grade`; F043 T029) | Không (1 dòng/học sinh × môn × trường × khối: kích thước theo số học sinh, không theo số ngày học) | PK `(tenant_id, grade_level, subject_id, school_id, student_id, metric_version)`; B-tree `(tenant_id, school_id, grade_level, subject_id)` | Như `progress_daily` |
 
 - Tạo partition trước 3 tháng bằng **pg_partman** (hoặc job worker tương đương) [Confirmed]; có partition `DEFAULT` và cảnh báo khi có dòng rơi vào.
 - Partition giúp truy vấn theo khoảng ngày chỉ chạm vài partition (partition pruning); Release 1.0 giữ lại mọi partition, không gỡ (ADR-0070). Bảng rollup không chứa PII cấp cá nhân, trừ `progress_daily` (theo retention học tập).
@@ -162,6 +163,7 @@ sequenceDiagram
 | `statement_timeout` | 5 giây (role dashboard) | [Confirmed — ADR-0062] |
 | `idle_in_transaction_session_timeout` | 10 giây | [Confirmed] |
 | `work_mem` cho role dashboard | 32 MB | [Confirmed] |
+| Kế hoạch thực thi | `plan_cache_mode = force_custom_plan` trong transaction dashboard (đặt cùng `statement_timeout`, `DashboardModel.Prepare`): driver giữ prepared statement theo kết nối, sau 5 lần PostgreSQL có thể chuyển sang generic plan — với bộ lọc tùy chọn `$n IS NULL OR …` và khoảng ngày, generic plan đo chậm hơn nhiều lần custom plan (F043 T029) | [Proposed — F043 T029] |
 | Pool kết nối dashboard tách khỏi pool nghiệp vụ | ≤ 10 kết nối/replica API | [Confirmed] |
 | Đồng thời theo người dùng | ≤ 4 truy vấn dashboard đang chạy; vượt → `429 DASHBOARD_BUSY` | [Confirmed] |
 | Đồng thời theo tenant | ≤ 30 | [Confirmed] |
@@ -288,7 +290,7 @@ Mã lỗi (trong [API_DESIGN §4.1](API_DESIGN.md#41-catalog-mã-lỗi) và enum
 
 | Kịch bản | Dữ liệu | Mục tiêu |
 |---|---|---|
-| Sinh dữ liệu tổng hợp 2 năm | Generator tạo rollup + `progress_daily` cho 50.000 học sinh, 100 trường × 9 khối, 5 tenant (≈ 5 lần §11) | Đủ để đo trên kích thước năm 1 |
+| Sinh dữ liệu tổng hợp 2 năm | Generator tạo rollup + `progress_daily` cho 50.000 học sinh, 100 trường × 9 khối, 5 tenant (≈ 5 lần §11) — bản đầu tiên: `src/backend/modules/learning/tests/perf/analytics` (F043 T029, build tag `perf`, PostgreSQL dùng một lần; mật độ giả định và kết quả đo ghi ở tasks F043 T029) | Đủ để đo trên kích thước năm 1 |
 | Giờ cao điểm nhà trường | 500 nhân sự trường mở School Learning Dashboard trong 10 phút, 30% drill-down heatmap khối | p95 ≤ 2 s; replica CPU < 70%; không ảnh hưởng p95 ghi primary |
 | Báo cáo trường/tenant | 200 phiên đồng thời chọn khoảng 1–2 năm | p95 ≤ 2 s; không truy vấn nào > 5 s |
 | Cache lạnh | Ngay sau job chốt ngày (phiên bản tăng) | p95 ≤ 2 s khi cache miss toàn bộ |

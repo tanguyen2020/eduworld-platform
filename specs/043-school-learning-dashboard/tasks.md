@@ -74,7 +74,60 @@
 - [x] T026 [P] [US3] Integration test F043-AC-18, F043-AC-22: role `learning_dashboard` không đọc được `learning.learning_events`/`assessment.attempts`; EXPLAIN mọi `query_id` không Seq Scan trên rollup ngày (TC-DASH-001) — file: `src/backend/modules/learning/tests/integration/analytics/query_catalog_explain_test.go` — Bằng chứng: `TestDashboardRoleAndQueryCatalog` PASS (EXPLAIN với `enable_seqscan = off` trên dữ liệu mẫu)
 - [x] T027 [P] [US3] Integration test F043-AC-19: truy vấn thứ 5 → 429, tenant > giới hạn → 429, truy vấn > timeout → 504 (TC-DASH-006) — file: `src/backend/modules/learning/tests/integration/analytics/dashboard_limits_test.go` — Bằng chứng: `TestDashboardLimits` PASS
 - [x] T028 [P] [US3] Chaos test F043-AC-20, F043-AC-21: mất Valkey vẫn đúng; sau chốt ngày không trả cache cũ; replica dừng → 503, không dùng primary (TC-DASH-007) — file: `src/backend/modules/learning/tests/integration/analytics/dashboard_resilience_test.go` — Bằng chứng: `TestDashboardCacheAndResilience` PASS
-- [ ] T029 [P] [US3] Kiểm thử tải F043-AC-22 trên dữ liệu 2 năm (TC-DASH-010, TC-PERF-025) — file: `src/backend/modules/learning/tests/perf/analytics/dashboard_load.js` — **Chưa chạy**: cần dữ liệu 2 năm × 50.000 học sinh trên staging (replica, k6); EXPLAIN của mọi `query_id` đã kiểm ở T026
+- [ ] T029 [P] [US3] Kiểm thử tải F043-AC-22 trên dữ liệu 2 năm (TC-DASH-010, TC-PERF-025) — file: `src/backend/modules/learning/tests/perf/analytics/` (`dataset_test.go`, `dashboard_load_test.go`; thay cho `dashboard_load.js`) — EXPLAIN của mọi `query_id` đã kiểm ở T026 — **2026-12-03: công cụ + sửa nguyên nhân gốc xong; AC-22 chưa có bằng chứng lặp lại được. Mọi số liệu dưới đây là LOCAL, DỮ LIỆU TỔNG HỢP, KHÔNG PHẢI STAGING.**
+  - **Cách chạy** (build tag `integration perf`, không chạy trong `make test-integration`):
+    - Lệnh: `TESTCONTAINERS_RYUK_DISABLED=true go test -tags 'integration perf' -run TestDashboardLoad2Years -timeout 3h -v ./modules/learning/tests/perf/analytics/`.
+    - Test tạo PostgreSQL 17 dùng một lần bằng testcontainers: init `deploy/postgres/init`, chạy migration learning, sinh dữ liệu, chạy rollup và `ReadModelRefresh` thật.
+    - Đo qua query handler thật `query.Dashboards`: `TenantScope`/`CrossTenantScope`, role `learning_dashboard` (`work_mem` 32 MB, `statement_timeout` 5 s), pool 10.
+    - Biến môi trường: `EW_PERF043_PG` (dùng lại cụm đã có dữ liệu), `EW_PERF043_WINDOW`, `EW_PERF043_SCALE`, `EW_PERF043_SEQ`, `EW_PERF043_REPORT`; bộ nhỏ để chạy thử: `EW_PERF043_STUDENTS`, `EW_PERF043_DAY_RATE`.
+  - **Dữ liệu** (generator tất định, gắn nhãn chỉ dùng cho perf, R17):
+    - 5 tenant, 100 trường × 9 khối, 50.000 học sinh, 5 môn, 730 ngày kết thúc 2026-12-10.
+    - Tỉ lệ ngày học 0,155 (≈ thưa hơn 10 lần giả định §11 của DASHBOARD_DATA) và 1 trường dày đặc với mật độ đầy đủ.
+    - `progress_daily` 6.963.488 dòng (2124 MB), `rollup_school_daily` 2.309.892 dòng (905 MB), `mastery_snapshots_weekly` ≈ 2 triệu dòng, `progress_days` 664.274 dòng (164 MB); database 4544 MB.
+    - Sinh dữ liệu + rollup mất 46 phút.
+  - **Máy đo:** VM Kiri 2 vCPU / 7,6 GiB dùng chung với stack compose; container giới hạn 2 GiB, `shared_buffers` 160 MB (production 32 GB).
+  - **Trước khi sửa** (bản cũ: đếm distinct trên `progress_daily`; cửa sổ tải 2 phút, tức tốc độ đến gấp 5 lần):
+    - Chạy tuần tự: mọi `tenant_summary_1y_2y` và `platform_summary_2y` timeout 5 s (10/10). `school_long_1y_2y` p50 1383 ms / p95 4077 ms; `school_grade_31d` p95 1607 ms.
+    - Tải: p95 1172 ms, max 4363 ms; long_range p95 2880 ms.
+  - **Nguyên nhân gốc và cách sửa:**
+    - Đếm học sinh hoạt động distinct (`active_cells`, `active_students`, `active_by_grade`) quét toàn bộ dòng `progress_daily` của kỳ. Sửa: bảng dẫn xuất `learning.progress_days` (bitmap ngày theo học sinh × môn × trường × khối, kích thước theo số học sinh). Migration expand `20270203000043_f043_progress_days.sql` có backfill, RLS, GRANT; được ghi trong cùng câu lệnh upsert `progress_daily` (`MasteryRepo.AddDaily`).
+      - Kiểm khớp từng ngày với `progress_daily` = 0 sai lệch, trên 6.963.488 ngày của bộ perf và trong `TestProgressDays`/`TestTenantAndPlatformSummary`.
+    - Prepared statement của pgx chuyển sang generic plan sau 5 lần thực thi; với `$n IS NULL OR …` và khoảng ngày thì chậm hơn nhiều lần (PREPARE đo được 1,3–1,4 s ở lần 6–8). Sửa: `plan_cache_mode = force_custom_plan` trong transaction dashboard ([DASHBOARD_DATA §7](../../docs/07-backend/DASHBOARD_DATA.md)).
+  - **Sau khi sửa** (cửa sổ TC-PERF-025 10 phút: 1.500 lượt mở cấp khối 31 ngày + 200 phiên 1–2 năm toàn trường):
+    - **Lần 8**, container perf được ưu tiên CPU (`cpu-shares` 8192, mô phỏng replica riêng); CPU các container khác trung bình 55 %, cao nhất 234 %:
+      - Tải: p50 121 ms, **p95 366 ms**, p99 597 ms, max 1176 ms, 0 lỗi; long_range p95 479 ms.
+      - Tuần tự: các thao tác trường/khối p95 ≤ 247 ms; `tenant_summary_1y_2y` p50 705 / **p95 1368** / max 1650 ms; `platform_summary_2y` p50 1988 / **p95 2927** / max 3279 ms, 0 lỗi.
+      - EXPLAIN ANALYZE `active_cells` platform vượt timeout. Nguyên nhân: chi phí đo thời gian từng node trên VM. Đã đổi sang `TIMING OFF`.
+    - **Lần 7, 9, 10** (CPU các container khác cao nhất 209 % / 481 % / 931 %; ở lần 10 thao tác trường chậm gấp 4–5 lần lần 8 dù cùng code):
+      - Tải: p95 lần lượt 5747 / 1086 / 1341 ms, max 13460 / 11430 / 6307 ms, 5 / 1 / 1 lỗi timeout trên 1700 yêu cầu.
+      - `platform_summary_2y`: timeout lần lượt 1/20, 8/20, 16/20.
+    - **Lần 11** (2026-12-04, VM yên: CPU các container khác trung bình 12 %, cao nhất 37 %; cụm perf vừa khởi động lại, buffer lạnh):
+      - Tải: p50 81 ms, **p95 350 ms**, p99 568 ms, max 1490 ms, 0 lỗi.
+      - EXPLAIN (`TIMING OFF`) pass, không node Seq Scan nào đọc dòng của rollup ngày.
+      - `tenant_summary_1y_2y` p95 2670 ms; `platform_summary_2y` p50 4667 ms, timeout 6/20. Vậy summary chậm thật trên máy này, không chỉ do tranh chấp CPU.
+  - **Sửa thêm `active_cells`** (2026-12-04): đo từng node của câu platform thì phần đắt nhất là hash DISTINCT 664k nhóm ô × học sinh (≈ 2 s, tràn đĩa với `work_mem` 32 MB) và materialize `a` (≈ 1 s), còn quét song song chỉ 0,3 s.
+    - Nguyên nhân phụ: join với danh sách ô `unnest` được ước lượng 8 dòng thay vì 664k (cột unnest không có thống kê), nên planner chọn sort.
+    - Câu mới:
+      - semi-join `EXISTS` trên danh sách ô (ước lượng đúng → hash);
+      - `a` không materialize;
+      - đếm dòng mỗi ô, chỉ trừ dòng thừa của học sinh hoạt động ở nhiều trường trong tenant (chỉ platform, ô platform gộp các trường).
+    - psql trên VM yên, cùng dữ liệu: 0,75–1,2 s (cũ 2,9–5,0 s). Kết quả trùng từng dòng với câu cũ ở hai khoảng (231 và 206 dòng, 0 khác biệt).
+    - Thêm kiểm thử học sinh hoạt động ở hai trường cùng ô platform vào `TestTenantAndPlatformSummary` (đếm một lần) — PASS.
+    - **Lần 12** (CPU các container khác trung bình 524 %, cao nhất 1775 %: nhiều lượt build image docker):
+      - Tuần tự: `tenant_summary_1y_2y` p50 789 / p95 1289 ms; `platform_summary_2y` p50 1868 / p95 3013 ms, 1 timeout.
+      - Tải sụp ở mọi thao tác: p95 5272 ms, 11 lỗi.
+    - **Lần 13** (bắt đầu khi VM yên, sau đó CPU các container khác trung bình 85 %, cao nhất 490 %):
+      - Tải: p50 213 ms, **p95 564 ms**, max 3546 ms, 0 lỗi.
+      - `platform_summary_2y` p50 2699 / p95 3774 ms, 0 lỗi.
+      - `tenant_summary_1y_2y` 3 timeout, p50 2592 ms (gấp 3,3 lần lần 12, cùng code).
+  - **Gate của test:**
+    - TC-PERF-025 và mọi thao tác trường/tenant: p95 ≤ 2 s, max < 5 s, lỗi ≤ 0,5 %; chạy tuần tự thì 0 lỗi.
+    - Platform summary (System Admin, không thuộc dòng p95 nào của §15): 0 lỗi và max < 5 s, chỉ báo cáo p95.
+    - Không Seq Scan đọc dòng của partition rollup ngày.
+  - **Kết luận:** sau sửa, TC-PERF-025 đạt ở 3/7 lần (lần 8, 11, 13), đều vào lúc VM ít tranh chấp. Summary tenant/platform đạt hay không tùy tải của VM dùng chung (2 vCPU cho cả stack compose, build image và testcontainers của các agent khác). **Chưa có một lần chạy nào pass toàn bộ gate.**
+  - **Còn mở:**
+    - Chạy lại trên máy/replica không dùng chung (staging/perf, F132 `make datagen`), hoặc local trong khung giờ độc quyền VM, để có bằng chứng lặp lại được.
+    - Platform summary 2 năm chạm mọi học sinh (p50 ≈ 1,9–2,7 s trên 2 vCPU đang có tải); theo dõi trên replica thật (production `shared_buffers` 32 GB).
 
 ### Implementation cho User Story 3
 
@@ -122,7 +175,7 @@
 
 - [x] T039 [P] Metric DASHBOARD_DATA §13 + cảnh báo `DashboardSlow`, `RollupLagHigh`, `DayCloseNotDone` — file: `src/backend/modules/learning/internal/infrastructure/observability/dashboard_metrics.go`, `deploy/observability/prometheus/rules/dashboard.yaml` (đường dẫn cũ `deploy/observability/alerts/learning-dashboard.yaml` không dùng — thư mục rule Prometheus của MONITORING/F131 là `deploy/observability/prometheus/rules/`) — **xong 2026-11-29:** ba cảnh báo có trong `rules/dashboard.yaml` (F131 T023) + test `prometheus/tests/dashboard.test.yaml`; kiểm lại thấy `RollupLagHigh` đọc `eduworld_rollup_lag_seconds` mà module learning chưa xuất → thêm gauge `eduworld_rollup_lag_seconds{module="learning",rollup="progress_daily"}` (thời gian từ event tới rollup của ngày còn mở; event trễ của ngày đã đóng chỉ vào `eduworld_rollup_late_events_total`) — Bằng chứng: `TestProgressRollupLag` FAIL (`lags []`) → PASS, `TestRollupLagGauge` FAIL (chưa có `RollupLag`) → PASS; `TestDashboardRollupGolden`, `TestDashboardRollupLateAndDuplicate` PASS. Phía game (`module="game"`) thuộc F080
 - [x] T040 [P] Cập nhật CHANGELOG và trạng thái F043 trong CODE_PLAN — file: `CHANGELOG.md`, `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md` — Bằng chứng: CHANGELOG, CODE_PLAN (In progress — AC-22 chờ kiểm thử tải)
-- [ ] T041 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — file: `specs/043-school-learning-dashboard/quickstart.md` — **Một phần**: kịch bản 1–12 tương ứng test integration `TestDashboard*`, `TestSchoolDashboardWidgets`, `TestClassDashboardAndSeries`, `TestStudentLearningProfile`, `TestTenantAndPlatformSummary` (local, testcontainers); kịch bản 13 (tải) chờ staging
+- [ ] T041 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — file: `specs/043-school-learning-dashboard/quickstart.md` — **Một phần**: kịch bản 1–12 tương ứng test integration `TestDashboard*`, `TestSchoolDashboardWidgets`, `TestClassDashboardAndSeries`, `TestStudentLearningProfile`, `TestTenantAndPlatformSummary` (local, testcontainers); kịch bản 13 (tải): 2026-12-03 chạy local trên dữ liệu tổng hợp (T029) — chưa đạt lặp lại được, chờ staging/perf
 
 ## Nhận từ F056 (OQ F056-3, owner chốt 2026-11-21)
 
@@ -136,7 +189,7 @@
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F043-AC-* có test pass (ghi mã test/TC) — 26/27: F043-AC-22 (p95 trên dữ liệu 2 năm) mới có phần EXPLAIN, chưa có kiểm thử tải
+- [ ] Mọi tiêu chí F043-AC-* có test pass (ghi mã test/TC) — 26/27: F043-AC-22 có EXPLAIN pass và kiểm thử tải local trên dữ liệu tổng hợp (T029, 2026-12-03) nhưng chưa có lần đo lặp lại được trên máy không dùng chung
 - [x] `make gen-check`, `make lint`, `make test`, `make test-integration` (và `make web-test`/`make godot-test` nếu có client) xanh — chạy lệnh nền tương đương (máy không có `make`)
 - [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17) — số thông báo an toàn trả `null` tới F122
 - [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi — DATABASE_DESIGN §1.1/§2.7, CHANGELOG; giá trị CONFIG_DEFAULTS không đổi

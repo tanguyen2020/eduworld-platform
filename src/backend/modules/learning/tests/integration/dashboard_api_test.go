@@ -528,6 +528,10 @@ func TestTenantAndPlatformSummary(t *testing.T) {
 	if _, err := k.jobs.Refresh(ctx); err != nil {
 		t.Fatal(err)
 	}
+	// The active counts below read progress_days (F043 T029): it holds exactly the days of progress_daily.
+	if n := c.progressDaysMismatches(ctx, t); n != 0 {
+		t.Fatalf("progress_days differs from progress_daily on %d days/rows", n)
+	}
 	q := "/tenant/analytics/learning/summary?from=2026-12-01&to=2026-12-10&tenant_ids=" + c.tenantB.String()
 	r := must(t, c.do(t, http.MethodGet, q, taDash, nil, nil), http.StatusOK, "tenant summary")
 	cells := r.items("cells")
@@ -592,6 +596,30 @@ func TestTenantAndPlatformSummary(t *testing.T) {
 	}
 	if len(r.items("by_tenant")) != 1 || c.audits(ctx, t, "cross_tenant.accessed", nil) <= audits {
 		t.Fatalf("by_tenant %v audits %d → %d", r.items("by_tenant"), audits, c.audits(ctx, t, "cross_tenant.accessed", nil))
+	}
+	// A student active in two schools of one platform cell counts once (F043 T029: the cell count is corrected for the
+	// students with rows of several schools): a2 (grade 3) also learns Vietnamese in S2 → grade 3 × V still 2 (b1, a2).
+	k.run(ctx, t, c.tenantA, k.a2, k.school2, k.subjV, ict(2026, 12, 9, 9), "practice", 120, write.ItemCounts{Answered: 1, Correct: 1})
+	if _, err := k.jobs.CloseDays(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.jobs.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var schoolsOfA2 int
+	if err := c.platform.QueryRowContext(ctx, `SELECT count(DISTINCT school_id) FROM learning.progress_days
+		WHERE tenant_id = $1 AND student_id = $2 AND subject_id = $3 AND grade_level = 3`, c.tenantA, k.a2, k.subjV).Scan(&schoolsOfA2); err != nil {
+		t.Fatal(err)
+	}
+	r = must(t, c.do(t, http.MethodGet, p, saDsh, nil, nil), http.StatusOK, "platform summary, a2 in two schools")
+	for _, cell := range r.items("cells") {
+		if cell["suppressed"] != true && cell["grade_level"] == float64(3) && cell["subject_id"] == k.subjV.String() &&
+			num(cell, "active_students") != 2 {
+			t.Fatalf("a2 in %d schools counted twice: %v", schoolsOfA2, cell)
+		}
+	}
+	if schoolsOfA2 != 2 || num(r.body, "active_students") != 2 || num(r.items("by_tenant")[0], "active_students") != 2 {
+		t.Fatalf("a2 in %d schools: platform active students %v by_tenant %v", schoolsOfA2, r.body["active_students"], r.items("by_tenant"))
 	}
 	// Without tenant_ids: every active tenant; tenant B (1 student) is hidden.
 	r = must(t, c.do(t, http.MethodGet, "/admin/analytics/learning/summary?from=2026-12-01&to=2026-12-10", saDsh, nil, nil), http.StatusOK, "all tenants")

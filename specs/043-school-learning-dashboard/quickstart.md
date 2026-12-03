@@ -25,7 +25,7 @@
 | 10 | `ad.truong.a` gọi `getStudentLearningProfile` cho `hs.an.3a`; `ad.truong.b` gọi cùng id | Có dữ liệu + audit `learning.profile_viewed`; `404` | F043-AC-23, F043-AC-24 |
 | 11 | `ad.donvi` gọi `getTenantLearningSummary` (gửi kèm `tenant_ids` của `th-demo-a`) | Chỉ trường `pgd-demo`; ô < 5 học sinh hiện ẩn; `tenant_ids` bị bỏ qua | F043-AC-25, F043-AC-27 |
 | 12 | `sa.admin` gọi `getPlatformLearningSummary?tenant_ids=…` qua gateway nội bộ | Có `tenant_id` mỗi dòng, audit `cross_tenant.accessed` | F043-AC-26 |
-| 13 | Chạy kiểm thử tải trên dữ liệu 2 năm (staging) | p95 ≤ 2 s, không truy vấn > 5 s; EXPLAIN không Seq Scan | F043-AC-18, F043-AC-22 |
+| 13 | Chạy kiểm thử tải trên dữ liệu 2 năm (staging/perf; local: `go test -tags 'integration perf' -run TestDashboardLoad2Years ./modules/learning/tests/perf/analytics/`, dữ liệu tổng hợp) | p95 ≤ 2 s, không truy vấn > 5 s; EXPLAIN không Seq Scan — 2026-12-04 local tổng hợp: TC-PERF-025 đạt 3/7 lần đo (p95 350–564 ms, 0 lỗi), summary tenant/platform còn vượt 5 s ở một số lần do VM dùng chung, xem tasks T029 | F043-AC-18, F043-AC-22 |
 
 ## 3. Lệnh test tự động
 
