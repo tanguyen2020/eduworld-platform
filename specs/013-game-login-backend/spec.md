@@ -140,7 +140,7 @@ Mật khẩu không bao giờ bị ghi lại; dò mật khẩu bị chặn theo 
 | F013-AC-18 | KHI một thiết bị (`X-Device-Id`) hoặc một username vượt ngưỡng `login_rate`, module identity PHẢI trả `429 RATE_LIMITED` + `Retry-After`; học sinh khác cùng IP NAT PHẢI không bị ảnh hưởng | FR-AUTH-028 · AGENTS R30 | TC-AUTH-063 |
 | F013-AC-19 | KHI vượt ngưỡng đăng nhập toàn cục theo `login_rate`, module identity PHẢI trả `429 LOGIN_QUEUE_BUSY` + `Retry-After` thay vì lỗi 5xx | FR-AUTH-027 · ADR-0045 | TC-AUTH-044 |
 | F013-AC-20 | NẾU `client_version` thấp hơn `min_client_version`, THÌ module identity PHẢI trả `426 CLIENT_VERSION_UNSUPPORTED` mà không gọi Keycloak | FR-AUTH-028 · FR-GAME-008 | TC-AUTH-066 |
-| F013-AC-21 | NẾU token endpoint Keycloak quá `keycloak_token_call_timeout` hoặc circuit breaker mở, THÌ module identity PHẢI trả `503 UNAVAILABLE` có `Retry-After`, không lộ chi tiết | FR-AUTH-027 · NFR-AVAIL-005 | TC-PERF-016 |
+| F013-AC-21 | NẾU token endpoint Keycloak quá timeout (password grant: `keycloak_password_grant_timeout`; refresh/logout: `keycloak_token_call_timeout`) hoặc circuit breaker mở, THÌ module identity PHẢI trả `503 UNAVAILABLE` có `Retry-After`, không lộ chi tiết | FR-AUTH-027 · NFR-AVAIL-005 | TC-PERF-016 |
 
 ---
 
@@ -203,7 +203,8 @@ Sau đăng nhập, mọi request tenant-scoped mang `X-Tenant-Id`; backend đố
 | `access_token_ttl`, `game_session_sso` | TTL token, idle/max phiên game (7 ngày / 30 ngày), lịch sử hash token đã xoay |
 | `game_login_ticket_ttl` | Hạn `login_ticket` |
 | `login_rate`, `brute_force_lockout` | Rate limit thiết bị/username/toàn cục, khóa tạm |
-| `keycloak_token_call_timeout` | Timeout gọi Keycloak |
+| `keycloak_token_call_timeout` | Timeout gọi Keycloak (refresh, logout) |
+| `keycloak_password_grant_timeout` | Timeout password grant (Keycloak băm mật khẩu), [Proposed] 2026-12-04 |
 | `game_login_body_logging` | Luôn tắt ghi body |
 | `api_rate_default` | Rate limit `/auth/game/token:refresh` |
 | `tenant_header_required` | Danh sách route miễn header |

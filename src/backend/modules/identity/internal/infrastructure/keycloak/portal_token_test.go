@@ -25,9 +25,10 @@ type fakeTokenEndpoint struct {
 	mu     sync.Mutex
 	calls  []url.Values
 	paths  []string
-	status int    // forced status (0 = normal behaviour)
-	ctype  string // forced content type
-	body   string // forced body
+	status int           // forced status (0 = normal behaviour)
+	ctype  string        // forced content type
+	body   string        // forced body
+	delay  time.Duration // answer after this long (a cold or starved Keycloak hashing the password)
 }
 
 func jwtWith(claims map[string]any) string {
@@ -42,8 +43,15 @@ func (f *fakeTokenEndpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	f.calls = append(f.calls, form)
 	f.paths = append(f.paths, r.URL.Path)
-	status, ctype, body := f.status, f.ctype, f.body
+	status, ctype, body, delay := f.status, f.ctype, f.body, f.delay
 	f.mu.Unlock()
+	if delay > 0 {
+		select {
+		case <-time.After(delay):
+		case <-r.Context().Done():
+			return
+		}
+	}
 	if status != 0 {
 		if ctype == "" {
 			ctype = "application/json"
@@ -110,7 +118,8 @@ func TestPortalConfigFrom(t *testing.T) {
 	}
 	if c.TokenURL != "http://kc:8180/realms/eduworld/protocol/openid-connect/token" ||
 		c.LogoutURL != "http://kc:8180/realms/eduworld/protocol/openid-connect/logout" || c.ClientID != "eduworld-portal" ||
-		c.Timeout != 3*time.Second { // keycloak_token_call_timeout, not the generic EW_EXT_CLIENT_TIMEOUT
+		c.Timeout != 3*time.Second || // keycloak_token_call_timeout, not the generic EW_EXT_CLIENT_TIMEOUT
+		c.GrantTimeout != 10*time.Second { // keycloak_password_grant_timeout
 		t.Fatalf("config = %+v", c)
 	}
 	t.Setenv("EW_KC_PORTAL_CLIENT_SECRET", "")
@@ -141,6 +150,37 @@ func TestPortalPasswordGrant(t *testing.T) {
 	tok, err = p.PasswordGrant(context.Background(), "sa.admin", []byte("x"))
 	if err != nil || f.calls[1].Has("otp") || !slices.Contains(tok.RealmRoles, "platform_staff") {
 		t.Fatalf("platform grant = %+v %v (form %v)", tok, err, f.calls[1])
+	}
+}
+
+// Live 2026-12-03 (portal login 503 after 3 s, then sa.admin temporarily locked without one wrong password): a password grant
+// makes Keycloak hash the password; a slow (cold or CPU-starved) Keycloak takes longer than keycloak_token_call_timeout, the
+// grant was abandoned and Keycloak finished it for nobody. The grant waits keycloak_password_grant_timeout instead; refresh
+// and logout (no hashing) keep the short timeout.
+func TestPasswordGrantWaitsForSlowHashing(t *testing.T) {
+	f := &fakeTokenEndpoint{delay: 400 * time.Millisecond}
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	p, err := NewPortalTokens(PortalConfig{TokenURL: srv.URL + "/realms/eduworld/protocol/openid-connect/token",
+		LogoutURL: srv.URL + "/realms/eduworld/protocol/openid-connect/logout", ClientID: "eduworld-portal",
+		ClientSecret: "portal-s3cret", Timeout: 100 * time.Millisecond, GrantTimeout: 2 * time.Second, MaxRetries: 0, FailureRatio: 0.9}, srv.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.PasswordGrant(context.Background(), "sa.admin", []byte("x")); err != nil {
+		t.Fatalf("slow password grant cut by the short timeout: %v", err)
+	}
+	if len(f.calls) != 1 {
+		t.Fatalf("grant sent %d times", len(f.calls))
+	}
+	if _, err := p.Refresh(context.Background(), "rt-1"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("refresh must keep keycloak_token_call_timeout: %v", err)
+	}
+	// never shorter than the token call timeout
+	q, _ := NewPortalTokens(PortalConfig{TokenURL: "http://x/t", LogoutURL: "http://x/l", ClientID: "c", ClientSecret: "s",
+		Timeout: 5 * time.Second, GrantTimeout: time.Second}, nil)
+	if q.cfg.GrantTimeout != 5*time.Second {
+		t.Fatalf("grant timeout = %v", q.cfg.GrantTimeout)
 	}
 }
 

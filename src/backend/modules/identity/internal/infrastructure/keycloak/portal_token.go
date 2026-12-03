@@ -33,9 +33,13 @@ import (
 type PortalConfig struct {
 	TokenURL     string
 	LogoutURL    string
-	ClientID     string // EW_KC_PORTAL_CLIENT_ID
-	ClientSecret string // EW_KC_PORTAL_CLIENT_SECRET(_FILE)
-	Timeout      time.Duration
+	ClientID     string        // EW_KC_PORTAL_CLIENT_ID
+	ClientSecret string        // EW_KC_PORTAL_CLIENT_SECRET(_FILE)
+	Timeout      time.Duration // keycloak_token_call_timeout: refresh and logout (no password hashing)
+	// GrantTimeout bounds a password grant, where Keycloak hashes the password: keycloak_password_grant_timeout
+	// (EW_KC_GRANT_TIMEOUT, KEYCLOAK_SSO §10), never below Timeout. A grant cut early is still finished by Keycloak for
+	// nobody: the session it creates cannot be revoked, and the user who retries piles another hash on a slow Keycloak.
+	GrantTimeout time.Duration
 	MaxRetries   int // logout only (idempotent)
 	FailureRatio float64
 	// Kind prefixes span names and metric labels: portal (default) or game (eduworld-game-backend, F013).
@@ -62,10 +66,14 @@ func PortalConfigFrom(c *config.Config) (PortalConfig, error) {
 		ClientID: c.String("EW_KC_PORTAL_CLIENT_ID"), ClientSecret: c.String("EW_KC_PORTAL_CLIENT_SECRET"),
 		// keycloak_token_call_timeout (CONFIG_DEFAULTS, 3 s) as for the game client: a password grant hashes the
 		// password and must not be cut by the generic EW_EXT_CLIENT_TIMEOUT of other external calls.
-		Timeout: c.Duration("EW_KC_TOKEN_TIMEOUT", 3*time.Second), MaxRetries: c.Int("EW_EXT_CLIENT_RETRY_MAX", 2),
-		FailureRatio: ratio,
+		Timeout: c.Duration("EW_KC_TOKEN_TIMEOUT", 3*time.Second), GrantTimeout: c.Duration("EW_KC_GRANT_TIMEOUT", defaultGrantTimeout),
+		MaxRetries: c.Int("EW_EXT_CLIENT_RETRY_MAX", 2), FailureRatio: ratio,
 	}, nil
 }
+
+// defaultGrantTimeout is keycloak_password_grant_timeout (CONFIG_DEFAULTS, [Proposed]): the hash of a cold or CPU-starved
+// Keycloak took longer than the 3 s of keycloak_token_call_timeout on the local stack (live 2026-12-03).
+const defaultGrantTimeout = 10 * time.Second
 
 // realmURL turns <keycloak>/admin/realms/<realm> into <keycloak>/realms/<realm>.
 func realmURL(adminBase string) (string, error) {
@@ -109,6 +117,10 @@ func NewPortalTokens(cfg PortalConfig, client *http.Client) (*PortalTokens, erro
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 2 * time.Second
 	}
+	if cfg.GrantTimeout <= 0 {
+		cfg.GrantTimeout = defaultGrantTimeout
+	}
+	cfg.GrantTimeout = max(cfg.GrantTimeout, cfg.Timeout)
 	if cfg.Kind == "" {
 		cfg.Kind = "portal"
 	}
@@ -145,7 +157,7 @@ func (p *PortalTokens) PasswordGrant(ctx context.Context, username string, passw
 	form = appendField(form, "username", []byte(username))
 	form = appendField(form, "password", password)
 	defer clear(form)
-	res, err := p.post(ctx, p.cfg.Kind+"_password_grant", p.cfg.TokenURL, form, p.once)
+	res, err := p.post(ctx, p.cfg.Kind+"_password_grant", p.cfg.TokenURL, form, p.cfg.GrantTimeout, p.once)
 	if err != nil {
 		return port.PortalTokens{}, err
 	}
@@ -159,7 +171,7 @@ func (p *PortalTokens) Refresh(ctx context.Context, refreshToken string) (port.P
 	}
 	form := appendField(p.clientForm("refresh_token"), "refresh_token", []byte(refreshToken))
 	defer clear(form)
-	res, err := p.post(ctx, p.cfg.Kind+"_refresh", p.cfg.TokenURL, form, p.once)
+	res, err := p.post(ctx, p.cfg.Kind+"_refresh", p.cfg.TokenURL, form, p.cfg.Timeout, p.once)
 	if err != nil {
 		return port.PortalTokens{}, err
 	}
@@ -175,7 +187,7 @@ func (p *PortalTokens) Logout(ctx context.Context, refreshToken string) error {
 	form := p.clientForm("")
 	form = appendField(form, "refresh_token", []byte(refreshToken))
 	defer clear(form)
-	res, err := p.post(ctx, p.cfg.Kind+"_logout", p.cfg.LogoutURL, form, p.retry)
+	res, err := p.post(ctx, p.cfg.Kind+"_logout", p.cfg.LogoutURL, form, p.cfg.Timeout, p.retry)
 	if err != nil {
 		return err
 	}
@@ -209,14 +221,14 @@ func (p *PortalTokens) clientForm(grant string) []byte {
 	return appendField(b, "client_secret", []byte(p.cfg.ClientSecret))
 }
 
-// post sends one form request with its own timeout through exec (circuit breaker, optional retry).
-func (p *PortalTokens) post(ctx context.Context, op, url string, form []byte, exec failsafe.Executor[tokenResult]) (tokenResult, error) {
+// post sends one form request with its own per-attempt timeout through exec (circuit breaker, optional retry).
+func (p *PortalTokens) post(ctx context.Context, op, url string, form []byte, timeout time.Duration, exec failsafe.Executor[tokenResult]) (tokenResult, error) {
 	ctx, span := otel.Tracer("eduworld/identity/keycloak").Start(ctx, "keycloak."+op)
 	defer span.End()
 	start := time.Now()
 	defer func() { tokenCallDuration.WithLabelValues(op).Observe(time.Since(start).Seconds()) }()
 	res, err := exec.WithContext(ctx).Get(func() (tokenResult, error) {
-		rctx, cancel := context.WithTimeout(ctx, p.cfg.Timeout)
+		rctx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 		req, err := http.NewRequestWithContext(rctx, http.MethodPost, url, bytes.NewReader(form))
 		if err != nil {

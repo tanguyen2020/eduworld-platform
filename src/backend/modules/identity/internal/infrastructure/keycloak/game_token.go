@@ -16,8 +16,9 @@ import (
 // GameConfigFrom reads the token client of the confidential client eduworld-game-backend (F013 T001, T006,
 // ADR-0068): realm endpoints from EW_KC_ADMIN_BASE_URL, client id EW_KC_GAME_CLIENT_ID, secret
 // EW_KC_GAME_CLIENT_SECRET(_FILE) (Docker secret), timeout EW_KC_TOKEN_TIMEOUT (keycloak_token_call_timeout,
-// default 3 s). The client is the same token client as the portal (password grant, rotation,
-// logout; circuit breaker; no retry of grants). Missing variables are reported by name only (AGENTS R3).
+// default 3 s) for refresh/logout and EW_KC_GRANT_TIMEOUT (keycloak_password_grant_timeout, 10 s) for the password
+// grant. The client is the same token client as the portal (password grant, rotation, logout; circuit breaker; no
+// retry of grants). Missing variables are reported by name only (AGENTS R3).
 func GameConfigFrom(c *config.Config) (PortalConfig, error) {
 	if err := c.Require("EW_KC_ADMIN_BASE_URL", "EW_KC_GAME_CLIENT_ID", "EW_KC_GAME_CLIENT_SECRET"); err != nil {
 		return PortalConfig{}, err
@@ -35,7 +36,7 @@ func GameConfigFrom(c *config.Config) (PortalConfig, error) {
 	return PortalConfig{
 		TokenURL: realm + "/protocol/openid-connect/token", LogoutURL: realm + "/protocol/openid-connect/logout",
 		ClientID: c.String("EW_KC_GAME_CLIENT_ID"), ClientSecret: c.String("EW_KC_GAME_CLIENT_SECRET"),
-		Timeout: c.Duration("EW_KC_TOKEN_TIMEOUT", 3*time.Second), MaxRetries: c.Int("EW_EXT_CLIENT_RETRY_MAX", 2),
+		Timeout: c.Duration("EW_KC_TOKEN_TIMEOUT", 3*time.Second), GrantTimeout: c.Duration("EW_KC_GRANT_TIMEOUT", defaultGrantTimeout), MaxRetries: c.Int("EW_EXT_CLIENT_RETRY_MAX", 2),
 		FailureRatio: ratio, Kind: "game",
 	}, nil
 }
