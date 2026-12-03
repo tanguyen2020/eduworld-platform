@@ -463,6 +463,31 @@ func test_hub_hud_with_school_work_on_fits_every_band() -> void:
 	AppState.set_assignments([] as Array[MyAssignmentModel])
 
 
+## F141-AC-08 + F064-AC-21: with school work shown, the grouped toast "Em có … bài nhà trường giao chưa làm" (plus an
+## invitation and a new assignment, three toasts) sits clear of the XP panel, "Việc tiếp theo", the top bar and the side
+## bar in every band and window (BandLayoutProbe.toast_covers; 740×360 g8_9 once covered "40/120 XP").
+func test_hub_hud_with_school_work_toasts_fits_every_band() -> void:
+	await s.services.progression.refresh()
+	await s.services.inventory.load_wallet()
+	var before: Dictionary = AssignmentFixtures.show_in_game()
+	var list: Array[MyAssignmentModel] = MyAssignmentModel.list_from(AssignmentFixtures.two()["data"] as Array)
+	AppState.set_assignments(list)
+	var failures: PackedStringArray = await _matrix("hud_school_work_toasts", func(vp: SubViewport, _band: String) -> Node:
+		s.services.notifications.reset()
+		var hud: Node = _mount(vp, _scene("res://scenes/ui/hud/MainHud.tscn"))
+		await await_idle_frame()
+		s.services.notifications.on_assignments_refreshed(list)
+		var stack: Node = hud.find_child("ToastStack", true, false)
+		if stack == null or stack.get_child_count() == 0:
+			return null
+		for name: String in ["friend_request", "assignment_new"]:
+			s.services.notifications.handle_message(NotificationService.MSG_CREATED, NotificationFixtures.created(name))
+		return hud)
+	AppState.feature_flags = before
+	AppState.set_assignments([] as Array[MyAssignmentModel])
+	_assert_none(failures)
+
+
 ## F141-AC-06: the quest journal without the "Nhà trường giao" tab (opens "Đang làm") and with it (school work shown).
 func _journal(vp: SubViewport, args: Dictionary) -> Node:
 	s.h.http.reply("GET /game/quests", 200, {"data": [], "page": {"has_more": false}})

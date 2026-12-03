@@ -9,7 +9,7 @@ extends RefCounted
 ## - `open_dm(user_id)` ("Nhắn tin"): `openDirectChannel` through ChatService; `200` / `201` alike; the channel ↔ friend
 ##   link stays in RAM (DirectPeerMap); `403` / `404` → one neutral sentence and the button hidden for the session
 ##   (F112-AC-07, AC-08); never called for a friend the student did not pick (F112-AC-10);
-## - `can_message(user_id)`: a current friend, `feature_flags.social.friends_enabled` and
+## - `can_message(user_id)`: a current friend, `feature_flags["social.friends_enabled"]` and
 ##   `policies.chat.direct_message_enabled` not `false`, not refused this session (display only — the server decides);
 ## - a test / exam (`AppState.blocking_activity` = `exam`) hides the HUD chat and leaves every persistent channel
 ##   (F112-AC-06); the gameplay chat of F119 is never touched;
@@ -124,14 +124,12 @@ func can_message(user_id: String) -> bool:
 	return social != null and social.store.friend(user_id) != null
 
 
-## `feature_flags.social.friends_enabled` and `policies.chat.direct_message_enabled` not `false` (absent = shown).
+## `feature_flags["social.friends_enabled"]` and `policies.chat.direct_message_enabled` not `false` (absent = shown).
 func dm_policy_allows() -> bool:
 	if app_state == null:
 		return true
 	var flags: Dictionary = app_state.get("feature_flags") as Dictionary if app_state.get("feature_flags") is Dictionary else {}
-	var social_flags: Variant = flags.get("social")
-	if social_flags is Dictionary and (social_flags as Dictionary).get("friends_enabled") is bool \
-			and not bool((social_flags as Dictionary)["friends_enabled"]):
+	if not SocialPolicyModel.friends_enabled(flags):
 		return false
 	var policies: Dictionary = app_state.get("school_policies") as Dictionary if app_state.get("school_policies") is Dictionary else {}
 	var chat_policy: Variant = policies.get("chat")

@@ -122,6 +122,8 @@ static func check(root: Node, vp: Viewport, band: String, label: String, compact
 		out.append("%s %s: %s" % [label, band, line])
 	for line: String in overlapping_messages(root, vp):
 		out.append("%s %s: %s" % [label, band, line])
+	for line: String in toast_covers(root, vp):
+		out.append("%s %s: %s" % [label, band, line])
 	return out
 
 
@@ -347,6 +349,40 @@ static func _luminance(c: Color) -> float:
 	for v: float in [c.r, c.g, c.b]:
 		ch.append(v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4))
 	return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+
+## HUD toasts (F064-AC-21, F123-AC-16, STUDENT_GAME_UX_CORE S03 §6): a toast of a visible `ToastStack` of `root` in
+## `vp` never covers another HUD element — a text, a button or a panel (the XP panel "40/120 XP", "Việc tiếp theo", the
+## top bar, the side bar) outside the stack. One line per toast × covered control.
+static func toast_covers(root: Node, vp: Viewport) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var stacks: Array[Node] = root.find_children("ToastStack", "Control", true, false)
+	if stacks.is_empty():
+		return out
+	var others: Array[Control] = []
+	for node: Node in root.find_children("*", "Control", true, false):
+		var c: Control = node as Control
+		if c.get_viewport() != vp or not c.is_visible_in_tree() or c.size.x <= 0.0 or c.size.y <= 0.0:
+			continue
+		if c is BaseButton or c is PanelContainer or c is Range or (c is Label and not (c as Label).text.is_empty()):
+			others.append(c)
+	for stack_node: Node in stacks:
+		var stack: Control = stack_node as Control
+		if stack.get_viewport() != vp or not stack.is_visible_in_tree():
+			continue
+		for child: Node in stack.get_children():
+			var toast: Control = child as Control
+			if toast == null or not toast.is_visible_in_tree():
+				continue
+			var rt: Rect2 = toast.get_global_rect().grow(-TOLERANCE_PX)
+			for c: Control in others:
+				if stack.is_ancestor_of(c) or c == stack or c.is_ancestor_of(stack):
+					continue
+				if rt.intersects(c.get_global_rect().grow(-TOLERANCE_PX)):
+					var both: Rect2 = rt.intersection(c.get_global_rect())
+					out.append("toast %s covers %s (%.0f×%.0f px)" % [_short(root, toast), _short(root, c), both.size.x,
+							both.size.y])
+	return out
 
 
 ## F125 polish (STUDENT_GAME_UX_SOCIAL §7 MessageList): the message cards of every visible chat list of `root` in `vp`

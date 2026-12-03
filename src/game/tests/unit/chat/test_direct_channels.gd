@@ -67,7 +67,7 @@ func test_refused_dm_says_one_neutral_sentence_and_hides_the_button() -> void:
 func test_button_only_for_friends_and_while_dms_are_allowed() -> void:
 	assert_bool(hub.can_message("0193b0a0-0000-7000-8000-0000000000a3")).is_false()
 	assert_bool(hub.can_message(F112Fixtures.FRIEND_NEW)).is_true()
-	AppState.feature_flags = {"social": {"friends_enabled": false}}
+	AppState.feature_flags = {"social.friends_enabled": false}
 	assert_bool(hub.can_message(F112Fixtures.FRIEND_NEW)).is_false()
 	AppState.feature_flags = {}
 	AppState.school_policies = {"chat": {"direct_message_enabled": false}}

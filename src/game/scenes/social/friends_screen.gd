@@ -128,7 +128,7 @@ func _load_find() -> void:
 		await social.load_relations()
 
 
-## F135 (F095-AC-23): with friends turned off for the tenant (`feature_flags.social.friends_enabled = false`) the
+## F135 (F095-AC-23): with friends turned off for the tenant (`feature_flags["social.friends_enabled"] = false`) the
 ## ways to add a friend — "Lời mời", "Tìm bạn", "Tìm bạn" of the empty list — are hidden; display only.
 func tab_allowed(id: String) -> bool:
 	return SocialPolicyModel.friends_enabled(AppState.feature_flags) or not id in [TAB_FIND, TAB_REQUESTS]

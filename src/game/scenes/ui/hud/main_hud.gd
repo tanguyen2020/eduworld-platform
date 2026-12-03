@@ -41,6 +41,9 @@ const BADGE_WIDTH_FACTOR: float = 3.0
 const NEXT_STEP_WIDTH_FACTOR: float = 4.0
 ## F069: the "Việc tiếp theo" card never goes above this share of the screen height (its F096 place).
 const NEXT_STEP_MIN_TOP: float = 0.14
+## The ToastStack band: from a quarter to three quarters of the width, from a fifth of the height (_place_toasts).
+const TOAST_BAND: Vector2 = Vector2(0.25, 0.75)
+const TOAST_MIN_TOP: float = 0.2
 const NO_MINIMAP_BANDS: PackedStringArray = ["g1_3"]
 ## F069: XpBar (level · title, XP, moon at the daily cap) in the PlayerBadge and the Xu CurrencyChip + "Thêm" menu on
 ## the right (SideBar) show once their data is loaded (ProgressionStore, WalletStore signals — no polling).
@@ -124,6 +127,9 @@ func _ready() -> void:
 	(_badge.get_parent() as Control).resized.connect(_fit_badge)
 	_xp_panel.resized.connect(_layout_left_column)
 	_next_step_card.resized.connect(_layout_left_column)
+	# The toasts stay clear of the side bar and of a top bar wrapped onto two rows (_place_toasts).
+	for bar: String in ["SideBar", "TopBar"]:
+		(find_child(bar, true, false) as Control).resized.connect(_place_toasts)
 	get_viewport().size_changed.connect(_layout_left_column)
 	_currency.pressed.connect(shop_pressed.emit)
 	_menu.pressed.connect(menu_pressed.emit)
@@ -204,6 +210,7 @@ func apply_band(value: String) -> void:
 	_bell.call("set_count", notifications.badge if notifications != null else 0)
 	_party.apply_band()
 	_place_invite_toast()
+	_place_toasts.call_deferred()
 	_render()
 
 
@@ -481,6 +488,40 @@ func _layout_left_column() -> void:
 	_next_step_card.anchor_bottom = 0.0
 	_next_step_card.offset_top = maxf(y, get_viewport().get_visible_rect().size.y * NEXT_STEP_MIN_TOP)
 	_next_step_card.offset_bottom = _next_step_card.offset_top
+	_place_toasts.call_deferred()
+
+
+## F064-AC-21 / F123-AC-16 (STUDENT_GAME_UX_CORE S03 §6): the ToastStack keeps its middle band (TOAST_BAND of the width,
+## from TOAST_MIN_TOP of the height) but never covers the left column (badge, XP panel "40/120 XP", "Việc tiếp theo"),
+## the top bar or the side bar — on a phone (740×360, g8_9) the XP panel reaches past a quarter of the width.
+func _place_toasts() -> void:
+	if _toasts == null or not is_inside_tree():
+		return
+	var root: Control = _toasts.get_parent() as Control
+	var gap: float = float(UiTokens.SIZE_SPACE_8)
+	var origin: Vector2 = root.get_global_rect().position
+	var left: float = root.size.x * TOAST_BAND.x
+	var right: float = root.size.x * TOAST_BAND.y
+	for c: Control in [_badge, _xp_panel, _next_step_card]:
+		if c != null and c.is_visible_in_tree():
+			left = maxf(left, c.get_global_rect().end.x - origin.x + gap)
+	var side: Control = find_child("SideBar", true, false) as Control
+	if side != null and side.is_visible_in_tree() and side.size.x > 0.0:
+		right = minf(right, side.get_global_rect().position.x - origin.x - gap)
+	if right - left < float(UiTokens.SIZE_LAYOUT_280):
+		right = left + float(UiTokens.SIZE_LAYOUT_280)
+	var top_bar: Control = find_child("TopBar", true, false) as Control
+	var top: float = root.size.y * TOAST_MIN_TOP
+	if top_bar != null and top_bar.is_visible_in_tree():
+		top = maxf(top, top_bar.get_global_rect().end.y - origin.y + gap)
+	_toasts.anchor_left = 0.0
+	_toasts.anchor_right = 0.0
+	_toasts.anchor_top = 0.0
+	_toasts.anchor_bottom = 0.0
+	_toasts.offset_left = left
+	_toasts.offset_right = right
+	_toasts.offset_top = top
+	_toasts.offset_bottom = top
 
 
 ## F069 (S06 §3): during a solo challenge run the HUD steps back — the top bar, the side bar, the XP panel and the

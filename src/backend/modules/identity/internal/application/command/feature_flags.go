@@ -109,7 +109,9 @@ func (h FeatureFlags) Put(ctx context.Context, key string, in FeatureFlagWrite, 
 		if version != expected {
 			return problem.New(problem.VersionMismatch, "")
 		}
+		// The state before the write keeps its own override map: f.Overrides is changed below (F141 T026 step 5).
 		before := f
+		before.Overrides = maps.Clone(f.Overrides)
 		if kind == "feature" && in.Description != "" {
 			f.Description = in.Description
 		}
