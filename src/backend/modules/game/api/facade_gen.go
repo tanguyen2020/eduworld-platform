@@ -38,6 +38,24 @@ func (e GameActivityCatalogEntryContentType) Valid() bool {
 	}
 }
 
+// Defines values for MatchVoidCompensationStatus.
+const (
+	MatchVoidCompensationStatusDone    MatchVoidCompensationStatus = "done"
+	MatchVoidCompensationStatusPending MatchVoidCompensationStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the MatchVoidCompensationStatus enum.
+func (e MatchVoidCompensationStatus) Valid() bool {
+	switch e {
+	case MatchVoidCompensationStatusDone:
+		return true
+	case MatchVoidCompensationStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PartyActivityMemberCheckReasonCode.
 const (
 	AreaLocked          PartyActivityMemberCheckReasonCode = "area_locked"
@@ -424,6 +442,20 @@ type GameActivityCatalogPage struct {
 	Data []GameActivityCatalogEntry     `json:"data"`
 	Page CommonInternalCommonV1PageInfo `json:"page"`
 }
+
+// MatchVoidCompensation Bút toán bù XP, điểm season track, điểm sự kiện module game đã ghi cho một lần vô hiệu trận trong tenant (F142-AC-23)
+type MatchVoidCompensation struct {
+	EventPointEntries  int                         `json:"event_point_entries"`
+	ProcessedAt        *time.Time                  `json:"processed_at,omitempty"`
+	SeasonPointEntries int                         `json:"season_point_entries"`
+	Status             MatchVoidCompensationStatus `json:"status"`
+	StudentsProcessed  int                         `json:"students_processed"`
+	VoidId             openapi_types.UUID          `json:"void_id"`
+	XpEntries          int                         `json:"xp_entries"`
+}
+
+// MatchVoidCompensationStatus defines model for MatchVoidCompensation.Status.
+type MatchVoidCompensationStatus string
 
 // PartyActivityCandidate defines model for PartyActivityCandidate.
 type PartyActivityCandidate struct {
@@ -929,6 +961,9 @@ type ServerInterface interface {
 	// ListAssignedGameActivities Quest/mini-game đã publish đang gán cho một tenant, kèm metadata catalog (F078-AC-23)
 	// (GET /internal/v1/game/assigned-activities)
 	ListAssignedGameActivities(w http.ResponseWriter, r *http.Request, params ListAssignedGameActivitiesParams)
+	// GetMatchVoidCompensation Trạng thái và số bút toán bù module game đã ghi cho một lần vô hiệu trận (F142)
+	// (GET /internal/v1/match-voids/{void_id}/compensation)
+	GetMatchVoidCompensation(w http.ResponseWriter, r *http.Request, voidId openapi_types.UUID)
 	// ListOutboxEventIds Liệt kê ID event trong `infra.outbox_events` của module này trong một cửa sổ thời gian (đối soát F134)
 	// (GET /internal/v1/ops/outbox-events)
 	ListOutboxEventIds(w http.ResponseWriter, r *http.Request, params ListOutboxEventIdsParams)
@@ -1035,6 +1070,32 @@ func (siw *ServerInterfaceWrapper) ListAssignedGameActivities(w http.ResponseWri
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListAssignedGameActivities(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMatchVoidCompensation operation middleware
+func (siw *ServerInterfaceWrapper) GetMatchVoidCompensation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "void_id" -------------
+	var voidId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "void_id", r.PathValue("void_id"), &voidId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "void_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMatchVoidCompensation(w, r, voidId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1714,6 +1775,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/internal/v1/game/assigned-activities", wrapper.ListAssignedGameActivities)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/internal/v1/match-voids/{void_id}/compensation", wrapper.GetMatchVoidCompensation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/internal/v1/ops/outbox-events", wrapper.ListOutboxEventIds)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/internal/v1/ops/processed-events", wrapper.ListProcessedEventIds)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/v1/party-activities/candidates:list", wrapper.ListPartyActivityCandidates)
@@ -1813,6 +1875,92 @@ func (response ListAssignedGameActivities422ApplicationProblemPlusJSONResponse) 
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMatchVoidCompensationRequestObject struct {
+	VoidId openapi_types.UUID `json:"void_id"`
+}
+
+type GetMatchVoidCompensationResponseObject interface {
+	VisitGetMatchVoidCompensationResponse(w http.ResponseWriter) error
+}
+
+type GetMatchVoidCompensation200JSONResponse MatchVoidCompensation
+
+func (response GetMatchVoidCompensation200JSONResponse) VisitGetMatchVoidCompensationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMatchVoidCompensation401ApplicationProblemPlusJSONResponse struct {
+	CommonInternalCommonV1UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetMatchVoidCompensation401ApplicationProblemPlusJSONResponse) VisitGetMatchVoidCompensationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMatchVoidCompensation403ApplicationProblemPlusJSONResponse struct {
+	CommonInternalCommonV1CallerNotAllowedApplicationProblemPlusJSONResponse
+}
+
+func (response GetMatchVoidCompensation403ApplicationProblemPlusJSONResponse) VisitGetMatchVoidCompensationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMatchVoidCompensation422ApplicationProblemPlusJSONResponse struct {
+	CommonInternalCommonV1ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetMatchVoidCompensation422ApplicationProblemPlusJSONResponse) VisitGetMatchVoidCompensationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMatchVoidCompensation503ApplicationProblemPlusJSONResponse struct {
+	CommonInternalCommonV1DependencyUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetMatchVoidCompensation503ApplicationProblemPlusJSONResponse) VisitGetMatchVoidCompensationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3117,6 +3265,9 @@ type StrictServerInterface interface {
 	// ListAssignedGameActivities Quest/mini-game đã publish đang gán cho một tenant, kèm metadata catalog (F078-AC-23)
 	// (GET /internal/v1/game/assigned-activities)
 	ListAssignedGameActivities(ctx context.Context, request ListAssignedGameActivitiesRequestObject) (ListAssignedGameActivitiesResponseObject, error)
+	// GetMatchVoidCompensation Trạng thái và số bút toán bù module game đã ghi cho một lần vô hiệu trận (F142)
+	// (GET /internal/v1/match-voids/{void_id}/compensation)
+	GetMatchVoidCompensation(ctx context.Context, request GetMatchVoidCompensationRequestObject) (GetMatchVoidCompensationResponseObject, error)
 	// ListOutboxEventIds Liệt kê ID event trong `infra.outbox_events` của module này trong một cửa sổ thời gian (đối soát F134)
 	// (GET /internal/v1/ops/outbox-events)
 	ListOutboxEventIds(ctx context.Context, request ListOutboxEventIdsRequestObject) (ListOutboxEventIdsResponseObject, error)
@@ -3222,6 +3373,32 @@ func (sh *strictHandler) ListAssignedGameActivities(w http.ResponseWriter, r *ht
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListAssignedGameActivitiesResponseObject); ok {
 		if err := validResponse.VisitListAssignedGameActivitiesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMatchVoidCompensation operation middleware
+func (sh *strictHandler) GetMatchVoidCompensation(w http.ResponseWriter, r *http.Request, voidId openapi_types.UUID) {
+	var request GetMatchVoidCompensationRequestObject
+
+	request.VoidId = voidId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMatchVoidCompensation(ctx, request.(GetMatchVoidCompensationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMatchVoidCompensation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMatchVoidCompensationResponseObject); ok {
+		if err := validResponse.VisitGetMatchVoidCompensationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -3693,6 +3870,7 @@ var ErrNotFaked = errors.New("api: operation not faked")
 // Fake implements StrictServerInterface for caller tests: each method calls its <Name>Func.
 type Fake struct {
 	ListAssignedGameActivitiesFunc    func(ctx context.Context, request ListAssignedGameActivitiesRequestObject) (ListAssignedGameActivitiesResponseObject, error)
+	GetMatchVoidCompensationFunc      func(ctx context.Context, request GetMatchVoidCompensationRequestObject) (GetMatchVoidCompensationResponseObject, error)
 	ListOutboxEventIdsFunc            func(ctx context.Context, request ListOutboxEventIdsRequestObject) (ListOutboxEventIdsResponseObject, error)
 	ListProcessedEventIdsFunc         func(ctx context.Context, request ListProcessedEventIdsRequestObject) (ListProcessedEventIdsResponseObject, error)
 	ListPartyActivityCandidatesFunc   func(ctx context.Context, request ListPartyActivityCandidatesRequestObject) (ListPartyActivityCandidatesResponseObject, error)
@@ -3718,6 +3896,14 @@ func (f *Fake) ListAssignedGameActivities(a0 context.Context, a1 ListAssignedGam
 		return nil, ErrNotFaked
 	}
 	return f.ListAssignedGameActivitiesFunc(a0, a1)
+}
+
+// GetMatchVoidCompensation calls GetMatchVoidCompensationFunc.
+func (f *Fake) GetMatchVoidCompensation(a0 context.Context, a1 GetMatchVoidCompensationRequestObject) (GetMatchVoidCompensationResponseObject, error) {
+	if f.GetMatchVoidCompensationFunc == nil {
+		return nil, ErrNotFaked
+	}
+	return f.GetMatchVoidCompensationFunc(a0, a1)
 }
 
 // ListOutboxEventIds calls ListOutboxEventIdsFunc.

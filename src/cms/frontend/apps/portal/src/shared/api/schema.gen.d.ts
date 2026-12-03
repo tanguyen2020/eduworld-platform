@@ -5568,6 +5568,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/game-admin/integrity-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hàng đợi xem xét gian lận thi đấu, mới nhất trước (keyset — F142)
+         * @description Permission platform-only `competition.integrity.read` (thực tế chỉ `system_admin`, R8/R20). Vắng `tenant_ids` = mọi
+         *     tenant (đọc liên tenant có audit, lý do `system_admin_cross_tenant`). Chỉ `student_id` + nickname + `school_id` của
+         *     người tham gia (R16). ANTI_CHEAT §9.1, ADR-0109.
+         */
+        get: operations["listIntegrityReviews"];
+        put?: never;
+        /**
+         * Mở mục xem xét thủ công cho một trận (ví dụ nhà trường báo — F142)
+         * @description Permission `competition.match.void`. `X-Tenant-Id` = tenant của trận (trận khác tenant → `404`). Trận đã có mục
+         *     `open`/`void_requested` → `409 CONFLICT`. Mở mục không đổi gì của trận.
+         */
+        post: operations["createIntegrityReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game-admin/integrity-reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết mục xem xét — dòng thời gian trận và tín hiệu (không câu trả lời thô, không chat, không tên thật) */
+        get: operations["getIntegrityReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game-admin/integrity-reviews/{review_id}:dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đóng mục không xử lý (ghi chú bắt buộc, audit, không hệ quả lên trận)
+         * @description Mục đã đóng (`dismissed`/`voided`) hoặc đang có đề xuất → `422 INVALID_STATE_TRANSITION`.
+         */
+        post: operations["dismissIntegrityReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game-admin/match-voids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đề xuất và quyết định vô hiệu trận (người duyệt tìm đề xuất chờ), mới nhất trước
+         * @description Permission `competition.integrity.read`; vắng `tenant_ids` = mọi tenant (audit liên tenant).
+         */
+        get: operations["listMatchVoids"];
+        put?: never;
+        /**
+         * Đề xuất vô hiệu một trận (người thứ nhất); cần System Admin khác duyệt (ADR-0109)
+         * @description Permission `competition.match.void`. `409 MATCH_VOID_EXISTS` khi trận đã có đề xuất `pending_approval` hoặc vô hiệu
+         *     `approved`; `422 MATCH_NOT_VOIDABLE` khi trận không đủ điều kiện; `422 MATCH_VOID_WINDOW_CLOSED` ngoài
+         *     `match_void_window_days` hoặc mùa đã kết thúc (ANTI_CHEAT §9.1).
+         */
+        post: operations["createMatchVoid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game-admin/match-voids/{void_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết một vô hiệu và trạng thái từng hệ quả
+         * @description `effects.game_compensation` đọc qua facade `game.getMatchVoidCompensation` (R29); module game không phản hồi →
+         *     `game_compensation.status = unavailable`, phần còn lại vẫn trả.
+         */
+        get: operations["getMatchVoid"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game-admin/match-voids/{void_id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Người thứ hai duyệt — áp hệ quả trong một transaction, phát match.voided
+         * @description Người duyệt là người đề xuất → `403 PERMISSION_DENIED`; đề xuất đã xử lý → `422 INVALID_STATE_TRANSITION`;
+         *     cửa sổ đã đóng → `422 MATCH_VOID_WINDOW_CLOSED`. Tính lại rating, bút toán module game và thông báo chạy bất đồng bộ.
+         */
+        post: operations["approveMatchVoid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game-admin/match-voids/{void_id}:reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Người thứ hai từ chối với ghi chú; không hệ quả, mục xem xét về open
+         * @description Người đề xuất tự từ chối → `403 PERMISSION_DENIED`; đề xuất đã xử lý → `422 INVALID_STATE_TRANSITION`.
+         */
+        post: operations["rejectMatchVoid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/game-admin/preview/sessions": {
         parameters: {
             query?: never;
@@ -11729,6 +11881,8 @@ export interface components {
             entry_order?: components["schemas"]["Uuid"][];
         };
         BracketNode: {
+            /** @description Ghi chú append-only của nút (vô hiệu trận F142) — chỉ có trong response cho người tổ chức/System Admin qua portal; response của học sinh không có trường này (F142-AC-25). */
+            annotations?: components["schemas"]["BracketNodeAnnotation"][];
             /** @enum {string} */
             bracket: "winners" | "losers" | "grand_final" | "group";
             /**
@@ -11759,6 +11913,17 @@ export interface components {
             status: "pending" | "scheduled" | "in_match" | "awaiting_confirm" | "confirmed" | "bye" | "overridden" | "void";
             /** Format: uuid */
             winner_entry_id?: string | null;
+        };
+        /**
+         * @description Ghi chú append-only trên nút bracket (F142) — **chỉ** trả cho người tổ chức/System Admin trong portal; response của
+         *     học sinh (`game_player`) không có trường này (F142-AC-25, R16).
+         */
+        BracketNodeAnnotation: {
+            created_at: components["schemas"]["Timestamp"];
+            /** @enum {string} */
+            kind: "match_voided";
+            reason_code: components["schemas"]["VoidReasonCode"];
+            void_id: components["schemas"]["Uuid"];
         };
         BracketNodeOverride: {
             reason: string;
@@ -14415,6 +14580,96 @@ export interface components {
                 connections_total: number;
             };
         };
+        IntegrityDecisionNote: {
+            note: string;
+        };
+        /** @description Người tham gia trận trong màn xem xét — chỉ id, nickname, trường (không tên thật, R16) */
+        IntegrityParticipant: {
+            nickname: string;
+            school_id: components["schemas"]["Uuid"];
+            student_id: components["schemas"]["Uuid"];
+            team_no?: number | null;
+            tenant_id?: components["schemas"]["Uuid"];
+        };
+        IntegrityResolution: {
+            note: string;
+            resolved_at: components["schemas"]["Timestamp"];
+            resolved_by: components["schemas"]["Uuid"];
+        };
+        IntegrityReviewCreate: {
+            match_id: components["schemas"]["Uuid"];
+            note: string;
+        };
+        IntegrityReviewDetail: components["schemas"]["IntegrityReviewSummary"] & {
+            resolution?: components["schemas"]["IntegrityResolution"] | null;
+            signals: components["schemas"]["IntegritySignalView"][];
+            timeline: components["schemas"]["IntegrityTimelineQuestion"][];
+        };
+        /**
+         * @description Trạng thái mục xem xét gian lận thi đấu (F142, ANTI_CHEAT §9.1)
+         * @enum {string}
+         */
+        IntegrityReviewStatus: "open" | "void_requested" | "voided" | "dismissed";
+        IntegrityReviewSummary: {
+            created_at: components["schemas"]["Timestamp"];
+            grade_level: number;
+            match_ended_at: components["schemas"]["Timestamp"];
+            match_id: components["schemas"]["Uuid"];
+            mode: components["schemas"]["MatchMode"];
+            participants: components["schemas"]["IntegrityParticipant"][];
+            ranked: boolean;
+            review_id: components["schemas"]["Uuid"];
+            score_total: number;
+            season_id: components["schemas"]["Uuid"];
+            signal_counts: components["schemas"]["IntegritySignalCount"][];
+            /** @enum {string} */
+            source: "signals" | "manual";
+            status: components["schemas"]["IntegrityReviewStatus"];
+            subject_id: components["schemas"]["Uuid"];
+            tenant_id: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            tournament_id?: string | null;
+            updated_at?: components["schemas"]["Timestamp"];
+            /** Format: uuid */
+            void_id?: string | null;
+            /**
+             * Format: date-time
+             * @description Hạn cuối còn vô hiệu được (min của ended_at + match_void_window_days và ends_at của mùa); null khi đã hết
+             */
+            voidable_until?: string | null;
+        };
+        IntegritySignalCount: {
+            count: number;
+            signal_type: components["schemas"]["IntegritySignalType"];
+        };
+        /**
+         * @description Danh sách `competition.integrity_signals.signal_type` của trận (F105 data-model, ANTI_CHEAT §6)
+         * @enum {string}
+         */
+        IntegritySignalType: "fast_answer" | "answer_before_shown" | "answer_closed_question" | "win_trading" | "device_sharing";
+        IntegritySignalView: {
+            created_at: components["schemas"]["Timestamp"];
+            /** @description Tóm tắt từ evidence (số câu, khoảng thời gian) — không câu trả lời thô, không chat (R14) */
+            evidence_summary?: string;
+            score: number;
+            signal_id: components["schemas"]["Uuid"];
+            signal_type: components["schemas"]["IntegritySignalType"];
+            student_id: components["schemas"]["Uuid"];
+        };
+        IntegrityTimelineAnswer: {
+            /** Format: date-time */
+            answered_at?: string | null;
+            correct: boolean;
+            /** @description Từ lúc server phát câu tới lúc nhận (đồng hồ server) */
+            latency_ms?: number | null;
+            student_id: components["schemas"]["Uuid"];
+        };
+        IntegrityTimelineQuestion: {
+            answers: components["schemas"]["IntegrityTimelineAnswer"][];
+            question_no: number;
+            /** Format: date-time */
+            shown_at?: string | null;
+        };
         /** @description interactive — trạng thái widget + action log; validator Go đã đăng ký chấm */
         InteractiveResponse: {
             action_log?: {
@@ -15067,6 +15322,8 @@ export interface components {
             ranked?: boolean;
             /** @description Kết quả có tính rating (F106) hay không: ranked, completed, không bot, không trận giải, không sự cố server. */
             rated?: boolean;
+            /** @description Luôn trả (mặc định false): true khi kết quả trận đã được kiểm tra lại và điều chỉnh (vô hiệu trận F142, ADR-0109). Chỉ một cờ trung tính — không lý do, không người đề xuất/duyệt, không người bị nghi (F142-AC-27, R16). */
+            result_adjusted?: boolean;
             /** @description Xem lại câu hỏi sau trận (F105-AC-23): chỉ khi status = completed và người gọi là người tham gia hoặc nhân sự có lms.student.read trong trường của người tham gia; câu hỏi, đáp án đúng, giải thích lấy từ module learning (revealPlanItem), không bao giờ trước khi trận kết thúc (ADR-0016). */
             review?: {
                 /** @description Đáp án đúng (shape QuestionResponse) khi loại câu có đáp án cố định. */
@@ -15133,6 +15390,55 @@ export interface components {
         };
         /** @enum {string} */
         MatchMode: "battle_1v1" | "team_battle" | "coop_challenge" | "timed_quiz" | "tournament";
+        MatchVoid: {
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** Format: uuid */
+            decided_by?: string | null;
+            decision_note?: string | null;
+            effects?: components["schemas"]["MatchVoidEffects"] | null;
+            match_id: components["schemas"]["Uuid"];
+            mode: components["schemas"]["MatchMode"];
+            reason_code: components["schemas"]["VoidReasonCode"];
+            reason_note: string;
+            requested_at: components["schemas"]["Timestamp"];
+            requested_by: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            review_id?: string | null;
+            season_id: components["schemas"]["Uuid"];
+            status: components["schemas"]["MatchVoidStatus"];
+            tenant_id: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            tournament_id?: string | null;
+            /** Format: uuid */
+            tournament_node_id?: string | null;
+            void_id: components["schemas"]["Uuid"];
+        };
+        MatchVoidCreate: {
+            match_id: components["schemas"]["Uuid"];
+            reason_code: components["schemas"]["VoidReasonCode"];
+            reason_note: string;
+            /** Format: uuid */
+            review_id?: string | null;
+        };
+        MatchVoidEffects: {
+            bracket_annotated: boolean;
+            /** @description `match.voided` đã ghi outbox (thông báo do module chat tạo từ event) */
+            event_published: boolean;
+            game_compensation?: components["schemas"]["MatchVoidGameCompensation"];
+            /** @description Số bút toán bù Competition Points đã ghi */
+            points_entries: number;
+            rating_recomputes: components["schemas"]["RatingRecomputeStatus"][];
+        };
+        MatchVoidGameCompensation: {
+            event_point_entries?: number;
+            season_point_entries?: number;
+            /** @enum {string} */
+            status: "pending" | "done" | "unavailable";
+            xp_entries?: number;
+        };
+        /** @enum {string} */
+        MatchVoidStatus: "pending_approval" | "approved" | "rejected";
         /** @description Công thức đã render sẵn thành SVG (ADR-0055) — game chỉ hiển thị */
         MathAssetRef: {
             /** @enum {string} */
@@ -15684,14 +15990,14 @@ export interface components {
         /** @description Deep link mở màn trong game (F123-AC-18); client mở màn qua EventBus, không gọi API nghiệp vụ từ scene */
         NotificationAction: {
             id?: components["schemas"]["Uuid"];
-            /** @description open_friend_requests, open_party_invitation, open_assignment, open_assignment_result, open_profile, open_achievements, open_club (id = club_id: club_invitation, club_join_request, club_approved — delta F120/F123), open_event (id = event_id; dành sẵn, Release 1.0 chưa có thông báo nào dùng) */
+            /** @description open_friend_requests, open_party_invitation, open_assignment, open_assignment_result, open_profile, open_achievements, open_club (id = club_id: club_invitation, club_join_request, club_approved — delta F120/F123), open_match_history (id = match_id: match_result_adjusted — F142), open_event (id = event_id; dành sẵn, Release 1.0 chưa có thông báo nào dùng) */
             kind: string;
         };
         /**
          * @description Một enum loại thông báo dùng chung REST (Notification.kind) và WS (notification.item.created), nguồn specs/schemas/common/enums.schema.json (RB-513, F123)
          * @enum {string}
          */
-        NotificationKind: "assignment_new" | "assignment_due" | "party_invitation" | "friend_request" | "quest_available" | "reward_granted" | "tournament_update" | "moderation_notice" | "system" | "assignment_results_released" | "level_reached" | "achievement_unlocked" | "club_invitation" | "club_join_request" | "club_approved";
+        NotificationKind: "assignment_new" | "assignment_due" | "party_invitation" | "friend_request" | "quest_available" | "reward_granted" | "tournament_update" | "moderation_notice" | "system" | "assignment_results_released" | "level_reached" | "achievement_unlocked" | "club_invitation" | "club_join_request" | "club_approved" | "match_result_adjusted";
         /** @description NPCDialogueVersion đang publish (specs/schemas/npc-dialogue.schema.json) — điều kiện chỉ để hiển thị; action nghiệp vụ đi qua API server (ADR-0016) */
         NpcDialogueDelivery: {
             dialogue_id: components["schemas"]["Uuid"];
@@ -16340,7 +16646,7 @@ export interface components {
          * @description Mã lỗi ổn định — catalog đầy đủ trong docs/07-backend/API_DESIGN.md §4.1. Client phải chấp nhận giá trị lạ.
          * @enum {string}
          */
-        ProblemCode: "BAD_REQUEST" | "TENANT_HEADER_REQUIRED" | "UNAUTHENTICATED" | "TOKEN_EXPIRED" | "PERMISSION_DENIED" | "CALLER_NOT_ALLOWED" | "POLICY_DENIED" | "NOT_FOUND" | "CONFLICT" | "VALIDATION_FAILED" | "INVALID_STATE_TRANSITION" | "VERSION_MISMATCH" | "PRECONDITION_REQUIRED" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_IN_PROGRESS" | "RATE_LIMITED" | "INTERNAL" | "UNAVAILABLE" | "MAINTENANCE" | "ACCOUNT_NOT_PROVISIONED" | "INVALID_CREDENTIALS" | "LOGIN_TICKET_INVALID" | "REFRESH_TOKEN_INVALID" | "REFRESH_TOKEN_REUSED" | "REFRESH_TOKEN_DEVICE_MISMATCH" | "CLIENT_VERSION_UNSUPPORTED" | "LOGIN_QUEUE_BUSY" | "PORTAL_ACCESS_STAFF_ONLY" | "ACCOUNT_SETUP_REQUIRED" | "SETUP_TICKET_INVALID" | "PASSWORD_RESET_TOKEN_INVALID" | "REGISTRATION_DISABLED" | "REGISTRATION_LIMIT_REACHED" | "REGISTRATION_BUSY" | "RECOVERY_INVALID" | "LINK_EXPIRED" | "CSRF_TOKEN_INVALID" | "USERNAME_TAKEN" | "EMAIL_TAKEN" | "ACCOUNT_LOCKED" | "ACCOUNT_DEACTIVATED" | "NO_ACTIVE_ENROLLMENT" | "TENANT_ACCESS_DISABLED" | "ACCESS_OUTSIDE_ALLOWED_HOURS" | "CURFEW_ACTIVE" | "DAILY_PLAY_LIMIT_REACHED" | "IDENTITY_CONFLICT" | "TENANT_NOT_SELECTED" | "TENANT_MISMATCH" | "GAME_ACCESS_STUDENT_ONLY" | "ACTIVE_SESSION_ON_OTHER_DEVICE" | "RETENTION_BELOW_MINIMUM" | "RESOURCE_NOT_ASSIGNED" | "CONTENT_NOT_EDITABLE" | "CONTENT_VERSION_CONFLICT" | "CONTENT_NOT_PUBLISHED" | "ROLLBACK_TARGET_INVALID" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "MEDIA_NOT_READY" | "AUDIO_REQUIRED" | "SIS_SCHOOL_ALREADY_CONNECTED" | "SIS_SYNC_ALREADY_RUNNING" | "SIS_CONNECTION_NOT_ACTIVE" | "SIS_CONTRACT_VERSION_UNSUPPORTED" | "SIS_UNAVAILABLE" | "QUESTION_POOL_INSUFFICIENT" | "ATTEMPT_NOT_FOUND" | "ATTEMPT_NOT_IN_PROGRESS" | "ATTEMPT_ALREADY_SUBMITTED" | "ATTEMPT_DEADLINE_PASSED" | "ATTEMPT_EXPIRED" | "ANSWER_LIMIT_REACHED" | "INVALID_RESPONSE" | "ASSIGNMENT_NOT_OPEN" | "ASSIGNMENT_MAX_ATTEMPTS" | "ASSIGNMENT_NOT_EDITABLE" | "HINTS_NOT_ALLOWED" | "HINTS_EXHAUSTED" | "ACTIVITY_TYPE_NOT_SUPPORTED" | "ACTIVITY_CONFIG_INVALID" | "EVALUATION_NOT_EDITABLE" | "MATH_RENDER_FAILED" | "VIDEO_NOT_READY" | "VIDEO_SEEK_NOT_ALLOWED" | "CUE_ANSWER_REQUIRED" | "RESPONSE_TOO_LONG" | "SIMULATION_LOG_INVALID" | "AUDIO_PLAY_LIMIT_REACHED" | "SIMULATION_RUN_LIMIT_REACHED" | "EXAM_NOT_ASSIGNED" | "EXAM_NOT_OPEN" | "EXAM_WINDOW_CLOSED" | "EXAM_MAX_ATTEMPTS" | "EXAM_ACTIVE_ON_OTHER_DEVICE" | "EXAM_TIME_OVER" | "EXAM_ALREADY_SUBMITTED" | "EXAM_RESULTS_NOT_RELEASED" | "STEP_PRECONDITION_FAILED" | "ITEM_NOT_OWNED" | "EQUIP_SLOT_INVALID" | "NICKNAME_UNAVAILABLE" | "NICKNAME_CHANGE_LIMIT" | "NICKNAME_NOT_ALLOWED" | "QUEST_ALREADY_COMPLETED" | "QUEST_COOLDOWN" | "QUEST_PREREQUISITE_NOT_MET" | "QUEST_ACTIVE_LIMIT" | "QUEST_STEP_ATTEMPT_LIMIT" | "AREA_LOCKED" | "DISCOVERY_ALREADY_FOUND" | "CHALLENGE_NOT_ELIGIBLE" | "CHALLENGE_ATTEMPT_LIMIT" | "BOSS_ENCOUNTER_FULL" | "BOSS_PHASE_CLOSED" | "INSUFFICIENT_BALANCE" | "PURCHASE_LIMIT_REACHED" | "SHOP_ITEM_UNAVAILABLE" | "ITEM_ALREADY_OWNED" | "TRADE_DISABLED" | "PARTY_ALREADY_IN_PARTY" | "PARTY_FULL" | "PARTY_NOT_FOUND" | "PARTY_NOT_LEADER" | "PARTY_INVITE_NOT_ALLOWED" | "PARTY_INVITE_RATE_LIMITED" | "PARTY_INVITATION_EXPIRED" | "PARTY_POLICY_VIOLATION" | "PARTY_MEMBER_NOT_ONLINE" | "PARTY_ACTIVITY_NOT_ELIGIBLE" | "PARTY_NOT_READY" | "ROOM_NOT_MEMBER" | "MM_TICKET_ALREADY_ACTIVE" | "MATCH_RESULT_ALREADY_RECORDED" | "DUEL_EXPIRED" | "TOURNAMENT_NOT_ELIGIBLE" | "TOURNAMENT_REGISTRATION_CLOSED" | "TOURNAMENT_FULL" | "TOURNAMENT_CHECK_IN_CLOSED" | "SOCIAL_SCOPE_VIOLATION" | "FRIEND_LIMIT_REACHED" | "FRIEND_CODE_INVALID" | "CLUB_FULL" | "CLUB_LIMIT_REACHED" | "CLUB_NOT_APPROVED" | "CHAT_NOT_ALLOWED" | "CHAT_KIND_NOT_ALLOWED" | "CHAT_CONTENT_BLOCKED" | "CHAT_MUTED" | "CHAT_RATE_LIMITED" | "CHAT_POLICY_ALWAYS_ON" | "CHAT_CHANNEL_CLOSED" | "CHAT_POLICY_RELAX_NOT_ALLOWED" | "CHAT_EDIT_WINDOW_EXPIRED" | "CHAT_RECALL_WINDOW_EXPIRED" | "CHAT_FORWARD_NOT_ALLOWED" | "CHAT_PIN_LIMIT_REACHED" | "CHAT_MENTION_LIMIT" | "CHAT_REACTION_LIMIT" | "CHAT_TEMPORARILY_UNAVAILABLE" | "CHAT_FEATURE_DISABLED" | "CHAT_ASSET_NOT_AVAILABLE" | "CHAT_CONTENT_HELD" | "MODERATION_SWITCH_REASON_REQUIRED" | "MODERATION_SWITCH_STEP_NOT_ALLOWED" | "MODERATION_SWITCH_EXPIRY_REQUIRED" | "MODERATION_SWITCH_SELF_APPROVAL" | "TENANT_TOGGLE_NOT_ALLOWED" | "SENSITIVE_TERM_INVALID" | "SENSITIVE_CATALOG_REGRESSION_FAILED" | "ITEM_REF_INVALID" | "TRANSLATION_INCOMPLETE" | "EVENT_NOT_AVAILABLE" | "EVENT_ENDED" | "EVENT_MILESTONE_NOT_REACHED" | "SEASON_TIER_NOT_REACHED" | "EVENT_TEMPLATE_PARAM_NOT_ALLOWED" | "DASHBOARD_RANGE_TOO_LARGE" | "DASHBOARD_BUSY" | "DASHBOARD_QUERY_TIMEOUT" | "EXPORT_LIMIT_REACHED" | "MODERATION_CASE_CLOSED" | "ACCOUNT_LOCK_HELD_BY_SAFETY" | "ONCALL_SHIFT_OVERLAP" | "BREAK_GLASS_NOT_PENDING" | "BREAK_GLASS_NOT_ACTIVE" | "ROLE_NOT_FOUND" | "FEATURE_DISABLED" | "FEATURE_NOT_DISABLEABLE";
+        ProblemCode: "BAD_REQUEST" | "TENANT_HEADER_REQUIRED" | "UNAUTHENTICATED" | "TOKEN_EXPIRED" | "PERMISSION_DENIED" | "CALLER_NOT_ALLOWED" | "POLICY_DENIED" | "NOT_FOUND" | "CONFLICT" | "VALIDATION_FAILED" | "INVALID_STATE_TRANSITION" | "VERSION_MISMATCH" | "PRECONDITION_REQUIRED" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_IN_PROGRESS" | "RATE_LIMITED" | "INTERNAL" | "UNAVAILABLE" | "MAINTENANCE" | "ACCOUNT_NOT_PROVISIONED" | "INVALID_CREDENTIALS" | "LOGIN_TICKET_INVALID" | "REFRESH_TOKEN_INVALID" | "REFRESH_TOKEN_REUSED" | "REFRESH_TOKEN_DEVICE_MISMATCH" | "CLIENT_VERSION_UNSUPPORTED" | "LOGIN_QUEUE_BUSY" | "PORTAL_ACCESS_STAFF_ONLY" | "ACCOUNT_SETUP_REQUIRED" | "SETUP_TICKET_INVALID" | "PASSWORD_RESET_TOKEN_INVALID" | "REGISTRATION_DISABLED" | "REGISTRATION_LIMIT_REACHED" | "REGISTRATION_BUSY" | "RECOVERY_INVALID" | "LINK_EXPIRED" | "CSRF_TOKEN_INVALID" | "USERNAME_TAKEN" | "EMAIL_TAKEN" | "ACCOUNT_LOCKED" | "ACCOUNT_DEACTIVATED" | "NO_ACTIVE_ENROLLMENT" | "TENANT_ACCESS_DISABLED" | "ACCESS_OUTSIDE_ALLOWED_HOURS" | "CURFEW_ACTIVE" | "DAILY_PLAY_LIMIT_REACHED" | "IDENTITY_CONFLICT" | "TENANT_NOT_SELECTED" | "TENANT_MISMATCH" | "GAME_ACCESS_STUDENT_ONLY" | "ACTIVE_SESSION_ON_OTHER_DEVICE" | "RETENTION_BELOW_MINIMUM" | "RESOURCE_NOT_ASSIGNED" | "CONTENT_NOT_EDITABLE" | "CONTENT_VERSION_CONFLICT" | "CONTENT_NOT_PUBLISHED" | "ROLLBACK_TARGET_INVALID" | "MEDIA_TYPE_NOT_ALLOWED" | "MEDIA_TOO_LARGE" | "MEDIA_NOT_READY" | "AUDIO_REQUIRED" | "SIS_SCHOOL_ALREADY_CONNECTED" | "SIS_SYNC_ALREADY_RUNNING" | "SIS_CONNECTION_NOT_ACTIVE" | "SIS_CONTRACT_VERSION_UNSUPPORTED" | "SIS_UNAVAILABLE" | "QUESTION_POOL_INSUFFICIENT" | "ATTEMPT_NOT_FOUND" | "ATTEMPT_NOT_IN_PROGRESS" | "ATTEMPT_ALREADY_SUBMITTED" | "ATTEMPT_DEADLINE_PASSED" | "ATTEMPT_EXPIRED" | "ANSWER_LIMIT_REACHED" | "INVALID_RESPONSE" | "ASSIGNMENT_NOT_OPEN" | "ASSIGNMENT_MAX_ATTEMPTS" | "ASSIGNMENT_NOT_EDITABLE" | "HINTS_NOT_ALLOWED" | "HINTS_EXHAUSTED" | "ACTIVITY_TYPE_NOT_SUPPORTED" | "ACTIVITY_CONFIG_INVALID" | "EVALUATION_NOT_EDITABLE" | "MATH_RENDER_FAILED" | "VIDEO_NOT_READY" | "VIDEO_SEEK_NOT_ALLOWED" | "CUE_ANSWER_REQUIRED" | "RESPONSE_TOO_LONG" | "SIMULATION_LOG_INVALID" | "AUDIO_PLAY_LIMIT_REACHED" | "SIMULATION_RUN_LIMIT_REACHED" | "EXAM_NOT_ASSIGNED" | "EXAM_NOT_OPEN" | "EXAM_WINDOW_CLOSED" | "EXAM_MAX_ATTEMPTS" | "EXAM_ACTIVE_ON_OTHER_DEVICE" | "EXAM_TIME_OVER" | "EXAM_ALREADY_SUBMITTED" | "EXAM_RESULTS_NOT_RELEASED" | "STEP_PRECONDITION_FAILED" | "ITEM_NOT_OWNED" | "EQUIP_SLOT_INVALID" | "NICKNAME_UNAVAILABLE" | "NICKNAME_CHANGE_LIMIT" | "NICKNAME_NOT_ALLOWED" | "QUEST_ALREADY_COMPLETED" | "QUEST_COOLDOWN" | "QUEST_PREREQUISITE_NOT_MET" | "QUEST_ACTIVE_LIMIT" | "QUEST_STEP_ATTEMPT_LIMIT" | "AREA_LOCKED" | "DISCOVERY_ALREADY_FOUND" | "CHALLENGE_NOT_ELIGIBLE" | "CHALLENGE_ATTEMPT_LIMIT" | "BOSS_ENCOUNTER_FULL" | "BOSS_PHASE_CLOSED" | "INSUFFICIENT_BALANCE" | "PURCHASE_LIMIT_REACHED" | "SHOP_ITEM_UNAVAILABLE" | "ITEM_ALREADY_OWNED" | "TRADE_DISABLED" | "PARTY_ALREADY_IN_PARTY" | "PARTY_FULL" | "PARTY_NOT_FOUND" | "PARTY_NOT_LEADER" | "PARTY_INVITE_NOT_ALLOWED" | "PARTY_INVITE_RATE_LIMITED" | "PARTY_INVITATION_EXPIRED" | "PARTY_POLICY_VIOLATION" | "PARTY_MEMBER_NOT_ONLINE" | "PARTY_ACTIVITY_NOT_ELIGIBLE" | "PARTY_NOT_READY" | "ROOM_NOT_MEMBER" | "MM_TICKET_ALREADY_ACTIVE" | "MATCH_RESULT_ALREADY_RECORDED" | "MATCH_VOID_EXISTS" | "MATCH_NOT_VOIDABLE" | "MATCH_VOID_WINDOW_CLOSED" | "DUEL_EXPIRED" | "TOURNAMENT_NOT_ELIGIBLE" | "TOURNAMENT_REGISTRATION_CLOSED" | "TOURNAMENT_FULL" | "TOURNAMENT_CHECK_IN_CLOSED" | "SOCIAL_SCOPE_VIOLATION" | "FRIEND_LIMIT_REACHED" | "FRIEND_CODE_INVALID" | "CLUB_FULL" | "CLUB_LIMIT_REACHED" | "CLUB_NOT_APPROVED" | "CHAT_NOT_ALLOWED" | "CHAT_KIND_NOT_ALLOWED" | "CHAT_CONTENT_BLOCKED" | "CHAT_MUTED" | "CHAT_RATE_LIMITED" | "CHAT_POLICY_ALWAYS_ON" | "CHAT_CHANNEL_CLOSED" | "CHAT_POLICY_RELAX_NOT_ALLOWED" | "CHAT_EDIT_WINDOW_EXPIRED" | "CHAT_RECALL_WINDOW_EXPIRED" | "CHAT_FORWARD_NOT_ALLOWED" | "CHAT_PIN_LIMIT_REACHED" | "CHAT_MENTION_LIMIT" | "CHAT_REACTION_LIMIT" | "CHAT_TEMPORARILY_UNAVAILABLE" | "CHAT_FEATURE_DISABLED" | "CHAT_ASSET_NOT_AVAILABLE" | "CHAT_CONTENT_HELD" | "MODERATION_SWITCH_REASON_REQUIRED" | "MODERATION_SWITCH_STEP_NOT_ALLOWED" | "MODERATION_SWITCH_EXPIRY_REQUIRED" | "MODERATION_SWITCH_SELF_APPROVAL" | "TENANT_TOGGLE_NOT_ALLOWED" | "SENSITIVE_TERM_INVALID" | "SENSITIVE_CATALOG_REGRESSION_FAILED" | "ITEM_REF_INVALID" | "TRANSLATION_INCOMPLETE" | "EVENT_NOT_AVAILABLE" | "EVENT_ENDED" | "EVENT_MILESTONE_NOT_REACHED" | "SEASON_TIER_NOT_REACHED" | "EVENT_TEMPLATE_PARAM_NOT_ALLOWED" | "DASHBOARD_RANGE_TOO_LARGE" | "DASHBOARD_BUSY" | "DASHBOARD_QUERY_TIMEOUT" | "EXPORT_LIMIT_REACHED" | "MODERATION_CASE_CLOSED" | "ACCOUNT_LOCK_HELD_BY_SAFETY" | "ONCALL_SHIFT_OVERLAP" | "BREAK_GLASS_NOT_PENDING" | "BREAK_GLASS_NOT_ACTIVE" | "ROLE_NOT_FOUND" | "FEATURE_DISABLED" | "FEATURE_NOT_DISABLEABLE";
         ProgressionLevel: {
             level: number;
             rewards?: components["schemas"]["RewardGrantSummary"][];
@@ -16805,6 +17111,19 @@ export interface components {
             tier_code?: string | null;
             /** @description Tên tier theo Accept-Language (Ranking Rules `tiers`) */
             tier_name?: string | null;
+        };
+        RatingRecomputeStatus: {
+            /** Format: date-time */
+            completed_at?: string | null;
+            /** @description Mã lỗi ngắn (không PII) */
+            last_error?: string | null;
+            matches_replayed?: number;
+            /** @enum {string} */
+            mode: "battle_1v1" | "team_battle" | "timed_quiz";
+            /** @enum {string} */
+            status: "pending" | "done" | "not_applicable" | "failed";
+            student_id: components["schemas"]["Uuid"];
+            subject_id: components["schemas"]["Uuid"];
         };
         ReactionSummary: {
             /** @description emoji_code → số lượng */
@@ -18854,6 +19173,11 @@ export interface components {
                 message?: string;
             }[];
         };
+        /**
+         * @description Lý do vô hiệu trận — danh sách đóng (ANTI_CHEAT §9.1)
+         * @enum {string}
+         */
+        VoidReasonCode: "answer_timing" | "account_sharing" | "win_trading" | "tampered_client" | "other";
         Wallet: {
             balance: number;
             /** @description Mặc định `xu` (ADR-0049); loại tiền thứ hai [TBD] OQ-14 */
@@ -34486,6 +34810,361 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listIntegrityReviews: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaque từ page.next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                mode?: components["schemas"]["MatchMode"];
+                status?: components["schemas"]["IntegrityReviewStatus"];
+                /**
+                 * @description Chỉ System Admin (platform.cross_tenant.read): lọc theo một hoặc nhiều tenant; vắng mặt = tất cả tenant.
+                 *     Người dùng tenant gửi tham số này bị bỏ qua (luôn khóa vào tenant của phiên) — ADR-0027 §6.
+                 */
+                tenant_ids?: components["parameters"]["TenantIds"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IntegrityReviewSummary"][];
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    createIntegrityReview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
+                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
+                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrityReviewCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã mở mục */
+            201: {
+                headers: {
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityReviewDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getIntegrityReview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path: {
+                review_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityReviewDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    dismissIntegrityReview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
+                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
+                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path: {
+                review_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrityDecisionNote"];
+            };
+        };
+        responses: {
+            /** @description Đã đóng */
+            200: {
+                headers: {
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityReviewDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listMatchVoids: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaque từ page.next_cursor */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                match_id?: components["schemas"]["Uuid"];
+                status?: components["schemas"]["MatchVoidStatus"];
+                /**
+                 * @description Chỉ System Admin (platform.cross_tenant.read): lọc theo một hoặc nhiều tenant; vắng mặt = tất cả tenant.
+                 *     Người dùng tenant gửi tham số này bị bỏ qua (luôn khóa vào tenant của phiên) — ADR-0027 §6.
+                 */
+                tenant_ids?: components["parameters"]["TenantIds"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MatchVoid"][];
+                        page: components["schemas"]["PageInfo"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    createMatchVoid: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
+                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
+                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchVoidCreate"];
+            };
+        };
+        responses: {
+            /** @description Đã tạo đề xuất, chờ người thứ hai duyệt */
+            202: {
+                headers: {
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchVoid"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getMatchVoid: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path: {
+                void_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchVoid"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    approveMatchVoid: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
+                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
+                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path: {
+                void_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã duyệt */
+            200: {
+                headers: {
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchVoid"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    rejectMatchVoid: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
+                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
+                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path: {
+                void_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrityDecisionNote"];
+            };
+        };
+        responses: {
+            /** @description Đã từ chối */
+            200: {
+                headers: {
+                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchVoid"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     createGamePreviewSession: {

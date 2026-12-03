@@ -10,7 +10,7 @@
     "student_id": { "type": "string", "format": "uuid" },
     "school_id": { "type": "string", "format": "uuid" },
     "season_id": { "type": "string", "format": "uuid" },
-    "source_type": { "type": "string", "enum": ["match", "tournament"] },
+    "source_type": { "type": "string", "enum": ["match", "tournament", "match_void"], "description": "match_void = bút toán bù khi một trận bị vô hiệu (F142, ADR-0109): source_id = void_id, points âm bằng phần điểm của trận (không đưa tổng mùa dưới 0), day_key = ngày của trận gốc" },
     "source_id": { "type": "string", "format": "uuid" },
     "mode": { "type": ["string", "null"], "maxLength": 64 },
     "subject_id": { "type": ["string", "null"], "format": "uuid" },

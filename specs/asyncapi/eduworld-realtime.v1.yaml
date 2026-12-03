@@ -697,10 +697,10 @@ components:
     NotificationKind:
       type: string
       description: 'Một enum loại thông báo dùng chung REST (Notification.kind) và WS (notification.item.created); nguồn specs/schemas/common/enums.schema.json (RB-513, F123)'
-      enum: [assignment_new, assignment_due, party_invitation, friend_request, quest_available, reward_granted, tournament_update, moderation_notice, system, assignment_results_released, level_reached, achievement_unlocked, club_invitation, club_join_request, club_approved]
+      enum: [assignment_new, assignment_due, party_invitation, friend_request, quest_available, reward_granted, tournament_update, moderation_notice, system, assignment_results_released, level_reached, achievement_unlocked, club_invitation, club_join_request, club_approved, match_result_adjusted]
     NotificationAction:
       type: object
-      description: 'Deep link mở màn trong game, vd. {"kind":"open_assignment","id":"..."} (F123-AC-18); open_club (id = club_id) cho club_invitation, club_join_request, club_approved; open_event (id = event_id) dành sẵn (delta F120/F123)'
+      description: 'Deep link mở màn trong game, vd. {"kind":"open_assignment","id":"..."} (F123-AC-18); open_club (id = club_id) cho club_invitation, club_join_request, club_approved; open_match_history (id = match_id) cho match_result_adjusted (F142); open_event (id = event_id) dành sẵn (delta F120/F123)'
       required: [kind]
       additionalProperties: false
       properties:

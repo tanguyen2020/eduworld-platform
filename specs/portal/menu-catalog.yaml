@@ -1624,6 +1624,26 @@ workspaces:
               - "unpublishGameConfig[config_type=leaderboard-definitions]"
               - "unpublishGameConfig[config_type=competition-rewards]"
             can_disable: true
+      - key: menu.game_ops.integrity
+        label_key: portal.menu.game_ops.integrity
+        title: Vi phạm thi đấu (hàng đợi xem xét, vô hiệu trận hai người duyệt)
+        path: /game-ops/integrity
+        order: 145
+        required_permissions: [competition.integrity.read, competition.match.void]
+        can_disable: true
+        actions:
+          - key: action.game_ops.integrity.view
+            label_key: portal.action.game_ops.integrity.view
+            title: Xem hàng đợi xem xét, đề xuất vô hiệu và trạng thái hệ quả
+            required_permissions: [competition.integrity.read]
+            operation_ids: [listIntegrityReviews, getIntegrityReview, listMatchVoids, getMatchVoid]
+            can_disable: true
+          - key: action.game_ops.integrity.void
+            label_key: portal.action.game_ops.integrity.void
+            title: Mở/đóng mục, đề xuất, duyệt, từ chối vô hiệu trận (four-eyes)
+            required_permissions: [competition.match.void]
+            operation_ids: [createIntegrityReview, dismissIntegrityReview, createMatchVoid, approveMatchVoid, rejectMatchVoid]
+            can_disable: true
       - key: menu.game_ops.chat_assets
         label_key: portal.menu.game_ops.chat_assets
         title: Tài nguyên chat — Sticker pack · Thư viện GIF

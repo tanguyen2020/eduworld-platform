@@ -55,6 +55,7 @@ export type MenuKey =
   | "menu.game_ops.rewards"
   | "menu.game_ops.events"
   | "menu.game_ops.competition"
+  | "menu.game_ops.integrity"
   | "menu.game_ops.chat_assets"
   | "menu.game_ops.media"
   | "menu.game_ops.translations"
@@ -235,6 +236,8 @@ export type ActionKey =
   | "action.game_ops.competition.workflow"
   | "action.game_ops.competition.publish"
   | "action.game_ops.competition.rollback"
+  | "action.game_ops.integrity.view"
+  | "action.game_ops.integrity.void"
   | "action.game_ops.chat_assets.view"
   | "action.game_ops.chat_assets.edit"
   | "action.game_ops.chat_assets.workflow"
@@ -889,6 +892,17 @@ export const WORKSPACE_CATALOG: readonly WorkspaceDef[] = [
           { key: "action.game_ops.competition.workflow", labelKey: "portal.action.game_ops.competition.workflow", requiredPermissions: ["competition.config.matchmaking.write", "competition.config.ranking.write", "competition.config.season.write", "competition.config.tournament_template.write", "competition.config.leaderboard.write", "competition.config.reward.write", "game.content.review"] },
           { key: "action.game_ops.competition.publish", labelKey: "portal.action.game_ops.competition.publish", requiredPermissions: ["game.content.publish"] },
           { key: "action.game_ops.competition.rollback", labelKey: "portal.action.game_ops.competition.rollback", requiredPermissions: ["game.content.publish"] },
+        ],
+      },
+      {
+        key: "menu.game_ops.integrity",
+        path: "/game-ops/integrity",
+        labelKey: "portal.menu.game_ops.integrity",
+        order: 145,
+        requiredPermissions: ["competition.integrity.read", "competition.match.void"],
+        actions: [
+          { key: "action.game_ops.integrity.view", labelKey: "portal.action.game_ops.integrity.view", requiredPermissions: ["competition.integrity.read"] },
+          { key: "action.game_ops.integrity.void", labelKey: "portal.action.game_ops.integrity.void", requiredPermissions: ["competition.match.void"] },
         ],
       },
       {

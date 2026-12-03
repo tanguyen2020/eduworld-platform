@@ -306,6 +306,23 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 1000
+    },
+    "integrity": {
+      "type": "object",
+      "description": "Xử lý vi phạm thi đấu (F142, ANTI_CHEAT §9.1): review_min_score = integrity_review_min_score (ngưỡng tổng score tín hiệu của một trận để mở mục xem xét), void_window_days = match_void_window_days (cửa sổ vô hiệu kể từ ended_at). Vắng khóa thì dùng mặc định CONFIG_DEFAULTS (1 và 30).",
+      "additionalProperties": false,
+      "properties": {
+        "review_min_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "void_window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        }
+      }
     }
   },
   "$defs": {

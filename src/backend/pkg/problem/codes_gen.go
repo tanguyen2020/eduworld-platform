@@ -107,7 +107,10 @@ const (
 	LoginQueueBusy                   Code = "LOGIN_QUEUE_BUSY"
 	LoginTicketInvalid               Code = "LOGIN_TICKET_INVALID"
 	Maintenance                      Code = "MAINTENANCE"
+	MatchNotVoidable                 Code = "MATCH_NOT_VOIDABLE"
 	MatchResultAlreadyRecorded       Code = "MATCH_RESULT_ALREADY_RECORDED"
+	MatchVoidExists                  Code = "MATCH_VOID_EXISTS"
+	MatchVoidWindowClosed            Code = "MATCH_VOID_WINDOW_CLOSED"
 	MathRenderFailed                 Code = "MATH_RENDER_FAILED"
 	MediaNotReady                    Code = "MEDIA_NOT_READY"
 	MediaTooLarge                    Code = "MEDIA_TOO_LARGE"
@@ -300,7 +303,10 @@ var statusByCode = map[Code]int{
 	LoginQueueBusy:                   429,
 	LoginTicketInvalid:               401,
 	Maintenance:                      503,
+	MatchNotVoidable:                 422,
 	MatchResultAlreadyRecorded:       409,
+	MatchVoidExists:                  409,
+	MatchVoidWindowClosed:            422,
 	MathRenderFailed:                 422,
 	MediaNotReady:                    422,
 	MediaTooLarge:                    413,
@@ -493,7 +499,10 @@ var allCodes = []Code{
 	LoginQueueBusy,
 	LoginTicketInvalid,
 	Maintenance,
+	MatchNotVoidable,
 	MatchResultAlreadyRecorded,
+	MatchVoidExists,
+	MatchVoidWindowClosed,
 	MathRenderFailed,
 	MediaNotReady,
 	MediaTooLarge,

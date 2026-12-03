@@ -472,7 +472,7 @@ components:
         student_id: { $ref: '#/components/schemas/Uuid' }
         answered_at: { $ref: '#/components/schemas/Timestamp' }
         correct: { type: boolean }
-        latency_ms: { type: integer, minimum: 0, maximum: 600000, description: Từ lúc server phát câu tới lúc nhận, đồng hồ server }
+        latency_ms: { type: integer, minimum: 0, maximum: 600000, description: "Từ lúc server phát câu tới lúc nhận (đồng hồ server)" }
     TimelineQuestion:
       type: object
       required: [question_no, shown_at, answers]
@@ -552,7 +552,7 @@ components:
         subject_id: { $ref: '#/components/schemas/Uuid' }
         status: { type: string, enum: [pending, done, not_applicable, failed] }
         matches_replayed: { type: integer, minimum: 0 }
-        last_error: { type: [string, 'null'], maxLength: 255, description: Mã lỗi ngắn, không PII }
+        last_error: { type: [string, 'null'], maxLength: 255, description: "Mã lỗi ngắn (không PII)" }
         completed_at: { type: [string, 'null'], format: date-time }
     GameCompensation:
       type: object

@@ -16,6 +16,8 @@ tags:
     description: Catalog quest/mini-game đã gán cho tenant (module learning dựng projection catalog nhà trường, F078/F041)
   - name: platform-ops
     description: Interface platform ops chuẩn (module identity điều phối Thùng rác, clone tenant, dọn/khôi phục học sinh, gộp/ẩn danh hóa user)
+  - name: match-void
+    description: Trạng thái bút toán bù XP, điểm season track, điểm sự kiện của một lần vô hiệu trận do module competition đọc (F142, ADR-0109)
   - name: ops-reconcile
     description: Đối soát event liên module sau khôi phục một database (F134, BACKUP_RECOVERY §3.5) — chỉ ID event, không payload
 paths:
@@ -478,6 +480,37 @@ paths:
             application/problem+json:
               schema: { $ref: 'common/internal-common.v1.yaml#/components/schemas/Problem' }
         '503': { $ref: 'common/internal-common.v1.yaml#/components/responses/DependencyUnavailable' }
+  /internal/v1/match-voids/{void_id}/compensation:
+    get:
+      tags: [match-void]
+      operationId: getMatchVoidCompensation
+      summary: Trạng thái và số bút toán bù module game đã ghi cho một lần vô hiệu trận (F142)
+      description: |
+        Đọc trong `TenantScope` của request (tenant của trận). `status = pending` khi consumer `game.match_void_compensation`
+        chưa xử lý `match.voided` cho người tham gia nào trong tenant; `done` khi đã xử lý. Không trả `student_id` hay số XP
+        từng người. Chỉ đọc: bút toán bù được ghi khi tiêu thụ event (R29, ADR-0109 mục 8).
+      x-allowed-callers: [competition]
+      x-context-required: [tenant_scope]
+      parameters:
+        - name: void_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Trạng thái bút toán bù
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchVoidCompensation' }
+              examples:
+                done:
+                  value: { void_id: 0193f142-0000-7000-8000-000000000001, status: done, students_processed: 2, xp_entries: 0, season_point_entries: 2, event_point_entries: 0, processed_at: '2026-12-03T02:00:05Z' }
+                pending:
+                  value: { void_id: 0193f142-0000-7000-8000-000000000002, status: pending, students_processed: 0, xp_entries: 0, season_point_entries: 0, event_point_entries: 0, processed_at: null }
+        '401': { $ref: 'common/internal-common.v1.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'common/internal-common.v1.yaml#/components/responses/CallerNotAllowed' }
+        '422': { $ref: 'common/internal-common.v1.yaml#/components/responses/ValidationFailed' }
+        '503': { $ref: 'common/internal-common.v1.yaml#/components/responses/DependencyUnavailable' }
   /internal/v1/game/assigned-activities:
     get:
       tags: [catalog]
@@ -608,6 +641,19 @@ paths:
 
 components:
   schemas:
+    MatchVoidCompensation:
+      type: object
+      description: Bút toán bù XP, điểm season track, điểm sự kiện module game đã ghi cho một lần vô hiệu trận trong tenant (F142-AC-23)
+      additionalProperties: false
+      required: [void_id, status, students_processed, xp_entries, season_point_entries, event_point_entries]
+      properties:
+        void_id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, done] }
+        students_processed: { type: integer, minimum: 0, maximum: 40 }
+        xp_entries: { type: integer, minimum: 0 }
+        season_point_entries: { type: integer, minimum: 0 }
+        event_point_entries: { type: integer, minimum: 0 }
+        processed_at: { type: [string, 'null'], format: date-time }
     GameActivityCatalogEntry:
       type: object
       description: Khớp GameActivityCatalogItem của learning.v1 (listGameActivities, F041); title song ngữ i18nText (ADR-0056)

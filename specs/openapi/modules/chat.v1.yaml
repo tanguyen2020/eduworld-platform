@@ -6752,6 +6752,9 @@ components:
         - ROOM_NOT_MEMBER
         - MM_TICKET_ALREADY_ACTIVE
         - MATCH_RESULT_ALREADY_RECORDED
+        - MATCH_VOID_EXISTS
+        - MATCH_NOT_VOIDABLE
+        - MATCH_VOID_WINDOW_CLOSED
         - DUEL_EXPIRED
         - TOURNAMENT_NOT_ELIGIBLE
         - TOURNAMENT_REGISTRATION_CLOSED
@@ -7800,6 +7803,7 @@ components:
         - club_invitation
         - club_join_request
         - club_approved
+        - match_result_adjusted
     LocalizedText:
       type: object
       description: Mô tả/văn bản game song ngữ bắt buộc cả vi và en (ADR-0056 mục 2)
@@ -7827,7 +7831,7 @@ components:
           type: string
           maxLength: 64
           pattern: ^[a-z][a-z0-9_]{0,63}$
-          description: 'open_friend_requests, open_party_invitation, open_assignment, open_assignment_result, open_profile, open_achievements, open_club (id = club_id: club_invitation, club_join_request, club_approved — delta F120/F123), open_event (id = event_id; dành sẵn, Release 1.0 chưa có thông báo nào dùng)'
+          description: 'open_friend_requests, open_party_invitation, open_assignment, open_assignment_result, open_profile, open_achievements, open_club (id = club_id: club_invitation, club_join_request, club_approved — delta F120/F123), open_match_history (id = match_id: match_result_adjusted — F142), open_event (id = event_id; dành sẵn, Release 1.0 chưa có thông báo nào dùng)'
         id:
           $ref: '#/components/schemas/Uuid'
     ChatPolicyDocument:

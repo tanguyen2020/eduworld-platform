@@ -203,6 +203,18 @@
     ]
   },
   {
+    "operation_id": "approveMatchVoid",
+    "module": "competition",
+    "method": "POST",
+    "path": "/game-admin/match-voids/{void_id}:approve",
+    "tenant_scoped": true,
+    "has_id_param": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
     "operation_id": "approveModerationSwitchChange",
     "module": "chat",
     "method": "POST",
@@ -955,6 +967,17 @@
     ]
   },
   {
+    "operation_id": "createIntegrityReview",
+    "module": "competition",
+    "method": "POST",
+    "path": "/game-admin/integrity-reviews",
+    "tenant_scoped": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
     "operation_id": "createLearningExperiment",
     "module": "learning",
     "method": "POST",
@@ -979,6 +1002,17 @@
     "module": "learning",
     "method": "POST",
     "path": "/lms/reports",
+    "tenant_scoped": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
+    "operation_id": "createMatchVoid",
+    "module": "competition",
+    "method": "POST",
+    "path": "/game-admin/match-voids",
     "tenant_scoped": true,
     "required": [
       "cross_tenant",
@@ -1645,6 +1679,18 @@
     "module": "learning",
     "method": "POST",
     "path": "/cms/learning/calibration-proposals/{proposal_id}:dismiss",
+    "tenant_scoped": true,
+    "has_id_param": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
+    "operation_id": "dismissIntegrityReview",
+    "module": "competition",
+    "method": "POST",
+    "path": "/game-admin/integrity-reviews/{review_id}:dismiss",
     "tenant_scoped": true,
     "has_id_param": true,
     "required": [
@@ -2401,6 +2447,18 @@
     ]
   },
   {
+    "operation_id": "getIntegrityReview",
+    "module": "competition",
+    "method": "GET",
+    "path": "/game-admin/integrity-reviews/{review_id}",
+    "tenant_scoped": true,
+    "has_id_param": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
     "operation_id": "getLeaderboard",
     "module": "competition",
     "method": "GET",
@@ -2508,6 +2566,18 @@
     "module": "competition",
     "method": "GET",
     "path": "/competition/matches/{match_id}",
+    "tenant_scoped": true,
+    "has_id_param": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
+    "operation_id": "getMatchVoid",
+    "module": "competition",
+    "method": "GET",
+    "path": "/game-admin/match-voids/{void_id}",
     "tenant_scoped": true,
     "has_id_param": true,
     "required": [
@@ -4057,6 +4127,15 @@
     ]
   },
   {
+    "operation_id": "listIntegrityReviews",
+    "module": "competition",
+    "method": "GET",
+    "path": "/game-admin/integrity-reviews",
+    "required": [
+      "role_denied"
+    ]
+  },
+  {
     "operation_id": "listInventory",
     "module": "game",
     "method": "GET",
@@ -4114,6 +4193,15 @@
     "module": "game",
     "method": "GET",
     "path": "/admin/login-events",
+    "required": [
+      "role_denied"
+    ]
+  },
+  {
+    "operation_id": "listMatchVoids",
+    "module": "competition",
+    "method": "GET",
+    "path": "/game-admin/match-voids",
     "required": [
       "role_denied"
     ]
@@ -5505,6 +5593,18 @@
     "module": "chat",
     "method": "POST",
     "path": "/social/friend-requests/{request_id}:reject",
+    "tenant_scoped": true,
+    "has_id_param": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
+    "operation_id": "rejectMatchVoid",
+    "module": "competition",
+    "method": "POST",
+    "path": "/game-admin/match-voids/{void_id}:reject",
     "tenant_scoped": true,
     "has_id_param": true,
     "required": [

@@ -52,7 +52,8 @@
         "world",
         "merge",
         "adjustment",
-        "challenge"
+        "challenge",
+        "match_void"
       ]
     },
     "source_code": {
@@ -61,7 +62,7 @@
       "pattern": "^[a-z0-9_]+(.[a-z0-9_]+)+$"
     },
     "source_id": {
-      "description": "Thực thể gốc: attempt, quest_progress, objective, lesson_version, UUIDv5 của interactable/area, merge_id",
+      "description": "Thực thể gốc: attempt, quest_progress, objective, lesson_version, UUIDv5 của interactable/area, merge_id; void_id với source_type = match_void (bút toán bù âm khi một trận bị vô hiệu — F142, ADR-0109 mục 8)",
       "type": "string",
       "format": "uuid"
     },
