@@ -145,6 +145,20 @@ export function cursorPage(rows: readonly unknown[], q: URLSearchParams, key: 'i
   return { [key]: slice, page: { has_more: more, next_cursor: more ? `c${from + limit}` : null, limit } };
 }
 
+/**
+ * MOCK (test only): answers GET `path` with `rows` ONE row per cursor page (`next_cursor` "row<n>"), so a test proves
+ * that a dropdown walks every page of its list (owner rule 2026-11-22, ADMIN_PORTAL §1.6) and never stops at the first.
+ */
+export function onePerPage(path: string | RegExp, rows: readonly unknown[], key: 'items' | 'data' = 'items'): Handler {
+  return (r) => {
+    if (r.method !== 'GET' || !(typeof path === 'string' ? r.path === path : path.test(r.path))) return undefined;
+    const cur = new URLSearchParams(r.search).get('cursor');
+    const from = cur ? Number(cur.replace(/^row/, '')) : 0;
+    const more = from + 1 < rows.length;
+    return json(200, { [key]: rows.slice(from, from + 1), page: { has_more: more, next_cursor: more ? `row${from + 1}` : null, limit: 1 } });
+  };
+}
+
 const b64url = (s: string) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /** MOCK JWT (unsigned, test only) carrying `sub` so the shell can key per-viewer storage. */

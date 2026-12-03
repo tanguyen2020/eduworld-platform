@@ -19,10 +19,10 @@ import { localizedName } from '../../common/format';
 import { SchoolSelect } from '../../common/SchoolSelect';
 import { SingleTenantGate } from '../../common/scope';
 import { PageTitle } from '../../common/ui';
-import { useAssignments } from '../../lms/api/assignments';
+import { useAssignmentOptions } from '../../lms/api/assignments';
 import { useSchoolGrades } from '../../lms/api/targets';
 import { useActionEnabled } from '../../lms/LmsUi';
-import { useSchoolList } from '../../schools/useSchools';
+import { useSchoolOptions } from '../../schools/useSchools';
 import { useSubjects, type AssessmentPeriod } from '../api/dashboardApi';
 import { useTenantLearningSummary } from '../api/reportsApi';
 import { useWidgetError } from '../../../../shared/dashboard/errors';
@@ -85,7 +85,7 @@ function ExportTab() {
     })[v.type].includes(k);
   const show = { school: needs('school'), assignment: needs('assignment'), grade: needs('grade'), subject: needs('subject'), period: needs('period'), range: needs('range') };
   const grades = useSchoolGrades(v.schoolId).grades;
-  const assignments = useAssignments({});
+  const assignments = useAssignmentOptions({});
   const subjects = useSubjects();
   const request = toLmsReportRequest(v);
   return (
@@ -123,7 +123,7 @@ function ExportTab() {
         ) : null}
         {show.assignment ? (
           <Form.Item label={t('dashboard.export.assignment')} style={{ marginBottom: 0 }}>
-            <SearchSelect aria-label={t('dashboard.export.assignment')} value={v.assignmentId} onChange={(assignmentId: string) => set({ assignmentId })} options={assignments.items.map((a) => ({ value: a.assignment_id, label: a.title }))} popupMatchSelectWidth={false} />
+            <SearchSelect aria-label={t('dashboard.export.assignment')} value={v.assignmentId} onChange={(assignmentId: string) => set({ assignmentId })} options={assignments.items.map((a) => ({ value: a.assignment_id, label: a.title }))} truncated={assignments.truncated} popupMatchSelectWidth={false} />
           </Form.Item>
         ) : null}
         {show.subject ? (
@@ -153,7 +153,7 @@ function TenantSummaryTab() {
   const [range, setRange] = useState<DashboardRange>(() => defaultRange(todayIso()));
   const q = useTenantLearningSummary({ schoolIds, grade, from: range.from, to: range.to, grain: range.grain });
   const error = useWidgetError(q.error);
-  const schools = useSchoolList();
+  const schools = useSchoolOptions();
   const subjects = useSubjects();
   const d = q.data;
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? '' : new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 0 }).format(v));
@@ -176,6 +176,7 @@ function TenantSummaryTab() {
             value={schoolIds}
             onChange={(ids: string[]) => setSchoolIds(ids.slice(0, DASHBOARD_CONFIG.dashboard_page_size_max))}
             options={schools.items.map((s) => ({ value: s.school_id, label: localizedName(s.name, i18n.language) }))}
+            truncated={schools.truncated}
             style={{ minWidth: '100%' }}
             popupMatchSelectWidth={false}
           />

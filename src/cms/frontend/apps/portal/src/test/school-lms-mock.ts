@@ -40,7 +40,8 @@ const T_PGD = TENANTS.pgdDemo.tenant_id;
 const T_B = TENANTS.thcsDemoB.tenant_id;
 const page = (items: unknown[], key = 'items') => ({ [key]: items, page: { has_more: false, limit: 50, next_cursor: null } });
 
-const school = (id: string, tenant: string, vi: string, status: string, province: boolean, source = 'sis') => ({
+/** School row of listTenantSchools (MOCK, test only). */
+export const mockSchool = (id: string, tenant: string, vi: string, status: string, province: boolean, source = 'sis') => ({
   school_id: id,
   tenant_id: tenant,
   code: vi.toLowerCase().replace(/\s+/g, '-'),
@@ -103,7 +104,7 @@ export function installSchoolLmsMock(backend: MockPortalBackend): SchoolLmsMockS
     issueStatus: 'open',
     resolveCalls: 0,
   };
-  const schools = [school(IDS.schoolA, T_A, 'TH Demo A', 'active', true), school(IDS.schoolPending, T_PGD, 'TH Chờ Duyệt', 'pending_review', false), school(IDS.schoolB, T_B, 'THCS Demo B', 'active', true)];
+  const schools = [mockSchool(IDS.schoolA, T_A, 'TH Demo A', 'active', true), mockSchool(IDS.schoolPending, T_PGD, 'TH Chờ Duyệt', 'pending_review', false), mockSchool(IDS.schoolB, T_B, 'THCS Demo B', 'active', true)];
   const tenantOf = (r: RecordedRequest) => r.headers['x-tenant-id'];
   const schoolIn = (r: RecordedRequest, id: string) => schools.find((s) => s.school_id === id && s.tenant_id === tenantOf(r));
   const etag = (v: number) => ({ ETag: `"v${v}"` });

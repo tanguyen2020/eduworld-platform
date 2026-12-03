@@ -11,7 +11,7 @@ import { usePermissions } from '../../../permissions/usePermissions';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { applyFormError, QueryError, writeErrorKey } from '../common/errors';
 import { SchoolSelect } from '../common/SchoolSelect';
-import { useSchoolList } from '../schools/useSchools';
+import { useSchoolOptions } from '../schools/useSchools';
 import { AllowedHoursField } from './AllowedHoursField';
 import { CurfewSettingsCard } from './CurfewSettingsCard';
 import { DailyPlayLimitCard } from './DailyPlayLimitCard';
@@ -68,7 +68,7 @@ function SchoolPolicy({ schoolId, settings }: { schoolId: string; settings: Scho
 export function SchoolSettingsPage() {
   const { t } = useTranslation();
   const [schoolId, setSchoolId] = useState<string | undefined>();
-  const schools = useSchoolList();
+  const schools = useSchoolOptions();
   const q = useSchoolSettings(schoolId);
   const school = schools.items.find((s) => s.school_id === schoolId);
   return (

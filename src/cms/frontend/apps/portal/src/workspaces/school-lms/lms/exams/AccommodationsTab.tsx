@@ -1,5 +1,6 @@
 // "Hỗ trợ thời gian" of an assignment with an exam session (F055 T037, F055-AC-18, FR-EXM-009): personal extra time
-// per student of the assignment's audience (students from listAssignmentSubmissions; names joined from
+// per student of the assignment's audience (students from EVERY page of listAssignmentSubmissions — a dropdown never
+// stops at the first page, owner rule 2026-11-22; names joined from
 // listTenantGradeStudents like the submissions table, Clarifications 2026-11-28), percent within the ExamAccommodation limits, saved with putExamAccommodations (delta F055-D2: reason, Idempotency-Key, If-Match).
 // The server recomputes the deadline of each attempt; nothing is computed here.
 import { Button, Flex, InputNumber, Table, Typography } from 'antd';
@@ -7,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../../permissions/ActionGate';
 import { ReasonModal } from '../../common/ReasonModal';
-import { useSubmissions, type Assignment } from '../api/assignments';
+import { useAllSubmissions, type Assignment } from '../api/assignments';
 import { useExamSession, usePutAccommodations, type ExamAccommodation } from '../api/exams';
 import { useAssignmentStudentNames } from '../api/targets';
 import { LMS_FIELDS, LMS_LIMITS } from '../model/fieldSchemas';
@@ -18,7 +19,7 @@ export function AccommodationsTab({ assignment }: { assignment: Assignment }) {
   const { t } = useTranslation();
   const id = assignment.exam_session_id!;
   const session = useExamSession(id);
-  const students = useSubmissions(assignment.assignment_id);
+  const students = useAllSubmissions(assignment.assignment_id);
   const save = usePutAccommodations(id);
   const [rows, setRows] = useState<ExamAccommodation[]>([]);
   const [student, setStudent] = useState<string | undefined>();
@@ -67,6 +68,8 @@ export function AccommodationsTab({ assignment }: { assignment: Assignment }) {
           placeholder={t('lms.submissions.student')}
           value={student}
           onChange={setStudent}
+          loading={students.isFetching}
+          truncated={students.truncated}
           options={students.items.filter((s) => !rows.some((r) => r.student_id === s.student_id)).map((s) => ({ value: s.student_id, label: nameOf(s.student_id) }))}
         />
         <InputNumber aria-label={t('lms.accommodations.percent')} min={lim.minimum} max={lim.maximum} precision={0} value={percent} onChange={setPercent} />

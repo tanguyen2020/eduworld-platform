@@ -47,4 +47,4 @@ export async function renderLms(url: string, opts: RenderLmsOptions = {}) {
 
 export { LMS_IDS, lmsAssignment } from './lms-mock';
 export { IDS, accountWith } from './school-lms-mock';
-export { problem, spyLoaders, stopPortals, TENANTS } from './portal-harness';
+export { onePerPage, problem, spyLoaders, stopPortals, TENANTS } from './portal-harness';

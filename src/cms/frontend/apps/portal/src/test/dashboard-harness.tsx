@@ -39,6 +39,8 @@ export interface RenderDashboardOptions {
   width?: number;
   loaders?: WorkspaceLoaders;
   setup?: (dash: DashboardMockState, lms: LmsMockState) => void;
+  /** Extra MOCK overrides placed before the dashboard/LMS handlers (e.g. a list served one row per page). */
+  overrides?: MockPortalBackend['overrides'];
 }
 
 export async function renderDashboard(url: string, opts: RenderDashboardOptions = {}) {
@@ -59,6 +61,7 @@ export async function renderDashboard(url: string, opts: RenderDashboardOptions 
     });
   }
   opts.setup?.(dash, lms);
+  if (opts.overrides) backend.overrides.unshift(...opts.overrides);
   setViewportWidth(opts.width ?? 1440);
   const r = await renderPortal({ url, backend, loaders: opts.loaders });
   return { ...r, dash, lms };
@@ -66,5 +69,5 @@ export async function renderDashboard(url: string, opts: RenderDashboardOptions 
 
 export { DASH_IDS, AS_OF, academicYearsFixture, schoolDashboardFixture } from './dashboard-mock';
 export { LMS_IDS, lmsAssignment } from './lms-mock';
-export { IDS, accountWith } from './school-lms-mock';
-export { problem, spyLoaders, stopPortals, TENANTS } from './portal-harness';
+export { IDS, accountWith, mockSchool } from './school-lms-mock';
+export { onePerPage, problem, spyLoaders, stopPortals, TENANTS } from './portal-harness';

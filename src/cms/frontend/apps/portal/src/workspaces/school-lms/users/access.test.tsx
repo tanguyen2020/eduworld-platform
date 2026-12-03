@@ -7,7 +7,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createI18n } from '../../../i18n';
-import { accountWith, IDS, READ_ONLY_PERMS, renderSchoolLms, stopPortals, TENANTS } from '../../../test/school-lms-harness';
+import { accountWith, IDS, mockSchool, onePerPage, READ_ONLY_PERMS, renderSchoolLms, stopPortals, TENANTS } from '../../../test/school-lms-harness';
 import { PermissionPicker, refusedPermissions } from '../roles/PermissionPicker';
 import { cloneDraft } from '../roles/RoleEditor';
 import { GRANT_SCOPES, grantableRoles, grantMode, groupPermissions, scopesFor, type Permission, type Role } from './canGrant';
@@ -157,6 +157,21 @@ describe('Người dùng & phân quyền', () => {
     await waitFor(() => expect(backend.calls('POST', '/tenant/user-roles')).toHaveLength(1));
     expect(backend.calls('POST', '/tenant/user-roles')[0]!.body).toMatchObject({ user_id: IDS.userQlcm, role_id: IDS.roleAcademic, scope_type: 'subject', scope_id: IDS.subjectMath, reason: 'Phân công tổ Toán' });
     expect(backend.calls('POST', '/tenant/user-roles')[0]!.headers['idempotency-key']).toBeTruthy();
+  }, 240_000);
+
+  it('grant at scope Trường: the school picker walks every cursor page — a school of page 2 is offered (owner rule 2026-11-22)', async () => {
+    const tA = TENANTS.thDemoA.tenant_id;
+    await renderSchoolLms('/school-lms/access-control', {
+      account: unitAdmin(),
+      beforeRender: (b) => b.overrides.unshift(onePerPage('/tenant/schools', [mockSchool(IDS.schoolA, tA, 'TH Demo A', 'active', true), mockSchool('0193a4d2-2000-7000-8000-0000000000e2', tA, 'TH Trang Hai', 'active', true)])),
+    });
+    const staff = (await screen.findByText('Cán bộ B')).closest('tr')!;
+    fireEvent.click(within(staff).getByRole('button', { name: 'Phân quyền' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Gán role' }));
+    const form = await screen.findByTestId('grant-form');
+    fireEvent.click(within(form).getByRole('radio', { name: 'Trường' }));
+    fireEvent.mouseDown(await within(form).findByRole('combobox', { name: 'Trường' }));
+    expect(await screen.findByText('TH Trang Hai', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
   }, 240_000);
 
   it('revoke: reason + effect within principal_cache_ttl (F052-AC-17, TC-AUTH-078)', async () => {

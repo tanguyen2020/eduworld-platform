@@ -3,7 +3,7 @@
 // Hooks only call the API; status rules (pending_review → active, province required) are enforced by the server.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PAGE_SIZE, qk, useApi, usePagedList, type Schemas } from '../common/api';
-import { fetchAllPages } from '../../../shared/api/fetchAllPages';
+import { fetchAllPages, useAllPages } from '../../../shared/api/fetchAllPages';
 import { useSchoolLmsScope } from '../common/scope';
 
 export type School = Schemas['School'];
@@ -24,6 +24,21 @@ export function useSchoolList(status?: SchoolStatus) {
         }),
       ),
     scope.ready,
+  );
+}
+
+/**
+ * Every school of the scope for a dropdown or an id → school lookup (school pickers, report filters, role scope target):
+ * all cursor pages of listTenantSchools (fetchAllPages, owner rule 2026-11-22) — never the first page of useSchoolList,
+ * which feeds the school table ("Tải thêm"). `truncated` goes to SearchSelect.
+ */
+export function useSchoolOptions(status?: SchoolStatus, enabled = true) {
+  const api = useApi();
+  const scope = useSchoolLmsScope();
+  return useAllPages<School>(
+    [...qk('schools', scope, status ?? 'all'), 'options'],
+    (page) => api.call(api.client.GET('/tenant/schools', { params: { query: { ...page, ...(status ? { status } : {}) } }, headers: scope.headers })),
+    { enabled: scope.ready && enabled },
   );
 }
 

@@ -9,7 +9,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { tenantFilterStore } from '../../../../shell/tenantFilterStore';
-import { adTruongA, DASH_IDS, IDS, LMS_IDS, lmsAssignment, renderDashboard, stopPortals, TENANTS } from '../../../../test/dashboard-harness';
+import { adTruongA, DASH_IDS, IDS, LMS_IDS, lmsAssignment, mockSchool, onePerPage, renderDashboard, stopPortals, TENANTS } from '../../../../test/dashboard-harness';
 import type { LmsMockState } from '../../../../test/lms-mock';
 
 afterEach(() => {
@@ -80,6 +80,26 @@ describe('Bảng kết quả và phân tích (US3)', () => {
 });
 
 describe('Xuất báo cáo (US4)', () => {
+  it('export pickers walk every cursor page (owner rule 2026-11-22): an assignment and a school of page 2 are offered; the grades follow that school', async () => {
+    const tA = TENANTS.thDemoA.tenant_id;
+    const pageTwoSchool = { ...mockSchool('0193a4d2-2000-7000-8000-0000000000e2', tA, 'THCS Trang Hai', 'active', true), school_level: 'lower_secondary', grade_min: 6, grade_max: 9 };
+    await renderDashboard('/school-lms/reports', {
+      overrides: [
+        onePerPage('/lms/assignments', [lmsAssignment({ assignment_id: DASH_IDS.assignmentGraded, title: 'Kiểm tra Phép nhân' }), lmsAssignment({ assignment_id: DASH_IDS.assignmentPractice, title: 'Luyện tập thêm' })], 'data'),
+        onePerPage('/tenant/schools', [mockSchool(IDS.schoolA, tA, 'TH Demo A', 'active', true), pageTwoSchool]),
+      ],
+    });
+    const tab = await screen.findByTestId('export-tab');
+    fireEvent.mouseDown(within(tab).getByRole('combobox', { name: 'Bài giao' }));
+    expect(await screen.findByTitle('Luyện tập thêm')).toBeInTheDocument();
+    fireEvent.mouseDown(within(tab).getByRole('combobox', { name: 'Loại báo cáo' }));
+    fireEvent.click(await screen.findByTitle('Bản đồ kỹ năng của khối'));
+    fireEvent.mouseDown(await within(tab).findByRole('combobox', { name: 'Trường' }));
+    fireEvent.click(await screen.findByTitle('THCS Trang Hai'));
+    fireEvent.mouseDown(within(tab).getByRole('combobox', { name: 'Khối' }));
+    expect(await screen.findByTitle('Khối 9')).toBeInTheDocument();
+  });
+
   it('F056-AC-14: createLmsReport with Idempotency-Key → "Đang chuẩn bị báo cáo" → link with expiry; nothing downloaded from the create request', async () => {
     const { backend } = await renderDashboard(`/school-lms/results/${DASH_IDS.assignmentGraded}`, { setup: (_d, l) => graded(l) });
     const table = await screen.findByTestId('item-analysis');

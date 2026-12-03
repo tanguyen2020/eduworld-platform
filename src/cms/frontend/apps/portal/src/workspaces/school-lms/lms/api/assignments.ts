@@ -5,6 +5,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { INTENT_HEADER } from '../../../../shared/api/middleware/idempotency';
+import { useAllPages } from '../../../../shared/api/fetchAllPages';
 import { useIdempotentMutation } from '../../../../shared/api/useIdempotentMutation';
 import { LMS_PAGE_SIZE, lmsKey, MERGE_PATCH, useDataList, useLmsContext, withEtag, type DataPage, type S } from './lmsCommon';
 
@@ -44,6 +45,30 @@ export function useAssignments(f: AssignmentFilters = {}) {
   );
 }
 
+/** Every assignment matching the filters for a dropdown (report export picker): all cursor pages (fetchAllPages, owner rule 2026-11-22). */
+export function useAssignmentOptions(f: AssignmentFilters = {}, enabled = true) {
+  const { api, scope } = useLmsContext();
+  return useAllPages<Assignment>(
+    lmsKey('assignments', scope, f.status ?? '', f.schoolId ?? '', f.subjectId ?? '', f.gradeLevel ?? '', 'options'),
+    (page) =>
+      api.call<DataPage<Assignment>>(
+        api.client.GET('/lms/assignments', {
+          params: {
+            query: {
+              ...page,
+              ...(f.status ? { status: f.status } : {}),
+              ...(f.schoolId ? { school_id: f.schoolId } : {}),
+              ...(f.subjectId ? { subject_id: f.subjectId } : {}),
+              ...(f.gradeLevel ? { grade_level: f.gradeLevel } : {}),
+            },
+          },
+          headers: scope.headers,
+        } as never),
+      ),
+    { enabled: scope.ready && enabled },
+  );
+}
+
 export function useAssignment(id: string | undefined) {
   const { api, scope } = useLmsContext();
   return useQuery({
@@ -65,6 +90,20 @@ export function useSubmissions(id: string | undefined, status?: S['AssignmentSub
         } as never),
       ),
     scope.ready && !!id,
+  );
+}
+
+/** Every submission (= student) of an assignment for a dropdown ("Hỗ trợ thời gian" student picker): all cursor pages
+ * (fetchAllPages, owner rule 2026-11-22) in the order of the submissions table, so the numbered labels match it. */
+export function useAllSubmissions(id: string | undefined) {
+  const { api, scope } = useLmsContext();
+  return useAllPages<AssignmentSubmission>(
+    lmsKey('submissions', scope, id, ''),
+    (page) =>
+      api.call<DataPage<AssignmentSubmission>>(
+        api.client.GET('/lms/assignments/{assignment_id}/submissions', { params: { path: { assignment_id: id! }, query: page }, headers: scope.headers } as never),
+      ),
+    { enabled: scope.ready && !!id },
   );
 }
 

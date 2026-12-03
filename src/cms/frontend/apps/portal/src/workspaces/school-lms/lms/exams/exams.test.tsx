@@ -6,7 +6,7 @@
 // affected attempts from the preview, Idempotency-Key, status followed; no manual score field. Backend = MOCK.
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { adTruongA, LMS_IDS, LMS_PERMS, lmsAssignment, problem, renderLms, stopPortals } from '../../../../test/lms-harness';
+import { adTruongA, IDS, LMS_IDS, LMS_PERMS, lmsAssignment, onePerPage, problem, renderLms, stopPortals } from '../../../../test/lms-harness';
 
 afterEach(() => {
   stopPortals();
@@ -58,6 +58,21 @@ describe('Hỗ trợ thời gian (F055-AC-18)', () => {
     // option values stay ids inside rc-select's hidden a11y helper of the popup; nothing shown to the user carries one
     expect(within(tab).queryByText(LMS_IDS.studentBinh)).toBeNull();
     expect(screen.queryByTitle(LMS_IDS.studentBinh)).toBeNull();
+  });
+
+  it('the student picker walks every page of listAssignmentSubmissions — a student of page 2 is offered (owner rule: dropdown = whole list)', async () => {
+    const { a, setup } = seed({ status: 'open' });
+    const subsPath = `/lms/assignments/${a.assignment_id}/submissions`;
+    const row = (student_id: string) => ({ assignment_id: a.assignment_id, student_id, status: 'not_started', attempts_used: 0, score: null, max_score: null, rapid_guess_count: 0 });
+    // Nguyễn An on page 1, Lê Bình only on page 2
+    const { backend } = await renderLms(`/school-lms/assignments/${a.assignment_id}`, { setup, overrides: [onePerPage(subsPath, [row(IDS.studentAn), row(LMS_IDS.studentBinh)], 'data')] });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Hỗ trợ thời gian' }));
+    const tab = await screen.findByTestId('accommodations');
+    fireEvent.mouseDown(within(tab).getByRole('combobox', { name: 'Học sinh' }));
+    fireEvent.click(await screen.findByTitle('Lê Bình'));
+    fireEvent.click(within(tab).getByRole('button', { name: 'Thêm' }));
+    expect(within(tab).getByRole('cell', { name: 'Lê Bình' })).toBeInTheDocument();
+    expect(backend.calls('GET', subsPath).some((c) => new URLSearchParams(c.search).get('cursor') === 'row1')).toBe(true);
   });
 
   it('no tab without an exam session or without lms.assignment.write', async () => {

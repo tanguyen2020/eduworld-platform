@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { qk, useApi } from '../common/api';
 import { localizedName } from '../common/format';
 import { useSchoolLmsScope } from '../common/scope';
-import { useSchoolList } from '../schools/useSchools';
+import { useSchoolOptions } from '../schools/useSchools';
 import type { GrantMode, GrantScope } from './canGrant';
 import { SearchSelect } from '@eduworld/ops-ui';
 
@@ -23,7 +23,7 @@ function useSubjects(enabled: boolean) {
 
 export function ScopeTargetField({ scopeType, mode }: { scopeType: GrantScope | undefined; mode: GrantMode }) {
   const { t, i18n } = useTranslation();
-  const schools = useSchoolList();
+  const schools = useSchoolOptions();
   const subjects = useSubjects(scopeType === 'subject');
   if (!scopeType || scopeType === 'tenant') return null;
   const schoolOptions = schools.items
@@ -32,7 +32,7 @@ export function ScopeTargetField({ scopeType, mode }: { scopeType: GrantScope | 
   const subjectOptions = (subjects.data ?? []).map((s) => ({ value: s.subject_id, label: s.name.vi ?? s.code }));
   return (
     <Form.Item name="scope_id" label={t(`portal.school_lms.userRoles.target.${scopeType}`)} rules={[{ required: true, message: t('portal.school_lms.userRoles.targetRequired') }]}>
-      <SearchSelect showSearch optionFilterProp="label" loading={scopeType === 'school' ? schools.isFetching : subjects.isFetching} options={scopeType === 'school' ? schoolOptions : subjectOptions} />
+      <SearchSelect showSearch optionFilterProp="label" truncated={scopeType === 'school' && schools.truncated} loading={scopeType === 'school' ? schools.isFetching : subjects.isFetching} options={scopeType === 'school' ? schoolOptions : subjectOptions} />
     </Form.Item>
   );
 }

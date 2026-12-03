@@ -7,7 +7,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { fetchAllPages } from '../../../../shared/api/fetchAllPages';
 import { PAGE_SIZE, qk, useApi, usePagedList, type Schemas } from '../../common/api';
 import { useSchoolLmsScope } from '../../common/scope';
-import { useSchoolList } from '../../schools/useSchools';
+import { useSchoolOptions } from '../../schools/useSchools';
 import { LMS_LIMITS } from '../model/fieldSchemas';
 import type { Assignment } from './assignments';
 
@@ -23,9 +23,9 @@ export function gradesOf(school: Pick<Schemas['School'], 'grade_min' | 'grade_ma
   return from <= to ? Array.from({ length: to - from + 1 }, (_, i) => from + i) : [];
 }
 
-/** The school among the schools of the scope (listTenantSchools) and its grades. */
+/** The school among the schools of the scope (listTenantSchools, every page) and its grades. */
 export function useSchoolGrades(schoolId: string | undefined) {
-  const schools = useSchoolList();
+  const schools = useSchoolOptions();
   const school = schools.items.find((s) => s.school_id === schoolId);
   return { school, grades: gradesOf(school), isFetching: schools.isFetching, error: schools.error };
 }
