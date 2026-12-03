@@ -109,8 +109,16 @@ func TestF142LeaderboardCompensation(t *testing.T) {
 	for _, e := range entriesOf(v.board(lbArenaWeekly, a, "")) {
 		rebuilt[nickOf(e)] = e["value"].(float64)
 	}
+	// The fixture row of b (-1) went to the ledger only (no event), so the rebuild from the ledger shows it, the live
+	// board does not.
+	after[b.nickname]--
 	for k, val := range after {
 		if rebuilt[k] != val {
+			t.Fatalf("rebuilt board %v vs %v", rebuilt, after)
+		}
+	}
+	for k, val := range rebuilt {
+		if after[k] != val {
 			t.Fatalf("rebuilt board %v vs %v", rebuilt, after)
 		}
 	}

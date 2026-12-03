@@ -154,9 +154,11 @@ func TestF142MatchVoidCompensation(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.migrator.ExecContext(ctx, `UPDATE game.season_track_progress SET points = 25 WHERE season_id = $1 AND student_id = $2`,
+	if res, err := e.platform.ExecContext(ctx, `UPDATE game.season_track_progress SET points = 25 WHERE season_id = $1 AND student_id = $2`,
 		season, binh.id); err != nil {
 		t.Fatal(err)
+	} else if n, _ := res.RowsAffected(); n != 1 {
+		t.Fatalf("season progress of binh: %d rows updated", n)
 	}
 	anLevel, anXP := e.xpOf(ctx, t, an)
 	binhLevel, _ := e.xpOf(ctx, t, binh)
