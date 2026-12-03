@@ -1,0 +1,27 @@
+{
+  "$comment": "F058 T004 — fixture of the @F058 Playwright suites (real stack, OQ F051-9). FAKE DEV DATA (AGENTS R17): it only NAMES data that `make seed-content` + `make seed-media` load through the real CMS/media pipeline (src/backend/modules/learning/seed/content/math_g3.dev.json, media_g3.dev.json) — the short video is the SYNTHETIC clip generated at seed time (ffmpeg test pattern, 200 s, never committed) and the WebVTT subtitles are the small files of src/backend/modules/learning/seed/media. No credential, URL or answer key here (AGENTS R3, R4, R6). Select all F058 suites with `--grep @F058`.",
+  "tag": "@F058",
+  "tenant": { "name": "TH Demo A", "author": "qlcm.truong.a", "reviewer": "sa.admin" },
+  "curriculum": { "subject": "^Toán", "grade": "3", "topic": "MATH\\.G3\\.T01", "objective": "MATH\\.G3\\.NUM\\.MUL_TABLE" },
+  "audioExemptReason": "Dữ liệu kiểm thử E2E: chưa thu giọng đọc hướng dẫn",
+  "quiz": {
+    "titlePrefix": "[E2E] Quiz học sinh",
+    "questionType": "true_false",
+    "questionCount": 2,
+    "student": { "username": "hs.an.3a", "grade": 3, "clientVersion": "1.0.0", "platform": "web" }
+  },
+  "video": {
+    "title": "[DEV] Video bảng nhân (3:20)",
+    "file": "devseed-g3-video-bang-nhan.mp4",
+    "durationSeconds": 200,
+    "chapters": [
+      { "startSeconds": 0, "endSeconds": 90 },
+      { "startSeconds": 90, "endSeconds": 200 }
+    ],
+    "subtitles": [
+      { "language": "vi", "file": "devseed-g3-video-bang-nhan.vi.vtt", "isDefault": true },
+      { "language": "en", "file": "devseed-g3-video-bang-nhan.en.vtt", "isDefault": false }
+    ],
+    "cue": { "atSeconds": 90, "question": "[DEV] Câu chèn video", "stem": "3 × 4" }
+  }
+}

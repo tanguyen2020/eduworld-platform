@@ -10,13 +10,15 @@
 // (OQ F051-9). No secret is written anywhere (AGENTS R4).
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { e2eReady } from '../support/auth';
+import { CONTENT, re } from '../support/contentFixture';
 import { openOptions, pickTenantFilter, spaGoto } from '../support/nav';
 import { enterTenant, openSession, type Session } from '../support/session';
 
-const VIDEO_FILE = 'devseed-g3-video-bang-nhan.mp4';
-const SUBTITLE_VI = 'devseed-g3-video-bang-nhan.vi.vtt';
-const CUE_QUESTION = '[DEV] Câu chèn video';
-const TH_DEMO_A = /TH Demo A/;
+// seeded dev data named by the F058 fixture (T004, fixtures/content/activities.json)
+const VIDEO_FILE = CONTENT.video.file;
+const SUBTITLE_VI = CONTENT.video.subtitles.find((s) => s.language === 'vi')!.file;
+const CUE_QUESTION = CONTENT.video.cue.question;
+const TH_DEMO_A = re(CONTENT.tenant.name);
 
 /** Picks the option matching `option` of an antd select found by its accessible name. */
 async function pick(page: Page, label: string, option: RegExp, scope: Page | Locator = page): Promise<void> {

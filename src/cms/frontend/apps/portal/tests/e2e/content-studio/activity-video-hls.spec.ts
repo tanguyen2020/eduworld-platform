@@ -20,11 +20,12 @@ import { expect, test, type Locator, type Page, type Response } from '@playwrigh
 import { axeViolations, describeFindings } from '../support/a11y';
 import { applyAppearance, APPEARANCES } from '../support/appearance';
 import { e2eReady } from '../support/auth';
+import { CONTENT, re } from '../support/contentFixture';
 import { spaGoto } from '../support/nav';
 import { enterTenant, openSession, type Session } from '../support/session';
 
-const VIDEO = '[DEV] Video bảng nhân (3:20)';
-const CUE_STEM = /3 × 4/;
+const VIDEO = CONTENT.video.title; // seeded dev data named by the F058 fixture (T004)
+const CUE_STEM = re(CONTENT.video.cue.stem);
 /** Success of the CDN: 200, or 206 for the byte ranges the native HLS player asks for (never 403/410). */
 const OK = new Set([200, 206]);
 /** Keys of an answer key / scoring rule that must never reach the portal (R6, TC-LRN-007). */
