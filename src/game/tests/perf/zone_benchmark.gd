@@ -143,17 +143,23 @@ static func spawn_avatars(parent: Node3D, count: int, center: Vector3, quality: 
 		rp.avatar.rotation.y = -angle
 		rp.anim_driver.set_locomotion("walk" if i % 3 != 0 else "idle")
 		out.append(rp)
-	RemotePlayerSync.assign_lods(out, center, QualityPolicy.full_characters(quality, false))
+	var batch: MultiMeshInstance3D = RemotePlayerSync.new_impostor_batch()
+	parent.add_child(batch)
+	RemotePlayerSync.assign_lods(out, center, QualityPolicy.full_characters(quality, false), batch)
 	return out
 
 
 ## Static cost of one remote player seen from `viewer`: triangles and passes (surfaces × material passes) of the LOD
-## drawn at that distance (textured), every visible mesh (code avatar), or the impostor.
+## drawn at that distance (textured), every visible mesh (code avatar: the merged mesh + face, F138-4), or the impostor
+## (no pass when it is an instance of the shared impostor MultiMesh).
 static func avatar_cost(rp: RemotePlayer, viewer: Vector3) -> Dictionary:
 	var triangles: int = 0
 	var passes: int = 0
 	var d: float = rp.global_position.distance_to(viewer)
 	var meshes: Array[MeshInstance3D] = []
+	if rp.lod == RemotePlayer.Lod.IMPOSTOR and rp.batched_impostor and not rp.avatar.textured:
+		# F138-4: one instance of the shared impostor MultiMesh (its single draw call is counted once by the caller).
+		return {"triangles": rp.impostor.mesh.get_faces().size() / 3 if rp.impostor.mesh != null else 0, "passes": 0, "distance": d}
 	if rp.lod == RemotePlayer.Lod.IMPOSTOR or (rp.avatar.textured and d >= rp.impostor.visibility_range_begin
 			and rp.impostor.visibility_range_begin > 0.0):
 		meshes.append(rp.impostor)

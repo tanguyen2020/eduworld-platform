@@ -60,6 +60,8 @@ static var _faces: Dictionary = {}
 @export var skeleton: Skeleton3D = null
 ## False keeps the F068 code look even where the textured kit is usable (NPC rigs: F138 hybrid, AC-28).
 @export var allow_textured: bool = true
+## F138-4: draws the F068 code parts as one merged skinned mesh (CodeAvatarMerge) — remote players (RemotePlayer.tscn).
+@export var merge_code_parts: bool = false
 
 ## The config last applied, exactly as given (fallbacks are display only).
 var config: AvatarConfigModel = null
@@ -88,6 +90,7 @@ var _lods: Array[MeshInstance3D] = []
 var _face_lods: Array[MeshInstance3D] = []
 var _face_file: String = ""
 var _far_cutoff: float = 0.0
+var _merged: MeshInstance3D = null
 
 
 func _ready() -> void:
@@ -199,6 +202,7 @@ func apply(new_config: AvatarConfigModel, catalog: CharacterCatalogModel = null)
 		_clear_anchor(slot)
 	if new_config == null:
 		_merge_textured()
+		_merge_code()
 		avatar_built.emit(new_config)
 		return
 	_apply_body(new_config)
@@ -209,6 +213,7 @@ func apply(new_config: AvatarConfigModel, catalog: CharacterCatalogModel = null)
 		if new_config.accessories.has(slot):
 			_place(slot, String(new_config.accessories[slot]), defaults)
 	_merge_textured()
+	_merge_code()
 	_own_materials = _own_materials.filter(func(m: Material) -> bool: return m == _skin_material or _in_use(m))
 	_apply_outline()
 	avatar_built.emit(new_config)
@@ -245,6 +250,11 @@ func textured_lods() -> Array[MeshInstance3D]:
 ## F138: the textured expression face (LOD0, LOD1, LOD2); empty on the code avatar.
 func face_lods() -> Array[MeshInstance3D]:
 	return _face_lods.duplicate()
+
+
+## F138-4: the merged mesh of the F068 code parts when it is drawn (merge_code_parts), else null.
+func merged_mesh() -> MeshInstance3D:
+	return _merged if _merged != null and _merged.visible else null
 
 
 ## F138: the far end of LOD2 (m; 0 = no end). RemotePlayer sets the impostor distance so the avatar gives way to its
@@ -375,6 +385,59 @@ func _skinned_instance(node_name: String, lod: int, skin: Skin, outline: float) 
 	if outline <= 0.0:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+## F138-4: merges the body and every F068 part drawn with the shared toon shader into one skinned mesh and hides the
+## parts (they stay in the tree: slots, `shown`, fallbacks are unchanged); a part with its own look (scene, another
+## shader, a skinned part moved off the skeleton) keeps its node. Nothing to do on the textured avatar.
+func _merge_code() -> void:
+	if not merge_code_parts or textured or skeleton == null or body_mesh == null:
+		return
+	var parts: Array[CodeAvatarMerge.Part] = [CodeAvatarMerge.Part.new(body_mesh.mesh, Transform3D.IDENTITY, -1, 0)]
+	var colors: Array[Color] = [_skin_color]
+	var drawn: Array[MeshInstance3D] = [body_mesh]
+	for slot: String in ITEM_SLOTS:
+		var anchor: Node3D = slot_anchor(slot)
+		if anchor == null:
+			continue
+		for child: Node in anchor.get_children():
+			var mi: MeshInstance3D = child as MeshInstance3D
+			if mi == null or mi.is_queued_for_deletion() or mi.mesh == null:
+				continue
+			var mat: ShaderMaterial = mi.material_override as ShaderMaterial
+			if mat == null or mat.shader != _skin_material.shader:
+				continue
+			var bone: int = -1
+			var xform: Transform3D = Transform3D.IDENTITY
+			if is_skinned(mi.mesh):
+				if anchor.get_parent() != skeleton or anchor.transform != Transform3D.IDENTITY or mi.transform != Transform3D.IDENTITY:
+					continue
+			else:
+				var attach: BoneAttachment3D = anchor.get_parent() as BoneAttachment3D
+				if attach == null or attach.bone_idx < 0:
+					continue
+				bone = attach.bone_idx
+				xform = skeleton.get_bone_global_rest(bone) * anchor.transform * mi.transform
+			parts.append(CodeAvatarMerge.Part.new(mi.mesh, xform, bone, parts.size()))
+			colors.append(mat.get_shader_parameter(&"albedo") as Color)
+			drawn.append(mi)
+	var mesh: ArrayMesh = CodeAvatarMerge.merged(parts)
+	if mesh == null:
+		body_mesh.visible = true
+		if _merged != null:
+			_merged.visible = false
+		return
+	if _merged == null:
+		_merged = MeshInstance3D.new()
+		_merged.name = "MergedBody"
+		skeleton.add_child(_merged)
+		_merged.skeleton = _merged.get_path_to(skeleton)
+	_merged.mesh = mesh
+	_merged.material_override = _skin_material
+	_skin_material.set_shader_parameter(CodeAvatarMerge.PARAM_PART_ALBEDO, CodeAvatarMerge.albedo_array(colors))
+	_merged.visible = true
+	for mi: MeshInstance3D in drawn:
+		mi.visible = false
 
 
 ## The merged body + textured slots per LOD; the mesh object is kept when the parts did not change (colour-only

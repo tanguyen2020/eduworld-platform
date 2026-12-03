@@ -14,6 +14,7 @@ rings = 1
 script = ExtResource("1_remote")
 
 [node name="AvatarRig" parent="." instance=ExtResource("3_rig")]
+merge_code_parts = true
 
 [node name="AnimationTree" type="AnimationTree" parent="."]
 

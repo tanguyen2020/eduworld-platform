@@ -7,7 +7,9 @@ extends Node3D
 ## Level of detail (PERFORMANCE_BUDGET §5, §13): `full` draws the avatar and animates every frame; beyond 30 m the
 ## animation advances every few frames; `impostor` replaces the avatar by a light stand-in. F138: a textured avatar
 ## draws its LOD0/LOD1/LOD2 by distance and gives way to the impostor past the last LOD distance by itself
-## (visibility ranges, CHARACTER_SYSTEM §4.2: impostor > 30 m).
+## (visibility ranges, CHARACTER_SYSTEM §4.2: impostor > 30 m). F138-4: RemotePlayerSync draws the impostors of the
+## F068 avatars in one MultiMesh (`batched_impostor`, own Impostor node hidden), and the nickname is shown only while
+## the avatar is drawn (not on an impostor: far players carry no name tag).
 
 signal fade_completed(eid: int)
 
@@ -21,6 +23,8 @@ enum Lod { FULL, FAR, IMPOSTOR }
 var eid: int = -1
 var player: PublicPlayerModel = null
 var lod: Lod = Lod.FULL
+## F138-4: true when RemotePlayerSync draws this player's impostor in its shared MultiMesh.
+var batched_impostor: bool = false
 var fading: bool = false
 var _fade_left: float = 0.0
 var _anim_frame: int = 0
@@ -93,21 +97,38 @@ func set_lod(next: Lod) -> void:
 	lod = next
 	var full_avatar: bool = next != Lod.IMPOSTOR
 	avatar.visible = full_avatar
+	nickname_label.visible = full_avatar
 	_set_impostor(not full_avatar)
 	animation_tree.active = full_avatar
 	animation_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if next == Lod.FAR \
 			else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 
 
-## The impostor of an IMPOSTOR player is always drawn; a textured avatar also shows it past its last LOD (F138).
+## True when this player shows an impostor (IMPOSTOR level, or a textured avatar past its last LOD).
+func impostor_shown() -> bool:
+	return lod == Lod.IMPOSTOR or avatar.textured
+
+
+## F138-4: RemotePlayerSync batches (true) or not (false) the impostor of this player.
+func set_impostor_batched(on: bool) -> void:
+	if on == batched_impostor:
+		return
+	batched_impostor = on
+	_set_impostor(lod == Lod.IMPOSTOR)
+
+
+## The impostor of an IMPOSTOR player is always drawn (by this node, or by the sync's MultiMesh when batched); a
+## textured avatar also shows its own past its last LOD (F138).
 func _set_impostor(forced: bool) -> void:
 	var far: bool = avatar.textured and not forced
-	impostor.visible = forced or avatar.textured
+	impostor.visible = (forced and not (batched_impostor and not avatar.textured)) or avatar.textured
 	impostor.visibility_range_begin = CharacterDefaults.LOD_DISTANCES[CharacterDefaults.LOD_DISTANCES.size() - 1] if far else 0.0
 
 
 func fade_out() -> void:
 	fading = true
+	# A leaving impostor fades on its own node (the MultiMesh instance cannot fade).
+	set_impostor_batched(false)
 	_fade_left = FADE_SEC
 
 

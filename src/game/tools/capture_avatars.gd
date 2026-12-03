@@ -4,7 +4,8 @@ extends SceneTree
 ## expressions, one pose of every animation clip, and the 5 growth stages of the Spark Tree. Needs a renderer (not --headless):
 ##   godot --path src/game -s res://tools/capture_avatars.gd -- --out=<dir> [--tag=after] [--shots=lineup,poses]
 ##   godot --path src/game --rendering-method gl_compatibility -s res://tools/capture_avatars.gd -- --out=<dir> --tag=web
-## F138: `--kit=code` renders the F068 code avatars instead of the textured kit (before/after shots).
+## F138: `--kit=code` renders the F068 code avatars instead of the textured kit (before/after shots); `--merge=on`
+## draws them as one merged mesh like a remote player (F138-4).
 ## Display only: sample avatar configs of the F070 fixture catalog codes, no network, no server state.
 
 const ZONE: String = "res://scenes/world/zones/main_hub/Zone.tscn"
@@ -126,6 +127,8 @@ func _rig(i: int, n: int, config: Dictionary, spacing: float = SPACING) -> Avata
 	_zone.add_child(rig)
 	rig.position = ORIGIN + Vector3((float(i) - float(n - 1) * 0.5) * spacing, 0, 0)
 	rig.rotation.y = PI
+	# F138-4: --merge=on draws the F068 parts as one merged mesh, like a remote player (before/after shots).
+	rig.merge_code_parts = _arg("merge", "off") == "on"
 	rig.apply(AvatarConfigModel.from_dict(config))
 	rig.set_process(false)
 	_rigs.append(rig)

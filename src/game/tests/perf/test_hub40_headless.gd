@@ -95,7 +95,14 @@ func test_full_characters_follow_the_quality_preset() -> void:
 	var far_one: RemotePlayer = sync.player_for(100 + OTHERS - 1)
 	assert_int(far_one.lod).is_equal(RemotePlayer.Lod.IMPOSTOR)
 	assert_bool(far_one.avatar.visible).is_false()
-	assert_bool(far_one.impostor.visible).is_true()
+	# F138-4: drawn as one instance of the sync's impostor MultiMesh, its own Impostor node hidden.
+	assert_bool(far_one.impostor_shown()).is_true()
+	assert_bool(far_one.batched_impostor).is_true()
+	var batched: int = 0
+	for rp: Variant in sync.active.values():
+		if (rp as RemotePlayer).lod == RemotePlayer.Lod.IMPOSTOR and not (rp as RemotePlayer).avatar.textured:
+			batched += 1
+	assert_int(sync.impostor_batch.multimesh.visible_instance_count).is_equal(batched)
 
 
 func test_script_time_per_frame_with_40_players() -> void:
