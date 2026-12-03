@@ -440,6 +440,112 @@
       "shortcuts": "Items to translate by type",
       "badFormat": "Only .xlf, .xliff or .csv files.",
       "fileRejected": "The file was refused by the check ({{reason}})."
+    },
+    "integrity": {
+      "tabs": {
+        "reviews": "Reviews",
+        "voids": "Void requests"
+      },
+      "filter": {
+        "status": "Status",
+        "mode": "Mode"
+      },
+      "reviewStatus": {
+        "open": "Open",
+        "void_requested": "Void requested",
+        "dismissed": "Dismissed",
+        "voided": "Voided"
+      },
+      "voidStatus": {
+        "pending_approval": "Pending approval",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "source": {
+        "signals": "Automatic signals",
+        "manual": "Opened manually"
+      },
+      "mode": {
+        "battle_1v1": "1v1 battle",
+        "team_battle": "Team battle",
+        "coop_challenge": "Co-op challenge",
+        "timed_quiz": "Timed quiz",
+        "tournament": "Tournament"
+      },
+      "reason": {
+        "answer_timing": "Abnormal answer timing",
+        "account_sharing": "Account sharing",
+        "win_trading": "Win trading",
+        "tampered_client": "Tampered client",
+        "other": "Other"
+      },
+      "col": {
+        "endedAt": "Match ended",
+        "tenant": "Tenant",
+        "mode": "Mode",
+        "status": "Status",
+        "signals": "Signals",
+        "score": "Suspicion score",
+        "voidableUntil": "Voidable until",
+        "reason": "Reason",
+        "requestedAt": "Requested at",
+        "open": "Open"
+      },
+      "expired": "Expired",
+      "detail": {
+        "title": "Review detail",
+        "participants": "Players",
+        "timeline": "Match timeline",
+        "question": "Question {{no}}",
+        "shownAt": "Shown at {{at}}",
+        "correct": "Correct",
+        "wrong": "Wrong",
+        "latency": "{{ms}} ms",
+        "signals": "Signals",
+        "noTimeline": "This match has no timeline.",
+        "resolution": "Resolution"
+      },
+      "action": {
+        "proposeVoid": "Request void",
+        "dismiss": "Dismiss",
+        "approve": "Approve void",
+        "reject": "Reject",
+        "submit": "Submit"
+      },
+      "form": {
+        "reasonCode": "Reason",
+        "reasonNote": "Evidence",
+        "note": "Note",
+        "counter": "{{count}}/{{max}} characters (at least {{min}})",
+        "proposeTitle": "Request a match void",
+        "dismissTitle": "Dismiss the review",
+        "rejectTitle": "Reject the void request",
+        "approveConfirm": "Approve this void? Result, ratings and points will be adjusted and this cannot be undone."
+      },
+      "own": "You requested this void — another System Admin must approve or reject it.",
+      "void": {
+        "title": "Void detail",
+        "effects": "Effects",
+        "points": "Competition Points compensations: {{count}}",
+        "bracket": "Bracket note",
+        "event": "Event published",
+        "recompute": "Rating recompute",
+        "game": "XP, season and event points compensation (module game)",
+        "gameStatus": {
+          "pending": "In progress",
+          "done": "Done",
+          "unavailable": "Unavailable (module game did not answer)"
+        },
+        "recomputeStatus": {
+          "pending": "Running",
+          "done": "Done",
+          "not_applicable": "Not applicable",
+          "failed": "Failed"
+        },
+        "none": "No effects yet (not approved)."
+      },
+      "yes": "Yes",
+      "no": "No"
     }
   }
 }

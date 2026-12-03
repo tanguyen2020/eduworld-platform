@@ -243,7 +243,10 @@
     "MODERATION_SWITCH_STEP_NOT_ALLOWED": "PII and grooming detection always run and cannot be turned off.",
     "TENANT_TOGGLE_NOT_ALLOWED": "The platform does not let tenants toggle this category.",
     "CHAT_POLICY_RELAX_NOT_ALLOWED": "The school level can only be stricter than the levels above.",
-    "CHAT_POLICY_ALWAYS_ON": "Match, team and party chat are always on; they cannot be turned off or limited in time."
+    "CHAT_POLICY_ALWAYS_ON": "Match, team and party chat are always on; they cannot be turned off or limited in time.",
+    "MATCH_VOID_EXISTS": "This match already has a pending void request or has been voided.",
+    "MATCH_NOT_VOIDABLE": "This match cannot be voided (bot match, friend duel, unranked or no result yet).",
+    "MATCH_VOID_WINDOW_CLOSED": "The void window of this match is closed (too many days or the season has ended)."
   },
   "authz": {
     "permissionGroup": "{{group}} ({{total}})",

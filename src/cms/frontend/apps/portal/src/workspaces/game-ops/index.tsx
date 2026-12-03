@@ -2,13 +2,26 @@
 // permissions come from the generated catalog (ADR-0090); this file only attaches a screen to each menu key. The chunk
 // is never a security layer: module game authorizes every request (AGENTS R20). Menus of other features keep the
 // placeholder: players and parties (F080). Thi đấu (F108) reuses the console screens with the competition config types of
-// module competition; chat assets (sticker packs, GIF library) and translations: F082.
-import { placeholderScreen, WorkspaceRoutes, type MenuScreens } from '../../permissions/RequirePermission';
+// module competition; Vi phạm thi đấu (F142) the integrity review and match voids of module
+// competition; chat assets (sticker packs, GIF library) and translations: F082.
+import { lazy, Suspense } from 'react';
+import { Loading, placeholderScreen, WorkspaceRoutes, type MenuScreens } from '../../permissions/RequirePermission';
 import { configMenuScreen } from './ConfigMenuScreen';
 import { GameDashboard } from './dashboard/GameDashboard';
 import { GameMediaPage } from './media/GameMediaPage';
 import { ReviewQueuePage } from './review/ReviewQueuePage';
 import { TranslationsPage } from './translations/TranslationsPage';
+
+// F142-AC-28: "Vi phạm thi đấu" is a lazy chunk of its own — MenuGate shows the 403 page before it is ever loaded.
+const LazyIntegrityPage = lazy(() => import('./integrity/IntegrityPage').then((m) => ({ default: m.IntegrityPage })));
+
+function IntegrityScreen({ title }: { title: string }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <LazyIntegrityPage title={title} />
+    </Suspense>
+  );
+}
 
 export const screens = {
   'menu.game_ops.dashboard': GameDashboard,
@@ -25,6 +38,7 @@ export const screens = {
   'menu.game_ops.rewards': configMenuScreen('rewards'),
   'menu.game_ops.events': configMenuScreen('events'),
   'menu.game_ops.competition': configMenuScreen('competition'), // F108 US2 (module competition)
+  'menu.game_ops.integrity': IntegrityScreen, // F142 (module competition: review queue, four-eyes voids)
   'menu.game_ops.chat_assets': configMenuScreen('chat_assets'),
   'menu.game_ops.media': GameMediaPage,
   'menu.game_ops.translations': TranslationsPage,

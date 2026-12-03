@@ -243,7 +243,10 @@
     "MODERATION_SWITCH_STEP_NOT_ALLOWED": "Bước PII và phát hiện dụ dỗ luôn chạy, không tắt được.",
     "TENANT_TOGGLE_NOT_ALLOWED": "Platform không cho tenant bật/tắt nhóm từ này.",
     "CHAT_POLICY_RELAX_NOT_ALLOWED": "Cấp trường chỉ được siết chặt hơn cấp trên.",
-    "CHAT_POLICY_ALWAYS_ON": "Chat trong trận, đội và nhóm chơi luôn bật, không tắt hay giới hạn giờ được."
+    "CHAT_POLICY_ALWAYS_ON": "Chat trong trận, đội và nhóm chơi luôn bật, không tắt hay giới hạn giờ được.",
+    "MATCH_VOID_EXISTS": "Trận này đã có đề xuất vô hiệu đang chờ hoặc đã được vô hiệu.",
+    "MATCH_NOT_VOIDABLE": "Trận này không thuộc diện vô hiệu được (trận robot, thách đấu bạn bè, không xếp hạng hoặc chưa có kết quả).",
+    "MATCH_VOID_WINDOW_CLOSED": "Đã quá hạn vô hiệu trận này (quá số ngày cho phép hoặc mùa đã kết thúc)."
   },
   "authz": {
     "permissionGroup": "{{group}} ({{total}})",

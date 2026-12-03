@@ -440,6 +440,112 @@
       "shortcuts": "Nội dung cần dịch theo loại",
       "badFormat": "Chỉ nhận file .xlf, .xliff hoặc .csv.",
       "fileRejected": "File bị từ chối khi kiểm tra ({{reason}})."
+    },
+    "integrity": {
+      "tabs": {
+        "reviews": "Mục xem xét",
+        "voids": "Đề xuất vô hiệu"
+      },
+      "filter": {
+        "status": "Trạng thái",
+        "mode": "Chế độ"
+      },
+      "reviewStatus": {
+        "open": "Đang mở",
+        "void_requested": "Đã đề xuất vô hiệu",
+        "dismissed": "Đã đóng",
+        "voided": "Đã vô hiệu"
+      },
+      "voidStatus": {
+        "pending_approval": "Chờ duyệt",
+        "approved": "Đã duyệt",
+        "rejected": "Đã từ chối"
+      },
+      "source": {
+        "signals": "Tín hiệu tự động",
+        "manual": "Mở thủ công"
+      },
+      "mode": {
+        "battle_1v1": "Đấu 1-1",
+        "team_battle": "Đấu đội",
+        "coop_challenge": "Thử thách hợp tác",
+        "timed_quiz": "Đố vui tính giờ",
+        "tournament": "Giải đấu"
+      },
+      "reason": {
+        "answer_timing": "Thời gian trả lời bất thường",
+        "account_sharing": "Dùng chung tài khoản",
+        "win_trading": "Dàn xếp kết quả",
+        "tampered_client": "Can thiệp ứng dụng",
+        "other": "Lý do khác"
+      },
+      "col": {
+        "endedAt": "Kết thúc trận",
+        "tenant": "Tenant",
+        "mode": "Chế độ",
+        "status": "Trạng thái",
+        "signals": "Tín hiệu",
+        "score": "Điểm nghi vấn",
+        "voidableUntil": "Còn vô hiệu được tới",
+        "reason": "Lý do",
+        "requestedAt": "Đề xuất lúc",
+        "open": "Mở"
+      },
+      "expired": "Đã hết hạn",
+      "detail": {
+        "title": "Chi tiết mục xem xét",
+        "participants": "Người chơi",
+        "timeline": "Dòng thời gian trận",
+        "question": "Câu {{no}}",
+        "shownAt": "Phát lúc {{at}}",
+        "correct": "Đúng",
+        "wrong": "Sai",
+        "latency": "{{ms}} ms",
+        "signals": "Tín hiệu",
+        "noTimeline": "Trận không có dòng thời gian.",
+        "resolution": "Kết luận"
+      },
+      "action": {
+        "proposeVoid": "Đề xuất vô hiệu",
+        "dismiss": "Đóng không xử lý",
+        "approve": "Duyệt vô hiệu",
+        "reject": "Từ chối",
+        "submit": "Gửi"
+      },
+      "form": {
+        "reasonCode": "Lý do",
+        "reasonNote": "Mô tả bằng chứng",
+        "note": "Ghi chú",
+        "counter": "{{count}}/{{max}} ký tự (tối thiểu {{min}})",
+        "proposeTitle": "Đề xuất vô hiệu trận",
+        "dismissTitle": "Đóng mục không xử lý",
+        "rejectTitle": "Từ chối đề xuất vô hiệu",
+        "approveConfirm": "Duyệt vô hiệu trận này? Kết quả, rating, điểm sẽ được điều chỉnh và không hoàn tác được."
+      },
+      "own": "Bạn là người đề xuất — cần một System Admin khác duyệt hoặc từ chối.",
+      "void": {
+        "title": "Chi tiết vô hiệu",
+        "effects": "Hệ quả",
+        "points": "Bút toán bù điểm thi đấu: {{count}}",
+        "bracket": "Ghi chú bracket",
+        "event": "Đã phát sự kiện",
+        "recompute": "Tính lại rating",
+        "game": "Bù XP, điểm mùa, điểm sự kiện (module game)",
+        "gameStatus": {
+          "pending": "Đang xử lý",
+          "done": "Xong",
+          "unavailable": "Chưa đọc được (module game không phản hồi)"
+        },
+        "recomputeStatus": {
+          "pending": "Đang tính",
+          "done": "Xong",
+          "not_applicable": "Không áp dụng",
+          "failed": "Lỗi"
+        },
+        "none": "Chưa có hệ quả (chưa duyệt)."
+      },
+      "yes": "Có",
+      "no": "Không"
     }
   }
 }
