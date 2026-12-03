@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 
 const LOBBY: String = "res://scenes/social/PartyLobby.tscn"
 const BenchmarkScript := preload("res://tests/perf/main_hub_benchmark.gd")
+const PerfTiming := preload("res://tests/perf/perf_timing.gd")
 
 var s: PartySceneHarness = null
 
@@ -47,10 +48,19 @@ func test_four_member_lobby_is_2d_and_within_the_ui_budget() -> void:
 	# F119: the embedded party chat (ChatDock) is its own UI component with its own budget, checked apart.
 	var chat_controls: int = _visible_controls(lobby.chat_dock()) if lobby.chat_dock().is_visible_in_tree() else 0
 	var controls: int = _visible_controls(lobby) - chat_controls
-	var started: int = Time.get_ticks_usec()
-	s.push("party.member.ready_changed", PartyFixtures.ws("member.ready_changed.ready"))
-	var update_ms: float = float(Time.get_ticks_usec() - started) / 1000.0
-	prints("party_lobby budget:", JSON.stringify({"controls": controls, "chat_controls": chat_controls, "ready_update_ms": update_ms}))
+	# Best of PerfTiming.SAMPLES ready toggles (PERFORMANCE_BUDGET §15 step 8), against the unchanged threshold.
+	var samples: Array[float] = []
+	for k: int in PerfTiming.SAMPLES:
+		var payload: Dictionary = PartyFixtures.ws("member.ready_changed.ready").duplicate(true)
+		payload["ready"] = k % 2 == 0
+		payload["all_ready"] = k % 2 == 0
+		var started: int = Time.get_ticks_usec()
+		s.push("party.member.ready_changed", payload)
+		samples.append(float(Time.get_ticks_usec() - started) / 1000.0)
+		await get_tree().process_frame
+	var update_ms: float = PerfTiming.best(samples)
+	prints("party_lobby budget:", JSON.stringify({"controls": controls, "chat_controls": chat_controls, "ready_update_ms": update_ms,
+		"samples_ms": samples}))
 	assert_int(controls).is_less_equal(BenchmarkScript.BUDGET_HUD_CONTROLS)
 	assert_int(chat_controls).is_less_equal(BenchmarkScript.BUDGET_HUD_CONTROLS)
 	assert_float(update_ms).is_less_equal(BenchmarkScript.BUDGET_HUD_MS * BenchmarkScript.TOLERANCE)
