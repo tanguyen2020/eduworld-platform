@@ -36,8 +36,11 @@ type Config struct {
 	ClientID     string // EW_KC_ADMIN_CLIENT_ID (svc-identity)
 	ClientSecret string // EW_KC_ADMIN_CLIENT_SECRET(_FILE)
 	Timeout      time.Duration
-	MaxRetries   int
-	FailureRatio float64
+	// PasswordTimeout bounds one attempt of a request that makes Keycloak hash a password (reset-password, user created
+	// with a password): keycloak_password_write_timeout (EW_KC_PASSWORD_TIMEOUT, ACCOUNT_PROVISIONING §6d), never below Timeout.
+	PasswordTimeout time.Duration
+	MaxRetries      int
+	FailureRatio    float64
 }
 
 // ConfigFrom reads the adapter configuration; it fails when a required variable is missing.
@@ -52,14 +55,19 @@ func ConfigFrom(c *config.Config) (Config, error) {
 		}
 	}
 	return Config{
-		BaseURL:      strings.TrimRight(c.String("EW_KC_ADMIN_BASE_URL"), "/"),
-		ClientID:     c.String("EW_KC_ADMIN_CLIENT_ID"),
-		ClientSecret: c.String("EW_KC_ADMIN_CLIENT_SECRET"),
-		Timeout:      c.Duration("EW_EXT_CLIENT_TIMEOUT", 2*time.Second),
-		MaxRetries:   c.Int("EW_EXT_CLIENT_RETRY_MAX", 2),
-		FailureRatio: ratio,
+		BaseURL:         strings.TrimRight(c.String("EW_KC_ADMIN_BASE_URL"), "/"),
+		ClientID:        c.String("EW_KC_ADMIN_CLIENT_ID"),
+		ClientSecret:    c.String("EW_KC_ADMIN_CLIENT_SECRET"),
+		Timeout:         c.Duration("EW_EXT_CLIENT_TIMEOUT", 2*time.Second),
+		PasswordTimeout: c.Duration("EW_KC_PASSWORD_TIMEOUT", defaultPasswordTimeout),
+		MaxRetries:      c.Int("EW_EXT_CLIENT_RETRY_MAX", 2),
+		FailureRatio:    ratio,
 	}, nil
 }
+
+// defaultPasswordTimeout is keycloak_password_write_timeout (CONFIG_DEFAULTS): Keycloak hashes the new value and compares it
+// with the passwordHistory entries, which a cold or busy Keycloak does well beyond the generic per-attempt timeout.
+const defaultPasswordTimeout = 10 * time.Second
 
 // Admin is the Keycloak Admin adapter.
 type Admin struct {
@@ -98,6 +106,10 @@ func New(cfg Config, client *http.Client) (*Admin, error) {
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 2 * time.Second
 	}
+	if cfg.PasswordTimeout <= 0 {
+		cfg.PasswordTimeout = defaultPasswordTimeout
+	}
+	cfg.PasswordTimeout = max(cfg.PasswordTimeout, cfg.Timeout)
 	if client == nil {
 		client = &http.Client{}
 	}
@@ -191,7 +203,7 @@ func (a *Admin) call(ctx context.Context, op, method, path string, body, out any
 		if err != nil {
 			return result{}, err
 		}
-		res, err := a.do(ctx, method, path, tok, payload, body != nil)
+		res, err := a.do(ctx, a.cfg.Timeout, method, path, tok, payload, body != nil)
 		if err != nil {
 			return result{}, err
 		}
@@ -238,9 +250,9 @@ type result struct {
 
 const maxBody = 4 << 20
 
-// do sends one request with its own timeout and reads the whole response.
-func (a *Admin) do(ctx context.Context, method, path, token string, payload []byte, hasBody bool) (result, error) {
-	ctx, cancel := context.WithTimeout(ctx, a.cfg.Timeout)
+// do sends one request with its own timeout (per attempt) and reads the whole response.
+func (a *Admin) do(ctx context.Context, timeout time.Duration, method, path, token string, payload []byte, hasBody bool) (result, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, method, a.cfg.BaseURL+path, bytes.NewReader(payload))
 	if err != nil {

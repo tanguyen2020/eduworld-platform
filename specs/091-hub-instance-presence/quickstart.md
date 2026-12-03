@@ -42,3 +42,4 @@ go -C src/backend test ./modules/competition/tests/load/... -run Hub40 -tags loa
 ## 4. Bằng chứng cần nộp
 
 - Kết quả test (pass/fail), báo cáo tick p95 và băng thông của kịch bản 9, truy vấn chứng minh không instance nào trộn partition, trace_id kịch bản 1.
+- 2026-12-03, stack compose (image `f77ef015`): bot tổng hợp tenant `common` có nickname (`localbots`) → loadbot `-scenario hub` 2 bot `main_hub`: `hub.instance.join` 2/2 acked (RTT 27–214 ms), 0 `CONFLICT` (trước đó bot chưa có nickname bị từ chối); `JoinHubInstance` 2/2 `ok`. Bot loadbot nay snap về `p` của `hub.player.corrected` như client: 3/603 move bị sửa, 0 `RecordHubViolation` (bản cũ 279/576 và 1 integrity signal cho bot). Số đo kịch bản 9 vẫn chỉ ở staging ([LOCAL_DEVELOPMENT §5.3](../../docs/11-operations/LOCAL_DEVELOPMENT.md#53-channel-chat-thử-và-bot-tải-chat-f115-t036-t038)).

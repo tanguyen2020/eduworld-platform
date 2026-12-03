@@ -1,7 +1,8 @@
 // Package hub is the hub behaviour of a bot (TEST_STRATEGY §8.1, TC-PERF-003): join an instance of an area, then
 // alternate walking (~40% of the time, hub.player.move at ≤ 10 Hz — max_move_hz of the welcome) and standing idle.
 // The walk stays below max_speed_mps of hub.instance.assigned so a legitimate bot is never snapped back; every
-// hub.player.corrected is counted as an error of the run (it would mean the server rejects normal movement).
+// hub.player.corrected is counted as an error of the run (it would mean the server rejects normal movement); the bot then
+// snaps to the corrected position and turns around, like the client, so one rejection does not cascade.
 package hub
 
 import (
@@ -77,7 +78,21 @@ func Walk(ctx context.Context, c *wsclient.Conn, m *report.Metrics, in Instance,
 	if o.SpeedRatio <= 0 || o.SpeedRatio > 0.9 {
 		o.SpeedRatio = 0.6
 	}
-	c.On("hub.player.corrected", func(wsclient.Envelope) { m.Error("hub_corrected") })
+	corrected := make(chan [3]float64, 1)
+	c.On("hub.player.corrected", func(e wsclient.Envelope) {
+		m.Error("hub_corrected")
+		var p struct {
+			P [3]float64 `json:"p"`
+		}
+		if json.Unmarshal(e.Payload, &p) != nil {
+			return
+		}
+		select { // keep only the latest correction
+		case <-corrected:
+		default:
+		}
+		corrected <- p.P
+	})
 	pos := in.Spawn
 	seq := int64(0)
 	step := in.MaxSpeed * o.SpeedRatio / float64(o.Hz)
@@ -94,6 +109,12 @@ func Walk(ctx context.Context, c *wsclient.Conn, m *report.Metrics, in Instance,
 			case <-c.Done():
 				return fmt.Errorf("hub: connection closed")
 			case <-tick.C:
+			}
+			select {
+			case p := <-corrected: // the server position wins (AsyncAPI hub.player.corrected): snap and turn around
+				pos = p
+				heading += math.Pi
+			default:
 			}
 			if !walking {
 				continue

@@ -106,7 +106,9 @@ func (a *Admin) ExecuteActionsEmail(ctx context.Context, userID string, actions 
 }
 
 // callRaw is call for requests whose 4xx answers the caller interprets (password policy): transport errors,
-// 401 (token refresh), 429 and 5xx are handled like call; other statuses are returned as a result.
+// 401 (token refresh), 429 and 5xx are handled like call; other statuses are returned as a result. Every such request
+// makes Keycloak hash a password, so one attempt is bounded by PasswordTimeout, not the generic Timeout: an attempt cut
+// while Keycloak is still hashing would be retried on top of it (two credential updates of one user in flight).
 func (a *Admin) callRaw(ctx context.Context, op, method, path string, payload []byte, idempotent bool) (result, error) {
 	ctx, span := otel.Tracer("eduworld/identity/keycloak").Start(ctx, "keycloak."+op)
 	defer span.End()
@@ -121,7 +123,7 @@ func (a *Admin) callRaw(ctx context.Context, op, method, path string, payload []
 			return result{}, err
 		}
 		prior := ambiguous
-		res, err := a.do(ctx, method, path, tok, payload, payload != nil)
+		res, err := a.do(ctx, a.cfg.PasswordTimeout, method, path, tok, payload, payload != nil)
 		if err != nil {
 			ambiguous = true // no answer (network error, timeout): the request may have been applied
 			return result{}, err

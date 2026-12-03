@@ -108,7 +108,7 @@ func newHistoryAdmin(t *testing.T, f *historyKC, timeout time.Duration) *Admin {
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	a, err := New(Config{BaseURL: srv.URL + "/admin/realms/eduworld", ClientID: "svc-identity", ClientSecret: "s3cret",
-		Timeout: timeout, MaxRetries: 2, FailureRatio: 0.99}, srv.Client())
+		Timeout: timeout, PasswordTimeout: timeout, MaxRetries: 2, FailureRatio: 0.99}, srv.Client())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,5 +193,55 @@ func TestSetPasswordSerialisedPerUser(t *testing.T) {
 	}
 	if n := f.overlaps.Load(); n != 0 {
 		t.Fatalf("%d concurrent credential updates of one user reached Keycloak", n)
+	}
+}
+
+// F016-AC-25 (live 2026-12-03, resetStudentPassword 503 of bot lb.chat2.001 on the first reset after a night idle): a cold
+// Keycloak spent longer hashing the new value against passwordHistory(3) than the generic EW_EXT_CLIENT_TIMEOUT. Every
+// attempt was cut at that timeout while Keycloak kept working, so each retry overlapped the attempt still running (row
+// count 500 / invalidPasswordHistoryMessage after the client had gone) and the call ended 503. Password writes get their
+// own per-attempt timeout (keycloak_password_write_timeout): a slow but healthy Keycloak answers the first attempt, with
+// no overlapping retry.
+func TestSetPasswordSlowKeycloakUsesPasswordTimeout(t *testing.T) {
+	f := newHistoryKC()
+	f.hold = 150 * time.Millisecond // hashing slower than the generic per-attempt timeout below
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	a, err := New(Config{BaseURL: srv.URL + "/admin/realms/eduworld", ClientID: "svc-identity", ClientSecret: "s3cret",
+		Timeout: 50 * time.Millisecond, PasswordTimeout: time.Second, MaxRetries: 2, FailureRatio: 0.99}, srv.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := a.SetPassword(ctx, "kc-cold", "Pw-cold-444", false); err != nil {
+		t.Fatalf("slow Keycloak: %v", err)
+	}
+	if err := a.ResetPassword(ctx, "kc-cold-staff", []byte("Pw-cold-555")); err != nil {
+		t.Fatalf("slow Keycloak, portal reset: %v", err)
+	}
+	if f.puts.Load() != 2 || f.overlaps.Load() != 0 {
+		t.Fatalf("%d PUTs, %d overlapping (want one attempt each, none overlapping)", f.puts.Load(), f.overlaps.Load())
+	}
+	if f.current("kc-cold") != "Pw-cold-444" || f.current("kc-cold-staff") != "Pw-cold-555" {
+		t.Fatal("password not stored")
+	}
+}
+
+// keycloak_password_write_timeout defaults to 10 s and is never shorter than the generic timeout.
+func TestPasswordTimeoutDefault(t *testing.T) {
+	a, err := New(Config{BaseURL: "http://kc/admin/realms/eduworld", ClientID: "svc-identity", ClientSecret: "s3cret", Timeout: 2 * time.Second}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.cfg.PasswordTimeout != 10*time.Second {
+		t.Fatalf("default %s", a.cfg.PasswordTimeout)
+	}
+	b, err := New(Config{BaseURL: "http://kc/admin/realms/eduworld", ClientID: "svc-identity", ClientSecret: "s3cret", Timeout: 20 * time.Second,
+		PasswordTimeout: time.Second}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.cfg.PasswordTimeout != 20*time.Second {
+		t.Fatalf("shorter than the generic timeout: %s", b.cfg.PasswordTimeout)
 	}
 }
