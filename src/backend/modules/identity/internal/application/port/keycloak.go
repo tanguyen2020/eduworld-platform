@@ -60,12 +60,16 @@ type KeycloakAdmin interface {
 	CreateUser(ctx context.Context, u KCNewUser) (string, error)
 	// FindUserByAttribute returns the user whose attribute equals value exactly; ErrKCNotFound otherwise.
 	FindUserByAttribute(ctx context.Context, name, value string) (KCUser, error)
+	// UserAttribute returns the first value of a user attribute ("" when absent).
+	UserAttribute(ctx context.Context, userID, name string) (string, error)
 	// SetPassword sets the password; the value is never logged or traced.
 	SetPassword(ctx context.Context, userID, password string, temporary bool) error
 	AddRealmRoles(ctx context.Context, userID string, roles ...string) error
 	RemoveRealmRoles(ctx context.Context, userID string, roles ...string) error
 	// DisableUser sets enabled=false (compensation of a provisioning that failed after the user was created).
 	DisableUser(ctx context.Context, userID string) error
+	// EnableUser sets enabled=true (a retry adopting the user that its compensated attempt left disabled).
+	EnableUser(ctx context.Context, userID string) error
 	// LogoutUser revokes every Keycloak session of the user.
 	LogoutUser(ctx context.Context, userID string) error
 }

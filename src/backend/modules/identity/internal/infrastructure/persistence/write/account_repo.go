@@ -35,6 +35,20 @@ func (AccountRepo) ExternalRefTaken(ctx context.Context, issuer, subject string)
 	return client(ctx).ExternalIdentity.Query().Where(entext.Issuer(issuer), entext.Subject(subject)).Exist(ctx)
 }
 
+// IdentityLinked checks every identity row, soft-deleted included (a cleaned-up or anonymized account keeps its
+// Keycloak user), so the ent soft-delete filter must not apply here.
+func (AccountRepo) IdentityLinked(ctx context.Context, issuer, subject string) (bool, error) {
+	tx, ok := entx.Tx(ctx)
+	if !ok {
+		return false, entx.ErrNoTransaction
+	}
+	var linked bool
+	// tenancyguard:ok identity.external_identities is global (no tenant_id); soft-deleted rows still own their subject
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM identity.external_identities WHERE issuer = $1 AND subject = $2)`,
+		issuer, subject).Scan(&linked)
+	return linked, err
+}
+
 // CreateStudent inserts user, student (school and grade — ADR-0095 mục 2) and identities.
 func (AccountRepo) CreateStudent(ctx context.Context, a write.NewStudentAccount) error {
 	c := client(ctx)

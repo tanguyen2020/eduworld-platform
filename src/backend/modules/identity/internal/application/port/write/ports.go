@@ -115,6 +115,9 @@ type AccountRepository interface {
 	UsernameTaken(ctx context.Context, username string) (bool, error)
 	// ExternalRefTaken reports whether a live (issuer, subject) exists.
 	ExternalRefTaken(ctx context.Context, issuer, subject string) (bool, error)
+	// IdentityLinked reports whether any identity (issuer, subject) exists, soft-deleted included: a Keycloak user that an
+	// account links (even locked, cleaned up or anonymized) is never adopted by a retry (ACCOUNT_PROVISIONING §3.4).
+	IdentityLinked(ctx context.Context, issuer, subject string) (bool, error)
 	// CreateStudent inserts the account; a duplicate username is problem USERNAME_TAKEN, a duplicate
 	// identity problem IDENTITY_CONFLICT.
 	CreateStudent(ctx context.Context, a NewStudentAccount) error

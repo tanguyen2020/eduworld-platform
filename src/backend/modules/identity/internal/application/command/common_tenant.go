@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -211,8 +212,16 @@ func failed(r validRow, code problem.Code) CommonStudentResult {
 	return CommonStudentResult{Status: "failed", Username: r.username, ErrorCode: string(code)}
 }
 
+// kcProvisionedByAttribute marks a Keycloak user created by createCommonTenantStudents: with a valid eduworld_user_id
+// and no linking identity it proves that a disabled user is the orphan of an earlier failed attempt (ACCOUNT_PROVISIONING §3.4).
+const (
+	kcProvisionedByAttribute = "ew_provisioned_by"
+	kcProvisionedByCommon    = "platform_common"
+)
+
 // createOne provisions one row: duplicate checks, Keycloak user + password + role + membership, then the
-// rows and events in one transaction; a database failure disables the Keycloak user it created.
+// rows and events in one transaction. A failure after the Keycloak user exists disables it (compensation, like
+// self-registration); the next attempt for the same username adopts that orphan instead of USERNAME_TAKEN forever.
 func (h CreateCommonStudents) createOne(ctx context.Context, r validRow, orgID string) CommonStudentResult {
 	var taken, refTaken bool
 	if err := h.UoW.Do(ctx, func(ctx context.Context) error {
@@ -234,10 +243,15 @@ func (h CreateCommonStudents) createOne(ctx context.Context, r validRow, orgID s
 		return failed(r, problem.IdentityConflict)
 	}
 	userID := ids.New()
+	adopted := false
 	kcID, err := h.KC.CreateUser(ctx, port.KCNewUser{Username: r.username, FirstName: r.display, Enabled: true,
-		Attributes: map[string][]string{"eduworld_user_id": {userID.String()}}})
+		Attributes: map[string][]string{"eduworld_user_id": {userID.String()}, kcProvisionedByAttribute: {kcProvisionedByCommon}}})
 	if errors.Is(err, port.ErrKCConflict) {
-		return failed(r, problem.UsernameTaken)
+		var code problem.Code
+		if kcID, userID, code = h.adoptOrphan(ctx, r.username); code != "" {
+			return failed(r, code)
+		}
+		adopted, err = true, nil
 	}
 	if err != nil {
 		return failed(r, problem.Unavailable)
@@ -252,8 +266,11 @@ func (h CreateCommonStudents) createOne(ctx context.Context, r validRow, orgID s
 	if err == nil {
 		err = h.KC.AddOrganizationMember(ctx, orgID, kcID)
 	}
+	if err == nil && adopted {
+		err = h.KC.EnableUser(ctx, kcID)
+	}
 	if err != nil {
-		_ = h.KC.DisableUser(context.WithoutCancel(ctx), kcID)
+		h.compensate(ctx, kcID)
 		return failed(r, problem.Unavailable)
 	}
 	acc := write.NewStudentAccount{UserID: userID, Username: r.username, DisplayName: r.display, TenantID: tenant.CommonTenantID,
@@ -266,7 +283,7 @@ func (h CreateCommonStudents) createOne(ctx context.Context, r validRow, orgID s
 		return h.provisioned(ctx, acc)
 	})
 	if err != nil {
-		_ = h.KC.DisableUser(context.WithoutCancel(ctx), kcID)
+		h.compensate(ctx, kcID)
 		var pe *problem.Error
 		if errors.As(err, &pe) && (pe.Code == problem.UsernameTaken || pe.Code == problem.IdentityConflict) {
 			return failed(r, pe.Code)
@@ -274,6 +291,68 @@ func (h CreateCommonStudents) createOne(ctx context.Context, r validRow, orgID s
 		return failed(r, problem.Internal)
 	}
 	return CommonStudentResult{Status: "created", UserID: &userID, Username: r.username, InitialPassword: password}
+}
+
+// adoptOrphan returns the Keycloak user holding username when it is the orphan of an earlier failed attempt of this
+// command: disabled, marked ew_provisioned_by = platform_common, a valid eduworld_user_id, and linked by no identity
+// (soft-deleted included). Otherwise the code is USERNAME_TAKEN (the user is not touched), or UNAVAILABLE when a lookup
+// fails.
+func (h CreateCommonStudents) adoptOrphan(ctx context.Context, username string) (string, uuid.UUID, problem.Code) {
+	u, err := h.KC.FindUserByUsername(ctx, username)
+	if errors.Is(err, port.ErrKCNotFound) {
+		return "", uuid.Nil, problem.UsernameTaken // the holder is gone since the conflict: nothing to adopt
+	}
+	if err != nil {
+		return "", uuid.Nil, problem.Unavailable
+	}
+	if u.Enabled { // a live account, or another request still provisioning it
+		return "", uuid.Nil, problem.UsernameTaken
+	}
+	source, err := h.KC.UserAttribute(ctx, u.ID, kcProvisionedByAttribute)
+	if err != nil {
+		return "", uuid.Nil, problem.Unavailable
+	}
+	if source != kcProvisionedByCommon {
+		return "", uuid.Nil, problem.UsernameTaken
+	}
+	raw, err := h.KC.UserAttribute(ctx, u.ID, "eduworld_user_id")
+	if err != nil {
+		return "", uuid.Nil, problem.Unavailable
+	}
+	userID, ok := parseUserID(raw)
+	if !ok {
+		return "", uuid.Nil, problem.UsernameTaken
+	}
+	var linked bool
+	if err := h.UoW.Do(ctx, func(ctx context.Context) error {
+		linked, err = h.Accounts.IdentityLinked(ctx, h.LocalIssuer, u.ID)
+		return err
+	}); err != nil {
+		return "", uuid.Nil, problem.Unavailable
+	}
+	if linked { // a locked, deactivated, cleaned-up or anonymized account keeps its Keycloak user
+		return "", uuid.Nil, problem.UsernameTaken
+	}
+	slog.InfoContext(ctx, "identity: adopting the Keycloak user of a failed common-tenant creation", "keycloak_user_id", u.ID)
+	return u.ID, userID, ""
+}
+
+// compensate disables the Keycloak user of a row whose database rows were not committed, unless an identity already links
+// it (another request adopting the same orphan committed first: its account must stay usable). A failure is logged by id
+// only; the user then stays enabled and is not adopted automatically (ACCOUNT_PROVISIONING §3.4).
+func (h CreateCommonStudents) compensate(ctx context.Context, kcID string) {
+	ctx = context.WithoutCancel(ctx)
+	var linked bool
+	if err := h.UoW.Do(ctx, func(ctx context.Context) error {
+		var err error
+		linked, err = h.Accounts.IdentityLinked(ctx, h.LocalIssuer, kcID)
+		return err
+	}); err == nil && linked {
+		return
+	}
+	if err := h.KC.DisableUser(ctx, kcID); err != nil {
+		slog.ErrorContext(ctx, "identity: common-tenant creation compensation failed", "keycloak_user_id", kcID, "error", err)
+	}
 }
 
 func (h CreateCommonStudents) provisioned(ctx context.Context, a write.NewStudentAccount) error {

@@ -14,6 +14,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/tenant"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/persistence/write"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 )
@@ -156,4 +157,28 @@ func TestCreateCommonStudents(t *testing.T) {
 		_, err := h.Handle(authztest.Ctx(ctx, authztest.Staff(authztest.TenantA, "tenant_admin")), in)
 		return err
 	}())
+	// IdentityLinked (retry adoption guard, ACCOUNT_PROVISIONING §3.4) sees the Keycloak user of a created row, still
+	// after its identity is soft-deleted, and nothing for an unknown subject.
+	linked := func(subject string) bool {
+		t.Helper()
+		scope, _ := authz.EventScope(tenant.CommonTenantID)
+		var got bool
+		if err := e.uow.InTenantTx(ctx, scope, func(ctx context.Context) error {
+			var err error
+			got, err = write.AccountRepo{}.IdentityLinked(ctx, "http://localhost:8180/realms/eduworld", subject)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if !linked(idTudo) || linked(uuid.NewString()) {
+		t.Fatal("IdentityLinked of a created row / an unknown subject")
+	}
+	if _, err := e.platform.ExecContext(ctx, `UPDATE identity.external_identities SET deleted_at = now() WHERE subject = $1`, idTudo); err != nil {
+		t.Fatal(err)
+	}
+	if !linked(idTudo) {
+		t.Fatal("IdentityLinked must include soft-deleted identities")
+	}
 }
