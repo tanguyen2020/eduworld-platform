@@ -82,7 +82,8 @@ async function visitWorkspace(page: Page, prefix: string): Promise<{ errors: str
   const out = { errors: [] as string[], vpn: [] as string[], placeholders: [] as string[], visited: links.length };
   take();
   for (const href of links) {
-    await page.locator(`nav[aria-label="${NAV}"] a[href="${href}"]`).first().click();
+    // F143 accordion sidebar: a menu of a closed group is in the page but hidden — move like the sidebar does
+    await spaGoto(page, href);
     await page.waitForURL((u) => u.pathname.startsWith(href), { timeout: 15_000 }).catch(() => undefined);
     await settle(page);
     const errs = [...(await screenErrors(page)), ...take()];

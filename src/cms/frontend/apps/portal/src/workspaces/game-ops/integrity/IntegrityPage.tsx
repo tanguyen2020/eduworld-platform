@@ -99,7 +99,7 @@ function ReviewDrawer({ row, onClose }: { row: ReviewSummary; onClose: () => voi
           <Typography.Title level={3}>{t('gameOps.integrity.detail.participants')}</Typography.Title>
           <Space wrap>
             {d.participants.map((p) => (
-              <Tag key={p.student_id}>{p.nickname || shortId(p.student_id)}</Tag>
+              <Tag key={p.student_id}>{p.nickname || t('gameOps.integrity.void.studentShort', { id: shortId(p.student_id) })}</Tag>
             ))}
           </Space>
           <Typography.Title level={3}>{t('gameOps.integrity.detail.timeline')}</Typography.Title>
@@ -120,7 +120,7 @@ function ReviewDrawer({ row, onClose }: { row: ReviewSummary; onClose: () => voi
                       const who = d.participants.find((p) => p.student_id === a.student_id);
                       return (
                         <Typography.Text key={a.student_id}>
-                          {who?.nickname || shortId(a.student_id)}: {a.correct ? t('gameOps.integrity.detail.correct') : t('gameOps.integrity.detail.wrong')} ·{' '}
+                          {who?.nickname || t('gameOps.integrity.void.studentShort', { id: shortId(a.student_id) })}: {a.correct ? t('gameOps.integrity.detail.correct') : t('gameOps.integrity.detail.wrong')} ·{' '}
                           {t('gameOps.integrity.detail.latency', { ms: a.latency_ms })}
                         </Typography.Text>
                       );
@@ -410,11 +410,11 @@ function VoidsTab() {
           dataSource={q.rows}
           scroll={{ x: true }}
           columns={[
-            { key: 'requested', title: t('gameOps.integrity.col.requestedAt'), render: (_, v) => formatIct(v.requested_at) },
+            { key: 'requested', title: t('gameOps.integrity.col.requestedAt'), render: (_, v) => formatIct(v.requested_at), onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }), onCell: () => ({ style: { whiteSpace: 'nowrap' } }) },
             { key: 'tenant', title: t('gameOps.integrity.col.tenant'), render: (_, v) => <TenantCell tenantId={v.tenant_id} names={names} /> },
-            { key: 'mode', title: t('gameOps.integrity.col.mode'), render: (_, v) => t(`gameOps.integrity.mode.${v.mode}`) },
+            { key: 'mode', title: t('gameOps.integrity.col.mode'), render: (_, v) => t(`gameOps.integrity.mode.${v.mode}`), onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }), onCell: () => ({ style: { whiteSpace: 'nowrap' } }) },
             { key: 'reason', title: t('gameOps.integrity.col.reason'), render: (_, v) => t(`gameOps.integrity.reason.${v.reason_code}`) },
-            { key: 'status', title: t('gameOps.integrity.col.status'), render: (_, v) => t(`gameOps.integrity.voidStatus.${v.status}`) },
+            { key: 'status', title: t('gameOps.integrity.col.status'), render: (_, v) => t(`gameOps.integrity.voidStatus.${v.status}`), onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }), onCell: () => ({ style: { whiteSpace: 'nowrap' } }) },
             {
               key: 'open',
               title: t('gameOps.common.actions'),

@@ -29,9 +29,10 @@ describe('Menu "Tải bộ cài" (F134-AC-17, T044)', () => {
   });
 
   it('School Admin (school.installer.read) sees the menu and opens the screen', async () => {
-    const { user } = await renderInstallers('/school-lms/schools');
+    await renderInstallers('/school-lms/schools');
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
-    await user.click(await within(nav).findByRole('link', { name: MENU }));
+    // the installers menu sits in a group that is closed on this page (accordion sidebar): click the link itself
+    (await within(nav).findByRole('link', { name: MENU, hidden: true })).click();
     expect(await screen.findByTestId('installers-page')).toBeInTheDocument();
   });
 
@@ -39,7 +40,7 @@ describe('Menu "Tải bộ cài" (F134-AC-17, T044)', () => {
     const { backend } = await renderInstallers('/school-lms/schools', { as: 'qlcm.khong.cai' });
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
     await waitFor(() => expect(within(nav).getAllByRole('link').length).toBeGreaterThan(0));
-    expect(within(nav).queryByRole('link', { name: MENU })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: MENU, hidden: true })).toBeNull();
     stopPortals();
     cleanup();
     const r2 = await renderInstallers(URL, { as: 'qlcm.khong.cai' });
@@ -54,7 +55,7 @@ describe('Tắt menu/action (F134-AC-18)', () => {
     await renderInstallers('/school-lms/schools', { disabledMenus: ['menu.school_lms.installers'] });
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
     await waitFor(() => expect(within(nav).getAllByRole('link').length).toBeGreaterThan(0));
-    expect(within(nav).queryByRole('link', { name: MENU })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: MENU, hidden: true })).toBeNull();
     stopPortals();
     cleanup();
     const r2 = await renderInstallers(URL, { disabledMenus: ['menu.school_lms.installers'] });
@@ -77,7 +78,7 @@ describe('Tắt menu/action (F134-AC-18)', () => {
     await waitFor(() => expect(backend.calls('GET', '/me/permissions').length).toBeGreaterThan(0));
     const before = backend.calls('GET', '/me/permissions').length;
     const nav = screen.getByRole('navigation', { name: 'Menu điều hướng' });
-    (await within(nav).findByRole('link', { name: MENU })).click();
+    (await within(nav).findByRole('link', { name: MENU, hidden: true })).click();
     expect(await screen.findByTestId('installers-error')).toHaveTextContent('Tính năng đang tạm tắt.');
     expect(screen.queryByTestId('web-client-card')).toBeNull();
     await waitFor(() => expect(backend.calls('GET', '/me/permissions').length).toBeGreaterThan(before));

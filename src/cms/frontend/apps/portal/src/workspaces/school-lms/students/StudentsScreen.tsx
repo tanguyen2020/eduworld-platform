@@ -21,7 +21,8 @@ import { PageTitle, SourceTag, StatusTag } from '../common/ui';
 import { useGradeStudents, useSchoolGrades, type GradeStudent } from '../lms/api/targets';
 import { ResetStudentPasswordDialog } from './ResetStudentPasswordDialog';
 import { StudentNicknameReset } from './StudentNicknameReset';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, SearchSelect } from '@eduworld/ops-ui';
+import { SisSyncAction } from '../common/SisSyncAction';
 
 /** Path of a student's login history in the `menu.school_lms.student_activity` screen (path from the catalog). */
 export function studentActivityPath(studentId: string): string {
@@ -126,6 +127,13 @@ function StudentsByGradePage() {
         cardTitle={(s) => s.display_name}
         hasMore={students.hasMore}
         onLoadMore={students.loadMore}
+        empty={
+          <EmptyState
+            title={t(search ? 'portal.school_lms.students.emptySearchTitle' : 'portal.school_lms.students.emptyTitle')}
+            description={t('portal.school_lms.students.emptyHint')}
+            action={<SisSyncAction />}
+          />
+        }
       />
       {resetting ? <ResetStudentPasswordDialog student={resetting} open onClose={() => setResetting(null)} /> : null}
       {renaming ? <StudentNicknameReset student={renaming} open onClose={() => setRenaming(null)} /> : null}
@@ -134,9 +142,10 @@ function StudentsByGradePage() {
 }
 
 export function StudentsScreen({ title }: { title: string }) {
+  const { t } = useTranslation();
   return (
     <section aria-labelledby="ew-menu-title">
-      <PageTitle title={title} />
+      <PageTitle title={title} description={t('portal.school_lms.students.description')} />
       <SingleTenantGate>{() => <StudentsByGradePage />}</SingleTenantGate>
     </section>
   );

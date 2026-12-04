@@ -49,7 +49,8 @@ describe('Quản lý tenant (F057-AC-17)', () => {
 
   it('create: schema limits with counters, 409 CONFLICT on a duplicate code, then success with Idempotency-Key', async () => {
     const { backend, user } = await renderPlatform('/platform-admin/tenants');
-    await user.click(await screen.findByRole('button', { name: 'Tạo tenant' }));
+    // the header action (an empty list repeats it in its empty state — F143-AC-15)
+    await user.click(await within(await screen.findByTestId('page-header')).findByRole('button', { name: 'Tạo tenant' }));
     const dialog = await screen.findByRole('dialog');
     const code = within(dialog).getByLabelText('Mã');
     expect(code).toHaveAttribute('maxlength', '64');
@@ -77,7 +78,8 @@ describe('Quản lý tenant (F057-AC-17)', () => {
 
   it('disable asks for a reason; updateTenant sends status + reason with If-Match = version of the row', async () => {
     const { backend, user } = await renderPlatform('/platform-admin/tenants');
-    await user.click(await screen.findByRole('button', { name: 'Tạo tenant' }));
+    // the header action (an empty list repeats it in its empty state — F143-AC-15)
+    await user.click(await within(await screen.findByTestId('page-header')).findByRole('button', { name: 'Tạo tenant' }));
     const create = await screen.findByRole('dialog');
     fireEvent.change(within(create).getByLabelText('Mã'), { target: { value: 'th-tam' } });
     fireEvent.change(within(create).getByLabelText('Tên'), { target: { value: 'TH Tạm' } });

@@ -11,6 +11,7 @@ import { App as AntApp, Button, Flex, Skeleton, Space, Table, Tag, Typography } 
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IdLabel } from '../../../shared/ui/IdLabel';
 import { useNavigate } from 'react-router-dom';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { DiffTable } from '../../../shared/release/DiffTable';
@@ -65,7 +66,7 @@ export function VersionsPanel({ item, editorPath }: { item: ItemRef; editorPath:
     },
     { key: 'status', title: t('gameOps.list.status'), render: (_, v) => <DomainTag kind="content_status" value={v.status} /> },
     { key: 'note', title: t('gameOps.versions.changeNote'), render: (_, v) => v.change_note ?? '' },
-    { key: 'author', title: t('gameOps.list.author'), render: (_, v) => <Typography.Text code>{v.author_id ? v.author_id.slice(-8) : '—'}</Typography.Text> },
+    { key: 'author', title: t('gameOps.list.author'), render: (_, v) => (v.author_id ? <IdLabel kind="user" id={v.author_id} /> : '—') },
     {
       key: 'time',
       title: t('gameOps.versions.publishedAt'),

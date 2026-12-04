@@ -13,12 +13,14 @@
         "on-danger": { "$value": "{ops.palette.white}", "$description": "Text on the solid danger fill (light)." },
         "warning": { "$value": "{ops.palette.amber.800}", "$description": "Warning tag text (light)." },
         "success": { "$value": "{ops.palette.green.800}", "$description": "Success tag text (light)." },
-        "error": { "$value": "{ops.palette.red.700}", "$description": "Error tag text (light): the status red #DC2626 is 4.4:1 on the error background." }
+        "error": { "$value": "{ops.palette.red.700}", "$description": "Error tag text (light): the status red #DC2626 is 4.4:1 on the error background." },
+        "on-brand-subtle": { "$value": "{ops.palette.navy.800}", "$description": "Text and icon on the brand-subtle surface (light, F143)." }
       },
       "bg": {
         "base": { "$value": "{ops.palette.white}", "$description": "Ant Design colorBgBase (light)." },
         "container": { "$value": "{ops.palette.white}", "$description": "Container background (light)." },
-        "layout": { "$value": "{ops.palette.slate.50}", "$description": "Layout background (light)." }
+        "layout": { "$value": "{ops.palette.slate.50}", "$description": "Layout background (light)." },
+        "brand-subtle": { "$value": "{ops.palette.blue.50}", "$description": "Brand-subtle surface (light, F143)." }
       },
       "border": { "$value": "{ops.palette.neutral.300}", "$description": "Border (light)." },
       "border-subtle": { "$value": "{ops.palette.slate.200}", "$description": "Subtle border of cards, header and sidebar (light)." },

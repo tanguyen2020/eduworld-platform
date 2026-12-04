@@ -37,6 +37,25 @@
       "resolved": "Resolved",
       "reopened": "Reopened"
     },
+    "category": {
+      "profanity": "Profanity",
+      "insult": "Insult",
+      "violence": "Violence",
+      "sexual": "Adult content",
+      "drugs": "Drugs",
+      "self_harm": "Self-harm",
+      "grooming_scam": "Grooming, scam",
+      "politics_religion": "Politics, religion",
+      "pii_pattern": "Personal data shared",
+      "asked_personal_info": "Asked for personal data",
+      "spam": "Spam",
+      "bullying": "Bullying",
+      "other": "Other"
+    },
+    "assigneeLabel": {
+      "mine": "Me",
+      "other": "Another moderator"
+    },
     "assignee": {
       "any": "Anyone",
       "me": "Mine",

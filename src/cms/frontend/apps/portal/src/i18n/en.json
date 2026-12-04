@@ -191,6 +191,108 @@
       "resetDoneDescription": "Your child can sign in to the game with the new password. The old recovery code no longer works; please write down or take a picture of the new code below (shown only once).",
       "recoveryCode": "New recovery code",
       "username": "Username"
+    },
+    "nav": {
+      "home": "Home",
+      "collapse": "Collapse menu",
+      "expand": "Expand menu",
+      "workspaceDescription": {
+        "school_lms": "Schools, students, assignments and learning progress",
+        "content_studio": "Curricula, lessons, questions and assessments",
+        "game_ops": "Game world, quests, items and competition",
+        "live_ops": "Live monitoring, moderation and incidents",
+        "platform_admin": "Tenants, users, settings and system-wide logs"
+      },
+      "group": {
+        "school_lms": {
+          "overview": "Overview",
+          "people": "Schools & students",
+          "teaching": "Assignments & activities",
+          "safety": "Safety & community",
+          "setup": "Setup"
+        },
+        "content_studio": {
+          "content": "Curricula & lessons",
+          "assessment": "Questions & assessments",
+          "library": "Library & review"
+        },
+        "game_ops": {
+          "overview": "Overview",
+          "world": "World & quests",
+          "economy": "Progression & rewards",
+          "live": "Events & competition",
+          "assets": "Assets",
+          "players": "Players"
+        },
+        "live_ops": {
+          "monitor": "Monitoring",
+          "moderation": "Moderation",
+          "operations": "Operations"
+        },
+        "platform_admin": {
+          "tenants": "Tenants & users",
+          "safety": "Chat safety",
+          "config": "Settings",
+          "insight": "Reports & research",
+          "records": "Records & logs"
+        }
+      }
+    },
+    "search": {
+      "button": "Quick search",
+      "title": "Find a feature",
+      "placeholder": "Type a feature name, e.g. \"assignment\"",
+      "inputLabel": "Find a feature",
+      "results": "Results",
+      "emptyTitle": "No matching feature",
+      "emptyHint": "Try a shorter word, e.g. \"student\" or \"report\". Only features you may use are listed here.",
+      "footer": "↑ ↓ to choose · Enter to open · Esc to close",
+      "shortcutHint": "Ctrl K"
+    },
+    "help": {
+      "label": "Help",
+      "search": "Quick search (Ctrl+K)",
+      "shortcuts": "Keyboard shortcuts",
+      "gettingStarted": "Getting started"
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "search": "Open quick search",
+      "move": "Choose a result in the list",
+      "open": "Open the chosen item",
+      "close": "Close the dialog",
+      "skip": "First Tab: skip to the main content",
+      "mac": "On a Mac, use ⌘ instead of Ctrl."
+    },
+    "home": {
+      "greeting": {
+        "morning": "Good morning",
+        "noon": "Good noon",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "greetingNamed": "{{greeting}}, {{name}}",
+      "lead": "{{workspace}}: {{description}}.",
+      "shortcuts": "Shortcuts",
+      "start": {
+        "title": "Getting started",
+        "progress": "{{done}}/{{total}} steps",
+        "hide": "Hide the guide",
+        "complete": "You have finished the first steps. You can reopen the guide from the Help button.",
+        "done": "Done",
+        "unknown": "Could not check yet. Try again in a few minutes.",
+        "retry": "Try again"
+      },
+      "summary": {
+        "title": "Today at a glance",
+        "open": "Open the learning overview",
+        "asOf": "Data as of {{time}}"
+      }
+    },
+    "ids": {
+      "tenant": "Tenant #{{id}}",
+      "user": "User #{{id}}",
+      "student": "Student #{{id}}"
     }
   },
   "error": {

@@ -39,7 +39,7 @@ Chỉ frontend + token: không đổi API, danh mục menu, backend hay DB. Ba p
 | V Xác thực, phân quyền | ✅ | Ẩn/hiện theo `getMyPermissions` (menu/action); backend vẫn chặn (R7, R20) |
 | VI An toàn trẻ em | ✅ | Không hiển thị thêm dữ liệu học sinh; số liệu nhóm < 5 qua `SuppressedCell`; không log nội dung |
 | VII Một nguồn sự thật, cấu hình | ✅ | Danh mục ADR-0090 là nguồn menu; nhóm điều hướng là trình bày, bảng nhóm ở ADMIN_PORTAL §1.3; token ở `design/admin-tokens`; không tham số mới |
-| VIII UI tách logic, token | ✅ | Model thuần (`navigation.ts`, `commandPalette.ts`, `onboarding.ts`) + hook; component chỉ hiển thị; mọi giá trị qua token, ESLint/stylelint chặn hardcode |
+| VIII UI tách logic, token | ✅ | Model thuần (`navigation.ts`, `paletteSearch.ts`, `onboarding.ts`) + hook; component chỉ hiển thị; mọi giá trị qua token, ESLint/stylelint chặn hardcode |
 | IX Test có bằng chứng | ✅ | Vitest viết trước theo AC, story Storybook, axe, ảnh trước/sau, gate mỗi phase |
 
 ## Project Structure
@@ -69,7 +69,7 @@ src/cms/frontend/packages/ops-ui/src/
 └── i18n (chuỗi mặc định vi/en)
 src/cms/frontend/apps/portal/src/
 ├── shell/navigation.ts (+ test)                                       # nhóm + icon (Phase A)
-├── shell/commandPalette.ts, shell/CommandPalette.tsx (+ test)         # Ctrl+K
+├── shell/paletteSearch.ts, shell/CommandPalette.tsx (+ test)         # Ctrl+K
 ├── shell/HelpMenu.tsx, shell/SideNav.tsx, shell/PortalLayout.tsx      # shell
 ├── shell/home/{WorkspaceHome.tsx,onboarding.ts,OnboardingChecklist.tsx} # khung trang chủ chung (Phase B)
 ├── permissions/RequirePermission.tsx                                  # index route → trang chủ; Loading → skeleton
@@ -102,7 +102,7 @@ Không cần research.md — quyết định đã chốt ở Clarifications củ
 
 | Tầng | Thành phần | Ghi chú |
 |---|---|---|
-| model thuần | `navigation.ts` (nhóm, icon, `navTree(view)`), `commandPalette.ts` (`paletteEntries(view, t)`, `filterEntries`), `onboarding.ts` (`stepState`, `progress`) | Test đơn vị không cần React |
+| model thuần | `navigation.ts` (nhóm, icon, `navTree(view)`), `paletteSearch.ts` (`paletteEntries(view, t)`, `filterEntries`), `onboarding.ts` (`stepState`, `progress`) | Test đơn vị không cần React |
 | hook | `useOnboardingSteps(config)` (TanStack Query, `limit=1`, lỗi → `unknown`), `useSchoolHomeMetrics()` (bọc `useSchoolDashboard`) | Gọi API duy nhất ở đây (R1) |
 | component | `SideNav`, `CommandPalette`, `HelpMenu`, `WorkspaceSwitcher`, `WorkspaceHome`, `OnboardingChecklist`; ops-ui `EmptyState`, `ErrorState`, `PageSkeleton`, `PageHeader`, `ListToolbar` | Chỉ hiển thị, nhãn i18n, token |
 

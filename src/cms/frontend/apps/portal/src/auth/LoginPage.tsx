@@ -98,7 +98,9 @@ function LoginForm() {
     setSubmitting(false);
     if (r.ok) {
       removeItem('local', STORAGE_KEYS.legacyOtpHint);
-      if (!rt.readCsrf()) notification.warning({ key: 'cookies-blocked', message: t('shell.login.cookiesBlocked') });
+      // shown once the portal is open: in the portal language (the app i18n, not the en-US clone of /login) and at the
+      // bottom so it never covers the header and the account menu (F143, coordinator review of F122 screenshots)
+      if (!rt.readCsrf()) notification.warning({ key: 'cookies-blocked', message: rt.i18n.t('shell.login.cookiesBlocked'), placement: 'bottomRight' });
       session.loginSucceeded(r.data);
       return;
     }

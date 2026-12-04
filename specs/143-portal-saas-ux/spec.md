@@ -1,6 +1,6 @@
 # Feature Specification: F143 — Admin Portal dễ dùng kiểu SaaS giáo dục: shell có nhóm menu, tìm nhanh, trang chủ theo vai trò, trạng thái và mẫu trang thống nhất
 
-**Feature Branch**: `143-portal-saas-ux` · **Created**: 2026-12-04 · **Status**: In progress · **Module**: `src/cms/frontend` (`apps/portal`, `packages/ops-ui`) + `design/admin-tokens` · **Mốc**: M5 · **Phụ thuộc**: F050 (khung portal, ops-ui), F051 (shell, danh mục menu), F052, F055, F056 (màn workspace C), F053 (Content Studio), F057/F059 (workspace D)
+**Feature Branch**: `143-portal-saas-ux` · **Created**: 2026-12-04 · **Status**: Done · **Module**: `src/cms/frontend` (`apps/portal`, `packages/ops-ui`) + `design/admin-tokens` · **Mốc**: M5 · **Phụ thuộc**: F050 (khung portal, ops-ui), F051 (shell, danh mục menu), F052, F055, F056 (màn workspace C), F053 (Content Studio), F057/F059 (workspace D)
 **Input**: Owner (2026-12-04): "làm giao diện CMS/LMS làm theo hướng thương mại, mô hình SaaS dành cho giáo dục dễ sử dụng"; owner giao quyết định ("chốt hết"). FR nguồn: FR-CMS-009, FR-CMS-010, FR-CMS-012, FR-CMS-018, FR-LMS-011, NFR-A11Y-003, NFR-I18N-003, NFR-MAINT-007. Quy tắc sở hữu: [ADMIN_PORTAL §1.3, §1.5](../../docs/04-admin-portal/ADMIN_PORTAL.md#13-information-architecture-bố-cục-chung) (bố cục, nhóm menu, trang chủ workspace), [DESIGN_SYSTEM §4](../../docs/05-ux/DESIGN_SYSTEM.md#4-adminops-design-system-cmslmsadmin) (token, mẫu trang, trạng thái).
 
 ## Clarifications
@@ -17,6 +17,16 @@
 - Q: Đổi chữ trên giao diện tới đâu? → A: Nhãn tiếng Việt còn tiếng Anh/thuật ngữ ở các màn nhà trường thấy (workspace B, C) đổi sang tiếng Việt dễ hiểu (vd. "School Learning Dashboard" → "Tổng quan học tập", "Learning Content Studio" → "Soạn nội dung học tập"); tên workspace A, E (chỉ đội platform) giữ nguyên. Bản tiếng Anh giữ nguyên. Chỉ sửa file dịch, khóa không đổi. [Confirmed — owner "chốt hết"]
 - Q: Responsive? → A: Giữ quy tắc F051-AC-19 (< 1280 px sidebar thành drawer, < 768 px bộ chọn tenant vào drawer); thêm: topbar một hàng từ 768 px (nút tài khoản chỉ icon dưới 1280 px), bảng/lưới trang chủ xếp lại ở 820–1279 px, không cuộn ngang trang. [Confirmed — owner "chốt hết"]
 - Q: Có billing, gói giá, nâng cấp gói, thanh toán? → A: **Không** — quyết định riêng của owner, không làm ở đây (không nút, không banner, không màn). [Confirmed — owner 2026-12-04]
+
+### Session 2026-12-05 (điều phối viên rà ảnh F122/F142 — [Confirmed — owner "chốt hết"])
+
+- Q: Bảng còn id thô (chip mono bị ngắt dòng, vd. cột "Người xử lý" của hàng đợi kiểm duyệt), mã enum tiếng Anh ("insult", "spam"), thông báo cookie tiếng Anh che header, tiêu đề/giá trị ngắn bị xuống dòng ở 1440 px — có sửa trong F143? → A: **Có, như mẫu chung của portal (US4, F143-AC-23):** thay id thô bằng tên/biệt danh khi API có, nếu không thì nhãn ngắn một dòng ("Học sinh #a1b2c3", id đầy đủ trong tooltip); mã nhóm vi phạm có nhãn vi/en (mã lạ hiện chính mã); thông báo cookie bị chặn theo ngôn ngữ của portal và hiện ở góc dưới; cột ngắn không xuống dòng.
+
+### Session 2026-12-05 (điều phối viên duyệt ảnh sau — [Confirmed — owner "chốt hết"])
+
+- Q: Sidebar mở mọi nhóm nên rất dài; nhãn dài bị cắt? → A: Accordion — chỉ nhóm của trang hiện tại mở, nhóm người dùng tự mở/đóng được nhớ theo người dùng + workspace; nhãn quá dài có "…" và tooltip tên đủ (không đổi nhãn danh mục). Thuộc F143-AC-01.
+- Q: Danh sách trống chung chung ("Chưa có dữ liệu")? → A: Mọi màn áp mẫu có tiêu đề nói rõ điều gì chưa có + một hành động tiếp theo theo quyền (Học sinh/Trường → "Đồng bộ SIS/CSV"; Bài tập → "Giao bài"). Thuộc F143-AC-15.
+- Q: Tổng quan học tập có hai tiêu đề (h1 + lời chào h2)? → A: Một h1; lời chào là dòng chữ. Thẻ "LO cần củng cố": hợp đồng chỉ có mã + YCCĐ, nên dòng chính là kết luận ("55% học sinh dưới mức thành thạo · Khối 3"), mã là dòng nhỏ một dòng có "…" + tooltip; tên LO cần trường mới trong `getSchoolDashboard` — [Proposed] cho F056, ngoài phạm vi F143.
 
 ## User Scenarios & Testing *(bắt buộc)*
 
@@ -114,6 +124,7 @@ Giao diện có lớp nổi nhẹ cho thẻ/khung bật ra, nền nhấn thươn
 | F143-AC-20 | `design/admin-tokens` PHẢI có token nền nhấn thương hiệu nhạt + chữ trên nó, nền nhóm menu con và khung bật ra của sidebar, bề rộng sidebar mở/thu ở cả sáng và tối (lớp nổi dùng `boxShadow*` do thuật toán Ant Design dẫn xuất, không literal); mọi cặp chữ/nền mới PHẢI khai báo `contrastWith` và đạt WCAG 2.1 AA trong `make design-tokens-check`; token cũ (gồm thay đổi tag lỗi AA của F122) PHẢI giữ nguyên giá trị | NFR-A11Y-003 · NFR-MAINT-007 · ADR-0047 | TC-UI-001, TC-UI-002 |
 | F143-AC-21 | Mọi chuỗi mới PHẢI qua i18n `vi`/`en` (khóa đủ hai ngôn ngữ) và mọi màu/cỡ/khoảng cách mới PHẢI lấy từ token (ESLint/stylelint 0 vi phạm); nhãn tiếng Việt của workspace B và các menu B/C trong danh sách đổi chữ (Clarifications) PHẢI là tiếng Việt thông dụng, bản tiếng Anh giữ nguyên | NFR-I18N-001 · NFR-MAINT-007 · AGENTS R32 | TC-UI-003 |
 | F143-AC-22 | Shell, trang chủ, hộp tìm nhanh và các trạng thái mới PHẢI đạt WCAG 2.1 AA (axe 0 lỗi serious/critical ở sáng và tối, điều hướng bàn phím đầy đủ, focus thấy rõ, landmark có tên) | NFR-A11Y-003 | TC-UI-006 |
+| F143-AC-23 | Ở NƠI bảng hiện người, tenant hoặc nhóm vi phạm, Portal PHẢI hiện tên/biệt danh khi API trả về, nếu không thì nhãn ngắn một dòng có id đầy đủ trong tooltip (không chip id mono bị ngắt dòng), mã nhóm vi phạm PHẢI có nhãn vi/en, tiêu đề và giá trị ngắn PHẢI không xuống dòng; thông báo "trình duyệt chặn cookie" PHẢI theo ngôn ngữ portal và không che header | NFR-I18N-001 · NFR-A11Y-003 · AGENTS R16 | TC-UI-003 |
 
 ### Edge Cases
 

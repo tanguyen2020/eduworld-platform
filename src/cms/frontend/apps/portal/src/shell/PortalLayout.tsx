@@ -8,29 +8,36 @@
 // Owner 2026-11-22 (ADR-0098): deep brand-blue sidebar (Menu theme="dark" + admin tokens ops.color.sider.*), fixed
 // header and sidebar — only the content area scrolls (Tailwind utility classes mapped to the admin tokens) — and
 // language / light-dark as icon buttons in the header (no longer in the account dropdown).
-import { CloseOutlined, MenuOutlined, UserOutlined } from '@ant-design/icons';
+// F143 (SaaS UX pass, ADMIN_PORTAL §1.3): sidebar in collapsible groups with icons + "Trang chủ" (SideNav), desktop icon
+// rail (preference siderCollapsed), workspace switcher with icons and descriptions, "Tìm nhanh" (Ctrl+K) and a help menu
+// in the topbar, which stays on one row from 768 px (the account button is icon-only below 1280 px).
+import { CloseOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons';
 import { SearchSelect } from '@eduworld/ops-ui';
-import { Breadcrumb, Button, Drawer, Flex, Layout, Menu, Popover, Switch, Typography, theme } from 'antd';
+import { Breadcrumb, Button, Drawer, Flex, Layout, Popover, Switch, Typography, theme } from 'antd';
 import type { CSSProperties } from 'react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePreferences } from '../app/PreferencesProvider';
 import type { WorkspaceDef } from '../generated/menu-catalog';
-import { menuForPath, visibleMenus, visibleWorkspaces, workspaceForPath } from '../permissions/menuRegistry';
+import { menuForPath, visibleWorkspaces, workspaceForPath } from '../permissions/menuRegistry';
 import { Loading } from '../permissions/RequirePermission';
 import { usePermissions } from '../permissions/usePermissions';
 import { INTERNAL_WORKSPACES } from '../permissions/workspaceRegistry';
 import { useSession } from '../session/SessionProvider';
 import { useMe } from '../shared/api/hooks/useMe';
 import { readItem, STORAGE_KEYS, writeItem } from '../shared/storage';
-import { ProblemMessage } from './ProblemMessage';
+import { CommandPalette, usePaletteShortcut } from './CommandPalette';
+import { HelpMenu } from './HelpMenu';
+import { setOnboardingHidden } from './home/onboarding';
+import { WORKSPACE_ICONS, workspaceDescriptionKey } from './navigation';
+import { LoadError } from './ProblemMessage';
+import { SideNav } from './SideNav';
 import { NoAccessPage, VpnRequiredNotice } from './StatusPages';
 import { LocaleToggle, ThemeToggle } from './PreferenceToggles';
 import { TenantFilter, TenantSwitcher } from './TenantControls';
 import { useMediaQuery } from './useMediaQuery';
 import { useModerationDisabledBanner } from './banners/ModerationDisabledBanner';
-import { SafetyNotificationsBadge } from './banners/SafetyNotificationsBadge';
 import './shell.css';
 
 /** ADMIN_PORTAL §1.5 [Proposed]: desktop layout from 1280 px; touch targets ≥ 44 px below it (no admin token yet). */
@@ -50,6 +57,9 @@ export const SHELL_CLASSES = {
   sider: 'tw-overflow-y-auto tw-overflow-x-hidden',
   content: 'tw-min-w-0 tw-overflow-auto',
 } as const;
+
+/** Sidebar widths (admin tokens ops.size.layout.sider-*, F143): full menu and icon rail. */
+const SIDER_WIDTH = { expanded: 'var(--ew-layout-sider-expanded)', collapsed: 'var(--ew-layout-sider-collapsed)' } as const;
 
 /** Sidebar tone (admin tokens ops.color.sider.*): the mobile drawer is the sidebar, so it wears the same colours. */
 const SIDER_SURFACE: CSSProperties = { background: 'var(--ew-ops-color-sider-bg)', color: 'var(--ew-ops-color-sider-text-default)' };
@@ -93,6 +103,7 @@ export function BannerSlot({ children }: { children?: ReactNode }) {
 
 export function WorkspaceSwitcher({ workspaces, current }: { workspaces: WorkspaceDef[]; current?: WorkspaceDef }) {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
   const navigate = useNavigate();
   const { userKey } = useSession();
   return (
@@ -100,20 +111,41 @@ export function WorkspaceSwitcher({ workspaces, current }: { workspaces: Workspa
       aria-label={t('shell.layout.workspace')}
       value={current?.key}
       placeholder={t('shell.layout.workspace')}
-      popupMatchSelectWidth={false}
+      popupMatchSelectWidth={token.screenXS}
       onChange={(key) => {
         const ws = workspaces.find((w) => w.key === key);
         if (!ws) return;
         if (userKey) writeItem('local', STORAGE_KEYS.lastWorkspace(userKey), ws.key);
         navigate(ws.path);
       }}
-      options={workspaces.map((w) => ({ value: w.key, label: t(w.labelKey) }))}
+      options={workspaces.map((w) => ({ value: w.key, label: t(w.labelKey), searchText: `${t(w.labelKey)} ${t(workspaceDescriptionKey(w.key))}` }))}
+      labelRender={({ value, label }) => {
+        const Icon = WORKSPACE_ICONS[value as WorkspaceDef['key']];
+        return (
+          <Flex align="center" gap="small">
+            {Icon ? <Icon aria-hidden /> : null}
+            <span>{label}</span>
+          </Flex>
+        );
+      }}
+      optionRender={(o) => {
+        const Icon = WORKSPACE_ICONS[o.value as WorkspaceDef['key']];
+        return (
+          <Flex align="start" gap="small" style={{ paddingBlock: token.paddingXXS }}>
+            {Icon ? <Icon aria-hidden style={{ marginBlockStart: token.marginXXS }} /> : null}
+            <Flex vertical>
+              <Typography.Text strong>{o.label}</Typography.Text>
+              <Typography.Text type="secondary">{t(workspaceDescriptionKey(o.value as WorkspaceDef['key']))}</Typography.Text>
+            </Flex>
+          </Flex>
+        );
+      }}
     />
   );
 }
 
 /** User menu (ADMIN_PORTAL §1.3): user name, compact density, sign out — applied without reload (AC-17). */
-export function UserMenu() {
+export function UserMenu({ iconOnly = false }: { iconOnly?: boolean }) {
   const { t } = useTranslation();
   const session = useSession();
   const navigate = useNavigate();
@@ -144,36 +176,9 @@ export function UserMenu() {
     <Popover content={content} trigger="click" open={open} onOpenChange={setOpen} placement="bottomRight">
       {/* the accessible name holds the visible name (WCAG 2.5.3 label in name, axe label-content-name-mismatch) */}
       <Button icon={<UserOutlined />} aria-label={me.data?.display_name ? t('shell.userMenu.labelWithName', { name }) : t('shell.userMenu.label')} aria-expanded={open}>
-        {name}
+        {iconOnly ? null : name}
       </Button>
     </Popover>
-  );
-}
-
-function SideMenu({ workspace, onNavigate }: { workspace: WorkspaceDef; onNavigate?: () => void }) {
-  const { t } = useTranslation();
-  const { view } = usePermissions();
-  const location = useLocation();
-  const menus = view ? visibleMenus(workspace, view) : [];
-  const selected = menuForPath(location.pathname);
-  return (
-    <nav aria-label={t('shell.layout.navigation')}>
-      <Menu
-        mode="inline"
-        theme="dark"
-        style={{ borderInlineEnd: 'none' }}
-        selectedKeys={selected ? [selected.key] : []}
-        items={menus.map((m) => ({
-          key: m.key,
-          label: (
-            <Link to={m.path} onClick={onNavigate}>
-              {t(m.labelKey)}
-              {m.key === 'menu.school_lms.safety_notifications' ? <SafetyNotificationsBadge /> : null}
-            </Link>
-          ),
-        }))}
-      />
-    </nav>
   );
 }
 
@@ -194,10 +199,15 @@ export function PortalLayout() {
   const session = useSession();
   const navigate = useNavigate();
   const location = useLocation();
-  const { view, isLoading, error } = usePermissions();
+  const { view, isLoading, error, refetch } = usePermissions();
   const desktop = useMediaQuery(`(min-width: ${DESKTOP_MIN_WIDTH_PX}px)`);
   const mobile = !useMediaQuery(`(min-width: ${token.screenMD}px)`);
   const [drawer, setDrawer] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const openPalette = useCallback(() => setPalette(true), []);
+  usePaletteShortcut(openPalette);
+  const { preferences, update } = usePreferences();
+  const collapsed = !!preferences.siderCollapsed;
   const workspace = workspaceForPath(location.pathname);
   const current = workspace?.key;
   const { dismissVpn } = session;
@@ -211,7 +221,7 @@ export function PortalLayout() {
   }, [current, dismissVpn]);
 
   if (isLoading) return <Loading />;
-  if (error || !view) return <ProblemMessage error={error} />;
+  if (error || !view) return <LoadError error={error} onRetry={() => void refetch()} />;
   const workspaces = visibleWorkspaces(view);
   if (workspaces.length === 0) {
     return <NoAccessPage reason="no_role" onLogout={() => void session.logout().then(() => navigate('/login', { replace: true }))} />;
@@ -242,30 +252,75 @@ export function PortalLayout() {
           lineHeight: 'normal',
         }}
       >
-        <Flex align="center" gap="middle" wrap justify="space-between">
-          <Flex align="center" gap="middle" wrap>
+        <Flex align="center" gap="middle" wrap={mobile} justify="space-between">
+          <Flex align="center" gap="middle" wrap={mobile} style={{ minWidth: 0 }}>
             {!desktop ? <Button icon={<MenuOutlined />} aria-label={t('shell.layout.openMenu')} onClick={() => setDrawer(true)} style={touch} /> : null}
             <Flex align="center" gap="small">
               <BrandMark />
-              <Typography.Text strong style={{ fontSize: token.fontSizeLG }}>
-                {t('app.shortTitle')}
-              </Typography.Text>
+              {/* below 1280 px the mark alone keeps the topbar on one row (F143-AC-07); the name stays in the title */}
+              {desktop ? (
+                <Typography.Text strong style={{ fontSize: token.fontSizeLG, whiteSpace: 'nowrap' }}>
+                  {t('app.shortTitle')}
+                </Typography.Text>
+              ) : null}
             </Flex>
             <WorkspaceSwitcher workspaces={workspaces} current={workspace} />
             {!mobile ? tenantControls : null}
           </Flex>
-          <Flex align="center" gap="small">
+          <Flex align="center" gap="small" style={{ flex: 'none' }}>
+            <Button icon={<SearchOutlined />} onClick={openPalette} aria-keyshortcuts="Control+K Meta+K" style={touch} data-testid="search-open" {...(desktop ? {} : { 'aria-label': t('shell.search.button') })}>
+              {desktop ? (
+                <>
+                  {t('shell.search.button')}
+                  <Typography.Text keyboard type="secondary">
+                    {t('shell.search.shortcutHint')}
+                  </Typography.Text>
+                </>
+              ) : null}
+            </Button>
+            <HelpMenu
+              onSearch={openPalette}
+              onGettingStarted={
+                workspace
+                  ? () => {
+                      setOnboardingHidden(session.userKey, workspace.key, false);
+                      navigate(workspace.path);
+                    }
+                  : undefined
+              }
+              style={touch}
+            />
             <LocaleToggle style={touch} />
             <ThemeToggle style={touch} />
-            <UserMenu />
+            <UserMenu iconOnly={!desktop} />
           </Flex>
         </Flex>
       </Layout.Header>
       <BannerSlot>{vpn || moderationBanner ? <>{vpn ? <VpnRequiredNotice onClose={dismissVpn} /> : null}{moderationBanner}</> : null}</BannerSlot>
       <Layout className={SHELL_CLASSES.body} hasSider={desktop && !!workspace}>
         {desktop && workspace ? (
-          <Layout.Sider width={token.screenXS / 2} className={SHELL_CLASSES.sider} style={{ paddingBlock: token.paddingXS }} data-testid="portal-sider">
-            <SideMenu workspace={workspace} />
+          <Layout.Sider
+            width={SIDER_WIDTH.expanded}
+            collapsedWidth={SIDER_WIDTH.collapsed}
+            collapsed={collapsed}
+            trigger={null}
+            className={SHELL_CLASSES.sider}
+            style={{ paddingBlock: token.paddingXS }}
+            data-testid="portal-sider"
+          >
+            <Flex vertical justify="space-between" style={{ minHeight: '100%' }}>
+              <SideNav workspace={workspace} collapsed={collapsed} />
+              <Button
+                type="text"
+                icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                onClick={() => update({ siderCollapsed: !collapsed })}
+                aria-label={collapsed ? t('shell.nav.expand') : t('shell.nav.collapse')}
+                data-testid="sider-toggle"
+                style={{ color: SIDER_SURFACE.color, marginInline: token.marginXS, marginBlockStart: token.marginSM, justifyContent: collapsed ? 'center' : 'flex-start' }}
+              >
+                {collapsed ? null : t('shell.nav.collapse')}
+              </Button>
+            </Flex>
           </Layout.Sider>
         ) : null}
         <Drawer
@@ -278,11 +333,12 @@ export function PortalLayout() {
         >
           <Flex vertical gap="middle">
             {mobile ? tenantControls : null}
-            {workspace ? <SideMenu workspace={workspace} onNavigate={() => setDrawer(false)} /> : null}
+            {workspace ? <SideNav workspace={workspace} onNavigate={() => setDrawer(false)} /> : null}
           </Flex>
         </Drawer>
         <Layout.Content id={MAIN_ID} tabIndex={-1} className={SHELL_CLASSES.content} style={{ padding: desktop ? token.paddingXL : token.paddingMD }} data-testid="portal-content">
           <Breadcrumb
+            aria-label={t('shell.layout.breadcrumb')}
             items={[...(workspace ? [{ title: <Link to={workspace.path}>{t(workspace.labelKey)}</Link> }] : []), ...(menu ? [{ title: t(menu.labelKey) }] : [])]}
           />
           <div style={{ marginTop: token.marginMD }}>
@@ -290,6 +346,7 @@ export function PortalLayout() {
           </div>
         </Layout.Content>
       </Layout>
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </Layout>
   );
 }

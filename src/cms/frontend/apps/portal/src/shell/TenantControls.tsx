@@ -32,7 +32,7 @@ export function TenantSwitcher({ workspace }: { workspace?: WorkspaceDef }) {
   const choices = tenants.filter((x) => x.status !== 'disabled');
   if (choices.length <= 1) {
     return (
-      <Typography.Text strong aria-label={t('shell.tenantSwitcher.label')}>
+      <Typography.Text strong ellipsis={{ tooltip: scope.name }} style={{ whiteSpace: 'nowrap', maxWidth: 'var(--ew-layout-sider-expanded)' }} aria-label={t('shell.tenantSwitcher.label')}>
         {scope.name}
       </Typography.Text>
     );

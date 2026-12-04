@@ -47,6 +47,10 @@
     "learning_material": "Học liệu"
   },
   "tenants": {
+    "description": "Trường, đơn vị nhiều trường và tenant chung dùng EduWorld; tạo, sửa, kết nối SIS và tạm dừng.",
+    "toolbar": "Lọc danh sách tenant",
+    "emptyTitle": "Không có tenant phù hợp",
+    "emptyHint": "Đổi từ khóa hoặc loại tenant, hoặc tạo tenant mới.",
     "searchPlaceholder": "Tìm theo mã hoặc tên",
     "type": "Loại",
     "allTypes": "Mọi loại",

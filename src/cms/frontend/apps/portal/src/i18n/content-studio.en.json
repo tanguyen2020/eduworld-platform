@@ -801,6 +801,12 @@
       "deletePublished": "This content was published: a reason is required. It moves to the Trash; finished work can still be reviewed.",
       "deleteDraft": "The record moves to the Trash and can be restored.",
       "deleted": "Moved to the Trash.",
+      "toolbar": "Filter the list",
+      "emptyHint": "Change the filters or create new content.",
+      "description": {
+        "question": "Write, find and send for review the questions used by lessons, tests and activities.",
+        "lesson": "Lessons put content and activities together by learning objective."
+      },
       "empty": "No content matches the filters."
     },
     "import": {
@@ -920,6 +926,30 @@
         "MATH_TOO_DEEP": "Formula nested too deep",
         "MATH_FORBIDDEN_COMMAND": "Forbidden formula command",
         "MATH_SVG_TOO_LARGE": "Formula image too large"
+      }
+    },
+    "home": {
+      "start": {
+        "curriculum": {
+          "title": "Create a curriculum",
+          "hint": "Set the subject, grade and strands that content is linked to.",
+          "cta": "Open curriculum"
+        },
+        "question": {
+          "title": "Write the first question",
+          "hint": "Add a question to the bank, linked to a learning objective.",
+          "cta": "Open the question bank"
+        },
+        "lesson": {
+          "title": "Create a lesson",
+          "hint": "Put content and activities together into a lesson.",
+          "cta": "Open lessons"
+        },
+        "publish": {
+          "title": "Publish the first question",
+          "hint": "Send it for review and publish it so schools can use it.",
+          "cta": "Open the question bank"
+        }
       }
     }
   },

@@ -320,7 +320,7 @@ describe('Menu/action đang tắt (F122-AC-29)', () => {
     const { backend } = await renderSafety('/school-lms/chat-safety', { account: 'ad.truong.a', disabledMenus: ['menu.school_lms.chat_safety'], disabledActions: ['action.school_lms.clubs.approve'] });
     expect(await screen.findByTestId('feature-disabled')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Menu điều hướng' });
-    expect(within(nav).queryByText('Chat policy trường')).toBeNull();
+    expect(within(nav).queryByText('Quy định chat của trường')).toBeNull();
     expect(within(nav).getByText('Thông báo an toàn của trường')).toBeInTheDocument(); // protected menu, cannot be turned off
     expect(backend.calls('GET', '/tenant/chat/categories')).toHaveLength(0);
     fireEvent.click(within(nav).getByText('Club của học sinh'));

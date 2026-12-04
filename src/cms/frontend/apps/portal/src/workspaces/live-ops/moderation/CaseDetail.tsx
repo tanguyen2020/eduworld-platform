@@ -13,7 +13,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { useMe } from '../../../shared/api/hooks/useMe';
-import { LIMITS, SafetyError, SeverityTag } from '../../../shared/chatSafety/ui';
+import { categoryLabel, LIMITS, SafetyError, SeverityTag } from '../../../shared/chatSafety/ui';
+import { IdLabel } from '../../../shared/ui/IdLabel';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useActOnCase, useAssignCase, useCase, useCaseMessages, type CaseMessage, type ModerationAction, type ModerationCaseDetail } from './api';
 import { useCaseLabels } from './caseLabels';
@@ -203,13 +204,13 @@ export function CaseDetail() {
       <Card size="small" title={t('chatSafety.case.title', { id: c.case_id.slice(-8) })}>
         <Descriptions size="small" column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label={t('chatSafety.common.tenant')}>
-            {c.tenant_name ?? <Typography.Text code>{c.tenant_id}</Typography.Text>}
+            {c.tenant_name ?? <IdLabel kind="tenant" id={c.tenant_id} />}
           </Descriptions.Item>
           <Descriptions.Item label={t('chatSafety.cases.severity')}>
             <SeverityTag value={c.severity} />
           </Descriptions.Item>
           <Descriptions.Item label={t('chatSafety.cases.status')}>{t(`chatSafety.caseStatus.${c.status}`)}</Descriptions.Item>
-          <Descriptions.Item label={t('chatSafety.cases.category')}>{c.category_code ?? ''}</Descriptions.Item>
+          <Descriptions.Item label={t('chatSafety.cases.category')}>{categoryLabel(t, c.category_code)}</Descriptions.Item>
           <Descriptions.Item label={t('chatSafety.cases.sla')}>
             <SlaBadge dueAt={c.sla_due_at} done={c.status === 'resolved'} />
           </Descriptions.Item>

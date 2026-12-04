@@ -266,8 +266,9 @@ test.describe('@F122-live quickstart T050 (các bước còn lại)', () => {
         const nav = page.getByRole('navigation', { name: 'Menu điều hướng' });
         await expect(page.getByRole('columnheader', { name: 'Tenant', exact: true })).toBeVisible({ timeout: 60_000 });
         await expect(page.getByRole('columnheader', { name: 'Hạn xử lý', exact: true })).toBeVisible();
-        // only the Kiểm duyệt menus (F122-AC-24) — no Live dashboard / Game Analytics
-        await expect(nav.getByRole('menuitem')).toHaveText(['Hàng đợi case kiểm duyệt', 'Sanction', 'Từ bổ sung của tenant']);
+        // only the Kiểm duyệt menus (F122-AC-24) — no Live dashboard / Game Analytics; F143 sidebar: "Trang chủ" then the
+        // "Kiểm duyệt" group title (both menuitems), then its menus
+        await expect(nav.getByRole('menuitem')).toHaveText(['Trang chủ', 'Kiểm duyệt', 'Hàng đợi case kiểm duyệt', 'Sanction', 'Từ bổ sung của tenant']);
         // step 1: tenant filter from listModerationCaseTenants (never listTenants), p1 of two tenants
         await openSelect(page, 'Lọc tenant');
         await expect(openOptions(page).first()).toBeVisible();

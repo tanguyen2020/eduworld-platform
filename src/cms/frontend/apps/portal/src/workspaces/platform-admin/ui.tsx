@@ -1,25 +1,21 @@
 // Presentational helpers shared by the screens of workspace D (F057): page heading, reason field with the OpenAPI
 // limits and a character counter (F057-AC-21), Tenant cell (name + type, "Platform" for platform data), large-screen
 // switch (ADMIN_PORTAL §1.5), timestamps, mapping of `422 VALIDATION_FAILED` to form fields. No business rule here.
-import { openapiInputProps, openapiRules, OPS_UI_NS } from '@eduworld/ops-ui';
-import { Form, Input, Tag, Typography, theme, type FormInstance } from 'antd';
+import { openapiInputProps, openapiRules, OPS_UI_NS, PageHeader } from '@eduworld/ops-ui';
+import { Form, Input, Tag, theme, type FormInstance } from 'antd';
 import dayjs from 'dayjs';
 import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { mapValidationErrors } from '../../shared/api/mapValidationErrors';
 import { ApiError } from '../../shared/api/middleware/problem';
+import { IdLabel } from '../../shared/ui/IdLabel';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import type { FieldLimit } from './limits';
 import type { TenantSummary } from './api/tenants';
 
-export function PageTitle({ title, extra }: { title: string; extra?: ReactNode }) {
-  const { token } = theme.useToken();
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: token.marginSM, flexWrap: 'wrap' }}>
-      <Typography.Title level={1}>{title}</Typography.Title>
-      {extra}
-    </div>
-  );
+/** Header of a workspace D screen: the ops-ui page template (F143-AC-18) — one h1, optional description, actions. */
+export function PageTitle({ title, description, extra }: { title: string; description?: ReactNode; extra?: ReactNode }) {
+  return <PageHeader title={title} description={description} extra={extra} />;
 }
 
 /** Text field limited by an OpenAPI string schema: hard cap, counter, translated rules (ops-ui F050-AC-09). */
@@ -57,7 +53,7 @@ export function TenantCell({ tenantId, directory }: { tenantId?: string | null; 
   const { t } = useTranslation();
   if (!tenantId) return <Tag>{t('platform.common.platformScope')}</Tag>;
   const x = directory.get(tenantId);
-  if (!x) return <Typography.Text code>{tenantId}</Typography.Text>;
+  if (!x) return <IdLabel kind="tenant" id={tenantId} />;
   return (
     <span>
       {x.name} <Tag>{t(`shell.tenantType.${x.tenant_type}`)}</Tag>

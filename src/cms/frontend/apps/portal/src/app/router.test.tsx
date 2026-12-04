@@ -19,10 +19,10 @@ describe('portal routes', () => {
     for (const w of WORKSPACE_CATALOG) expect(w.path).toBe(`/${WORKSPACE_FOLDERS[w.key]}`);
   });
 
-  it('school admin: `/` → first visible workspace; only the school-lms chunk is imported (F051-AC-10)', async () => {
+  it('school admin: `/` → first visible workspace, its home (F143-AC-08); only the school-lms chunk is imported (F051-AC-10)', async () => {
     const { loaders, router } = await renderPortal({ url: '/', backend: new MockPortalBackend().withSession('ad.truong.a') });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Trường' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/school-lms/schools');
+    expect(await screen.findByTestId('workspace-home')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/school-lms');
     expect(loaders.school_lms).toHaveBeenCalledTimes(1);
     for (const k of ['content_studio', 'game_ops', 'live_ops', 'platform_admin'] as const) expect(loaders[k]).not.toHaveBeenCalled();
   });

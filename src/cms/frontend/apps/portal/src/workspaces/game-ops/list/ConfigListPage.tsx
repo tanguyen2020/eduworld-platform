@@ -10,6 +10,7 @@ import { ThumbnailImage, TranslationStatusBadge } from '@eduworld/ops-ui/game-co
 import { Alert, Button, Flex, Image, Segmented, Table, Tabs, Tag, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
+import { IdLabel } from '../../../shared/ui/IdLabel';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { formatIct } from '../../../shared/release/ict';
@@ -66,7 +67,7 @@ export function ConfigListPage({ title, menu, extraTabs = [] }: { title: string;
     { key: 'status', title: t('gameOps.list.status'), render: (_, v) => <DomainTag kind="content_status" value={v.status} /> },
     ...(def.translatable ? [{ key: 'translation', title: t('gameOps.translations.column'), render: (_: unknown, v: GameConfigVersion) => <TranslationStatusBadge status={v.translation_status} /> }] : []),
     { key: 'version', title: t('gameOps.list.version'), render: (_, v) => <span>{t('gameOps.common.v', { version: v.version })} {v.is_current ? <Tag color="green">{t('gameOps.versions.current')}</Tag> : null}</span> },
-    { key: 'author', title: t('gameOps.list.author'), render: (_, v) => <Typography.Text code>{v.author_id ? v.author_id.slice(-8) : '—'}</Typography.Text> },
+    { key: 'author', title: t('gameOps.list.author'), render: (_, v) => (v.author_id ? <IdLabel kind="user" id={v.author_id} /> : '—') },
     { key: 'updated', title: t('gameOps.list.updatedAt'), render: (_, v) => formatIct(v.updated_at) },
   ];
 

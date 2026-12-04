@@ -159,7 +159,8 @@ async function visitAllMenus(page: Page, watch: Watch, role: string, start: numb
     for (const href of links) {
       if (seen.has(href) || !catalogPaths.has(href)) continue;
       seen.add(href);
-      await page.locator(`nav[aria-label="${NAV}"] a[href="${href}"]`).first().click();
+      // F143 accordion sidebar: a menu of a closed group is in the page but hidden — move like the sidebar does
+      await spaGoto(page, href);
       await page.waitForURL((u) => u.pathname.startsWith(href), { timeout: 15_000 }).catch(() => undefined);
       await shoot(page, watch, role, role, n++, href);
     }

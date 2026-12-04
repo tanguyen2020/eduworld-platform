@@ -1,19 +1,13 @@
 // Small presentational pieces shared by workspace C screens: page title (h1), "SIS" source tag (ADR-0060), status tags,
 // form rules bound to the ops-ui translator (F050-AC-09), and a notice of the write result. No data logic.
-import { OPS_UI_NS, openapiInputProps, openapiRules, type OpenapiStringSchema } from '@eduworld/ops-ui';
-import { Flex, Tag, Typography } from 'antd';
+import { OPS_UI_NS, openapiInputProps, openapiRules, PageHeader, type OpenapiStringSchema } from '@eduworld/ops-ui';
+import { Tag } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export function PageTitle({ title, extra }: { title: string; extra?: ReactNode }) {
-  return (
-    <Flex justify="space-between" align="center" wrap="wrap" gap="small">
-      <Typography.Title level={1} id="ew-menu-title">
-        {title}
-      </Typography.Title>
-      {extra}
-    </Flex>
-  );
+/** Header of every workspace C screen: the ops-ui page template (F143-AC-18) — one h1, optional description, actions. */
+export function PageTitle({ title, description, extra }: { title: string; description?: ReactNode; extra?: ReactNode }) {
+  return <PageHeader title={title} titleId="ew-menu-title" description={description} extra={extra} />;
 }
 
 /** Data owned by SIS/CSV (read-only in the portal, ADR-0060). */

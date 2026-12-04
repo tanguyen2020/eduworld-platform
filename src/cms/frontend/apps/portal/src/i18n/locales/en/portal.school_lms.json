@@ -57,6 +57,8 @@
     "issue": { "open": "Open", "resolved": "Resolved", "ignored": "Ignored" }
   },
   "schools": {
+    "emptyTitle": "No schools yet",
+    "emptyHint": "Schools come from the SIS or a CSV file. Sync the data to add schools.",
     "name": "School name",
     "nameVi": "Name (Vietnamese)",
     "nameEn": "Name (English)",
@@ -82,6 +84,11 @@
     }
   },
   "students": {
+    "emptyTitle": "No students in this grade yet",
+    "emptySearchTitle": "No matching students",
+    "emptyHint": "Students come from the SIS or a CSV file. Pick another grade or sync the student data.",
+    "syncSis": "Sync SIS/CSV",
+    "description": "View, find and support the student accounts of the school, grade by grade.",
     "name": "Name",
     "username": "Username",
     "code": "Student code",
@@ -650,6 +657,30 @@
       "exampleTitle": "Example",
       "example": "shared_device: true\nlan_cache_url: http://<cache-host>:<port>",
       "note": "Android devices only. The Web version does not read device.cfg."
+    }
+  },
+  "home": {
+    "start": {
+      "schools": {
+        "title": "Check the school list",
+        "hint": "Review the schools of your unit and approve pending ones.",
+        "cta": "Open schools"
+      },
+      "students": {
+        "title": "Bring students in",
+        "hint": "Import students from a file or sync them from the school system.",
+        "cta": "Open students"
+      },
+      "staff": {
+        "title": "Add a co-manager",
+        "hint": "Create accounts for the teachers or staff who work with you.",
+        "cta": "Open users and roles"
+      },
+      "assignment": {
+        "title": "Give the first assignment",
+        "hint": "Pick a ready lesson or test and give it to students by grade.",
+        "cta": "Give an assignment"
+      }
     }
   }
 }

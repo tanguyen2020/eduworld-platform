@@ -2,6 +2,10 @@
 
 Phiên bản token theo semver (`design/package.json`, DESIGN_SYSTEM §3, §8). Đổi tên hoặc xóa token cần tăng MAJOR; token bị xóa phải mang `$deprecated` ít nhất một phiên bản trước (kiểm bởi `design/checks/semver.mjs`).
 
+## tokens@0.25.0
+
+- 2026-12-05 — Portal kiểu SaaS (F143, DESIGN_SYSTEM §4.1–§4.3, ADMIN_PORTAL §1.3): semantic mới `ops.color.bg.brand-subtle` (sáng `#EEF3FE`, tối `#1A2E58`) và `ops.color.text.on-brand-subtle` (sáng `#163A7A`, tối `#DCE6FA`, `contrastWith` nền brand-subtle mức AA) cho vòng icon của trạng thái trống và thẻ "Bắt đầu"; kích thước `layout.sider.expanded` = 264 px (nhãn nhóm menu không bị cắt), `layout.sider.collapsed` = 64 px (thanh icon) và component `Menu.collapsedWidth` cùng giá trị. Primitive mới `ops.palette.blue.50`, `ops.size.layout.{64,264}`; mode `ops.mode.bg.brand-subtle`, `ops.mode.text.on-brand-subtle`. Bóng đổ dùng `boxShadow*` dẫn xuất của Ant Design (pipeline không sinh token `shadow`). Các file game sinh chỉ đổi chuỗi phiên bản. MINOR vì chỉ thêm token.
+
 ## tokens@0.24.0
 
 - 2026-12-04 — Tương phản tag lỗi `Tag color="error"` ở sáng và tối (axe `color-contrast` của Playwright F122 T047 — tag mức p1 và SLA "Quá hạn" của màn an toàn chat; DESIGN_SYSTEM §4.1): semantic mới `ops.color.text.error` (sáng `#B91C1C` trên `#FFF2F0` 5,9:1 thay `#DC2626` 4,4:1; tối `#F87171` trên `#2C1618` 6,2:1 thay màu dẫn xuất của darkAlgorithm) với `contrastWith` `banner.error.bg`; component `Tag.colorError` + `Tag.colorErrorBg` (= `banner.error.bg`); primitive mới `ops.palette.red.700`, mode `ops.mode.text.error`. `colorError` toàn cục và chữ nút danger không đổi. Chỉ thêm token, giữ phiên bản (như các mục khác của 0.24.0) để không đổi dấu phiên bản của file game sinh.

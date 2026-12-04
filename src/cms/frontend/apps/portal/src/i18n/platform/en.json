@@ -47,6 +47,10 @@
     "learning_material": "Learning material"
   },
   "tenants": {
+    "description": "Schools, multi-school units and the common tenant using EduWorld; create, edit, connect SIS and suspend.",
+    "toolbar": "Filter the tenant list",
+    "emptyTitle": "No matching tenant",
+    "emptyHint": "Change the keyword or tenant type, or create a new tenant.",
     "searchPlaceholder": "Search by code or name",
     "type": "Type",
     "allTypes": "All types",

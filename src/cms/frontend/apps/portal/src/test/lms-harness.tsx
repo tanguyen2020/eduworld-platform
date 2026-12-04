@@ -7,7 +7,8 @@ import { accountWith, installSchoolLmsMock, SCHOOL_PERMS } from './school-lms-mo
 import { installLmsMock, type LmsMockState } from './lms-mock';
 import type { WorkspaceLoaders } from '../permissions/workspaceRegistry';
 
-configure({ asyncUtilTimeout: 30_000 });
+// 60 s: the whole portal (shell + every sidebar group) renders on a shared, throttled CPU, like liveops-mock.ts
+configure({ asyncUtilTimeout: 60_000 });
 vi.setConfig({ testTimeout: 240_000 });
 
 /** School admin of TH Demo A with the LMS permissions and the content read needed by the picker (ADMIN_PORTAL §2.3). */

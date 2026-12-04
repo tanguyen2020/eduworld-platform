@@ -801,6 +801,12 @@
       "deletePublished": "Nội dung đã từng xuất bản: bắt buộc nhập lý do. Bản ghi chuyển vào Thùng rác, bài đã làm vẫn xem lại được.",
       "deleteDraft": "Bản ghi chuyển vào Thùng rác và có thể khôi phục.",
       "deleted": "Đã chuyển vào Thùng rác.",
+      "toolbar": "Lọc danh sách",
+      "emptyHint": "Đổi bộ lọc hoặc tạo nội dung mới.",
+      "description": {
+        "question": "Soạn, tìm và gửi duyệt câu hỏi dùng cho bài học, đề và hoạt động.",
+        "lesson": "Bài học ghép nội dung và hoạt động theo mục tiêu học tập."
+      },
       "empty": "Không có nội dung phù hợp bộ lọc."
     },
     "import": {
@@ -920,6 +926,30 @@
         "MATH_TOO_DEEP": "Công thức lồng quá sâu",
         "MATH_FORBIDDEN_COMMAND": "Công thức dùng lệnh bị cấm",
         "MATH_SVG_TOO_LARGE": "Hình công thức quá lớn"
+      }
+    },
+    "home": {
+      "start": {
+        "curriculum": {
+          "title": "Tạo chương trình học",
+          "hint": "Khai báo môn, khối và mạch kiến thức để gắn nội dung.",
+          "cta": "Mở chương trình học"
+        },
+        "question": {
+          "title": "Soạn câu hỏi đầu tiên",
+          "hint": "Thêm câu hỏi vào ngân hàng, gắn với mục tiêu học tập.",
+          "cta": "Mở ngân hàng câu hỏi"
+        },
+        "lesson": {
+          "title": "Tạo bài học",
+          "hint": "Ghép nội dung và hoạt động thành một bài học.",
+          "cta": "Mở bài học"
+        },
+        "publish": {
+          "title": "Xuất bản câu hỏi đầu tiên",
+          "hint": "Gửi duyệt và xuất bản để nhà trường dùng được.",
+          "cta": "Mở ngân hàng câu hỏi"
+        }
       }
     }
   },

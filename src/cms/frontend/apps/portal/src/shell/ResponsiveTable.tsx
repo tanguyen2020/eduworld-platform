@@ -22,9 +22,11 @@ export interface ResponsiveTableProps<T> {
   caption?: string;
   /** Label of the "load more" button (workspace translation). */
   loadMoreLabel: string;
+  /** Empty state of the list (F143-AC-15: EmptyState with at most one next action); default: the theme's renderEmpty. */
+  empty?: ReactNode;
 }
 
-export function ResponsiveTable<T extends object>({ rowKey, columns, data, loading, cardTitle, hasMore, onLoadMore, rowSelection, caption, loadMoreLabel }: ResponsiveTableProps<T>) {
+export function ResponsiveTable<T extends object>({ rowKey, columns, data, loading, cardTitle, hasMore, onLoadMore, rowSelection, caption, loadMoreLabel, empty }: ResponsiveTableProps<T>) {
   const { token } = theme.useToken();
   const desktop = useMediaQuery(MOBILE_QUERY);
   const more = hasMore && onLoadMore ? (
@@ -46,6 +48,7 @@ export function ResponsiveTable<T extends object>({ rowKey, columns, data, loadi
           rowSelection={rowSelection}
           scroll={{ x: true }}
           size="middle"
+          {...(empty ? { locale: { emptyText: empty } } : {})}
           {...(caption ? { title: () => caption } : {})}
         />
         {more}
@@ -58,6 +61,7 @@ export function ResponsiveTable<T extends object>({ rowKey, columns, data, loadi
         data-testid="responsive-cards"
         loading={loading}
         dataSource={data as T[]}
+        {...(empty ? { locale: { emptyText: empty } } : {})}
         renderItem={(row) => (
           <List.Item key={String(row[rowKey])}>
             <Card size="small" title={cardTitle(row)} style={{ width: '100%' }}>

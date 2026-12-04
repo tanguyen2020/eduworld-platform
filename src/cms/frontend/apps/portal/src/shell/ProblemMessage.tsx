@@ -1,6 +1,7 @@
 // ProblemMessage (F051 T009, F051-AC-15, ADMIN_PORTAL §10.1): message of an API error translated from its Problem
 // `code` (apiClient maps `code` → `error.<CODE>`, unknown code → `error.generic`) plus the `trace_id` for support.
 // Never shows the server `title`/`detail` (may be untranslated) nor any token.
+import { ErrorState } from '@eduworld/ops-ui';
 import { Alert, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ApiError, GENERIC_KEY } from '../shared/api/middleware/problem';
@@ -20,4 +21,14 @@ export function ProblemMessage({ error, banner = false }: { error: unknown; bann
     </Typography.Text>
   ) : undefined;
   return <Alert type="error" showIcon banner={banner} message={t(p.key)} description={description} role="alert" />;
+}
+
+/**
+ * A page of the shell could not load (permissions, workspace chunk): ErrorState of ops-ui (F143-AC-17) with the
+ * translated message of the Problem `code`, the trace id and "Thử lại".
+ */
+export function LoadError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { t } = useTranslation();
+  const p = problemOf(error);
+  return <ErrorState description={t(p.key)} traceId={p.traceId} onRetry={onRetry} />;
 }

@@ -1,6 +1,7 @@
 // "Trường" list (F052 T016, F052-AC-01, F052-AC-27): listTenantSchools filtered by status, names in the UI locale; only
 // what the API returns is shown (a School Admin receives their school only). Row → detail (relative route).
-import { Segmented, Space, Typography } from 'antd';
+import { EmptyState } from '@eduworld/ops-ui';
+import { Segmented, Space } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { QueryError } from '../common/errors';
 import { localizedName } from '../common/format';
 import { ResponsiveTable } from '../common/ResponsiveTable';
+import { SisSyncAction } from '../common/SisSyncAction';
 import { SourceTag, StatusTag } from '../common/ui';
 import { useSchoolList, type School, type SchoolStatus } from './useSchools';
 
@@ -43,8 +45,8 @@ export function SchoolListPage() {
         cardTitle={(s) => <Link to={s.school_id}>{name(s)}</Link>}
         hasMore={list.hasMore}
         onLoadMore={list.loadMore}
+        empty={<EmptyState title={t('portal.school_lms.schools.emptyTitle')} description={t('portal.school_lms.schools.emptyHint')} action={<SisSyncAction />} />}
       />
-      {!list.isFetching && list.items.length === 0 ? <Typography.Text type="secondary">{t('portal.school_lms.common.empty')}</Typography.Text> : null}
     </Space>
   );
 }

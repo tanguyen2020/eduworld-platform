@@ -40,7 +40,7 @@ describe('Menu và quyền (F108-AC-13)', () => {
       const { backend } = await renderChallenges('/school-lms/assignments', { account: account() });
       const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
       await waitFor(() => expect(within(nav).getAllByRole('link').length).toBeGreaterThan(0));
-      expect(within(nav).queryByRole('link', { name: MENU })).toBeNull();
+      expect(within(nav).queryByRole('link', { name: MENU, hidden: true })).toBeNull();
       stopPortals();
       cleanup();
       const r2 = await renderChallenges('/school-lms/challenges', { account: account() });
@@ -56,7 +56,7 @@ describe('Tắt menu/action (F108-AC-17)', () => {
     await renderChallenges('/school-lms/assignments', { disabledMenus: ['menu.school_lms.challenges'] });
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
     await within(nav).findByRole('link', { name: 'Bài tập, đề, bài chẩn đoán' });
-    expect(within(nav).queryByRole('link', { name: MENU })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: MENU, hidden: true })).toBeNull();
     stopPortals();
     cleanup();
     const r2 = await renderChallenges('/school-lms/challenges', { disabledMenus: ['menu.school_lms.challenges'] });

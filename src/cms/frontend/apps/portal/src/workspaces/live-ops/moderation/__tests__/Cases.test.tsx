@@ -55,6 +55,12 @@ describe('Hàng đợi case (F122-AC-01, AC-06, AC-24)', () => {
     const { backend, user } = await renderSafety('/live-ops/moderation-cases', { account: 'sm.antoan' });
     expect(await screen.findByText('TH Demo A')).toBeInTheDocument();
     const row = (name: string) => queueRows().find((r) => within(r).queryByText(name))!;
+    // F143-AC-23: category labels in Vietnamese, assignee as "Tôi" / "Chưa nhận" (never a raw id chip)
+    expect(within(row('THCS Demo B')).getByText('Tin rác')).toBeInTheDocument();
+    expect(within(row('THCS Demo B')).getByText('Tôi')).toBeInTheDocument();
+    expect(within(row('TH Demo A')).getByText('Xúc phạm')).toBeInTheDocument();
+    expect(within(row('TH Demo A')).getByText('Chưa nhận')).toBeInTheDocument();
+    expect(within(row('THCS Demo B')).queryByText(CS.moderator.slice(-8))).toBeNull();
     // a case already assigned (here to me) has no take button
     expect(within(row('THCS Demo B')).queryByRole('button', { name: 'Nhận case' })).toBeNull();
     await user.click(within(row('TH Demo A')).getByRole('button', { name: 'Nhận case' }));

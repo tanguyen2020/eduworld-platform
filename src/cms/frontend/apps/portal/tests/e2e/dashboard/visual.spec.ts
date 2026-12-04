@@ -24,7 +24,7 @@ let schoolId: string | undefined;
 /** Regions that change with the seed or the clock. */
 function dataMasks(page: Page): Locator[] {
   return [
-    page.getByTestId('dashboard-greeting').locator('h1, h2, h3, h4, h5'),
+    page.getByTestId('dashboard-greeting-text'),
     page.locator('.ant-picker-range'),
     page.getByTestId('dashboard-meta'),
     page.getByTestId('portal-content').locator('.ant-card-body'),

@@ -6,7 +6,7 @@
 // (acknowledged / overdue filters). `:caseId` opens the case (CaseDetail). No chat search anywhere (F122-AC-02).
 // An unassigned case is taken from its row ("Nhận case", assignModerationCase with the case tenant): its content is
 // readable by the assignee or a lead only (F121-AC-07), so the detail cannot offer it first (F122-AC-03, T050 2026-11-29).
-import { Button, Flex, Form, Input, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { Button, Flex, Form, Input, Space, Table, Tabs, Tag, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useState } from 'react';
@@ -17,7 +17,7 @@ import { ActionGate } from '../../../permissions/ActionGate';
 import { useMe } from '../../../shared/api/hooks/useMe';
 import { clampTenantSearch, useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
 import { usePermissions } from '../../../permissions/usePermissions';
-import { LIMITS, SafetyError, SeverityTag, TenantName } from '../../../shared/chatSafety/ui';
+import { categoryLabel, LIMITS, SafetyError, SeverityTag, TenantName } from '../../../shared/chatSafety/ui';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { tenantLabel } from '../../../shell/TenantControls';
 import { useAssignCase, useCases, useCaseTenants, usePlatformNotifications, type CaseFilters, type ModerationCase, type SchoolNotification } from './api';
@@ -108,28 +108,46 @@ function TakeCase({ c }: { c: ModerationCase }) {
   );
 }
 
+/** Short values and headers stay on one line (F143: no awkward wrapping of "Nhóm vi phạm", "Người xử lý" at 1440 px). */
+const NOWRAP = { onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' as const } }), onCell: () => ({ style: { whiteSpace: 'nowrap' as const } }) };
+
 function CaseQueue() {
   const { t } = useTranslation();
+  const me = useMe().data?.user_id;
   const [filters, setFilters] = useState<CaseFilters>({ tenantIds: [], assignee: 'any' });
   const list = useCases(filters);
   const set = (patch: Partial<CaseFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const columns: ColumnsType<ModerationCase> = [
-    { key: 'tenant', title: t('chatSafety.common.tenant'), render: (_, r) => r.tenant_name ?? <TenantName id={r.tenant_id} names={EMPTY_NAMES} /> },
-    { key: 'severity', title: t('chatSafety.cases.severity'), render: (_, r) => <SeverityTag value={r.severity} /> },
-    { key: 'status', title: t('chatSafety.cases.status'), render: (_, r) => <Tag>{t(`chatSafety.caseStatus.${r.status}`)}</Tag> },
-    { key: 'category', title: t('chatSafety.cases.category'), render: (_, r) => r.category_code ?? '' },
+    { key: 'tenant', title: t('chatSafety.common.tenant'), render: (_, r) => r.tenant_name ?? <TenantName id={r.tenant_id} names={EMPTY_NAMES} />, ...NOWRAP },
+    { key: 'severity', title: t('chatSafety.cases.severity'), render: (_, r) => <SeverityTag value={r.severity} />, ...NOWRAP },
+    { key: 'status', title: t('chatSafety.cases.status'), render: (_, r) => <Tag>{t(`chatSafety.caseStatus.${r.status}`)}</Tag>, ...NOWRAP },
+    { key: 'category', title: t('chatSafety.cases.category'), render: (_, r) => categoryLabel(t, r.category_code), ...NOWRAP },
     {
       key: 'assignee',
       title: t('chatSafety.cases.assignee'),
-      render: (_, r) => (r.assignee_moderator_id ? <Typography.Text code>{r.assignee_moderator_id.slice(-8)}</Typography.Text> : t('chatSafety.cases.unassigned')),
+      // no moderator directory on the client: "Tôi" / "Người kiểm duyệt khác" (short id in the tooltip), never a raw id chip
+      render: (_, r) =>
+        !r.assignee_moderator_id ? (
+          t('chatSafety.cases.unassigned')
+        ) : r.assignee_moderator_id === me ? (
+          t('chatSafety.assigneeLabel.mine')
+        ) : (
+          <Tooltip title={r.assignee_moderator_id.slice(-8)}>
+            <span>{t('chatSafety.assigneeLabel.other')}</span>
+          </Tooltip>
+        ),
+      ...NOWRAP,
     },
-    { key: 'sla', title: t('chatSafety.cases.sla'), render: (_, r) => <SlaBadge dueAt={r.sla_due_at} done={r.status === 'resolved'} /> },
-    { key: 'created', title: t('chatSafety.cases.created'), render: (_, r) => formatTime(r.created_at) },
+    { key: 'sla', title: t('chatSafety.cases.sla'), render: (_, r) => <SlaBadge dueAt={r.sla_due_at} done={r.status === 'resolved'} />, ...NOWRAP },
+    { key: 'created', title: t('chatSafety.cases.created'), render: (_, r) => formatTime(r.created_at), ...NOWRAP },
     {
       key: 'open',
       title: t('chatSafety.common.actions'),
+      // pinned right: the next step stays in view when the row is wider than the page
+      fixed: 'right',
+      ...NOWRAP,
       render: (_, r) => (
-        <Space wrap>
+        <Space>
           <Link to={r.case_id}>{t('chatSafety.cases.open')}</Link>
           {r.assignee_moderator_id ? null : (
             <ActionGate actionKey="action.live_ops.moderation_cases.act">
@@ -201,10 +219,10 @@ function PlatformNotifications() {
   });
   const names = useModerationTenantNames();
   const columns: ColumnsType<SchoolNotification> = [
-    { key: 'tenant', title: t('chatSafety.common.tenant'), render: (_, r) => <TenantName id={r.tenant_id} names={names} /> },
-    { key: 'severity', title: t('chatSafety.cases.severity'), render: (_, r) => <SeverityTag value={r.severity} /> },
-    { key: 'sent', title: t('chatSafety.notifications.sentAt'), render: (_, r) => formatTime(r.school_notified_at) },
-    { key: 'due', title: t('chatSafety.notifications.ackDue'), render: (_, r) => <SlaBadge dueAt={r.ack_due_at} done={!!r.school_ack_at} /> },
+    { key: 'tenant', title: t('chatSafety.common.tenant'), render: (_, r) => <TenantName id={r.tenant_id} names={names} />, ...NOWRAP },
+    { key: 'severity', title: t('chatSafety.cases.severity'), render: (_, r) => <SeverityTag value={r.severity} />, ...NOWRAP },
+    { key: 'sent', title: t('chatSafety.notifications.sentAt'), render: (_, r) => formatTime(r.school_notified_at), ...NOWRAP },
+    { key: 'due', title: t('chatSafety.notifications.ackDue'), render: (_, r) => <SlaBadge dueAt={r.ack_due_at} done={!!r.school_ack_at} />, ...NOWRAP },
     { key: 'outcome', title: t('chatSafety.notifications.outcome'), render: (_, r) => (r.contact_outcome ? t(`chatSafety.outcome.${r.contact_outcome}`) : t('chatSafety.notifications.pending')) },
     { key: 'case', title: t('chatSafety.notifications.case'), render: (_, r) => <Link to={r.case_id}>{t('chatSafety.cases.open')}</Link> },
   ];

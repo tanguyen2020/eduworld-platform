@@ -2,21 +2,22 @@
 // visible for the session (so a tenant user never downloads game_ops/live_ops/platform_admin code), and a menu route
 // renders its screen only when the menu is visible — otherwise the 403 page or the "Tính năng đang tắt" page, and the
 // screen (and its API calls) never mounts. Display gates only: the backend authorizes every request (AGENTS R20).
-import { Spin } from 'antd';
+import { PageSkeleton } from '@eduworld/ops-ui';
 import { lazy, Suspense, useMemo, type ComponentType, type LazyExoticComponent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import type { MenuKey, WorkspaceKey } from '../generated/menu-catalog';
 import { MenuPlaceholder, FeatureDisabledPage, ForbiddenPage } from '../shell/StatusPages';
 import { NotFound } from '../app/NotFound';
-import { ProblemMessage } from '../shell/ProblemMessage';
+import { LoadError } from '../shell/ProblemMessage';
+import { WorkspaceHome } from '../shell/home/WorkspaceHome';
 import { menuStatus, visibleMenus, visibleWorkspaces, workspaceByKey } from './menuRegistry';
 import { usePermissions } from './usePermissions';
 import type { WorkspaceLoader } from './workspaceRegistry';
 
+/** First load of the shell, a workspace chunk or a screen: a skeleton with aria-busy (F143-AC-16), not a lone spinner. */
 export function Loading() {
-  const { t } = useTranslation();
-  return <Spin aria-label={t('app.loading')} />;
+  return <PageSkeleton />;
 }
 
 const lazyCache = new Map<WorkspaceLoader, LazyExoticComponent<ComponentType>>();
@@ -30,10 +31,10 @@ const lazyOf = (loader: WorkspaceLoader) => {
 };
 
 export function WorkspaceGate({ workspace, loader }: { workspace: WorkspaceKey; loader: WorkspaceLoader }) {
-  const { view, isLoading, error } = usePermissions();
+  const { view, isLoading, error, refetch } = usePermissions();
   const Workspace = useMemo(() => lazyOf(loader), [loader]);
   if (isLoading) return <Loading />;
-  if (error || !view) return <ProblemMessage error={error} />;
+  if (error || !view) return <LoadError error={error} onRetry={() => void refetch()} />;
   if (!visibleWorkspaces(view).some((w) => w.key === workspace)) return <ForbiddenPage />;
   return (
     <Suspense fallback={<Loading />}>
@@ -61,10 +62,11 @@ export type MenuScreens<W extends WorkspaceKey> = Record<WorkspaceMenuKey<W>, Co
 export const placeholderScreen: ComponentType<{ title: string }> = MenuPlaceholder;
 
 /**
- * Routes of a workspace chunk, generated from the catalog: index → first visible menu; one gated route per menu
+ * Routes of a workspace chunk, generated from the catalog: index → the workspace home (F143-AC-08: `home`, or the
+ * generic WorkspaceHome with shortcuts; 403 page when no menu is visible); one gated route per menu
  * (`path` from the catalog). Workspace features only attach components to menu keys (ADR-0090).
  */
-export function WorkspaceRoutes<W extends WorkspaceKey>({ workspace, screens }: { workspace: W; screens: MenuScreens<W> }) {
+export function WorkspaceRoutes<W extends WorkspaceKey>({ workspace, screens, home: Home }: { workspace: W; screens: MenuScreens<W>; home?: ComponentType }) {
   const { t } = useTranslation();
   const { view } = usePermissions();
   const ws = workspaceByKey(workspace);
@@ -72,7 +74,7 @@ export function WorkspaceRoutes<W extends WorkspaceKey>({ workspace, screens }: 
   const relative = (path: string) => path.slice(ws.path.length + 1);
   return (
     <Routes>
-      <Route index element={first ? <Navigate to={relative(first.path)} replace /> : <ForbiddenPage />} />
+      <Route index element={first ? Home ? <Home /> : <WorkspaceHome workspace={workspace} /> : <ForbiddenPage />} />
       {ws.menus.map((m) => {
         const Screen = (screens as Record<string, ComponentType<{ title: string }>>)[m.key] ?? placeholderScreen;
         return (

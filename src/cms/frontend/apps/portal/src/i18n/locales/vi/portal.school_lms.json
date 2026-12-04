@@ -57,6 +57,8 @@
     "issue": { "open": "Chưa xử lý", "resolved": "Đã xử lý", "ignored": "Đã bỏ qua" }
   },
   "schools": {
+    "emptyTitle": "Chưa có trường nào",
+    "emptyHint": "Trường được lấy từ SIS hoặc file CSV. Đồng bộ dữ liệu để thêm trường.",
     "name": "Tên trường",
     "nameVi": "Tên (tiếng Việt)",
     "nameEn": "Tên (tiếng Anh)",
@@ -82,6 +84,11 @@
     }
   },
   "students": {
+    "emptyTitle": "Khối này chưa có học sinh",
+    "emptySearchTitle": "Không tìm thấy học sinh phù hợp",
+    "emptyHint": "Học sinh được lấy từ SIS hoặc file CSV. Chọn khối khác hoặc đồng bộ dữ liệu học sinh.",
+    "syncSis": "Đồng bộ SIS/CSV",
+    "description": "Xem, tìm và hỗ trợ tài khoản học sinh của trường theo từng khối.",
     "name": "Họ tên",
     "username": "Tên đăng nhập",
     "code": "Mã học sinh",
@@ -650,6 +657,30 @@
       "exampleTitle": "Ví dụ",
       "example": "shared_device: true\nlan_cache_url: http://<địa-chỉ-máy-cache>:<cổng>",
       "note": "Chỉ áp dụng cho thiết bị Android. Bản Web không đọc device.cfg."
+    }
+  },
+  "home": {
+    "start": {
+      "schools": {
+        "title": "Kiểm tra danh sách trường",
+        "hint": "Xem các trường của đơn vị và duyệt trường đang chờ.",
+        "cta": "Mở danh sách trường"
+      },
+      "students": {
+        "title": "Đưa học sinh vào hệ thống",
+        "hint": "Nhập học sinh từ tệp hoặc đồng bộ từ hệ thống quản lý trường.",
+        "cta": "Mở học sinh"
+      },
+      "staff": {
+        "title": "Thêm người cùng quản lý",
+        "hint": "Tạo tài khoản cho thầy cô hoặc cán bộ cùng làm việc.",
+        "cta": "Mở người dùng và vai trò"
+      },
+      "assignment": {
+        "title": "Giao bài đầu tiên",
+        "hint": "Chọn bài học hoặc đề có sẵn và giao cho học sinh theo khối.",
+        "cta": "Giao bài"
+      }
     }
   }
 }

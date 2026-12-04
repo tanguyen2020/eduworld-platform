@@ -21,7 +21,8 @@ test.describe('@F035 Nghiên cứu hiệu quả trên portal', () => {
   test('sa.admin: agreement, study, cohort pair, activation, wave and report', async ({ page }) => {
     await signIn(page, 'sa.admin');
     await page.goto('/platform-admin'); // sign-in lands on the first workspace (school_lms)
-    await page.getByRole('link', { name: 'Nghiên cứu hiệu quả học tập' }).click();
+    // the shortcut of the workspace home (F143-AC-08; the sidebar group is closed on the home — accordion)
+    await page.getByTestId('workspace-home').getByRole('link', { name: 'Nghiên cứu hiệu quả học tập' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Nghiên cứu hiệu quả học tập' })).toBeVisible();
     await a11y(page);
     // agreements of th-demo-a (tenant_ids[] → audit cross_tenant.accessed)
@@ -65,7 +66,7 @@ test.describe('@F035 Nghiên cứu hiệu quả trên portal', () => {
   test('sa.admin: experiment list, detail and results by arm', async ({ page }) => {
     await signIn(page, 'sa.admin');
     await page.goto('/platform-admin');
-    await page.getByRole('link', { name: 'Thử nghiệm A/B' }).click();
+    await page.getByTestId('workspace-home').getByRole('link', { name: 'Thử nghiệm A/B' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Thử nghiệm A/B' })).toBeVisible();
     await a11y(page);
     await page.getByRole('button', { name: 'Tạo thử nghiệm' }).click();

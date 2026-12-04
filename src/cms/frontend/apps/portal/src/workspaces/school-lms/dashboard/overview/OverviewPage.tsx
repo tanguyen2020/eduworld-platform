@@ -135,27 +135,24 @@ function WeakObjectivesWidget({ w, f }: { w: Widgets; f: DashboardFilters }) {
       size="small"
       dataSource={w.weak_objectives ?? []}
       renderItem={(o) => (
-        <List.Item
-          key={o.objective_id}
-          actions={[
-            ...(o.grade_levels?.length === 1
-              ? [
-                  <Link key="map" to={gradeHref(f, o.grade_levels[0]!)}>
-                    {t('dashboard.weak.skillMap')}
-                  </Link>,
-                ]
-              : []),
-            <ActionGate key="assign" actionKey="action.school_lms.assignments.edit">
-              <Link to={practiceWizardHref({ objectiveId: o.objective_id, schoolId: f.schoolId, subjectId: f.subjectId, grade: f.grade ?? (o.grade_levels?.length === 1 ? o.grade_levels[0] : undefined) })}>{t('dashboard.weak.assignPractice')}</Link>
-            </ActionGate>,
-          ]}
-        >
-          <Flex vertical>
-            <Typography.Text strong>{o.yccd_ref ? t('dashboard.weak.codeRef', { code: o.code, ref: o.yccd_ref }) : o.code}</Typography.Text>
-            <Typography.Text type="secondary">
+        <List.Item key={o.objective_id}>
+          {/* the contract has no LO title (code + YCCĐ ref only): the finding is the main line, the code a small one-line
+              label with the full value in a tooltip — never wrapped mid-word (F143-AC-23); the links sit under the text so
+              the text keeps the card width */}
+          <Flex vertical style={{ minWidth: 0, width: '100%' }}>
+            <Typography.Text strong>
               {t('dashboard.weak.belowProficient', { ratio: pct(o.below_proficient_ratio) })}
               {o.grade_levels?.length ? ` · ${o.grade_levels.map((g) => t('dashboard.filter.gradeN', { n: g })).join(', ')}` : ''}
             </Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 'var(--ew-ops-size-font-13)' }} ellipsis={{ tooltip: true }} data-testid="weak-objective-code">
+              {o.yccd_ref ? t('dashboard.weak.codeRef', { code: o.code, ref: o.yccd_ref }) : o.code}
+            </Typography.Text>
+            <Space size="middle" wrap>
+              {o.grade_levels?.length === 1 ? <Link to={gradeHref(f, o.grade_levels[0]!)}>{t('dashboard.weak.skillMap')}</Link> : null}
+              <ActionGate actionKey="action.school_lms.assignments.edit">
+                <Link to={practiceWizardHref({ objectiveId: o.objective_id, schoolId: f.schoolId, subjectId: f.subjectId, grade: f.grade ?? (o.grade_levels?.length === 1 ? o.grade_levels[0] : undefined) })}>{t('dashboard.weak.assignPractice')}</Link>
+              </ActionGate>
+            </Space>
           </Flex>
         </List.Item>
       )}
@@ -271,12 +268,13 @@ export function OverviewPage() {
   return (
     <Flex vertical gap="middle" data-testid="dashboard-overview">
       <Flex justify="space-between" align="flex-end" wrap gap="middle" data-testid="dashboard-greeting">
-        <div>
-          <Typography.Title level={2} style={{ margin: 0 }}>
+        {/* one h1 per page (the menu title, F143-AC-18): the greeting is a line of text, not a second heading */}
+        <Flex vertical>
+          <Typography.Text strong data-testid="dashboard-greeting-text">
             {t(`dashboard.greeting.${greetingOf(dayjs().hour())}`)}
-          </Typography.Title>
+          </Typography.Text>
           <Typography.Text type="secondary">{t('dashboard.greeting.lead')}</Typography.Text>
-        </div>
+        </Flex>
         <Space wrap>
           <Button onClick={() => navigate(`${DASHBOARD_BASE}/reference?${filtersToSearch(filters).toString()}`)}>{t('dashboard.action.reference')}</Button>
           <ActionGate actionKey="action.school_lms.assignments.edit">

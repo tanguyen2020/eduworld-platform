@@ -186,6 +186,10 @@
         "$description": "Deep brand-blue sidebar palette (DESIGN_SYSTEM §4.1, owner 2026-11-22, ADR-0098)."
       },
       "blue": {
+        "50": {
+          "$value": "#EEF3FE",
+          "$description": "Brand-subtle surface: icon circle of empty states, onboarding cards (light, F143)."
+        },
         "300": {
           "$value": "#8AB4F8",
           "$description": "Link, selected tab and ink bar text (dark)."
@@ -306,6 +310,16 @@
         "4": {
           "$value": "4px",
           "$description": "Accent border width (top border of KPI cards)."
+        }
+      },
+      "layout": {
+        "64": {
+          "$value": "64px",
+          "$description": "Collapsed sidebar (icon rail) width (F143)."
+        },
+        "264": {
+          "$value": "264px",
+          "$description": "Expanded sidebar width: grouped menu labels without truncation (F143)."
         }
       },
       "space": {
@@ -529,6 +543,11 @@
         }
       },
       "Menu": {
+        "collapsedWidth": {
+          "$type": "dimension",
+          "$value": "{layout.sider.collapsed}",
+          "$description": "Width of the collapsed sidebar menu (icon rail, F143)."
+        },
         "itemHeight": {
           "$type": "dimension",
           "$value": "{ops.size.control.40}",

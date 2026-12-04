@@ -10,6 +10,7 @@
 // F108 (US3): challenges — grade challenges / school tournaments from assigned templates (backend F107).
 // F134 (US3): installers — "Tải bộ cài" (Android APK/MDM kits of the school, link to the Web client, device.cfg guide).
 import { lazy } from 'react';
+import { SchoolHome } from './home/SchoolHome';
 import { WorkspaceRoutes, type MenuScreens } from '../../permissions/RequirePermission';
 import { AuditScreen } from './audit/AuditScreen';
 import { ChallengesScreen } from './challenges/routes';
@@ -58,5 +59,5 @@ export const screens = {
 } satisfies MenuScreens<'school_lms'>;
 
 export default function SchoolLmsWorkspace() {
-  return <WorkspaceRoutes workspace="school_lms" screens={screens} />;
+  return <WorkspaceRoutes workspace="school_lms" screens={screens} home={SchoolHome} />;
 }

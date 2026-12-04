@@ -542,5 +542,18 @@
       "too_long": "Text longer than allowed",
       "invalid_language": "Invalid language"
     }
+  },
+  "states": {
+    "loading": "Loading",
+    "empty": {
+      "title": "No data yet",
+      "description": "Content will show here once there is data."
+    },
+    "error": {
+      "title": "The page could not load",
+      "description": "Something went wrong while loading. Please try again in a few minutes.",
+      "trace": "Trace id: {{id}}",
+      "retry": "Try again"
+    }
   }
 }

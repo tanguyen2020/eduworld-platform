@@ -106,6 +106,10 @@
       "assign": "Assign"
     },
     "assignment": {
+      "emptyTitle": "No assignments yet",
+      "emptyFilteredTitle": "No assignments match the filters",
+      "emptyHint": "Give a lesson, test or activity to a grade so students can start.",
+      "description": "Give lessons, tests or activities to students by grade and follow the submissions.",
       "title": "Assignment",
       "status": "Status",
       "completion": "Submitted",

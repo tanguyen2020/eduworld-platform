@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { LIMITS, SafetyError, TenantName } from '../../../shared/chatSafety/ui';
+import { IdLabel } from '../../../shared/ui/IdLabel';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { useCreateSanction, useRevokeSanction, useSanctions, type Sanction, type SanctionCreate } from './api';
@@ -109,7 +110,7 @@ export function SanctionsScreen({ title }: { title: string }) {
   const [revoking, setRevoking] = useState<Sanction | null>(null);
   const columns: ColumnsType<Sanction> = [
     { key: 'tenant', title: t('chatSafety.common.tenant'), render: (_, r) => <TenantName id={r.tenant_id} names={names} /> },
-    { key: 'student', title: t('chatSafety.sanctions.student'), render: (_, r) => <Typography.Text code>{r.user_id}</Typography.Text> },
+    { key: 'student', title: t('chatSafety.sanctions.student'), render: (_, r) => <IdLabel kind="student" id={r.user_id} /> },
     { key: 'type', title: t('chatSafety.case.sanctionType'), render: (_, r) => <Tag>{t(`chatSafety.sanctionType.${r.sanction_type}`)}</Tag> },
     { key: 'by', title: t('chatSafety.sanctions.issuedBy'), render: (_, r) => t(`chatSafety.sanctions.by.${r.issued_by_kind}`) },
     { key: 'from', title: t('chatSafety.sanctions.from'), render: (_, r) => formatTime(r.starts_at) },

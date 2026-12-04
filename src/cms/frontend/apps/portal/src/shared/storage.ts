@@ -11,6 +11,10 @@ export const STORAGE_KEYS = {
   tenantFilter: 'ew.portal.tenantFilter',
   rememberedTenant: (userKey: string) => `ew.portal.${userKey}.rememberedTenantId`,
   lastWorkspace: (userKey: string) => `ew.portal.${userKey}.lastWorkspace`,
+  /** "Ẩn hướng dẫn" of a workspace home (F143-AC-12). */
+  onboardingHidden: (userKey: string, workspace: string) => `ew.portal.onboarding.${userKey}.${workspace}`,
+  /** Sidebar groups the viewer opened or closed by hand, per workspace (F143-AC-01, accordion). */
+  navGroups: (userKey: string, workspace: string) => `ew.portal.nav.${userKey}.${workspace}`,
 } as const;
 
 type Area = 'local' | 'session';

@@ -5,7 +5,7 @@ import { Button, Flex, Form, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { ActionGate } from '../../../../permissions/ActionGate';
 import { formatDateTime } from '../../common/format';
 import { ResponsiveTable } from '../../common/ResponsiveTable';
@@ -17,12 +17,14 @@ import { LmsProblem, LmsTag, TargetsText } from '../LmsUi';
 import { AssignmentDetailPage } from './AssignmentDetailPage';
 import { AssignmentFilterBar } from './AssignmentFilterBar';
 import { AssignmentWizard } from './wizard/AssignmentWizard';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, SearchSelect } from '@eduworld/ops-ui';
 
 function AssignmentListPage() {
   const { t } = useTranslation();
   const [filters, setFilters] = useState<AssignmentFilters>({});
   const list = useAssignments(filters);
+  const navigate = useNavigate();
+  const filtered = Object.values(filters).some((v) => v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0));
   const columns: ColumnType<Assignment>[] = [
     { key: 'title', title: t('lms.assignment.title'), render: (_, a) => <Link to={a.assignment_id}>{a.title}</Link> },
     { key: 'targets', title: t('lms.wizard.steps.targets'), render: (_, a) => <TargetsText targets={a.targets} /> },
@@ -63,6 +65,17 @@ function AssignmentListPage() {
         cardTitle={(a) => <Link to={a.assignment_id}>{a.title}</Link>}
         hasMore={list.hasMore}
         onLoadMore={list.loadMore}
+        empty={
+          <EmptyState
+            title={t(filtered ? 'lms.assignment.emptyFilteredTitle' : 'lms.assignment.emptyTitle')}
+            description={t('lms.assignment.emptyHint')}
+            action={
+              <ActionGate actionKey="action.school_lms.assignments.edit">
+                <Button onClick={() => navigate('new')}>{t('lms.assignment.new')}</Button>
+              </ActionGate>
+            }
+          />
+        }
       />
     </Flex>
   );
@@ -72,7 +85,7 @@ export function AssignmentsScreen({ title }: { title: string }) {
   const { t } = useTranslation();
   return (
     <section aria-labelledby="ew-menu-title">
-      <PageTitle title={title} />
+      <PageTitle title={title} description={t('lms.assignment.description')} />
       <SingleTenantGate>
         {() => (
           <Routes>

@@ -1,5 +1,5 @@
 // Per-viewer preferences (F050 data-model `UserPreference`): theme, density, locale, last workspace in
-// localStorage `ew.portal.prefs`. Never tokens or business data; every access is guarded (storage may throw).
+// localStorage `ew.portal.prefs` (F143: + `siderCollapsed`, the desktop icon-rail sidebar). Never tokens or business data; every access is guarded (storage may throw).
 // Density: comfortable 15 px by default (DESIGN_SYSTEM §4.1, owner 2026-11-21); compact only when the viewer turned it on
 // in the user menu (`densityChosen`) — a compact value written by the former default is not a choice and is ignored.
 import { DEFAULT_LOCALE, isLocale, type Locale } from '../i18n';
@@ -11,6 +11,8 @@ export interface UserPreference {
   densityChosen?: boolean;
   locale: Locale;
   lastWorkspace?: string;
+  /** Desktop sidebar shown as an icon rail (F143-AC-03). */
+  siderCollapsed?: boolean;
 }
 
 export const PREFS_KEY = 'ew.portal.prefs';
@@ -27,6 +29,7 @@ export function readPreferences(): UserPreference {
       ...(p.densityChosen === true ? { densityChosen: true } : {}),
       locale: isLocale(p.locale) ? p.locale : DEFAULT_LOCALE,
       ...(typeof p.lastWorkspace === 'string' ? { lastWorkspace: p.lastWorkspace } : {}),
+      ...(p.siderCollapsed === true ? { siderCollapsed: true } : {}),
     };
   } catch {
     return { ...DEFAULT_PREFS };

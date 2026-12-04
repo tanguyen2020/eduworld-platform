@@ -106,6 +106,10 @@
       "assign": "Giao bài"
     },
     "assignment": {
+      "emptyTitle": "Chưa có bài giao nào",
+      "emptyFilteredTitle": "Không có bài giao phù hợp bộ lọc",
+      "emptyHint": "Giao bài học, đề hoặc hoạt động cho một khối để học sinh bắt đầu làm.",
+      "description": "Giao bài học, đề hoặc hoạt động cho học sinh theo khối và theo dõi bài nộp.",
       "title": "Bài giao",
       "status": "Trạng thái",
       "completion": "Đã nộp",

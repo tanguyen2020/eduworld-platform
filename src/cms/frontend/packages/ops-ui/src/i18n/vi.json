@@ -542,5 +542,18 @@
       "too_long": "Chuỗi vượt độ dài cho phép",
       "invalid_language": "Ngôn ngữ không hợp lệ"
     }
+  },
+  "states": {
+    "loading": "Đang tải",
+    "empty": {
+      "title": "Chưa có dữ liệu",
+      "description": "Khi có dữ liệu, nội dung sẽ hiện ở đây."
+    },
+    "error": {
+      "title": "Chưa tải được trang",
+      "description": "Có lỗi khi tải dữ liệu. Vui lòng thử lại sau ít phút.",
+      "trace": "Mã theo dõi: {{id}}",
+      "retry": "Thử lại"
+    }
   }
 }

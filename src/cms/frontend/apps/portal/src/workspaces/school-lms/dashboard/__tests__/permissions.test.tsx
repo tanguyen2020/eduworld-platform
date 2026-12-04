@@ -22,7 +22,7 @@ describe('Phân quyền và cô lập tenant (US6)', () => {
   it('F056-AC-19: menus follow analytics.* / report permissions; the subject filter of a subject-scoped manager lists only its subjects', async () => {
     await renderDashboard(BASE, { roles: [{ role: 'academic_manager', scope_type: 'subject', scope_id: IDS.subjectMath }] });
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
-    expect(await within(nav).findByText('School Learning Dashboard')).toBeInTheDocument();
+    expect(await within(nav).findByText('Tổng quan học tập')).toBeInTheDocument();
     fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Môn' }));
     expect(await screen.findByTitle('Toán')).toBeInTheDocument();
     expect(screen.queryByTitle('Tiếng Việt')).toBeNull();
@@ -32,8 +32,8 @@ describe('Phân quyền và cô lập tenant (US6)', () => {
     await renderDashboard('/school-lms/schools', { account: adTruongA(['tenant.school.read', 'tenant.student.read', 'lms.student.read']) });
     const nav2 = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
     await within(nav2).findByText('Học sinh theo khối');
-    expect(within(nav2).queryByText('School Learning Dashboard')).toBeNull();
-    expect(within(nav2).queryByText('Báo cáo & analytics')).toBeNull();
+    expect(within(nav2).queryByText('Tổng quan học tập')).toBeNull();
+    expect(within(nav2).queryByText('Báo cáo & phân tích')).toBeNull();
   });
 
   it('F056-AC-19: a subject outside the scope (403) → "Ngoài phạm vi quyền" and no number', async () => {
@@ -77,7 +77,7 @@ describe('Phân quyền và cô lập tenant (US6)', () => {
     await renderDashboard(BASE, { disabledMenus: ['menu.school_lms.school_dashboard'] });
     expect(await screen.findByTestId('feature-disabled')).toBeInTheDocument();
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
-    expect(within(nav).queryByText('School Learning Dashboard')).toBeNull();
+    expect(within(nav).queryByText('Tổng quan học tập')).toBeNull();
   });
 
   it('F056-AC-23: 403 FEATURE_DISABLED on createLmsReport → message and getMyPermissions reloaded', async () => {

@@ -71,7 +71,7 @@ describe('Phân quyền và cô lập tenant', () => {
     await renderLms('/school-lms/assignments', { disabledMenus: ['menu.school_lms.game_activities'] });
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
     await within(nav).findByRole('link', { name: 'Bài tập, đề, bài chẩn đoán' });
-    expect(within(nav).queryByRole('link', { name: 'Hoạt động game được gán' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Hoạt động game được gán', hidden: true })).toBeNull();
     stopPortals();
     cleanup();
     const r2 = await renderLms('/school-lms/assignments');

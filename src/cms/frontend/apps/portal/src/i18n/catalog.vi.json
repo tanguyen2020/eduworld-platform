@@ -1,7 +1,7 @@
 {
   "workspace": {
     "school_lms": "Quản lý trường và học tập",
-    "content_studio": "Learning Content Studio",
+    "content_studio": "Soạn nội dung học tập",
     "game_ops": "Game Operations Console",
     "live_ops": "Game Live Operations",
     "platform_admin": "Quản trị nền tảng"
@@ -16,29 +16,29 @@
       "challenges": "Thử thách khối, giải trường",
       "clubs": "Club của học sinh",
       "school_events": "Sự kiện trường",
-      "school_dashboard": "School Learning Dashboard",
+      "school_dashboard": "Tổng quan học tập",
       "results": "Kết quả bài, đề",
-      "reports": "Báo cáo & analytics",
+      "reports": "Báo cáo & phân tích",
       "safety_notifications": "Thông báo an toàn của trường",
-      "chat_safety": "Chat policy trường",
+      "chat_safety": "Quy định chat của trường",
       "student_activity": "Hoạt động học sinh",
       "access_control": "Người dùng & phân quyền",
       "installers": "Bộ cài game cho trường",
-      "settings": "Cài đặt tenant, trường",
+      "settings": "Cài đặt đơn vị, trường",
       "trash": "Thùng rác",
       "audit_logs": "Nhật ký"
     },
     "content_studio": {
       "curriculum": "Chương trình học",
       "lessons": "Bài học, học liệu",
-      "activities": "Learning Activity Builder",
+      "activities": "Hoạt động học tập",
       "simulations": "Mô phỏng",
       "question_bank": "Ngân hàng câu hỏi",
       "question_sets": "Bộ câu hỏi",
       "assessments": "Ma trận đề",
       "regrade": "Chấm lại hệ thống",
       "media": "Video, audio, media",
-      "reviews": "Duyệt nội dung, preview"
+      "reviews": "Duyệt và xem trước"
     },
     "game_ops": {
       "dashboard": "Game Dashboard",

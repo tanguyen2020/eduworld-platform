@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Route, Routes, useParams } from 'react-router-dom';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { ApiError } from '../../../shared/api/middleware/problem';
-import { LIMITS, SafetyError, SeverityTag, shortId } from '../../../shared/chatSafety/ui';
+import { categoryLabel, LIMITS, SafetyError, SeverityTag, shortId } from '../../../shared/chatSafety/ui';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ResponsiveTable } from '../../../shell/ResponsiveTable';
 import { SchoolSelect } from '../common/SchoolSelect';
@@ -96,7 +96,7 @@ export function NotificationDetail({ n }: { n: SchoolNotification }) {
         <Descriptions.Item label={t('chatSafety.cases.severity')}>
           <SeverityTag value={n.severity} />
         </Descriptions.Item>
-        <Descriptions.Item label={t('chatSafety.cases.category')}>{n.category_code ? t(`chatSafety.category.${n.category_code}`, { defaultValue: n.category_code }) : ''}</Descriptions.Item>
+        <Descriptions.Item label={t('chatSafety.cases.category')}>{categoryLabel(t, n.category_code)}</Descriptions.Item>
         <Descriptions.Item label={t('chatSafety.notifications.students')}>
           <List
             size="small"

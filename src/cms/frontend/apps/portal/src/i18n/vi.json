@@ -122,7 +122,7 @@
       "openMenu": "Mở menu",
       "navigation": "Menu điều hướng",
       "banner": "Thông báo hệ thống",
-      "breadcrumb": "Đường dẫn",
+      "breadcrumb": "Đường dẫn trang",
       "skipToContent": "Bỏ qua đến nội dung chính",
       "workspace": "Khu vực làm việc"
     },
@@ -191,6 +191,108 @@
       "resetDoneDescription": "Con có thể đăng nhập game bằng mật khẩu mới. Mã khôi phục cũ không còn dùng được; phụ huynh hãy ghi lại hoặc chụp mã mới dưới đây (mã chỉ hiện một lần).",
       "recoveryCode": "Mã khôi phục mới",
       "username": "Tên đăng nhập"
+    },
+    "nav": {
+      "home": "Trang chủ",
+      "collapse": "Thu gọn menu",
+      "expand": "Mở rộng menu",
+      "workspaceDescription": {
+        "school_lms": "Trường, học sinh, giao bài và theo dõi học tập",
+        "content_studio": "Soạn chương trình, bài học, câu hỏi và đề",
+        "game_ops": "Thế giới game, nhiệm vụ, vật phẩm và thi đấu",
+        "live_ops": "Giám sát trực tiếp, kiểm duyệt và sự cố",
+        "platform_admin": "Tenant, người dùng, cấu hình và nhật ký toàn hệ thống"
+      },
+      "group": {
+        "school_lms": {
+          "overview": "Tổng quan",
+          "people": "Trường & học sinh",
+          "teaching": "Giao bài & hoạt động",
+          "safety": "An toàn & cộng đồng",
+          "setup": "Thiết lập"
+        },
+        "content_studio": {
+          "content": "Chương trình & bài học",
+          "assessment": "Câu hỏi & đề",
+          "library": "Thư viện & duyệt"
+        },
+        "game_ops": {
+          "overview": "Tổng quan",
+          "world": "Thế giới & nhiệm vụ",
+          "economy": "Tiến trình & phần thưởng",
+          "live": "Sự kiện & thi đấu",
+          "assets": "Tài nguyên",
+          "players": "Người chơi"
+        },
+        "live_ops": {
+          "monitor": "Giám sát",
+          "moderation": "Kiểm duyệt",
+          "operations": "Vận hành"
+        },
+        "platform_admin": {
+          "tenants": "Tenant & người dùng",
+          "safety": "An toàn chat",
+          "config": "Cấu hình",
+          "insight": "Báo cáo & nghiên cứu",
+          "records": "Lưu trữ & nhật ký"
+        }
+      }
+    },
+    "search": {
+      "button": "Tìm nhanh",
+      "title": "Tìm nhanh chức năng",
+      "placeholder": "Gõ tên chức năng, ví dụ \"giao bài\"",
+      "inputLabel": "Tìm chức năng",
+      "results": "Kết quả",
+      "emptyTitle": "Không tìm thấy chức năng phù hợp",
+      "emptyHint": "Thử từ khóa ngắn hơn, ví dụ \"học sinh\" hoặc \"báo cáo\". Chỉ chức năng bạn được phép dùng mới hiện ở đây.",
+      "footer": "↑ ↓ để chọn · Enter để mở · Esc để đóng",
+      "shortcutHint": "Ctrl K"
+    },
+    "help": {
+      "label": "Trợ giúp",
+      "search": "Tìm nhanh (Ctrl+K)",
+      "shortcuts": "Phím tắt",
+      "gettingStarted": "Hướng dẫn bắt đầu"
+    },
+    "shortcuts": {
+      "title": "Phím tắt",
+      "search": "Mở Tìm nhanh",
+      "move": "Chọn kết quả trong danh sách",
+      "open": "Mở mục đang chọn",
+      "close": "Đóng hộp thoại",
+      "skip": "Phím Tab đầu tiên: bỏ qua đến nội dung chính",
+      "mac": "Trên máy Mac, dùng phím ⌘ thay cho Ctrl."
+    },
+    "home": {
+      "greeting": {
+        "morning": "Chào buổi sáng",
+        "noon": "Chào buổi trưa",
+        "afternoon": "Chào buổi chiều",
+        "evening": "Chào buổi tối"
+      },
+      "greetingNamed": "{{greeting}}, {{name}}",
+      "lead": "{{workspace}}: {{description}}.",
+      "shortcuts": "Lối tắt",
+      "start": {
+        "title": "Bắt đầu",
+        "progress": "{{done}}/{{total}} bước",
+        "hide": "Ẩn hướng dẫn",
+        "complete": "Đã hoàn tất các bước đầu. Bạn có thể mở lại hướng dẫn từ nút Trợ giúp.",
+        "done": "Đã xong",
+        "unknown": "Chưa kiểm tra được. Thử lại sau ít phút.",
+        "retry": "Thử lại"
+      },
+      "summary": {
+        "title": "Tình hình hôm nay",
+        "open": "Mở tổng quan học tập",
+        "asOf": "Dữ liệu lúc {{time}}"
+      }
+    },
+    "ids": {
+      "tenant": "Đơn vị #{{id}}",
+      "user": "Người dùng #{{id}}",
+      "student": "Học sinh #{{id}}"
     }
   },
   "error": {

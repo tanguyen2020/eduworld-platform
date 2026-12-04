@@ -5,6 +5,7 @@
 import { Button, Card, Empty, Skeleton, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
+import { IdLabel } from '../../../shared/ui/IdLabel';
 import { usePortalRuntime } from '../../../app/runtime';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { useSession } from '../../../session/SessionProvider';
@@ -32,7 +33,7 @@ function AssignmentList({ resourceType, resourceId }: { resourceType: ResourceTy
   if (q.error) return <GameOpsError error={q.error} />;
   if (q.rows.length === 0) return <Empty description={t('gameOps.assignments.none')} />;
   const columns: ColumnsType<TenantAssignment> = [
-    { key: 'tenant', title: t('gameOps.assignments.tenant'), render: (_, a) => a.tenant_name ?? <Typography.Text code>{a.tenant_id.slice(-8)}</Typography.Text> },
+    { key: 'tenant', title: t('gameOps.assignments.tenant'), render: (_, a) => a.tenant_name ?? <IdLabel kind="tenant" id={a.tenant_id} /> },
     { key: 'at', title: t('gameOps.assignments.assignedAt'), render: (_, a) => formatIct(a.assigned_at) },
   ];
   return (

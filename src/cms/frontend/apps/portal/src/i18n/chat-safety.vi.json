@@ -37,6 +37,25 @@
       "resolved": "Đã đóng",
       "reopened": "Mở lại"
     },
+    "category": {
+      "profanity": "Nói tục",
+      "insult": "Xúc phạm",
+      "violence": "Bạo lực",
+      "sexual": "Nội dung người lớn",
+      "drugs": "Chất cấm",
+      "self_harm": "Tự làm hại bản thân",
+      "grooming_scam": "Dụ dỗ, lừa đảo",
+      "politics_religion": "Chính trị, tôn giáo",
+      "pii_pattern": "Lộ thông tin cá nhân",
+      "asked_personal_info": "Hỏi thông tin cá nhân",
+      "spam": "Tin rác",
+      "bullying": "Bắt nạt",
+      "other": "Khác"
+    },
+    "assigneeLabel": {
+      "mine": "Tôi",
+      "other": "Người kiểm duyệt khác"
+    },
     "assignee": {
       "any": "Mọi người",
       "me": "Của tôi",

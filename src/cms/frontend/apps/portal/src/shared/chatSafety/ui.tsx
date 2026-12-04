@@ -5,6 +5,7 @@ import { Result, Tag, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../api/middleware/problem';
 import { ProblemMessage } from '../../shell/ProblemMessage';
+import { IdLabel } from '../ui/IdLabel';
 
 /** Limits of the free-text fields of the chat-safety operations (specs/openapi/eduworld-api.v1.yaml). */
 export const LIMITS = {
@@ -58,7 +59,7 @@ export function SafetyError({ error }: { error: unknown }) {
 export function TenantName({ id, names }: { id?: string | null; names: ReadonlyMap<string, { name: string; code: string }> }) {
   if (!id) return null;
   const x = names.get(id);
-  return x ? <span>{x.name}</span> : <Typography.Text code>{id}</Typography.Text>;
+  return x ? <span>{x.name}</span> : <IdLabel kind="tenant" id={id} />;
 }
 
 export function SeverityTag({ value }: { value?: string | null }) {
@@ -69,3 +70,12 @@ export function SeverityTag({ value }: { value?: string | null }) {
 
 /** Short display of an id (the portal never shows a student's real name outside the school notification — R16). */
 export const shortId = (id?: string | null): string => (id ? id.slice(-8) : '');
+
+/**
+ * Vietnamese/English label of a category code of the sensitive-term catalog (`insult` → "Xúc phạm"); an unknown code
+ * (a category added later) shows the code itself rather than nothing (F143, coordinator review of F122 screenshots).
+ */
+export function categoryLabel(t: (key: string, opts?: { defaultValue: string }) => string, code?: string | null): string {
+  if (!code) return '';
+  return t(`chatSafety.category.${code}`, { defaultValue: code });
+}

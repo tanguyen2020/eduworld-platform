@@ -14,7 +14,7 @@ import { TENANT_TYPES, useTenantList, useUpdateTenant, type TenantSummary, type 
 import { LIMITS } from '../limits';
 import { PageTitle, useLargeScreen } from '../ui';
 import { TenantForm } from './TenantForm';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 export function TenantListPage({ title }: { title: string }) {
   const { t } = useTranslation();
@@ -69,6 +69,7 @@ export function TenantListPage({ title }: { title: string }) {
     <section>
       <PageTitle
         title={title}
+        description={t('platform.tenants.description')}
         extra={
           large ? (
             <ActionGate actionKey="action.platform_admin.tenants.edit">
@@ -80,7 +81,7 @@ export function TenantListPage({ title }: { title: string }) {
         }
       />
       {large ? null : <Alert type="info" showIcon message={t('platform.common.largeScreenReadOnly')} />}
-      <Space wrap>
+      <ListToolbar label={t('platform.tenants.toolbar')}>
         <Input.Search
           aria-label={t('platform.tenants.searchPlaceholder')}
           placeholder={t('platform.tenants.searchPlaceholder')}
@@ -97,9 +98,25 @@ export function TenantListPage({ title }: { title: string }) {
           onChange={setTenantType}
           options={TENANT_TYPES.map((x) => ({ value: x, label: t(`shell.tenantType.${x}`) }))}
         />
-      </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="tenant_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table rowKey="tenant_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{
+          emptyText: (
+            <EmptyState
+              compact
+              title={t('platform.tenants.emptyTitle')}
+              description={t('platform.tenants.emptyHint')}
+              action={
+                large ? (
+                  <ActionGate actionKey="action.platform_admin.tenants.edit">
+                    <Button onClick={() => setForm('new')}>{t('platform.tenants.create')}</Button>
+                  </ActionGate>
+                ) : undefined
+              }
+            />
+          ),
+        }}
+      />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

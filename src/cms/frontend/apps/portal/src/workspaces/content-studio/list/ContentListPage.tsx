@@ -2,8 +2,8 @@
 // type — filters (ContentFilters, remembered per viewer), status Tag, version, "Từ EduWorld" for assigned platform
 // content, the Tenant column for the System Admin (topbar filter → `tenant_ids[]`), and per row Mở / Xóa (soft delete,
 // not for assigned content). Toolbar: Tạo mới (`*.edit`), Nhập (questions, `learning_content.import`). Cards < 768 px.
-import { DomainTag } from '@eduworld/ops-ui';
-import { Button, Flex, Space, Typography } from 'antd';
+import { DomainTag, EmptyState, ListToolbar, PageHeader } from '@eduworld/ops-ui';
+import { Button, Flex, Space } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -85,11 +85,12 @@ export function ContentListPage({ type, title }: { type: ListType; title: string
   return (
     <section aria-labelledby={`ew-cs-list-${type}`}>
       <Flex vertical gap="middle">
-        <Flex justify="space-between" align="center" wrap gap="small">
-          <Typography.Title level={1} id={`ew-cs-list-${type}`}>
-            {title}
-          </Typography.Title>
-          <Space wrap>
+        <PageHeader
+          title={title}
+          titleId={`ew-cs-list-${type}`}
+          description={t(`content_studio.list.description.${type}`, { defaultValue: '' }) || undefined}
+          extra={
+            <>
             {type === 'question' && (
               <ActionGate actionKey="action.content_studio.question_bank.import">
                 <Button onClick={() => navigate('import')}>{t('content_studio.import.open')}</Button>
@@ -102,11 +103,12 @@ export function ContentListPage({ type, title }: { type: ListType; title: string
                 </Button>
               </ActionGate>
             )}
-          </Space>
-        </Flex>
-        <Flex gap="small" wrap align="center">
+            </>
+          }
+        />
+        <ListToolbar label={t('content_studio.list.toolbar')}>
           <ContentFilters type={type} value={filters} onChange={change} platform={access.platform} />
-        </Flex>
+        </ListToolbar>
         {list.error ? <ProblemMessage error={list.error} /> : null}
         <ResponsiveTable<ContentRow>
           rowKey="content_id"
@@ -121,8 +123,22 @@ export function ContentListPage({ type, title }: { type: ListType; title: string
           hasMore={list.hasNextPage}
           onLoadMore={() => void list.fetchNextPage()}
           loadMoreLabel={t('content_studio.loadMore')}
+          empty={
+            <EmptyState
+              title={t('content_studio.list.empty')}
+              description={t('content_studio.list.emptyHint')}
+              action={
+                actions.edit ? (
+                  <ActionGate actionKey={actions.edit}>
+                    <Button type="primary" onClick={() => navigate('new')}>
+                      {t('content_studio.list.create')}
+                    </Button>
+                  </ActionGate>
+                ) : undefined
+              }
+            />
+          }
         />
-        {!list.isFetching && rows.length === 0 && <Typography.Text type="secondary">{t('content_studio.list.empty')}</Typography.Text>}
       </Flex>
       <DeleteContentDialog type={type} row={deleting} onClose={() => setDeleting(null)} />
     </section>

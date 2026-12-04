@@ -221,7 +221,7 @@ describe('Danh sách, sửa, hủy (F081 US2)', () => {
     await renderSchoolLms('/school-lms/school-events', { account: accountWith('qlcm.truong.a', TENANTS.thDemoA, perms) });
     expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument();
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
-    expect(within(nav).queryByRole('link', { name: 'Sự kiện trường' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Sự kiện trường', hidden: true })).toBeNull();
     stopPortals();
     cleanup();
     await renderSchoolEvents(`/school-lms/school-events/${EV.eventScheduled}`, { as: 'ad.truong.b' });
@@ -266,7 +266,7 @@ describe('Tiến độ (F081 US3) và ràng buộc chung (US4)', () => {
     await renderSchoolEvents('/school-lms/schools', { disabledMenus: ['menu.school_lms.school_events'] });
     const nav = await screen.findByRole('navigation', { name: 'Menu điều hướng' });
     await within(nav).findByRole('link', { name: 'Trường' });
-    expect(within(nav).queryByRole('link', { name: 'Sự kiện trường' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Sự kiện trường', hidden: true })).toBeNull();
     stopPortals();
     cleanup();
     const { backend, user } = await renderSchoolEvents('/school-lms/school-events/new');

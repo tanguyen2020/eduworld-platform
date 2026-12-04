@@ -3,13 +3,17 @@
 // network failure of the internal gateway in game_ops/live_ops/platform_admin → "Cần kết nối mạng quản trị (VPN)";
 // Problem Details → translated message by `code` + trace_id, unknown code → generic message. MOCK backend.
 import { OpsThemeProvider } from '@eduworld/ops-ui';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { configure, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../i18n';
 import { ApiError } from '../shared/api/middleware/problem';
 import { MockPortalBackend, problem, renderPortal, stopPortals } from '../test/portal-harness';
 import { ProblemMessage } from './ProblemMessage';
+
+// whole-portal screens on a shared, throttled CPU (other agents run tests too), like liveops-mock.ts
+configure({ asyncUtilTimeout: 60_000 });
+vi.setConfig({ testTimeout: 600_000 });
 
 afterEach(() => stopPortals());
 
