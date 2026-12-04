@@ -7,9 +7,11 @@
 // decides voidability, windows and four-eyes (AGENTS R1, R7, R20).
 import { SearchSelect } from '@eduworld/ops-ui';
 import { Alert, App as AntApp, Button, Descriptions, Drawer, Flex, Form, Input, List, Modal, Space, Table, Tabs, Tag, Typography } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
+import { usePermissions } from '../../../permissions/usePermissions';
+import { useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
 import { useMe } from '../../../shared/api/hooks/useMe';
 import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 import { formatIct } from '../../../shared/release/ict';
@@ -39,6 +41,22 @@ const VOID_ACTION = 'action.game_ops.integrity.void';
 
 const shortId = (id: string) => id.slice(-8);
 const noteOk = (s: string) => s.trim().length >= NOTE_MIN && s.length <= NOTE_MAX;
+
+/**
+ * Names of the tenants (id → name) from listTenants — the list the topbar tenant filter already loads (every page,
+ * cached): the Tenant column shows the name, never the id.
+ */
+function useTenantNames(): ReadonlyMap<string, string> {
+  const { crossTenant } = usePermissions();
+  const tenants = useTenantOptions('', crossTenant);
+  return useMemo(() => new Map((tenants.data ?? []).map((x) => [x.tenant_id, x.name])), [tenants.data]);
+}
+
+/** Tenant cell: the tenant name, or a plain short label while the list loads or when the tenant is not in it. */
+function TenantCell({ tenantId, names }: { tenantId: string; names: ReadonlyMap<string, string> }) {
+  const { t } = useTranslation();
+  return <Typography.Text style={{ whiteSpace: 'nowrap' }}>{names.get(tenantId) ?? t('gameOps.integrity.tenantShort', { id: shortId(tenantId) })}</Typography.Text>;
+}
 
 /** Note field with the 10–1000 counter of the contract (the server validates again). */
 function NoteField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -228,7 +246,12 @@ function VoidDrawer({ row, onClose }: { row: MatchVoid; onClose: () => void }) {
               pagination={false}
               dataSource={eff.rating_recomputes}
               columns={[
-                { key: 'student', title: t('gameOps.integrity.void.recompute'), render: (_, r) => shortId(r.student_id) },
+                {
+                  key: 'student',
+                  title: t('gameOps.integrity.void.recompute'),
+                  // the in-game nickname of the server (never a real name, R16); a short label when the student has none
+                  render: (_, r) => r.nickname || t('gameOps.integrity.void.studentShort', { id: shortId(r.student_id) }),
+                },
                 { key: 'status', title: t('gameOps.integrity.col.status'), render: (_, r) => t(`gameOps.integrity.void.recomputeStatus.${r.status}`) },
               ]}
             />
@@ -288,6 +311,7 @@ function ReviewsTab() {
   const [mode, setMode] = useState<MatchMode | undefined>();
   const [selected, setSelected] = useState<ReviewSummary | null>(null);
   const q = useReviewPages({ status, mode });
+  const names = useTenantNames();
   return (
     <Flex vertical gap="middle">
       <Space wrap>
@@ -322,7 +346,7 @@ function ReviewsTab() {
           scroll={{ x: true }}
           columns={[
             { key: 'ended', title: t('gameOps.integrity.col.endedAt'), render: (_, r) => formatIct(r.match_ended_at) },
-            { key: 'tenant', title: t('gameOps.integrity.col.tenant'), render: (_, r) => <Typography.Text code>{shortId(r.tenant_id)}</Typography.Text> },
+            { key: 'tenant', title: t('gameOps.integrity.col.tenant'), render: (_, r) => <TenantCell tenantId={r.tenant_id} names={names} /> },
             { key: 'mode', title: t('gameOps.integrity.col.mode'), render: (_, r) => t(`gameOps.integrity.mode.${r.mode}`) },
             { key: 'status', title: t('gameOps.integrity.col.status'), render: (_, r) => t(`gameOps.integrity.reviewStatus.${r.status}`) },
             { key: 'signals', title: t('gameOps.integrity.col.signals'), render: (_, r) => r.signal_counts.reduce((n, c) => n + c.count, 0) },
@@ -363,6 +387,7 @@ function VoidsTab() {
   const [status, setStatus] = useState<VoidStatus | undefined>('pending_approval');
   const [selected, setSelected] = useState<MatchVoid | null>(null);
   const q = useVoidPages({ status });
+  const names = useTenantNames();
   return (
     <Flex vertical gap="middle">
       <SearchSelect
@@ -386,7 +411,7 @@ function VoidsTab() {
           scroll={{ x: true }}
           columns={[
             { key: 'requested', title: t('gameOps.integrity.col.requestedAt'), render: (_, v) => formatIct(v.requested_at) },
-            { key: 'tenant', title: t('gameOps.integrity.col.tenant'), render: (_, v) => <Typography.Text code>{shortId(v.tenant_id)}</Typography.Text> },
+            { key: 'tenant', title: t('gameOps.integrity.col.tenant'), render: (_, v) => <TenantCell tenantId={v.tenant_id} names={names} /> },
             { key: 'mode', title: t('gameOps.integrity.col.mode'), render: (_, v) => t(`gameOps.integrity.mode.${v.mode}`) },
             { key: 'reason', title: t('gameOps.integrity.col.reason'), render: (_, v) => t(`gameOps.integrity.reason.${v.reason_code}`) },
             { key: 'status', title: t('gameOps.integrity.col.status'), render: (_, v) => t(`gameOps.integrity.voidStatus.${v.status}`) },

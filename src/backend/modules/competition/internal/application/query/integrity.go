@@ -439,6 +439,7 @@ type VoidEffects struct {
 // RecomputeStatusView is RatingRecomputeStatus of the contract.
 type RecomputeStatusView struct {
 	StudentID       uuid.UUID  `json:"student_id"`
+	Nickname        string     `json:"nickname,omitempty"`
 	Mode            string     `json:"mode"`
 	SubjectID       uuid.UUID  `json:"subject_id"`
 	Status          string     `json:"status"`
@@ -578,7 +579,7 @@ func (q Integrity) voidDetail(ctx context.Context, id uuid.UUID) (out VoidOut, e
 	eff := &VoidEffects{PointsEntries: v.PointsEntries, BracketAnnotated: v.BracketAnnotated, EventPublished: true,
 		RatingRecomputes: make([]RecomputeStatusView, 0, len(recs))}
 	for _, r := range recs {
-		eff.RatingRecomputes = append(eff.RatingRecomputes, RecomputeStatusView{StudentID: r.StudentID, Mode: r.Mode, SubjectID: r.SubjectID,
+		eff.RatingRecomputes = append(eff.RatingRecomputes, RecomputeStatusView{StudentID: r.StudentID, Nickname: r.Nickname, Mode: r.Mode, SubjectID: r.SubjectID,
 			Status: r.Status, MatchesReplayed: r.Replayed, LastError: r.LastError, CompletedAt: r.CompletedAt})
 	}
 	out.Effects = eff

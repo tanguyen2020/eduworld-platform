@@ -26,6 +26,8 @@ const REVIEW_ID = process.env.EW_E2E_F142_REVIEW_ID ?? '';
 const TENANT = process.env.EW_E2E_F142_TENANT ?? '';
 const SHOTS = process.env.EW_E2E_SCREENSHOT_DIR ?? '';
 const PENDING = process.env.EW_E2E_F142_PENDING === '1';
+/** Optional: an APPROVED void (its void_id or match_id) of the synthetic bots — read-only suite below, no write. */
+const APPROVED_VOID_ID = process.env.EW_E2E_F142_APPROVED_VOID_ID ?? '';
 const URL_PATH = '/game-ops/integrity';
 const TITLE = 'Vi phạm thi đấu';
 const FORBIDDEN = 'Không có quyền truy cập';
@@ -265,6 +267,63 @@ test.describe('@F142 Vi phạm thi đấu trên portal (quickstart #26)', () => 
         calls.map((r) => `${r.method} ${apiPath(r)}`),
         'game-admin API called',
       ).toEqual([]);
+    } finally {
+      await s.close();
+    }
+  });
+});
+
+// Read-only (no write, repeatable): the queue and the void list name the tenant (listTenants, never an id chip) and the
+// rating recomputes of an approved void name each player by the in-game nickname of the server (never a raw id or a
+// real name, R16). Runs only with EW_E2E_F142_APPROVED_VOID_ID (an approved void of tenant EW_E2E_F142_TENANT).
+test.describe('@F142 Vi phạm thi đấu — tên tenant và nickname (chỉ đọc)', () => {
+  test.skip(!e2eReady, 'real stack not configured (EW_E2E_PORTAL_URL, EW_E2E_PASSWORD) — OQ F051-9');
+  test.skip(!APPROVED_VOID_ID || !TENANT, 'EW_E2E_F142_APPROVED_VOID_ID / EW_E2E_F142_TENANT not set');
+
+  test('sa.admin: Tenant column shows the tenant name; recompute rows show nicknames', async ({ browser }) => {
+    test.setTimeout(4 * 60_000);
+    const s: Session = await openSession(browser, 'sa.admin');
+    const { page } = s;
+    const rawId = /^(…)?[0-9a-f]{8}$/;
+    try {
+      await spaGoto(page, URL_PATH);
+      await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible({ timeout: 30_000 });
+      const byStatus = page.waitForResponse((r) => isList(REVIEWS)(r) && r.url().includes('status=voided'));
+      await choose(page, 'Trạng thái', 'Đã vô hiệu');
+      expect((await byStatus).status()).toBe(200);
+      const byTenant = page.waitForResponse((r) => isList(REVIEWS)(r) && r.url().includes('tenant_ids='));
+      await pickTenantFilter(page, new RegExp(TENANT, 'i'));
+      expect((await byTenant).status()).toBe(200);
+      const reviews = page.getByTestId('integrity-reviews');
+      const reviewRows = reviews.locator('tbody tr.ant-table-row');
+      await expect(reviewRows.first()).toBeVisible({ timeout: 30_000 });
+      await expect(reviewRows.first()).toContainText(new RegExp(TENANT, 'i'), { timeout: 30_000 });
+      await expect(reviews.locator('code')).toHaveCount(0);
+      await shot(page, 'queue-names');
+
+      const voids = page.waitForResponse((r) => isList(VOIDS)(r) && r.url().includes('status=approved'));
+      await page.getByRole('tab', { name: 'Đề xuất vô hiệu' }).click();
+      const status = page.getByRole('combobox', { name: 'Trạng thái', exact: true });
+      await status.last().click({ force: true });
+      await openOptions(page).filter({ hasText: 'Đã duyệt' }).first().click();
+      const vlist = await voids;
+      // the id names the void or its match (both are printed by the live run)
+      const listed = ((await vlist.json()) as { data: { void_id: string; match_id: string }[] }).data;
+      const vat = listed.findIndex((x) => x.void_id === APPROVED_VOID_ID || x.match_id === APPROVED_VOID_ID);
+      expect(vat, `approved void ${APPROVED_VOID_ID} in ${listed.map((x) => `${x.void_id}/${x.match_id}`).join(', ')}`).toBeGreaterThanOrEqual(0);
+      const vtable = page.getByTestId('integrity-voids');
+      await expect(vtable.locator('tbody tr.ant-table-row').nth(vat)).toContainText(new RegExp(TENANT, 'i'));
+      await expect(vtable.locator('code')).toHaveCount(0);
+      await vtable.locator('tbody tr.ant-table-row').nth(vat).getByRole('button', { name: 'Mở', exact: true }).click();
+      const effects = page.getByTestId('integrity-void-drawer').getByTestId('integrity-void-effects');
+      await expect(effects).toBeVisible({ timeout: 30_000 });
+      const players = await effects.locator('tbody tr.ant-table-row td:first-child').allTextContents();
+      expect(players.length, 'recompute rows').toBeGreaterThan(0);
+      expect(players.filter((p) => rawId.test(p.trim())), `raw ids among ${players.join(', ')}`).toEqual([]);
+      await expect(effects).not.toContainText('Bot F142'); // display name of the synthetic bots never reaches the portal (R16)
+      await settledDrawer(page);
+      await expectNoAxe(page, '.ant-drawer-content');
+      await shot(page, 'void-names');
     } finally {
       await s.close();
     }

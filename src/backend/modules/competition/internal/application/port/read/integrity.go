@@ -120,9 +120,11 @@ type VoidRecord struct {
 	BracketAnnotated bool
 }
 
-// RecomputeRecord is the recompute of one rating key of a void.
+// RecomputeRecord is the recompute of one rating key of a void; Nickname is the in-game nickname of the student (empty
+// when the student has no player profile yet), never a real name (R16).
 type RecomputeRecord struct {
 	StudentID   uuid.UUID
+	Nickname    string
 	Mode        string
 	SubjectID   uuid.UUID
 	Status      string

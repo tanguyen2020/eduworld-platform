@@ -492,6 +492,7 @@
         "open": "Open"
       },
       "expired": "Expired",
+      "tenantShort": "Tenant …{{id}}",
       "detail": {
         "title": "Review detail",
         "participants": "Players",
@@ -530,6 +531,7 @@
         "bracket": "Bracket note",
         "event": "Event published",
         "recompute": "Rating recompute",
+        "studentShort": "Student …{{id}}",
         "game": "XP, season and event points compensation (module game)",
         "gameStatus": {
           "pending": "In progress",

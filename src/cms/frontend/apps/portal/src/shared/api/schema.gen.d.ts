@@ -17120,6 +17120,8 @@ export interface components {
             matches_replayed?: number;
             /** @enum {string} */
             mode: "battle_1v1" | "team_battle" | "timed_quiz";
+            /** @description Nickname của học sinh trong game (ref.player_profiles cùng tenant; rỗng khi chưa có) — không tên thật, R16. Thêm 2026-12-04 (additive) */
+            nickname?: string;
             /** @enum {string} */
             status: "pending" | "done" | "not_applicable" | "failed";
             student_id: components["schemas"]["Uuid"];

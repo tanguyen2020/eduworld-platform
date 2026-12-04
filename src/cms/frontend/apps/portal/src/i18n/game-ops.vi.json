@@ -492,6 +492,7 @@
         "open": "Mở"
       },
       "expired": "Đã hết hạn",
+      "tenantShort": "Tenant …{{id}}",
       "detail": {
         "title": "Chi tiết mục xem xét",
         "participants": "Người chơi",
@@ -530,6 +531,7 @@
         "bracket": "Ghi chú bracket",
         "event": "Đã phát sự kiện",
         "recompute": "Tính lại rating",
+        "studentShort": "Học sinh …{{id}}",
         "game": "Bù XP, điểm mùa, điểm sự kiện (module game)",
         "gameStatus": {
           "pending": "Đang xử lý",

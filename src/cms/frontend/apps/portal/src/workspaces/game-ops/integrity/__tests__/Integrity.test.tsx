@@ -9,7 +9,7 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GAME_ACCOUNTS, renderGameOps } from '../../../../test/game-ops-mock';
-import { cursorPage, type MockPortalBackend, type RecordedRequest } from '../../../../test/mock-backend';
+import { cursorPage, TENANTS, type MockPortalBackend, type RecordedRequest } from '../../../../test/mock-backend';
 import { problem, stopPortals } from '../../../../test/portal-harness';
 
 vi.setConfig({ testTimeout: 600_000, hookTimeout: 120_000 });
@@ -257,5 +257,50 @@ describe('Vi phạm thi đấu — errors and effects (F142-AC-30)', () => {
     expect(effects).toHaveTextContent('Bút toán bù điểm thi đấu: 2');
     expect(effects).toHaveTextContent('Chưa đọc được (module game không phản hồi)');
     expect(within(effects).getByText('Xong')).toBeInTheDocument();
+  });
+});
+
+describe('Vi phạm thi đấu — tenant names and nicknames (F142 polish)', () => {
+  it('the Tenant column of both tabs shows the tenant name from listTenants, a plain short label for an unknown tenant', async () => {
+    const known = review(1, { tenant_id: TENANTS.thDemoA.tenant_id });
+    const unknown = review(2); // TENANT is not in listTenants
+    const voids = [matchVoid({ tenant_id: TENANTS.thDemoA.tenant_id }), matchVoid({ void_id: '0193a4d2-7000-7000-8000-0000000d0002' })];
+    await renderGameOps('/game-ops/integrity', { account: 'sa.admin', setup: (_m, b) => integrityMock(b, [known, unknown], voids) });
+    const table = await screen.findByTestId('integrity-reviews');
+    expect(await within(table).findByText('TH Demo A')).toBeInTheDocument();
+    expect(within(table).getByText('Tenant …0000aa01')).toBeInTheDocument();
+    expect(table.querySelector('code')).toBeNull(); // never the id chip
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đề xuất vô hiệu' }));
+    const vtable = await screen.findByTestId('integrity-voids');
+    expect(await within(vtable).findByText('TH Demo A')).toBeInTheDocument();
+    expect(within(vtable).getByText('Tenant …0000aa01')).toBeInTheDocument();
+    expect(vtable.querySelector('code')).toBeNull();
+  });
+
+  it('the rating recomputes of a void show the player nickname, a short label when the server has none', async () => {
+    const v = matchVoid({
+      status: 'approved',
+      decided_by: OTHER,
+      effects: {
+        points_entries: 2,
+        rating_recomputes: [
+          { student_id: '0193a4d2-7000-7000-8000-00000000ee01', nickname: 'Cá Heo', mode: 'battle_1v1', subject_id: '0193a4d2-7000-7000-8000-00000000cc01', status: 'pending', matches_replayed: 0 },
+          { student_id: '0193a4d2-7000-7000-8000-00000000ee02', mode: 'battle_1v1', subject_id: '0193a4d2-7000-7000-8000-00000000cc01', status: 'done', matches_replayed: 3 },
+        ],
+        bracket_annotated: false,
+        event_published: true,
+        game_compensation: { status: 'done' },
+      },
+    });
+    await renderGameOps('/game-ops/integrity', { account: 'sa.admin', setup: (_m, b) => integrityMock(b, [], [v]) });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đề xuất vô hiệu' }));
+    const status = await screen.findAllByLabelText('Trạng thái');
+    fireEvent.mouseDown(status[status.length - 1]!);
+    fireEvent.click(await screen.findByTitle('Đã duyệt'));
+    fireEvent.click(await within(await screen.findByTestId('integrity-voids')).findByRole('button', { name: 'Mở' }));
+    const effects = await screen.findByTestId('integrity-void-effects');
+    expect(await within(effects).findByText('Cá Heo')).toBeInTheDocument();
+    expect(within(effects).getByText('Học sinh …0000ee02')).toBeInTheDocument();
+    expect(within(effects).queryByText('0000ee01')).toBeNull();
   });
 });

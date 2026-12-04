@@ -7466,6 +7466,10 @@ components:
       properties:
         student_id:
           $ref: '#/components/schemas/Uuid'
+        nickname:
+          type: string
+          maxLength: 32
+          description: Nickname của học sinh trong game (ref.player_profiles cùng tenant; rỗng khi chưa có) — không tên thật, R16. Thêm 2026-12-04 (additive)
         mode:
           type: string
           enum:

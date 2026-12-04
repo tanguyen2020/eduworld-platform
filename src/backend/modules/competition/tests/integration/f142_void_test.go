@@ -131,6 +131,19 @@ func TestF142ApproveReject(t *testing.T) {
 	if n := v.count(`SELECT count(*) FROM competition.rating_recomputes WHERE void_id = $1 AND status = 'pending'`, uuid.MustParse(void)); n != 2 {
 		t.Fatalf("recompute rows: %d", n)
 	}
+	// each recompute row names its player by the in-game nickname (ref.player_profiles), never a real name (R16)
+	approvedEff, _ := r.body["effects"].(map[string]any)
+	rcs, _ := approvedEff["rating_recomputes"].([]any)
+	nicks := map[string]string{}
+	for _, x := range rcs {
+		rc, _ := x.(map[string]any)
+		sid, _ := rc["student_id"].(string)
+		nick, _ := rc["nickname"].(string)
+		nicks[sid] = nick
+	}
+	if len(rcs) != 2 || nicks[a.id.String()] != a.nickname || nicks[b.id.String()] != b.nickname {
+		t.Fatalf("recompute nicknames: %v (want %s, %s)", approvedEff["rating_recomputes"], a.nickname, b.nickname)
+	}
 	if n := v.count(`SELECT count(*) FROM competition.integrity_reviews WHERE match_id = $1 AND status = 'voided'`, m); n != 0 {
 		// no review existed: none voided
 		t.Fatalf("unexpected voided review: %d", n)

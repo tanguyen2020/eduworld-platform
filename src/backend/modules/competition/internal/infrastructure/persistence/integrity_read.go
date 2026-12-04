@@ -329,10 +329,14 @@ func (IntegrityRead) Recomputes(ctx context.Context, void uuid.UUID) ([]read.Rec
 	if err != nil {
 		return nil, err
 	}
-	// tenancyguard:ok rating_recomputes of the session tenant (RLS + infra.current_tenant_id()), live rows
-	rows, err := t.QueryContext(ctx, `SELECT student_id, mode, subject_id, status, matches_replayed, last_error, completed_at
-		FROM competition.rating_recomputes WHERE void_id = $1 AND tenant_id = infra.current_tenant_id() AND deleted_at IS NULL
-		ORDER BY student_id, mode, subject_id LIMIT 40`, void)
+	// tenancyguard:ok rating_recomputes of the session tenant (RLS + infra.current_tenant_id()), live rows; ref.player_profiles of
+	// the same tenant (nickname only, R16)
+	rows, err := t.QueryContext(ctx, `SELECT r.student_id, COALESCE(pp.nickname, ''), r.mode, r.subject_id, r.status, r.matches_replayed,
+		r.last_error, r.completed_at
+		FROM competition.rating_recomputes r
+		LEFT JOIN ref.player_profiles pp ON pp.student_id = r.student_id AND pp.tenant_id = r.tenant_id
+		WHERE r.void_id = $1 AND r.tenant_id = infra.current_tenant_id() AND r.deleted_at IS NULL
+		ORDER BY r.student_id, r.mode, r.subject_id LIMIT 40`, void)
 	if err != nil {
 		return nil, fmt.Errorf("rating recomputes: %w", err)
 	}
@@ -342,7 +346,7 @@ func (IntegrityRead) Recomputes(ctx context.Context, void uuid.UUID) ([]read.Rec
 		var r read.RecomputeRecord
 		var lastErr sql.NullString
 		var done sql.NullTime
-		if err := rows.Scan(&r.StudentID, &r.Mode, &r.SubjectID, &r.Status, &r.Replayed, &lastErr, &done); err != nil {
+		if err := rows.Scan(&r.StudentID, &r.Nickname, &r.Mode, &r.SubjectID, &r.Status, &r.Replayed, &lastErr, &done); err != nil {
 			return nil, err
 		}
 		r.LastError, r.CompletedAt = nullStrPtr(lastErr), nullTime(done)
