@@ -15,6 +15,7 @@ import { useSchoolOptions } from '../schools/useSchools';
 import { AllowedHoursField } from './AllowedHoursField';
 import { CurfewSettingsCard } from './CurfewSettingsCard';
 import { DailyPlayLimitCard } from './DailyPlayLimitCard';
+import { settingValue } from './tenantSettingsForm';
 import { useSchoolSettings, useUpdateSchoolSettings, type SchoolSettings } from './useSettings';
 
 type PolicyForm = Pick<SchoolSettings, 'allowed_hours' | 'school_leaderboard_enabled' | 'student_club_creation'>;
@@ -22,7 +23,10 @@ const POLICY_FIELDS = ['allowed_hours', 'school_leaderboard_enabled', 'student_c
 
 export function policyPatch(before: SchoolSettings, after: PolicyForm): Partial<SchoolSettings> {
   const patch: Record<string, unknown> = {};
-  for (const f of POLICY_FIELDS) if (JSON.stringify(after[f] ?? null) !== JSON.stringify(before[f] ?? null)) patch[f] = after[f] ?? null;
+  for (const f of POLICY_FIELDS) {
+    const a = settingValue(f, after[f]);
+    if (JSON.stringify(a) !== JSON.stringify(settingValue(f, before[f]))) patch[f] = a;
+  }
   return patch as Partial<SchoolSettings>;
 }
 

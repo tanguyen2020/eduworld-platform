@@ -15,13 +15,22 @@ export type TenantSettingsForm = Pick<TenantSettings, 'allowed_hours' | 'inactiv
 
 const FIELDS = ['allowed_hours', 'inactive_student_cleanup_days', 'gameplay_chat_retention_days', 'default_locale'] as const;
 
+/**
+ * Value of a settings field as sent in a merge patch: `null` when unset. The access-hours editor of a scope without hours
+ * yields `{ windows: undefined }` (serialised `{}`), which is "not set" too — never sent (AllowedHours requires `windows`).
+ */
+export function settingValue(field: string, v: unknown): unknown {
+  if (field === 'allowed_hours' && v && typeof v === 'object' && !Array.isArray((v as { windows?: unknown }).windows)) return null;
+  return v ?? null;
+}
+
 /** JSON Merge Patch of the changed fields only (read-only `effective_cleanup_days` never sent). */
 export function mergePatch(before: TenantSettings, after: TenantSettingsForm, editable: ReadonlySet<string>): Partial<TenantSettings> {
   const patch: Record<string, unknown> = {};
   for (const f of FIELDS) {
     if (!editable.has(f)) continue;
-    const a = after[f] ?? null;
-    const b = before[f] ?? null;
+    const a = settingValue(f, after[f]);
+    const b = settingValue(f, before[f]);
     if (JSON.stringify(a) !== JSON.stringify(b)) patch[f] = a;
   }
   return patch as Partial<TenantSettings>;

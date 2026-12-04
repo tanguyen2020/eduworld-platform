@@ -14,6 +14,7 @@
 // The describe "quickstart T050" at the end runs every other step of the quickstart (live run 2026-12-03, see there).
 import { randomUUID } from 'node:crypto';
 import { expect, request as pwRequest, test, type APIRequestContext, type APIResponse, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { uuidv7 } from '../../../src/shared/api/ids';
 import { e2eReady, signIn } from '../support/auth';
 import { flagRow, holdPermissions, readFlag, setFlag, type FlagState, type FlagTarget } from '../support/featureFlags';
 import { openOptions, openSelect, spaGoto } from '../support/nav';
@@ -439,7 +440,11 @@ test.describe('@F122-live quickstart T050 (các bước còn lại)', () => {
     await withSession(browser, 'ad.truong.a', async ({ page }) => {
       await spaGoto(page, '/school-lms/safety-notifications');
       await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toBeVisible({ timeout: 60_000 });
-      const listed = apiResponse(page, /\/tenant\/safety\/school-notifications$/, 'GET');
+      // "Tất cả" sends no acknowledged filter (the first load asks for the pending ones only)
+      const listed = page.waitForResponse(
+        (r) => /\/tenant\/safety\/school-notifications$/.test(new URL(r.url()).pathname) && !new URL(r.url()).searchParams.has('acknowledged'),
+        { timeout: 60_000 },
+      );
       await pick(page, 'Trạng thái', 'Tất cả');
       const res = await listed;
       expect(res.status()).toBe(200);
@@ -1173,9 +1178,12 @@ async function gamePlayer(username: string): Promise<Player> {
   const login = await anon.post('auth/game/login', {
     data: { username, password: process.env.EW_E2E_PASSWORD, device_id: device, client_version: '0.9.0', platform: 'web' },
   });
+  const status = login.status();
+  // read before disposing the context (the body goes with it); the body holds tokens: never printed
+  const body = (status === 200 ? await login.json() : {}) as { tokens: { access_token: string }; bootstrap: { tenant_id: string; user: { user_id: string } } };
+  const problem = status === 200 ? '' : await login.text();
   await anon.dispose();
-  expect(login.status(), `${username}: gameLogin (one login per run — Keycloak locks repeated grants)`).toBe(200);
-  const body = (await login.json()) as { tokens: { access_token: string }; bootstrap: { tenant_id: string; user: { user_id: string } } };
+  expect(status, `${username}: gameLogin (one login per run — Keycloak locks repeated grants) ${problem}`).toBe(200);
   const api = await pwRequest.newContext({
     baseURL: GAME_API,
     extraHTTPHeaders: {
@@ -1185,7 +1193,11 @@ async function gamePlayer(username: string): Promise<Player> {
       'Accept-Language': 'vi-VN',
     },
   });
-  const gs = await api.post('game/sessions', { headers: { 'Idempotency-Key': randomUUID() }, data: { client_platform: 'web', client_version: '0.9.0' } });
+  let gs = await api.post('game/sessions', { headers: { 'Idempotency-Key': uuidv7() }, data: { client_platform: 'web', client_version: '0.9.0' } });
+  if (gs.status() === 409) {
+    // a session left on another device (e.g. an interrupted earlier run): the client confirms and takes over (new key)
+    gs = await api.post('game/sessions', { headers: { 'Idempotency-Key': uuidv7() }, data: { client_platform: 'web', client_version: '0.9.0', takeover: true } });
+  }
   expect(gs.status(), `${username}: createGameSession`).toBeLessThan(300);
   const session = ((await gs.json()) as { game_session_id: string }).game_session_id;
   return {
@@ -1201,7 +1213,7 @@ async function gamePlayer(username: string): Promise<Player> {
 
 /** Sets "Cho học sinh tạo câu lạc bộ" of the first school (DEMOA1) on the school settings tab; returns the value before. */
 async function setClubCreation(page: Page, on: boolean): Promise<boolean> {
-  await spaGoto(page, '/school-lms/settings');
+  await page.goto('/school-lms/settings'); // full load: no dialog of an earlier step left open
   await page.getByRole('tab', { name: 'Cài đặt trường', exact: true }).click();
   await openSelect(page, 'Trường');
   await openOptions(page).first().click();
@@ -1213,10 +1225,46 @@ async function setClubCreation(page: Page, on: boolean): Promise<boolean> {
     await sw.click();
     const saved = apiResponse(page, /\/schools\/[^/]+\/settings$/, 'PATCH');
     await card.getByRole('button', { name: 'Lưu', exact: true }).click();
-    expect((await saved).status()).toBe(200);
+    const res = await saved;
+    expect(res.status(), `updateSchoolSettings ${res.request().postData()} → ${await res.text()}`).toBe(200);
   }
   return before;
 }
+
+/** Archives every synthetic "E2E F122 CLB …" club of the school (active or pending) from the portal list; a full page load first closes any open dialog. */
+async function archiveSyntheticClubs(page: Page): Promise<void> {
+  for (const status of ['Đang hoạt động', 'Chờ duyệt']) {
+    for (let i = 0; i < 5; i++) {
+      await page.goto('/school-lms/clubs');
+      await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toBeVisible({ timeout: 60_000 });
+      await pick(page, 'Trạng thái', status);
+      await page.waitForTimeout(2000);
+      const row = tableRows(page).filter({ hasText: 'E2E F122 CLB' }).first();
+      if (!(await row.count())) break;
+      await row.getByRole('button', { name: 'Lưu trữ', exact: true }).click();
+      const archived = apiResponse(page, /\/social\/clubs\/[^/]+:archive$/, 'POST');
+      await page.getByRole('dialog').getByRole('button', { name: 'Lưu trữ', exact: true }).click();
+      const res = await archived;
+      test.info().annotations.push({ type: 'cleanup', description: `archive synthetic club (${status}): ${res.status()}` });
+      expect(res.status()).toBe(204); // archiveClub: 204 No Content
+    }
+  }
+}
+
+test.describe('@F122-live quickstart T050 — club (bước 23, dọn dữ liệu tổng hợp)', () => {
+  test.skip(!e2eReady || process.env.EW_E2E_CLUB_CLEANUP !== '1', 'cleanup after an interrupted step 23 run (EW_E2E_CLUB_CLEANUP=1)');
+  test.use({ actionTimeout: 45_000, navigationTimeout: 90_000 });
+  test('step 23 (cleanup): archive the synthetic clubs, student_club_creation off', async ({ browser }) => {
+    await withSession(browser, 'ad.truong.a', async ({ page }) => {
+      try {
+        await archiveSyntheticClubs(page);
+      } finally {
+        await setClubCreation(page, false);
+        expect(await setClubCreation(page, false)).toBe(false);
+      }
+    });
+  });
+});
 
 test.describe('@F122-live quickstart T050 — club (bước 23, duyệt/gỡ thành viên)', () => {
   test.skip(!e2eReady || !CLUB_WRITE, 'writes a SYNTHETIC club with two seeded students (EW_E2E_CLUB_WRITE=1)');
@@ -1236,11 +1284,12 @@ test.describe('@F122-live quickstart T050 — club (bước 23, duyệt/gỡ th�
         const owner = await gamePlayer(CLUB_OWNER);
         players.push(owner);
         // school.updated reaches the chat projection asynchronously: retry the creation while it is still disabled (403)
+        // (a refused attempt creates nothing, so each attempt carries its own Idempotency-Key — a replayed key would return the 403;
+        // keys are UUIDv7, ADR-0089 §4)
         let created!: APIResponse;
-        const key = randomUUID();
         for (let i = 0; i < 20; i++) {
           created = await owner.api.post('social/clubs', {
-            headers: { 'Idempotency-Key': key },
+            headers: { 'Idempotency-Key': uuidv7() },
             data: { club_type: 'interest_group', name: `E2E F122 CLB ${Date.now().toString(36)}`, description: 'Dữ liệu kiểm thử tổng hợp (E2E F122 bước 23)' },
           });
           if (created.status() !== 403) break;
@@ -1267,10 +1316,10 @@ test.describe('@F122-live quickstart T050 — club (bước 23, duyệt/gỡ th�
         // the second student asks to join, the owner accepts (game routes through the gateway)
         const member = await gamePlayer(CLUB_MEMBER);
         players.push(member);
-        const asked = await member.api.post(`social/clubs/${clubId}/join-requests`, { headers: { 'Idempotency-Key': randomUUID() } });
+        const asked = await member.api.post(`social/clubs/${clubId}/join-requests`, { headers: { 'Idempotency-Key': uuidv7() } });
         expect(asked.status(), await asked.text()).toBe(201);
         const requestId = ((await asked.json()) as { request_id: string }).request_id;
-        const accepted = await owner.api.post(`social/club-join-requests/${requestId}:accept`, { headers: { 'Idempotency-Key': randomUUID() } });
+        const accepted = await owner.api.post(`social/club-join-requests/${requestId}:accept`, { headers: { 'Idempotency-Key': uuidv7() } });
         expect(accepted.status(), await accepted.text()).toBe(200);
         mark('step 23: member joined');
 
@@ -1294,7 +1343,7 @@ test.describe('@F122-live quickstart T050 — club (bước 23, duyệt/gỡ th�
         const removed = apiResponse(page, /\/tenant\/social\/clubs\/[^/]+\/members\/[^/]+:remove$/, 'POST');
         await dlg.getByRole('button', { name: 'Gỡ thành viên', exact: true }).last().click();
         const rm = await removed;
-        expect(rm.status(), await rm.text()).toBeLessThan(300);
+        expect(rm.status()).toBe(204); // no body: reading it would throw
         expect((await rm.request().allHeaders())['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
         expect(new URL(rm.url()).pathname).toContain(member.userId);
         mark('step 23: member removed');
@@ -1304,25 +1353,19 @@ test.describe('@F122-live quickstart T050 — club (bước 23, duyệt/gỡ th�
         const view = mine.status() === 200 ? ((await mine.json()) as { my_role?: string | null }) : {};
         expect(view.my_role ?? null).toBeNull();
         await dlg.getByRole('button', { name: 'Close' }).click();
-        await expect(page.getByRole('link', { name: /chat/i })).toHaveCount(0);
+        // no screen to read the club chat: the club row offers members/approve/archive only
+        await expect(activeRow.getByRole('button', { name: /chat|tin nhắn/i })).toHaveCount(0);
+        await expect(activeRow.getByRole('link', { name: /chat|tin nhắn/i })).toHaveCount(0);
       } finally {
-        if (clubId) {
-          // tidy the synthetic club: archive it from the portal list
-          await spaGoto(page, '/school-lms/clubs').catch(() => undefined);
-          await pick(page, 'Trạng thái', 'Đang hoạt động').catch(() => undefined);
-          const row = tableRows(page).filter({ hasText: 'E2E F122 CLB' }).first();
-          if (await row.count()) {
-            await row.getByRole('button', { name: 'Lưu trữ', exact: true }).click();
-            const archived = apiResponse(page, /\/social\/clubs\/[^/]+:archive$/, 'POST');
-            await page.getByRole('dialog').getByRole('button', { name: 'Lưu trữ', exact: true }).click();
-            test.info().annotations.push({ type: 'cleanup', description: `archive synthetic club: ${(await archived).status()}` });
-          }
-        }
         for (const p of players) await p.end();
-        const restored = await setClubCreation(page, before);
-        // read it back: the toggle shows the value before the test
-        expect(await setClubCreation(page, before)).toBe(before);
-        test.info().annotations.push({ type: 'restore', description: `student_club_creation back to ${before} (was ${restored} during the test)` });
+        try {
+          if (clubId) await archiveSyntheticClubs(page);
+        } finally {
+          const restored = await setClubCreation(page, before);
+          // read it back: the toggle shows the value before the test
+          expect(await setClubCreation(page, before)).toBe(before);
+          test.info().annotations.push({ type: 'restore', description: `student_club_creation back to ${before} (was ${restored} during the test)` });
+        }
       }
     });
   });

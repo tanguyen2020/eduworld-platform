@@ -8,8 +8,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { accountWith, IDS, READ_ONLY_PERMS, renderSchoolLms, SCHOOL_PERMS, stopPortals, TENANTS } from '../../../test/school-lms-harness';
 import { MAX_EXCLUDE } from '../student-cleanup/ExcludeDialog';
 import { crossesMidnight, curfewCovers } from './curfewCovers';
+import { policyPatch } from './SchoolSettingsPage';
 import { cleanupWarning, mergePatch } from './tenantSettingsForm';
-import type { TenantSettings } from './useSettings';
+import type { SchoolSettings, TenantSettings } from './useSettings';
 
 afterEach(() => stopPortals());
 
@@ -33,6 +34,17 @@ describe('pure helpers', () => {
     expect(mergePatch(before, after, new Set(['inactive_student_cleanup_days']))).toEqual({ inactive_student_cleanup_days: 30 });
     expect(mergePatch(before, before, new Set(['inactive_student_cleanup_days', 'default_locale']))).toEqual({});
     expect([cleanupWarning(30), cleanupWarning(0), cleanupWarning(180), cleanupWarning(null)]).toEqual([true, false, false, false]);
+  });
+  it('access hours never set stay unset: the empty form value {} is not sent (T050 2026-12-04: 422 allowed_hours.windows REQUIRED)', () => {
+    const school = { school_id: IDS.schoolA, school_leaderboard_enabled: true, student_club_creation: false } as SchoolSettings;
+    // the form of a school without access hours yields allowed_hours = { windows: undefined } (serialised {})
+    const empty = { windows: undefined } as unknown as SchoolSettings['allowed_hours'];
+    expect(policyPatch(school, { allowed_hours: empty, school_leaderboard_enabled: true, student_club_creation: true })).toEqual({ student_club_creation: true });
+    expect(policyPatch(school, { allowed_hours: empty, school_leaderboard_enabled: true, student_club_creation: false })).toEqual({});
+    const hours = { windows: [{ days: ['mon'], from: '07:00', to: '17:00' }] } as SchoolSettings['allowed_hours'];
+    expect(policyPatch({ ...school, allowed_hours: hours }, { allowed_hours: hours, school_leaderboard_enabled: true, student_club_creation: true })).toEqual({ student_club_creation: true });
+    const tenant = { inactive_student_cleanup_days: 180, default_locale: 'vi-VN' } as TenantSettings;
+    expect(mergePatch(tenant, { ...tenant, allowed_hours: empty }, new Set(['allowed_hours']))).toEqual({});
   });
   it('exclusion batch limit mirrors CleanupExclusionRequest.maxItems', () => {
     expect(MAX_EXCLUDE).toBe(500);
