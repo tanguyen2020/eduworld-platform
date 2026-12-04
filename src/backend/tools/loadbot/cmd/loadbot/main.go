@@ -146,7 +146,7 @@ func parse(args []string) (config, error) {
 	fs.StringVar(&c.Area, "area", "main_hub", "hub area joined by every bot")
 	fs.StringVar(&c.ActivityID, "activity-id", "", "published activity of the perf tenants (learners)")
 	fs.StringVar(&c.SubjectID, "subject-id", "", "subject of the matchmaking tickets (match players)")
-	fs.StringVar(&c.Mode, "mode", "ranked_1v1", "matchmaking mode")
+	fs.StringVar(&c.Mode, "mode", "battle_1v1", "matchmaking mode (MatchMode of createMatchmakingTicket; ranked = matchmaking_type skill)")
 	fs.DurationVar(&c.ChatInterval, "chat-interval", 0, "one chat message per interval (0 = preset: ccu 1m, chat 10s, chat_burst 1s; hub/battle/attempt off)")
 	fs.DurationVar(&c.ThinkTime, "think", 20*time.Second, "time between two answers of a learner (answer_rate ≥ 1 s/question)")
 	fs.DurationVar(&c.BattleEvery, "battle-every", 15*time.Minute, "a match player starts a match this often (1 match / 2 sessions of 30 min)")

@@ -12,6 +12,6 @@ exam_session_id: ""                  # open exam session for primary with a shor
 deadline_grace: 30s                  # exam_offline_sync_grace of the environment (EXAM_ENGINE §6)
 hub_area: main_hub
 chat_channel_id: ""                  # a channel primary may post in (replay scenario)
-battle_mode: ranked_1v1
+battle_mode: battle_1v1
 battle_subject_id: ""
 xp_decay: [100, 50, 25, 0, 0]        # PROGRESSION_SYSTEM §3.2 (AC-CMP-209)

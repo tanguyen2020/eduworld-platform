@@ -1,7 +1,8 @@
 // Package battle is the battle behaviour of a bot (TEST_STRATEGY §8.1: one match every two sessions, 5–10
-// questions; TC-PERF-004 matchmaking): createMatchmakingTicket over REST, accept the proposal, answer every
-// battle.question.shown after a think time with a raw response (the server scores, ADR-0016: the bot never sends a
-// score), until battle.match.ended.
+// questions; TC-PERF-004 matchmaking): createMatchmakingTicket over REST, accept the proposal, enter the assigned room
+// with battle.state.request like the game (battle_client.gd, retried on MATCH_NOT_ACTIVE — battle_join_retry; a room
+// nobody enters is cancelled all_left), answer every battle.question.shown after a think time with a raw response
+// (the server scores, ADR-0016: the bot never sends a score), until battle.match.ended.
 package battle
 
 import (
@@ -17,9 +18,12 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/tools/loadbot/internal/restcall"
 )
 
+// joinRetry are the waits before each room entry (CONFIG_DEFAULTS battle_join_retry: 3 retries, ≤ 2 s in all).
+var joinRetry = []time.Duration{0, 250 * time.Millisecond, 500 * time.Millisecond, time.Second}
+
 // Options of one match.
 type Options struct {
-	Mode      string // e.g. ranked_1v1 (createMatchmakingTicket.mode)
+	Mode      string // a MatchMode, e.g. battle_1v1 (createMatchmakingTicket.mode; ranked = matchmaking_type skill)
 	SubjectID string
 	Think     func() time.Duration // time before answering a question (≥ 1 s, answer_rate)
 	Timeout   time.Duration        // whole match including the queue
@@ -57,6 +61,28 @@ func Play(ctx context.Context, rc *restcall.Client, c *wsclient.Conn, m *report.
 		go func() {
 			_, rtt, err := c.Request(ctx, "matchmaking.proposal.accept", map[string]any{"proposal_id": p.ProposalID}, 5*time.Second)
 			m.WS("mm_accept", rtt, err)
+		}()
+	})
+	c.On("matchmaking.match.assigned", func(e wsclient.Envelope) {
+		var a struct {
+			MatchID string `json:"match_id"`
+		}
+		if json.Unmarshal(e.Payload, &a) != nil || a.MatchID == "" {
+			return
+		}
+		go func() {
+			for _, d := range joinRetry {
+				select {
+				case <-time.After(d):
+				case <-ctx.Done():
+					return
+				}
+				_, rtt, err := c.Request(ctx, "battle.state.request", map[string]any{"match_id": a.MatchID}, 5*time.Second)
+				m.WS("battle_join", rtt, err)
+				if err == nil {
+					return
+				}
+			}
 		}()
 	})
 	c.On("battle.question.shown", func(e wsclient.Envelope) {

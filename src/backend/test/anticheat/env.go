@@ -47,7 +47,7 @@ type Fixtures struct {
 	DeadlineGrace time.Duration `yaml:"deadline_grace"` // exam_offline_sync_grace of the environment (EXAM_ENGINE §6)
 	HubArea       string        `yaml:"hub_area"`       // e.g. main_hub
 	ChatChannelID string        `yaml:"chat_channel_id"`
-	BattleMode    string        `yaml:"battle_mode"` // createMatchmakingTicket.mode, e.g. ranked_1v1
+	BattleMode    string        `yaml:"battle_mode"` // createMatchmakingTicket.mode (a MatchMode), e.g. battle_1v1
 	BattleSubject string        `yaml:"battle_subject_id"`
 	// XPDecay: XP share of the n-th completion of the same content (PROGRESSION_SYSTEM §3.2, AC-CMP-209), in percent.
 	XPDecay []int `yaml:"xp_decay"`
@@ -106,7 +106,7 @@ func (f *Fixtures) defaults() {
 		f.XPDecay = []int{100, 50, 25, 0, 0} // AC-CMP-209
 	}
 	if f.BattleMode == "" {
-		f.BattleMode = "ranked_1v1"
+		f.BattleMode = "battle_1v1"
 	}
 }
 
