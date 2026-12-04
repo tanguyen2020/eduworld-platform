@@ -58,6 +58,15 @@ async function expectNoAxe(page: Page, selector: string) {
   expect(found, `${describeFindings(found)}\n${colours.join('\n')}`).toEqual([]);
 }
 
+/**
+ * Waits until the antd drawers stopped moving: a drawer slides and fades in (motion 0.3 s), and axe measuring a
+ * half-transparent panel reports the grey labels (the secondary text token) as low contrast against the page behind.
+ */
+async function settledDrawer(page: Page) {
+  await expect(page.locator('.ant-drawer-content-wrapper[class*="-motion-"], .ant-drawer-mask[class*="-motion-"]')).toHaveCount(0, { timeout: 10_000 });
+  await page.waitForTimeout(300);
+}
+
 const isList = (re: RegExp) => (r: Response) => r.request().method() === 'GET' && re.test(new URL(r.url()).pathname + new URL(r.url()).search);
 
 /** Picks `label` in the antd select named `name` (SearchSelect: typing filters the options). */
@@ -124,6 +133,7 @@ test.describe('@F142 Vi phạm thi đấu trên portal (quickstart #26)', () => 
         timeout: 15_000,
       });
       await expect(drawer).not.toContainText('Bot F142'); // display name of the synthetic bots never reaches the portal (R16)
+      await settledDrawer(page);
       await expectNoAxe(page, '.ant-drawer-content');
 
       if (PENDING) {
@@ -175,6 +185,7 @@ test.describe('@F142 Vi phạm thi đấu trên portal (quickstart #26)', () => 
       });
       await expect(vd.getByRole('button', { name: 'Duyệt vô hiệu' })).toHaveCount(0);
       await expect(vd.getByRole('button', { name: 'Từ chối' })).toHaveCount(0);
+      await settledDrawer(page);
       await expectNoAxe(page, '.ant-drawer-content');
     } finally {
       await s.close();
@@ -221,6 +232,7 @@ test.describe('@F142 Vi phạm thi đấu trên portal (quickstart #26)', () => 
         .toPass({ timeout: 90_000 })
         .catch(() => undefined);
       await expect(vd.getByTestId('integrity-void-effects')).toBeVisible();
+      await settledDrawer(page);
       await expectNoAxe(page, '.ant-drawer-content');
       await shot(page, 'void-effects');
     } finally {

@@ -1,6 +1,6 @@
 # Feature Specification: F142 — Xử lý vi phạm thi đấu: hàng đợi xem xét, vô hiệu trận, tính lại chuỗi rating
 
-**Feature Branch**: `142-match-void-review` · **Created**: 2026-12-03 · **Status**: Ready · **Module**: module `competition` + module `game` + module `chat` + `src/cms/frontend/apps/portal` · **Mốc**: M4b · **Phụ thuộc**: F105, F106, F107, F074
+**Feature Branch**: `142-match-void-review` · **Created**: 2026-12-03 · **Status**: Done · **Module**: module `competition` + module `game` + module `chat` + `src/cms/frontend/apps/portal` · **Mốc**: M4b · **Phụ thuộc**: F105, F106, F107, F074
 **Input**: Đóng OQ-26 theo phương án mặc định ([ADR-0109](../../docs/adr/ADR-0109-vo-hieu-tran-thu-cong-tinh-lai-chuoi-rating-but-toan-bu.md), [Confirmed — owner "chốt hết", 2026-12-03]). Tín hiệu gian lận thi đấu chỉ mở hàng đợi xem xét; System Admin đề xuất vô hiệu một trận, System Admin thứ hai duyệt; hệ quả: tính lại chuỗi Game Rating, bút toán bù Competition Points/XP/điểm mùa, cập nhật bảng xếp hạng kỳ còn mở, ghi chú bracket, thông báo trung tính cho học sinh; màn xem xét trong Game Operations Console. FR nguồn: FR-CMP-007, FR-CMP-008, FR-CMP-009.
 
 ## Clarifications
