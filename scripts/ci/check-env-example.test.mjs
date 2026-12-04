@@ -52,6 +52,7 @@ test('local sample values pass', () => {
     ['EW_SMTP_FROM', 'no-reply@eduworld.local'],
     ['EW_EFFICACY_PSEUDONYM_KEY_FILE', './deploy/compose/secrets/efficacy_pseudonym_key'],
     ['EW_KC_TOKEN_TIMEOUT', '3s'],
+    ['EW_KC_PASSWORD_TIMEOUT', '10s'],
     ['EW_SMTP_PASSWORD', ''],
   ]) {
     assert.equal(valueProblem(k, v), null, `${k}=${v}`);

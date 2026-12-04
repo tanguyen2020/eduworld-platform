@@ -56,7 +56,8 @@ export function valueProblem(key, value) {
   if (/_FILE$/.test(key)) {
     return value.startsWith('./deploy/compose/secrets/') ? null : 'a *_FILE value must be empty or under ./deploy/compose/secrets/';
   }
-  if (/(SECRET|PASSWORD|SIGNING_KEY|CURSOR_KEY|_TOKEN$)/.test(key)) {
+  // a *_TIMEOUT is a duration even when its name says PASSWORD (EW_KC_PASSWORD_TIMEOUT)
+  if (/(SECRET|PASSWORD|SIGNING_KEY|CURSOR_KEY|_TOKEN$)/.test(key) && !/_TIMEOUT$/.test(key)) {
     return value === 'test' || value.includes('change-me') ? null : 'a secret must be empty, "test" (floci) or a change-me placeholder';
   }
   for (const item of value.split(',')) {
