@@ -61,3 +61,24 @@ make godot-test
 | 13 | ⏳ seed không có video 2 nhánh (LOCAL_DEVELOPMENT §5.2) | — |
 
 Còn lại cho Done: kịch bản 1, 2, 4, 5, 12, 13 và phần hình ảnh của 3, 7, 8, 10 (người xem trên PC/thiết bị), đo 720p@30 trên DEV-AND-MID1 (T038), Postman (T039).
+
+**2026-12-04 — T041 phần API/gateway/CMS, stack compose (`http://localhost:9080/api/v1`, gateway nội bộ `:9180`), không Godot** (Godot do agent khác giữ). Seed mở rộng bằng `make seed-media` (dữ liệu **tổng hợp** [DEV], R17): video rẽ nhánh "[DEV] Video rẽ nhánh (3:20)" `01a23eaf-5b00-7ee8-9c09-05bed1f2a3bf` (điểm rẽ `bo-song` ở 00:10, hai đoạn kết `vao-nuoc`/`len-bo` dùng lại clip tổng hợp). Mỗi tài khoản đăng nhập **một lần** qua `/auth/{game,portal}/login` (mật khẩu chỉ qua env, không ghi log), token gia hạn bằng refresh: `hs.binh.3a` (thay `hs.an.3a` đang được agent khác dùng, cùng tenant/khối), `hs.dung.7a`, `cm.noidung`, `cm.duyet`, `sa.admin`, `ad.truong.a`, `qlcm.truong.a` (seed).
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 1 | ✅ `updateCmsActivityDraft` với `at_ms` 250000 > `duration_ms` 200000 → `422 ACTIVITY_CONFIG_INVALID`, `/config/content/embedded_questions/0/at_ms` "must be before the end of the video"; cùng body `at_ms` 90000 → `200` (draft platform `[DEV] QA F065 quickstart video`, `cm.noidung`) | trace `3bbac845f6788cef2c111516a0332366` |
+| 2 | ✅ phần API: video platform "[DEV] Video bảng nhân" đã publish được gán cho `th-demo-a` **không kèm media** (tenant không có biến thể Theora đọc được) → `hs.binh.3a` start `422 VIDEO_NOT_READY`, 0 attempt; gỡ gán ngay sau (`204`). Trạng thái "đang transcode" đúng nghĩa không dựng được trên stack: publish bị chặn `MEDIA_NOT_READY` và không có API transcode lại — đường này có ở integration testcontainers. ⏳ `ui.video.not_ready` — chờ Godot | trace `857b5661e9cbe18eb3911ffb692d46b6` |
+| 6, 9, 11 | ✅ lại qua collection Postman T039 với token học sinh thật: start `201`, heartbeat `200`, resume `200`, submit/replay/409. **Lỗi tìm thấy (collection):** script start lấy `options[].option_id` trong khi `QuestionRender` dùng `options[].id` → câu chèn gửi `option_id` rỗng → `422`, nộp `422 CUE_ANSWER_REQUIRED` (7 assertion fail). Đã sửa `generate.mjs` (`opts[0].id`), sinh lại, `--check` khớp; gọi tay cùng body với `id` → `200`. Chạy lại collection sau sửa: ⏳ stack dừng lúc 09:00 (engine khởi động lại) và giờ giới nghiêm 21:30 — chạy lại khi stack lên | lượt đỏ: attempt `01a23ebf-d68d-7c77-ba2f-6927a3b6ec40` |
+| 12 | ✅ `hs.dung.7a` (`pgd-demo`) gọi GET, progress, responses, submit, simulation-runs trên attempt video/nghe/mô phỏng của `hs.binh.3a` → 15/15 `404 ATTEMPT_NOT_FOUND`; token nhân sự `ad.truong.a` trên route người chơi → `403 GAME_ACCESS_STUDENT_ONLY` (F065-AC-13) | trace `44203e174ef68c0209eb6bbd2830d9c5`, `fb3a29093c5641070edac3cc722f7483`, `68c8ce6df84ad42fbedd98c82e9657cd` |
+| 13 | ✅ phần API: payload có `branches` (không `target_segment_id`) + `segments` `is_ending`; heartbeat thời gian thực tới 10 s; `branch_choice` `vao-nuoc` → `200 next_segment_id = vao-nuoc`; cùng key → `Idempotent-Replayed: true`; lựa chọn khác → `409 CONFLICT`; `video_branch_choices` 1 dòng; submit `200 graded`, `reached_ending = true` (xem 5 %), `activity.completed` 1. ⏳ video dừng + hiện lựa chọn — chờ Godot | attempt `01a23eb0-8c2b-72ae-9f4d-f90e54bbd333`, trace `a3b43be7d62d52ebe01edf6a4201081f` |
+| 3, 4, 5, 7, 8, 10 (phần hình) | ⏳ chờ Godot (lệnh dưới) | — |
+
+Lệnh Godot khi được dùng tiến trình Godot (một lần đăng nhập `hs.binh.3a`, ngoài giờ giới nghiêm):
+
+```bash
+EDUWORLD_IT_API_BASE_URL=http://localhost:9080/api/v1 EDUWORLD_IT_STUDENT_PASSWORD=$EW_SEED_PASSWORD EDUWORLD_IT_CLIENT_VERSION=0.1.0 \
+  EDUWORLD_IT_VIDEO_ACTIVITY_ID=01a2207c-9a2f-7093-80ca-03d73caf2300 \
+  "$GODOT" --headless --path src/game -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -c -a res://tests/integration/video/test_video_flow.gd -rd res://reports
+```
+
+Kịch bản 4, 5 (phụ đề vi/en, thanh tua + toast), hình của 3/7/8/10/13 và đo 720p@30 trên DEV-AND-MID1 (T038) cần người xem/thiết bị.

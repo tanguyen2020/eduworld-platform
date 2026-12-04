@@ -169,7 +169,7 @@ Mọi chiến lược chấm đều tự động nên `submitted → graded` di�
 | competition | ✘ | — | Reconnect trong trận do module competition xử lý |
 | exam | ✔, deadline không dừng | đến `deadline_at` | [EXAM_ENGINE](EXAM_ENGINE.md) |
 
-Resume trả về item (render payload + `presentation`), phản hồi đã lưu, phản hồi đã nhận (theo §8), số gợi ý đã mở từng item và thời gian còn lại, **trên đúng version đã ghim**. Đổi thiết bị giữa chừng (ADR-0031): tiếp tục trên thiết bị mới, một attempt chỉ active trên một thiết bị.
+Resume trả về item (render payload + `presentation`), phản hồi đã lưu (`saved_responses` — cả trong response của start lại attempt đang mở lẫn `getActivityAttempt`, vì game hiển thị thẳng response của start), phản hồi đã nhận (theo §8), số gợi ý đã mở từng item và thời gian còn lại, **trên đúng version đã ghim**. Đổi thiết bị giữa chừng (ADR-0031): tiếp tục trên thiết bị mới, một attempt chỉ active trên một thiết bị.
 
 ### 6.4. Dữ liệu lưu trữ [Confirmed]
 

@@ -163,6 +163,10 @@ func TestAudioLessonAttempt(t *testing.T) {
 		again.str("render", "render_payload", "resume_position_ms") != "30000" {
 		t.Fatalf("resume: %s", again.raw)
 	}
+	// The game client renders the start response as is: the resumed start carries the answers too (T051 quickstart).
+	if len(again.items("saved_responses")) != 2 {
+		t.Fatalf("resumed start without its answers: %s", again.raw)
+	}
 	if kept := must(t, c.do(t, http.MethodGet, "/learning/activity-attempts/"+id, hsAn, nil, nil), http.StatusOK, "get resumed"); len(kept.items("saved_responses")) != 2 {
 		t.Fatalf("answers kept: %s", kept.raw)
 	}

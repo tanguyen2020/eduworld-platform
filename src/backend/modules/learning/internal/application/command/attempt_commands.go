@@ -72,7 +72,30 @@ func (h Attempts) resumeView(ctx context.Context, a attempt.Attempt) (dto.Attemp
 	if err != nil {
 		return dto.AttemptView{}, err
 	}
-	return h.view(ctx, a, nil, src, nil, nil)
+	saved, err := h.savedResponses(ctx, a)
+	if err != nil {
+		return dto.AttemptView{}, err
+	}
+	return h.view(ctx, a, nil, src, saved, nil)
+}
+
+// savedResponses are the saved_responses of a resumed attempt (F066-AC-07): the latest response of every answered item
+// in item order, with the hints already revealed (the game client renders the start response as is).
+func (h Attempts) savedResponses(ctx context.Context, a attempt.Attempt) ([]dto.SavedResponseView, error) {
+	if len(a.Items) == 0 {
+		return []dto.SavedResponseView{}, nil
+	}
+	latest, err := h.Store.LatestResponses(ctx, a.ID)
+	if err != nil {
+		return nil, err
+	}
+	saved := make([]dto.SavedResponseView, 0, len(latest))
+	for _, it := range a.Items {
+		if r, ok := latest[it.Position]; ok {
+			saved = append(saved, dto.SavedResponseView{Position: it.Position, Response: r, HintsRevealed: it.HintsRevealed})
+		}
+	}
+	return saved, nil
 }
 
 // StartActivity starts (or resumes) an attempt on the current release of an activity (F030-AC-01…AC-06): the version

@@ -133,7 +133,7 @@
               "  pm.collectionVariables.set('cue_id', cue.cue_id);",
               "  const item = (b.items || []).find(function (i) { return i.position === cue.position; });",
               "  const opts = (item && item.render_payload && item.render_payload.options) || [];",
-              "  if (!pm.environment.get('cue_option_id') && opts.length) { pm.collectionVariables.set('cue_option_id', opts[0].option_id); }",
+              "  if (!pm.environment.get('cue_option_id') && opts.length) { pm.collectionVariables.set('cue_option_id', opts[0].id); }",
               "}"
             ]
           }

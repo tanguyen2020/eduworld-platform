@@ -1,5 +1,5 @@
 {
-  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): media lessons for Toán khối 3, TENANT content of th-demo-a (platform media cannot be assigned to a tenant yet — learning has no media handler for assignToTenants — so a student only plays the media of its own tenant), loaded by `make seed-media` (after `make seed-content`): author qlcm.truong.a, reviewer sa.admin (System Admin also uploads the media for th-demo-a: no seeded user of the tenant has media.upload). The video and the audio are SYNTHETIC clips (ffmpeg test pattern + sine tone) generated in a throwaway container of the media-tools image at seed time — never committed; the WebVTT subtitles are the small files of seed/media. Everything goes through the real media pipeline (presign → PUT → complete-upload → worker transcode to Theora ogv_480/ogv_720 + MP4/HLS, Ogg Vorbis — F027) and the CMS workflow. F065 T030/T041: video_lesson 3:20, 2 chapters, vi/en subtitles, required cue at 01:30. F066 T040/T051: audio_lesson with 2 plays; physics.lever simulation balanced by 2 kg at slot 2 against 1 kg at slot 4. Fake data, not reviewed by EdTech, never for real tenants.",
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): media lessons for Toán khối 3, TENANT content of th-demo-a (platform media cannot be assigned to a tenant yet — learning has no media handler for assignToTenants — so a student only plays the media of its own tenant), loaded by `make seed-media` (after `make seed-content`): author qlcm.truong.a, reviewer sa.admin (System Admin also uploads the media for th-demo-a: no seeded user of the tenant has media.upload). The video and the audio are SYNTHETIC clips (ffmpeg test pattern + sine tone) generated in a throwaway container of the media-tools image at seed time — never committed; the WebVTT subtitles are the small files of seed/media. Everything goes through the real media pipeline (presign → PUT → complete-upload → worker transcode to Theora ogv_480/ogv_720 + MP4/HLS, Ogg Vorbis — F027) and the CMS workflow. F065 T030/T041: video_lesson 3:20, 2 chapters, vi/en subtitles, required cue at 01:30. F066 T040/T051: audio_lesson with 2 plays; audio_lesson \"[DEV] Bài nghe chép số và tên\" with an ordering question and a fill_in_blank question (Đà Nẵng, diacritics may be missing — quickstart scenario 4); F065 scenario 13: video_lesson \"[DEV] Video rẽ nhánh\" with a branch point at 00:10 and two ending segments that reuse the synthetic clip; physics.lever simulation balanced by 2 kg at slot 2 against 1 kg at slot 4. Fake data, not reviewed by EdTech, never for real tenants.",
   "curriculum_code": "GDPT2018_SAMPLE",
   "subject_code": "math",
   "grade_level": 3,
@@ -305,6 +305,118 @@
         },
         "max_score": 1
       }
+    },
+    {
+      "key": "devseed-media-a-q3",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "fill_in_blank",
+        "difficulty": 1,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Nghe chép: bạn Mai sống ở thành phố {{blank:b_1}}."
+            }
+          ]
+        },
+        "render_payload": {
+          "blanks": [
+            {
+              "id": "b_1",
+              "input": "text",
+              "max_length": 30
+            }
+          ]
+        },
+        "answer_key": {
+          "blanks": {
+            "b_1": {
+              "accepted": [
+                "Đà Nẵng"
+              ],
+              "match": "normalized",
+              "allow_diacritics_missing": true
+            }
+          }
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1
+      }
+    },
+    {
+      "key": "devseed-media-a-q4",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "ordering",
+        "difficulty": 1,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Bài nghe: xếp các số theo thứ tự bạn nhỏ đếm"
+            }
+          ]
+        },
+        "render_payload": {
+          "items": [
+            {
+              "id": "i_1",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "một"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "i_2",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "hai"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "i_3",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "ba"
+                  }
+                ]
+              }
+            }
+          ],
+          "shuffle": true
+        },
+        "answer_key": {
+          "order": [
+            "i_1",
+            "i_2",
+            "i_3"
+          ]
+        },
+        "scoring_rule": {
+          "mode": "partial",
+          "partial_method": "adjacent_pairs"
+        },
+        "max_score": 1
+      }
     }
   ],
   "activities": [
@@ -519,6 +631,159 @@
         },
         "completion_rule": {
           "mode": "goals_met"
+        }
+      }
+    },
+    {
+      "key": "audio-fill",
+      "activity_type": "audio_lesson",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "title": "[DEV] Bài nghe chép số và tên (0:45)",
+      "difficulty": 1,
+      "description": "Âm thanh mẫu tự sinh (dữ liệu dev), 3 câu: chọn đáp án, xếp thứ tự, nghe chép; nghe tối đa 2 lần",
+      "instructions": "Nghe rồi trả lời và gõ từ em nghe được",
+      "config": {
+        "content": {
+          "audio_asset_id": "{{media:audio-main}}",
+          "transcript_asset_id": "{{media:audio-transcript}}",
+          "segments": [
+            {
+              "segment_id": "dem-1",
+              "title": {
+                "vi": "Đếm 1–5"
+              },
+              "start_ms": 0,
+              "end_ms": 20000
+            },
+            {
+              "segment_id": "dem-2",
+              "title": {
+                "vi": "Đếm 6–10"
+              },
+              "start_ms": 20000,
+              "end_ms": 45000
+            }
+          ],
+          "questions": [
+            {
+              "question_version_id": "{{question:devseed-media-a-q1}}"
+            },
+            {
+              "question_version_id": "{{question:devseed-media-a-q4}}",
+              "at_ms": 20000
+            },
+            {
+              "question_version_id": "{{question:devseed-media-a-q3}}",
+              "at_ms": 30000
+            }
+          ]
+        },
+        "interaction": {
+          "max_plays": 2,
+          "allow_speed_change": true,
+          "show_transcript": "after_complete"
+        },
+        "evaluation": {
+          "strategies": [
+            "completion",
+            "auto"
+          ],
+          "max_score": 3
+        },
+        "feedback": {
+          "timing": "immediate"
+        },
+        "completion_rule": {
+          "mode": "min_watched_ratio",
+          "min_watched_ratio": 0.9
+        }
+      }
+    },
+    {
+      "key": "video-branch",
+      "activity_type": "video_lesson",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "title": "[DEV] Video rẽ nhánh (3:20)",
+      "difficulty": 1,
+      "description": "Video tương tác mẫu (dữ liệu dev): rẽ nhánh ở 00:10, hai đoạn kết dùng lại clip tự sinh",
+      "instructions": "Xem video và chọn đường đi khi video dừng",
+      "config": {
+        "content": {
+          "video_asset_id": "{{media:video-main}}",
+          "duration_ms": 200000,
+          "subtitles": [
+            {
+              "language": "vi",
+              "subtitle_asset_id": "{{media:video-sub-vi}}",
+              "is_default": true
+            }
+          ],
+          "segments": [
+            {
+              "segment_id": "vao-nuoc",
+              "video_asset_id": "{{media:video-main}}",
+              "is_ending": true
+            },
+            {
+              "segment_id": "len-bo",
+              "video_asset_id": "{{media:video-main}}",
+              "is_ending": true
+            }
+          ],
+          "branches": [
+            {
+              "branch_point_id": "bo-song",
+              "at_ms": 10000,
+              "prompt": {
+                "vi": "Bạn nhỏ nên đi đường nào?"
+              },
+              "options": [
+                {
+                  "option_id": "vao-nuoc",
+                  "label": {
+                    "vi": "Vào nước"
+                  },
+                  "target_segment_id": "vao-nuoc"
+                },
+                {
+                  "option_id": "len-bo",
+                  "label": {
+                    "vi": "Lên bờ"
+                  },
+                  "target_segment_id": "len-bo"
+                }
+              ]
+            }
+          ]
+        },
+        "interaction": {
+          "allow_seek": "watched_only",
+          "playback_rates": [
+            1,
+            1.5
+          ],
+          "allow_subtitles_toggle": true,
+          "autoplay_next_chapter": true
+        },
+        "evaluation": {
+          "strategies": [
+            "completion"
+          ],
+          "max_score": 1
+        },
+        "feedback": {
+          "timing": "immediate"
+        },
+        "completion_rule": {
+          "mode": "min_watched_ratio",
+          "min_watched_ratio": 0.9,
+          "require_required_cues": true
         }
       }
     }

@@ -3,6 +3,7 @@ package write
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -278,4 +279,29 @@ func (AttemptRepo) ScoredAnswerCounts(ctx context.Context, attemptID uuid.UUID) 
 		return 0, 0, fmt.Errorf("attempt answers: %w", err)
 	}
 	return scored, rapid, nil
+}
+
+// LatestResponses implements write.AttemptStore: the latest response of every answered position (resume).
+func (AttemptRepo) LatestResponses(ctx context.Context, attemptID uuid.UUID) (map[int]json.RawMessage, error) {
+	tx, ok := entx.Tx(ctx)
+	if !ok {
+		return nil, entx.ErrNoTransaction
+	}
+	// tenancyguard:ok append-only table without deleted_at, filtered by the session tenant (RLS T as well)
+	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT ON (position) position, response FROM assessment.attempt_answers
+		WHERE attempt_id = $1 AND tenant_id = infra.current_tenant_id() ORDER BY position, answered_at DESC, attempt_no DESC`, attemptID)
+	if err != nil {
+		return nil, fmt.Errorf("attempt answers: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[int]json.RawMessage{}
+	for rows.Next() {
+		var pos int
+		var resp []byte
+		if err := rows.Scan(&pos, &resp); err != nil {
+			return nil, fmt.Errorf("attempt answers: %w", err)
+		}
+		out[pos] = json.RawMessage(resp)
+	}
+	return out, rows.Err()
 }

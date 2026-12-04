@@ -61,15 +61,49 @@ func TestExtraSeedFilesValid(t *testing.T) {
 	}
 	byType := map[string]LessonActivity{}
 	for _, a := range media.Activities {
-		byType[a.ActivityType] = a
+		byType[a.Key] = a
 	}
-	video := byType["video_lesson"].Config["content"].(map[string]any)
+	video := byType["video"].Config["content"].(map[string]any)
 	cues := video["embedded_questions"].([]any)
 	if len(cues) != 1 || cues[0].(map[string]any)["at_ms"] != float64(90000) || len(video["chapters"].([]any)) != 2 ||
 		video["subtitles"].([]any)[0].(map[string]any)["language"] != "vi" || video["duration_ms"] != float64(200000) {
 		t.Fatalf("video lesson: %v", video)
 	}
-	if byType["audio_lesson"].Config["interaction"].(map[string]any)["max_plays"] != float64(2) ||
+	// F065 quickstart scenario 13: a branch point whose options name ending segments.
+	branched := byType["video-branch"].Config["content"].(map[string]any)
+	ending := map[string]bool{}
+	for _, s := range branched["segments"].([]any) {
+		ending[s.(map[string]any)["segment_id"].(string)] = s.(map[string]any)["is_ending"] == true
+	}
+	branches := branched["branches"].([]any)
+	if byType["video-branch"].ActivityType != "video_lesson" || len(branches) != 1 {
+		t.Fatalf("branched video: %v", branched)
+	}
+	for _, o := range branches[0].(map[string]any)["options"].([]any) {
+		if !ending[o.(map[string]any)["target_segment_id"].(string)] {
+			t.Fatalf("branch option %v must lead to an ending segment", o)
+		}
+	}
+	// F066 quickstart scenario 4: a fill_in_blank question of an audio lesson that accepts the answer without diacritics.
+	qtype := map[string]map[string]any{}
+	for _, q := range media.Questions {
+		qtype[q.Key] = q.Body
+	}
+	types := []string{}
+	for _, q := range byType["audio-fill"].Config["content"].(map[string]any)["questions"].([]any) {
+		key := strings.TrimSuffix(strings.TrimPrefix(q.(map[string]any)["question_version_id"].(string), "{{question:"), "}}")
+		types = append(types, qtype[key]["type"].(string))
+		if qtype[key]["type"] == "fill_in_blank" {
+			b := qtype[key]["answer_key"].(map[string]any)["blanks"].(map[string]any)["b_1"].(map[string]any)
+			if b["match"] != "normalized" || b["allow_diacritics_missing"] != true {
+				t.Fatalf("fill_in_blank answer key: %v", b)
+			}
+		}
+	}
+	if byType["audio-fill"].ActivityType != "audio_lesson" || !slices.Contains(types, "fill_in_blank") || !slices.Contains(types, "ordering") {
+		t.Fatalf("audio lesson with fill_in_blank + ordering: %v", types)
+	}
+	if byType["audio"].Config["interaction"].(map[string]any)["max_plays"] != float64(2) ||
 		byType["simulation"].Config["content"].(map[string]any)["template_code"] != "physics.lever" {
 		t.Fatal("audio lesson plays or simulation template")
 	}

@@ -71,7 +71,9 @@ func run(ctx context.Context, lessonsPath, assignmentsPath string, wait time.Dur
 		}
 	}
 	hc := &http.Client{Timeout: 2 * time.Minute}
-	login := func(u string) (string, error) { return devseed.PortalLogin(ctx, hc, api, u, pw) }
+	// One login per account while its token is young (sa.admin is uploader, reviewer of tenant content and assigner).
+	logins := &devseed.Logins{Login: func(ctx context.Context, u string) (string, error) { return devseed.PortalLogin(ctx, hc, api, u, pw) }}
+	login := func(u string) (string, error) { return logins.Token(ctx, u) }
 	wd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -95,7 +97,7 @@ func run(ctx context.Context, lessonsPath, assignmentsPath string, wait time.Dur
 	}
 	mc := &devseed.MediaClient{BaseURL: api, HTTP: hc, Token: admin, RepoDir: wd, Wait: wait, TenantID: tenantID,
 		Generator: docker{image: vals["EW_SEED_MEDIA_IMAGE"]}, S3Addr: strings.TrimSpace(os.Getenv("EW_SEED_S3_ADDR")),
-		Relogin: func(context.Context) (string, error) { return login("sa.admin") }}
+		Relogin: func(ctx context.Context) (string, error) { return logins.Fresh(ctx, "sa.admin") }}
 	uploaded := 0
 	for _, m := range lf.Media {
 		_, up, err := mc.Ensure(ctx, m)

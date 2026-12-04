@@ -88,6 +88,9 @@ type AttemptStore interface {
 	// ScoredAnswerCounts counts the scored answers of an attempt and those flagged rapid_guess (too fast to read the
 	// stem, ANTI_CHEAT §3): eduworld_answers_too_fast_ratio after a submit (ANTI_CHEAT §10).
 	ScoredAnswerCounts(ctx context.Context, attemptID uuid.UUID) (scored, rapid int, err error)
+	// LatestResponses returns the latest response of every answered position of an attempt: the start that resumes an
+	// open attempt answers them as saved_responses (F066-AC-07, F030-AC-05).
+	LatestResponses(ctx context.Context, attemptID uuid.UUID) (map[int]json.RawMessage, error)
 }
 
 // LearningEvent is one row of learning.learning_events (EVENT_DESIGN §5, learning-event.schema.json): written in the
