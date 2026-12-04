@@ -44,6 +44,11 @@ func toDocument(raw []byte, ole map[string]bool) (dom.Document, error) {
 }
 
 func (c *converter) blockList(bs []node, notes []dom.Issue) {
+	if len(bs) == 0 && len(notes) > 0 {
+		// an empty list item still carries its notes (a lost "B." must be reported on its question)
+		c.blocks = append(c.blocks, dom.Block{Notes: notes})
+		return
+	}
 	for _, b := range bs {
 		c.block(b, notes)
 		notes = nil

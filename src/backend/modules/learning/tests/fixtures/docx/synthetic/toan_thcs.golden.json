@@ -1,0 +1,859 @@
+{
+ "synthetic": "SYNTHETIC TEST FIXTURE — dữ liệu tự tạo, không lấy từ sách giáo khoa hay file EdTech (owner 2026-12-03)",
+ "file": "toan_thcs.docx",
+ "subject": "Toán",
+ "job": {
+  "status": "succeeded",
+  "items_total": 18,
+  "items_importable": 18
+ },
+ "questions": [
+  {
+   "no": 1,
+   "label": "Câu 1",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "2^{3} \\cdot 2^{2}",
+     "latex": "2^{3} \\cdot 2^{2}",
+     "display": false
+    },
+    {
+     "source": "2^{6}",
+     "latex": "2^{6}",
+     "display": false
+    },
+    {
+     "source": "2^{5}",
+     "latex": "2^{5}",
+     "display": false
+    },
+    {
+     "source": "4^{5}",
+     "latex": "4^{5}",
+     "display": false
+    },
+    {
+     "source": "2^{1}",
+     "latex": "2^{1}",
+     "display": false
+    },
+    {
+     "source": "a^{m} \\cdot a^{n} = a^{m + n}",
+     "latex": "a^{m} \\cdot a^{n} = a^{m + n}",
+     "display": false
+    },
+    {
+     "source": "2^{3} \\cdot 2^{2} = 2^{3 + 2} = 2^{5}",
+     "latex": "2^{3} \\cdot 2^{2} = 2^{3 + 2} = 2^{5}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 2,
+   "label": "Câu 2",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\{1; 2; 3; 4; 6\\}",
+     "latex": "\\{ 1;2;3;4;6\\}",
+     "display": false
+    },
+    {
+     "source": "\\{1; 2; 3; 4; 6; 12\\}",
+     "latex": "\\{ 1;2;3;4;6;12\\}",
+     "display": false
+    },
+    {
+     "source": "\\{2; 3; 4; 6\\}",
+     "latex": "\\{ 2;3;4;6\\}",
+     "display": false
+    },
+    {
+     "source": "\\{0; 12; 24\\}",
+     "latex": "\\{ 0;12;24\\}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 3,
+   "label": "Câu 3",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "x",
+     "latex": "x",
+     "display": false
+    },
+    {
+     "source": "3x - 7 = 11",
+     "latex": "3x - 7 = 11",
+     "display": false
+    },
+    {
+     "source": "x = \\frac{4}{3}",
+     "latex": "x = \\frac{4}{3}",
+     "display": false
+    },
+    {
+     "source": "x = 4",
+     "latex": "x = 4",
+     "display": false
+    },
+    {
+     "source": "x = 6",
+     "latex": "x = 6",
+     "display": false
+    },
+    {
+     "source": "x = 18",
+     "latex": "x = 18",
+     "display": false
+    },
+    {
+     "source": "-7",
+     "latex": "- 7",
+     "display": false
+    },
+    {
+     "source": "3x = 18 \\Rightarrow x = 6",
+     "latex": "3x = 18 \\Rightarrow x = 6",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 4,
+   "label": "Câu 4",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\left(-\\frac{2}{3}\\right)^{2}",
+     "latex": "\\left( - \\frac{2}{3} \\right)^{2}",
+     "display": false
+    },
+    {
+     "source": "-\\frac{4}{9}",
+     "latex": "- \\frac{4}{9}",
+     "display": false
+    },
+    {
+     "source": "\\frac{4}{9}",
+     "latex": "\\frac{4}{9}",
+     "display": false
+    },
+    {
+     "source": "\\frac{4}{3}",
+     "latex": "\\frac{4}{3}",
+     "display": false
+    },
+    {
+     "source": "-\\frac{4}{3}",
+     "latex": "- \\frac{4}{3}",
+     "display": false
+    },
+    {
+     "source": "\\left(-\\frac{2}{3}\\right)^{2} = \\frac{4}{9}",
+     "latex": "\\left( - \\frac{2}{3} \\right)^{2} = \\frac{4}{9}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 5,
+   "label": "Câu 5",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "-9",
+     "latex": "- 9",
+     "display": false
+    },
+    {
+     "source": "9",
+     "latex": "9",
+     "display": false
+    },
+    {
+     "source": "\\pm 9",
+     "latex": "\\pm 9",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{9}",
+     "latex": "\\sqrt{9}",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{81} = 9",
+     "latex": "\\sqrt{81} = 9",
+     "display": false
+    },
+    {
+     "source": "9 \\geq 0",
+     "latex": "9 \\geq 0",
+     "display": false
+    },
+    {
+     "source": "9^{2} = 81",
+     "latex": "9^{2} = 81",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 6,
+   "label": "Câu 6",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\frac{x}{3} = \\frac{y}{5}",
+     "latex": "\\frac{x}{3} = \\frac{y}{5}",
+     "display": false
+    },
+    {
+     "source": "x + y = 16",
+     "latex": "x + y = 16",
+     "display": false
+    },
+    {
+     "source": "x",
+     "latex": "x",
+     "display": false
+    },
+    {
+     "source": "y",
+     "latex": "y",
+     "display": false
+    },
+    {
+     "source": "x = 6;\\ y = 10",
+     "latex": "x = 6;\\ y = 10",
+     "display": false
+    },
+    {
+     "source": "x = 10;\\ y = 6",
+     "latex": "x = 10;\\ y = 6",
+     "display": false
+    },
+    {
+     "source": "x = 3;\\ y = 5",
+     "latex": "x = 3;\\ y = 5",
+     "display": false
+    },
+    {
+     "source": "x = 8;\\ y = 8",
+     "latex": "x = 8;\\ y = 8",
+     "display": false
+    },
+    {
+     "source": "\\frac{x}{3} = \\frac{y}{5} = \\frac{x + y}{3 + 5} = \\frac{16}{8} = 2",
+     "latex": "\\frac{x}{3} = \\frac{y}{5} = \\frac{x + y}{3 + 5} = \\frac{16}{8} = 2",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 7,
+   "label": "Câu 7",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "ABC",
+     "latex": "ABC",
+     "display": false
+    },
+    {
+     "source": "\\widehat{A} = 70^{\\circ}",
+     "latex": "\\widehat{A} = 70^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "\\widehat{B} = 50^{\\circ}",
+     "latex": "\\widehat{B} = 50^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "C",
+     "latex": "C",
+     "display": false
+    },
+    {
+     "source": "50^{\\circ}",
+     "latex": "50^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "60^{\\circ}",
+     "latex": "60^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "70^{\\circ}",
+     "latex": "70^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "120^{\\circ}",
+     "latex": "120^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "180^{\\circ}",
+     "latex": "180^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "\\widehat{C} = 180^{\\circ} - 70^{\\circ} - 50^{\\circ} = 60^{\\circ}",
+     "latex": "\\widehat{C} = 180^{\\circ} - 70^{\\circ} - 50^{\\circ} = 60^{\\circ}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 8,
+   "label": "Câu 8",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "(a + b)^{2}",
+     "latex": "(a + b)^{2}",
+     "display": false
+    },
+    {
+     "source": "a^{2} + b^{2}",
+     "latex": "a^{2} + b^{2}",
+     "display": false
+    },
+    {
+     "source": "a^{2} + 2ab + b^{2}",
+     "latex": "a^{2} + 2ab + b^{2}",
+     "display": false
+    },
+    {
+     "source": "a^{2} - 2ab + b^{2}",
+     "latex": "a^{2} - 2ab + b^{2}",
+     "display": false
+    },
+    {
+     "source": "2a + 2b",
+     "latex": "2a + 2b",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 9,
+   "label": "Câu 9",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "x^{2} - 9",
+     "latex": "x^{2} - 9",
+     "display": false
+    },
+    {
+     "source": "(x - 3)^{2}",
+     "latex": "(x - 3)^{2}",
+     "display": false
+    },
+    {
+     "source": "(x - 3)(x + 3)",
+     "latex": "(x - 3)(x + 3)",
+     "display": false
+    },
+    {
+     "source": "(x - 9)(x + 1)",
+     "latex": "(x - 9)(x + 1)",
+     "display": false
+    },
+    {
+     "source": "x(x - 9)",
+     "latex": "x(x - 9)",
+     "display": false
+    },
+    {
+     "source": "a^{2} - b^{2} = (a - b)(a + b)",
+     "latex": "a^{2} - b^{2} = (a - b)(a + b)",
+     "display": false
+    },
+    {
+     "source": "b = 3",
+     "latex": "b = 3",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 10,
+   "label": "Câu 10",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\frac{x^{2} - 1}{x + 1}",
+     "latex": "\\frac{x^{2} - 1}{x + 1}",
+     "display": false
+    },
+    {
+     "source": "x \\neq -1",
+     "latex": "x \\neq - 1",
+     "display": false
+    },
+    {
+     "source": "x + 1",
+     "latex": "x + 1",
+     "display": false
+    },
+    {
+     "source": "x - 1",
+     "latex": "x - 1",
+     "display": false
+    },
+    {
+     "source": "x^{2}",
+     "latex": "x^{2}",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{x + 1}",
+     "latex": "\\frac{1}{x + 1}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 11,
+   "label": "Câu 11",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\begin{cases} x + y = 5 \\\\ x - y = 1 \\end{cases}",
+     "latex": "\\left\\{ \\begin{matrix} x + y = 5 \\\\ x - y = 1 \\end{matrix} \\right.",
+     "display": true
+    },
+    {
+     "source": "(x; y) = (3; 2)",
+     "latex": "(x;y) = (3;2)",
+     "display": false
+    },
+    {
+     "source": "(x; y) = (2; 3)",
+     "latex": "(x;y) = (2;3)",
+     "display": false
+    },
+    {
+     "source": "(x; y) = (4; 1)",
+     "latex": "(x;y) = (4;1)",
+     "display": false
+    },
+    {
+     "source": "(x; y) = (5; 0)",
+     "latex": "(x;y) = (5;0)",
+     "display": false
+    },
+    {
+     "source": "2x = 6",
+     "latex": "2x = 6",
+     "display": false
+    },
+    {
+     "source": "x = 3",
+     "latex": "x = 3",
+     "display": false
+    },
+    {
+     "source": "y = 2",
+     "latex": "y = 2",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 12,
+   "label": "Câu 12",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "x^{2} - 5x + 6 = 0",
+     "latex": "x^{2} - 5x + 6 = 0",
+     "display": false
+    },
+    {
+     "source": "x_{1} = -2;\\ x_{2} = -3",
+     "latex": "x_{1} = - 2;\\ x_{2} = - 3",
+     "display": false
+    },
+    {
+     "source": "x_{1} = 2;\\ x_{2} = 3",
+     "latex": "x_{1} = 2;\\ x_{2} = 3",
+     "display": false
+    },
+    {
+     "source": "x_{1} = 1;\\ x_{2} = 6",
+     "latex": "x_{1} = 1;\\ x_{2} = 6",
+     "display": false
+    },
+    {
+     "source": "\\Delta = b^{2} - 4ac",
+     "latex": "\\Delta = b^{2} - 4ac",
+     "display": false
+    },
+    {
+     "source": "x_{1,2} = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}",
+     "latex": "x_{1,2} = \\frac{- b \\pm \\sqrt{\\Delta}}{2a}",
+     "display": true
+    },
+    {
+     "source": "\\Delta = 25 - 24 = 1 > 0",
+     "latex": "\\Delta = 25 - 24 = 1 > 0",
+     "display": false
+    },
+    {
+     "source": "x_{1} = 2",
+     "latex": "x_{1} = 2",
+     "display": false
+    },
+    {
+     "source": "x_{2} = 3",
+     "latex": "x_{2} = 3",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 13,
+   "label": "Câu 13",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\sqrt{12} + \\sqrt{27}",
+     "latex": "\\sqrt{12} + \\sqrt{27}",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{39}",
+     "latex": "\\sqrt{39}",
+     "display": false
+    },
+    {
+     "source": "3\\sqrt{3}",
+     "latex": "3\\sqrt{3}",
+     "display": false
+    },
+    {
+     "source": "5\\sqrt{3}",
+     "latex": "5\\sqrt{3}",
+     "display": false
+    },
+    {
+     "source": "6\\sqrt{3}",
+     "latex": "6\\sqrt{3}",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{12} = 2\\sqrt{3}",
+     "latex": "\\sqrt{12} = 2\\sqrt{3}",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{27} = 3\\sqrt{3}",
+     "latex": "\\sqrt{27} = 3\\sqrt{3}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 14,
+   "label": "Câu 14",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\sqrt[3]{-27}",
+     "latex": "\\sqrt[3]{- 27}",
+     "display": false
+    },
+    {
+     "source": "-3",
+     "latex": "- 3",
+     "display": false
+    },
+    {
+     "source": "3",
+     "latex": "3",
+     "display": false
+    },
+    {
+     "source": "-9",
+     "latex": "- 9",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 15,
+   "label": "Câu 15",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "ABC",
+     "latex": "ABC",
+     "display": false
+    },
+    {
+     "source": "A",
+     "latex": "A",
+     "display": false
+    },
+    {
+     "source": "AB = 3\\ \\text{cm}",
+     "latex": "AB = 3\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "AC = 4\\ \\text{cm}",
+     "latex": "AC = 4\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "\\sin B",
+     "latex": "\\sin B",
+     "display": false
+    },
+    {
+     "source": "\\frac{3}{5}",
+     "latex": "\\frac{3}{5}",
+     "display": false
+    },
+    {
+     "source": "\\frac{4}{5}",
+     "latex": "\\frac{4}{5}",
+     "display": false
+    },
+    {
+     "source": "\\frac{3}{4}",
+     "latex": "\\frac{3}{4}",
+     "display": false
+    },
+    {
+     "source": "\\frac{4}{3}",
+     "latex": "\\frac{4}{3}",
+     "display": false
+    },
+    {
+     "source": "BC = \\sqrt{3^{2} + 4^{2}} = 5",
+     "latex": "BC = \\sqrt{3^{2} + 4^{2}} = 5",
+     "display": false
+    },
+    {
+     "source": "\\sin B = \\frac{AC}{BC} = \\frac{4}{5}",
+     "latex": "\\sin B = \\frac{AC}{BC} = \\frac{4}{5}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 16,
+   "label": "Câu 16",
+   "status": "ready",
+   "type": "multiple_choice",
+   "answer": [
+    "A",
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\sqrt{16} = 4",
+     "latex": "\\sqrt{16} = 4",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{(-5)^{2}} = -5",
+     "latex": "\\sqrt{( - 5)^{2}} = - 5",
+     "display": false
+    },
+    {
+     "source": "|-7| = 7",
+     "latex": "| - 7| = 7",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{a^{2}} = a",
+     "latex": "\\sqrt{a^{2}} = a",
+     "display": false
+    },
+    {
+     "source": "a",
+     "latex": "a",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{(-5)^{2}} = |-5| = 5",
+     "latex": "\\sqrt{( - 5)^{2}} = | - 5| = 5",
+     "display": false
+    },
+    {
+     "source": "\\sqrt{a^{2}} = |a|",
+     "latex": "\\sqrt{a^{2}} = |a|",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 17,
+   "label": "Câu 17",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "y = 2x - 3",
+     "latex": "y = 2x - 3",
+     "display": false
+    },
+    {
+     "source": "2",
+     "latex": "2",
+     "display": false
+    },
+    {
+     "source": "-3",
+     "latex": "- 3",
+     "display": false
+    },
+    {
+     "source": "\\frac{3}{2}",
+     "latex": "\\frac{3}{2}",
+     "display": false
+    },
+    {
+     "source": "3",
+     "latex": "3",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 18,
+   "label": "Câu 18",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "2x + 1 > 7",
+     "latex": "2x + 1 > 7",
+     "display": false
+    },
+    {
+     "source": "x < 3",
+     "latex": "x < 3",
+     "display": false
+    },
+    {
+     "source": "x > 3",
+     "latex": "x > 3",
+     "display": false
+    },
+    {
+     "source": "x \\geq 3",
+     "latex": "x \\geq 3",
+     "display": false
+    },
+    {
+     "source": "x > 4",
+     "latex": "x > 4",
+     "display": false
+    },
+    {
+     "source": "2x > 6 \\Leftrightarrow x > 3",
+     "latex": "2x > 6 \\Leftrightarrow x > 3",
+     "display": false
+    }
+   ]
+  }
+ ]
+}

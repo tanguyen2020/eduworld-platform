@@ -1,8 +1,14 @@
 // F028 research R2 (spike, TC-MATH-001 subset): the LaTeX Pandoc 3.6.4 writes for the OMML catalog of the spike
 // (src/backend/modules/learning/internal/infrastructure/docximport/testdata/pandoc-3.6.4-formulas.json) passes the
 // pre-checks of the portal and renders with its MathJax 4, so a Word formula needs no rewriting after import.
-import { describe, expect, it } from 'vitest';
-import { checkLatex, renderMath, type MathRenderError } from '@eduworld/ops-ui/content';
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  checkLatex,
+  renderMath,
+  type MathRenderError,
+} from "@eduworld/ops-ui/content";
 
 const PANDOC_LATEX: Record<string, string> = {
   fraction: String.raw`\frac{3}{4}`,
@@ -35,16 +41,78 @@ x - y = 1
   percent: String.raw`25\%`,
 };
 
-describe('Pandoc OMML → LaTeX renders with MathJax 4 (F028 research R2)', () => {
+describe("Pandoc OMML → LaTeX renders with MathJax 4 (F028 research R2)", () => {
   for (const [name, latex] of Object.entries(PANDOC_LATEX)) {
     it(name, async () => {
       expect(checkLatex(latex)).toBeNull();
-      const r = await renderMath(latex, { display: false, language: 'vi' }).catch((e: MathRenderError) => {
-        throw new Error(`${e.code}: ${e.detail ?? ''}`);
+      const r = await renderMath(latex, {
+        display: false,
+        language: "vi",
+      }).catch((e: MathRenderError) => {
+        throw new Error(`${e.code}: ${e.detail ?? ""}`);
       });
-      expect(r.svg.startsWith('<svg')).toBe(true);
-      expect(r.svg).not.toContain('merror');
+      expect(r.svg.startsWith("<svg")).toBe(true);
+      expect(r.svg).not.toContain("merror");
       expect(r.speech_text.length).toBeGreaterThan(0);
     });
   }
+});
+
+// F028-AC-16 (T042) on the SYNTHETIC sample set (self-made Toán/Vật lý/Hóa học files, owner 2026-12-03): every
+// formula the import stores for the set (golden `latex`, src/backend/modules/learning/tests/fixtures/docx/synthetic)
+// passes the portal pre-checks and renders with MathJax 4 — the "render được" half of the metric.
+const SYNTHETIC_DIR = path.resolve(
+  __dirname,
+  "../../../../../../../../../../src/backend/modules/learning/tests/fixtures/docx/synthetic",
+);
+
+interface GoldenFormula {
+  latex: string;
+  display: boolean;
+}
+interface Golden {
+  questions: { label: string; formulas: GoldenFormula[] }[];
+}
+
+function syntheticFormulas(): [string, GoldenFormula][] {
+  const out: [string, GoldenFormula][] = [];
+  const files = fs
+    .readdirSync(SYNTHETIC_DIR)
+    .filter((f) => f.endsWith(".golden.json"))
+    .sort();
+  for (const file of files) {
+    const g = JSON.parse(
+      fs.readFileSync(path.join(SYNTHETIC_DIR, file), "utf8"),
+    ) as Golden;
+    for (const q of g.questions) {
+      for (const f of q.formulas) out.push([`${file} ${q.label}`, f]);
+    }
+  }
+  return out;
+}
+
+describe("SYNTHETIC sample set: every imported formula renders with MathJax 4 (F028-AC-16)", () => {
+  it("renders all formulas of the golden files", async () => {
+    const formulas = syntheticFormulas();
+    expect(formulas.length).toBeGreaterThan(400);
+    const failed: string[] = [];
+    for (const [where, f] of formulas) {
+      const pre = checkLatex(f.latex);
+      if (pre) {
+        failed.push(`${where} ${f.latex}: ${JSON.stringify(pre)}`);
+        continue;
+      }
+      try {
+        const r = await renderMath(f.latex, {
+          display: f.display,
+          language: "vi",
+        });
+        if (!r.svg.startsWith("<svg") || r.svg.includes("merror"))
+          failed.push(`${where} ${f.latex}: merror`);
+      } catch (e) {
+        failed.push(`${where} ${f.latex}: ${(e as MathRenderError).code}`);
+      }
+    }
+    expect(failed).toEqual([]);
+  }, 180_000);
 });

@@ -1,0 +1,357 @@
+{
+ "synthetic": "SYNTHETIC TEST FIXTURE — dữ liệu tự tạo, không lấy từ sách giáo khoa hay file EdTech (owner 2026-12-03)",
+ "file": "toan_tieuhoc.docx",
+ "subject": "Toán",
+ "job": {
+  "status": "succeeded",
+  "items_total": 12,
+  "items_importable": 12
+ },
+ "questions": [
+  {
+   "no": 1,
+   "label": "Câu 1",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "5 + 3",
+     "latex": "5 + 3",
+     "display": false
+    },
+    {
+     "source": "5 + 3 = 8",
+     "latex": "5 + 3 = 8",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 2,
+   "label": "Câu 2",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "10 - \\square = 4",
+     "latex": "10 - ▫ = 4",
+     "display": false,
+     "review": "Pandoc 3.6.4 đọc ô trống OMML thành ký tự U+25AB (ô vuông nhỏ) thay vì lệnh \\square: cùng nghĩa \"ô cần điền\"; MathJax 4 render được (pandocLatex.test.ts, bộ SYNTHETIC)"
+    },
+    {
+     "source": "10 - 6 = 4",
+     "latex": "10 - 6 = 4",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 3,
+   "label": "Câu 3",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "36 + 47",
+     "latex": "36 + 47",
+     "display": false
+    },
+    {
+     "source": "6 + 7 = 13",
+     "latex": "6 + 7 = 13",
+     "display": false
+    },
+    {
+     "source": "36 + 47 = 83",
+     "latex": "36 + 47 = 83",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 4,
+   "label": "Câu 4",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "8 \\times 7",
+     "latex": "8 \\times 7",
+     "display": false
+    },
+    {
+     "source": "8 \\times 7 = 56",
+     "latex": "8 \\times 7 = 56",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 5,
+   "label": "Câu 5",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "24 \\div 4",
+     "latex": "24 \\div 4",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 6,
+   "label": "Câu 6",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\frac{1}{2}",
+     "latex": "\\frac{1}{2}",
+     "display": false
+    },
+    {
+     "source": "\\frac{2}{3}",
+     "latex": "\\frac{2}{3}",
+     "display": false
+    },
+    {
+     "source": "\\frac{3}{6}",
+     "latex": "\\frac{3}{6}",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{3}",
+     "latex": "\\frac{1}{3}",
+     "display": false
+    },
+    {
+     "source": "\\frac{2}{1}",
+     "latex": "\\frac{2}{1}",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{2} = \\frac{1 \\times 3}{2 \\times 3} = \\frac{3}{6}",
+     "latex": "\\frac{1}{2} = \\frac{1 \\times 3}{2 \\times 3} = \\frac{3}{6}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 7,
+   "label": "Câu 7",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\frac{2}{5} + \\frac{1}{5}",
+     "latex": "\\frac{2}{5} + \\frac{1}{5}",
+     "display": false
+    },
+    {
+     "source": "\\frac{3}{10}",
+     "latex": "\\frac{3}{10}",
+     "display": false
+    },
+    {
+     "source": "\\frac{3}{5}",
+     "latex": "\\frac{3}{5}",
+     "display": false
+    },
+    {
+     "source": "\\frac{2}{25}",
+     "latex": "\\frac{2}{25}",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{5}",
+     "latex": "\\frac{1}{5}",
+     "display": false
+    },
+    {
+     "source": "\\frac{2 + 1}{5} = \\frac{3}{5}",
+     "latex": "\\frac{2 + 1}{5} = \\frac{3}{5}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 8,
+   "label": "Câu 8",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "2\\frac{1}{3}",
+     "latex": "2\\frac{1}{3}",
+     "display": false
+    },
+    {
+     "source": "\\frac{3}{3}",
+     "latex": "\\frac{3}{3}",
+     "display": false
+    },
+    {
+     "source": "\\frac{5}{3}",
+     "latex": "\\frac{5}{3}",
+     "display": false
+    },
+    {
+     "source": "\\frac{7}{3}",
+     "latex": "\\frac{7}{3}",
+     "display": false
+    },
+    {
+     "source": "\\frac{6}{3}",
+     "latex": "\\frac{6}{3}",
+     "display": false
+    },
+    {
+     "source": "2\\frac{1}{3} = \\frac{2 \\times 3 + 1}{3} = \\frac{7}{3}",
+     "latex": "2\\frac{1}{3} = \\frac{2 \\times 3 + 1}{3} = \\frac{7}{3}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 9,
+   "label": "Câu 9",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "3{,}25",
+     "latex": "3,25",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 10,
+   "label": "Câu 10",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "25\\%",
+     "latex": "25\\%",
+     "display": false
+    },
+    {
+     "source": "40 \\times 25 : 100",
+     "latex": "40 \\times 25:100",
+     "display": false
+    },
+    {
+     "source": "40 \\times \\frac{25}{100} = 10",
+     "latex": "40 \\times \\frac{25}{100} = 10",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 11,
+   "label": "Câu 11",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "8\\ \\text{cm}",
+     "latex": "8\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "5\\ \\text{cm}",
+     "latex": "5\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "13\\ \\text{cm}^{2}",
+     "latex": "13\\ \\text{cm}^{2}",
+     "display": false
+    },
+    {
+     "source": "26\\ \\text{cm}^{2}",
+     "latex": "26\\ \\text{cm}^{2}",
+     "display": false
+    },
+    {
+     "source": "40\\ \\text{cm}^{2}",
+     "latex": "40\\ \\text{cm}^{2}",
+     "display": false
+    },
+    {
+     "source": "40\\ \\text{cm}",
+     "latex": "40\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "S = 8 \\times 5 = 40\\ (\\text{cm}^{2})",
+     "latex": "S = 8 \\times 5 = 40\\ (\\text{cm}^{2})",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 12,
+   "label": "Câu 12",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "P = 3 + 4 + 5 = 12\\ (\\text{cm})",
+     "latex": "P = 3 + 4 + 5 = 12\\ (\\text{cm})",
+     "display": false
+    }
+   ]
+  }
+ ]
+}

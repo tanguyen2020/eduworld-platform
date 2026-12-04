@@ -1,0 +1,10 @@
+{
+ "synthetic": "SYNTHETIC TEST FIXTURE — dữ liệu tự tạo, không lấy từ sách giáo khoa hay file EdTech (owner 2026-12-03)",
+ "file": "bien_macro.docx",
+ "subject": "Toán",
+ "job": {
+  "status": "failed",
+  "file_error": "MACRO_NOT_ALLOWED"
+ },
+ "questions": []
+}

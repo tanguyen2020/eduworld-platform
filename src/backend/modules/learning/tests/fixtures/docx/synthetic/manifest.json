@@ -1,0 +1,47 @@
+{
+  "synthetic": "SYNTHETIC TEST FIXTURE — self-made data, not from any textbook or EdTech file (owner 2026-12-03)",
+  "files": [
+    {"name": "toan_tieuhoc", "subject": "Toán", "macro": false},
+    {"name": "toan_thcs", "subject": "Toán", "macro": false},
+    {"name": "vatly_thcs", "subject": "Vật lý", "macro": false},
+    {"name": "hoahoc_thcs", "subject": "Hóa học", "macro": false},
+    {"name": "bien_cau_truc", "subject": "Toán", "macro": false},
+    {"name": "bien_macro", "subject": "Toán", "macro": true}
+  ],
+  "curricula": [
+    {
+      "subject": "math",
+      "curriculum": "SYN_TOAN",
+      "topics": [
+        {"code": "SYN.TOAN.G1", "grade": 1, "objectives": ["SYNTOAN.G1.SYN.LO1"]},
+        {"code": "SYN.TOAN.G2", "grade": 2, "objectives": ["SYNTOAN.G2.SYN.LO1"]},
+        {"code": "SYN.TOAN.G3", "grade": 3, "objectives": ["SYNTOAN.G3.SYN.LO1", "SYNTOAN.G3.SYN.LO2"]},
+        {"code": "SYN.TOAN.G4", "grade": 4, "objectives": ["SYNTOAN.G4.SYN.LO1", "SYNTOAN.G4.SYN.LO2"]},
+        {"code": "SYN.TOAN.G5", "grade": 5, "objectives": ["SYNTOAN.G5.SYN.LO1", "SYNTOAN.G5.SYN.LO2"]},
+        {"code": "SYN.TOAN.G6", "grade": 6, "objectives": ["SYNTOAN.G6.SYN.LO1", "SYNTOAN.G6.SYN.LO2", "SYNTOAN.G6.SYN.LO3"]},
+        {"code": "SYN.TOAN.G7", "grade": 7, "objectives": ["SYNTOAN.G7.SYN.LO1", "SYNTOAN.G7.SYN.LO2", "SYNTOAN.G7.SYN.LO3"]},
+        {"code": "SYN.TOAN.G8", "grade": 8, "objectives": ["SYNTOAN.G8.SYN.LO1", "SYNTOAN.G8.SYN.LO2"]},
+        {"code": "SYN.TOAN.G9", "grade": 9, "objectives": ["SYNTOAN.G9.SYN.LO1", "SYNTOAN.G9.SYN.LO2", "SYNTOAN.G9.SYN.LO3", "SYNTOAN.G9.SYN.LO4", "SYNTOAN.G9.SYN.LO5"]}
+      ]
+    },
+    {
+      "subject": "physics",
+      "curriculum": "SYN_VATLY",
+      "topics": [
+        {"code": "SYN.LY.G6", "grade": 6, "objectives": ["SYNLY.G6.SYN.LO1", "SYNLY.G6.SYN.LO2"]},
+        {"code": "SYN.LY.G7", "grade": 7, "objectives": ["SYNLY.G7.SYN.LO1", "SYNLY.G7.SYN.LO2", "SYNLY.G7.SYN.LO3"]},
+        {"code": "SYN.LY.G8", "grade": 8, "objectives": ["SYNLY.G8.SYN.LO1", "SYNLY.G8.SYN.LO2", "SYNLY.G8.SYN.LO3", "SYNLY.G8.SYN.LO4"]},
+        {"code": "SYN.LY.G9", "grade": 9, "objectives": ["SYNLY.G9.SYN.LO1", "SYNLY.G9.SYN.LO2", "SYNLY.G9.SYN.LO3", "SYNLY.G9.SYN.LO4"]}
+      ]
+    },
+    {
+      "subject": "chemistry",
+      "curriculum": "SYN_HOA",
+      "topics": [
+        {"code": "SYN.HOA.G7", "grade": 7, "objectives": ["SYNHOA.G7.SYN.LO1", "SYNHOA.G7.SYN.LO2", "SYNHOA.G7.SYN.LO3"]},
+        {"code": "SYN.HOA.G8", "grade": 8, "objectives": ["SYNHOA.G8.SYN.LO1", "SYNHOA.G8.SYN.LO2", "SYNHOA.G8.SYN.LO3", "SYNHOA.G8.SYN.LO4", "SYNHOA.G8.SYN.LO5"]},
+        {"code": "SYN.HOA.G9", "grade": 9, "objectives": ["SYNHOA.G9.SYN.LO1", "SYNHOA.G9.SYN.LO2", "SYNHOA.G9.SYN.LO3", "SYNHOA.G9.SYN.LO4"]}
+      ]
+    }
+  ]
+}

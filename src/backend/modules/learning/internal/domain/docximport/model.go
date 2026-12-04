@@ -152,7 +152,7 @@ type Limits struct {
 	MaxImages   int // images of one question
 	TextMax     int // i18nText maxLength 1000
 	LatexMax    int // richBlock latex maxLength 1000
-	PreviewMax  int // stem_preview varchar(200)
+	PreviewMax  int // stem_preview varchar(200), counted in bytes (ent MaxLen)
 	AltMax      int // media_assets.alt_text varchar(500)
 }
 

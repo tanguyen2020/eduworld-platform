@@ -100,6 +100,31 @@ func TestGoldenObjects(t *testing.T) {
 	}
 }
 
+// F028-AC-05 (found by the synthetic set of AC-16): a Word auto-numbered option whose item is empty ("B." alone, its
+// formula on the next line) still reports LIST_FLATTENED on its question — the warning used to be dropped with the
+// empty item, so the author did not learn why option B disappeared.
+func TestEmptyListItemKeepsWarning(t *testing.T) {
+	ast := `{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[
+		{"t":"Para","c":[{"t":"Str","c":"Câu"},{"t":"Space"},{"t":"Str","c":"1."},{"t":"Space"},{"t":"Str","c":"Chọn."}]},
+		{"t":"OrderedList","c":[[2,{"t":"UpperAlpha"},{"t":"Period"}],[[]]]},
+		{"t":"Para","c":[{"t":"Math","c":[{"t":"DisplayMath"},"\\sqrt{ab}"]}]}]}`
+	d, err := toDocument([]byte(ast), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := analyse(d)
+	if len(items) != 1 {
+		t.Fatalf("items %d", len(items))
+	}
+	found := false
+	for _, is := range items[0].Issues {
+		found = found || is.Code == dom.CodeListFlattened
+	}
+	if !found {
+		t.Fatalf("LIST_FLATTENED lost: %+v", items[0].Issues)
+	}
+}
+
 func zipOf(t *testing.T, files map[string]string) []byte {
 	t.Helper()
 	var b bytes.Buffer
@@ -169,15 +194,16 @@ func TestHelperProcess(t *testing.T) {
 // F028-AC-06: timeout, exit status and missing program of the external process.
 func TestPandocProcess(t *testing.T) {
 	doc := fx.New().P(fx.T("Câu 1. x")).Bytes()
-	helper := func(mode string) Pandoc {
+	helper := func(mode string, timeout time.Duration) Pandoc {
 		return Pandoc{Command: []string{os.Args[0], "-test.run=TestHelperProcess", "--"}, Env: append(os.Environ(), "EW_DOCX_HELPER="+mode),
-			Timeout: 300 * time.Millisecond}
+			Timeout: timeout}
 	}
 	start := time.Now()
-	if _, err := helper("sleep").Convert(context.Background(), doc); !errors.Is(err, port.ErrDocxTimeout) || time.Since(start) > 8*time.Second {
+	if _, err := helper("sleep", 300*time.Millisecond).Convert(context.Background(), doc); !errors.Is(err, port.ErrDocxTimeout) || time.Since(start) > 8*time.Second {
 		t.Fatalf("timeout: %v after %s", err, time.Since(start))
 	}
-	if _, err := helper("fail").Convert(context.Background(), doc); !errors.Is(err, port.ErrDocxInvalid) {
+	// a generous deadline: a slow process start (antivirus scan) must not read as a timeout
+	if _, err := helper("fail", 30*time.Second).Convert(context.Background(), doc); !errors.Is(err, port.ErrDocxInvalid) {
 		t.Fatalf("exit: %v", err)
 	}
 	if _, err := (Pandoc{Command: []string{"ew-pandoc-missing-for-test"}}).Convert(context.Background(), doc); !errors.Is(err, port.ErrDocxNoConverter) {

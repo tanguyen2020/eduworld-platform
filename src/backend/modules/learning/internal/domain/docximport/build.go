@@ -400,7 +400,20 @@ func preview(blocks []Block, max int) string {
 			parts = append(parts, t)
 		}
 	}
-	return truncate(strings.Join(parts, " "), max)
+	return truncateBytes(strings.Join(parts, " "), max)
+}
+
+// truncateBytes keeps at most max bytes of s, cut on a character boundary: the store checks stem_preview in bytes
+// (ent MaxLen), and a Vietnamese letter takes 2–3 bytes.
+func truncateBytes(s string, max int) string {
+	if len(s) <= max {
+		return s
+	}
+	cut := max
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut]
 }
 
 func truncate(s string, max int) string {

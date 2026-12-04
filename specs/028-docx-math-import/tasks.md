@@ -51,7 +51,7 @@
 
 - [x] T040 [P] Tài liệu: CONTENT_PRODUCTION_PLAN §8, QUESTION_BANK §10, CONFIG_DEFAULTS, DATABASE_DESIGN, ADMIN_PORTAL, DEPLOYMENT, CHANGELOG, CODE_PLAN — file: `docs/…`
 - [x] T041 Gates: gofmt, vet, golangci-lint (+arch), specs checks, oasdiff, portal lint/test, docs checks — ghi số liệu
-- [ ] T042 Đo bộ mẫu thật Toán/Lý/Hóa (quickstart §2.6, F028-AC-16) — cần dữ liệu thật ngoài repo
+- [x] T042 Đo AC-16 trên bộ mẫu Word **tự tạo** Toán/Vật lý/Hóa học lớp 1–9 (quickstart §2.6, F028-AC-16) [Confirmed — owner 2026-12-03: dữ liệu tự tạo] — file: `src/backend/modules/learning/tests/fixtures/docx/synthetic/` (SYNTHETIC: nguồn, `.docx`, golden, README), `.../docximport/docxfixture/{synthetic,canon}.go`, `tests/integration/content_import_docx_synthetic_test.go` — **xong 2026-12-04:** 443/443 công thức OMML = 100% (ngưỡng 95%), 73/73 Draft, 0 câu sai đáp án; đo lại bằng mẫu thật của EdTech trước phát hành store
 
 ## Bằng chứng (2026-11-28, local, sau rebase origin/main)
 
@@ -63,13 +63,23 @@
 - golangci-lint learning + pkg/media: 0 issues (sau sửa QF1002); arch config: 0 issues. Specs: check-features 0 lỗi, check-cross-features 0 lỗi, check-portal-catalog 0, check-problem-codes 0, check-maxlength 0, check-client-authoritative 0, check-enums 0, validate-schemas 0, split-public --check, spectral-functions 6/6; oasdiff 0 breaking. Docs: check-links 0 hỏng, check-mermaid 0, build-rtm khớp.
 - Mở: T042 / F028-AC-16 (bộ mẫu thật ngoài repo) → feature `In progress`.
 
+## Bằng chứng T042 (2026-12-04, local, bộ mẫu SYNTHETIC)
+
+- Bộ mẫu tự tạo: 6 file (Toán tiểu học 12 câu, Toán THCS 18, Vật lý THCS 19, Hóa học THCS 18, biên cấu trúc 24, file có macro 1), 92 câu, 443 công thức OMML thật do Pandoc 3.6.4 viết từ LaTeX của người soạn; MathType OLE, macro, ảnh PNG/JPEG/GIF tự vẽ. Không có câu nào từ sách giáo khoa, đề thi hay file EdTech.
+- Integration `TestDocxImportSyntheticSet` (testcontainers + Pandoc thật, đường upload → job `lessons_docx` → `listContentImportItems` → `createDraftFromImportItem`): **Toán 247/247, Vật lý 113/113, Hóa học 83/83 công thức đúng nghĩa (CanonLatex hoặc dạng đã review) = 443/443 = 100%** (ngưỡng 95%); 91 câu của 5 file `succeeded` khớp golden (ranh giới, nhãn, trạng thái, mã vấn đề, đáp án); `bien_macro` `failed` `MACRO_NOT_ALLOWED`; **73/73 Draft, 0 câu sai đáp án** (phân tích và version 1 đã lưu), 0 version published. Cùng lần chạy: TestDocxImportAnalyse, FileErrors, CreateDraft, Access pass.
+- Render: Vitest `pandocLatex.test.ts` render MathJax 4 mọi công thức golden (`checkLatex` + `renderMath`) — 0 lỗi; thư mục `import/docx/` 26/26.
+- Lỗi thật phát hiện và sửa test-first: (1) mục danh sách Word rỗng ("B." bị Word biến thành list) làm mất cảnh báo `LIST_FLATTENED` — `TestEmptyListItemKeepsWarning` (`ast.go`); (2) `stem_preview` cắt 200 **ký tự** nhưng ent `MaxLen(200)` đếm **byte** → câu tiếng Việt dài bị kho từ chối, job `failed` — `TestStemPreviewFitsBytes` (`domain/docximport/build.go`, cắt ≤ 200 byte đúng ranh giới ký tự); (3) generator `.docx` không tất định (thứ tự content type theo map) — `TestPostProcessDeterministic`.
+- Ghi nhận (không đổi): `\square` được Pandoc đọc thành `▫` (U+25AB) — tương đương đã review, MathJax render được; phương án đánh số tự động của Word bị báo lỗi (`LIST_FLATTENED` + `ANSWER_UNKNOWN_OPTION` + `OPTIONS_TOO_FEW`) — an toàn, đúng quy tắc mẫu.
+- Gates: gofmt/go vet sạch; golangci-lint `--build-tags integration` (domain + infrastructure docximport, tests/integration) 0 issues; unit `domain/docximport`, `infrastructure/docximport/...` (Pandoc thật) ok; check-features 0 lỗi; check-links 0 hỏng.
+- Giới hạn: OMML do Pandoc/texmath viết, không do Word/MathType → **đo lại bằng mẫu thật của EdTech trước phát hành store** (quickstart §2.6).
+
 ## Dependencies & Execution Order
 
 - Setup → Foundational (T003, T004) → US1 → US2 (cần mục câu của US1) → US3 (cần API US1–US2) → Polish.
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F028-AC-* có test pass (ghi mã test/TC) — AC-01…15 có; AC-16 cần dữ liệu thật
+- [x] Mọi tiêu chí F028-AC-* có test pass (ghi mã test/TC) — AC-01…15 có; AC-16 `TestDocxImportSyntheticSet` trên bộ mẫu tự tạo (443/443, 0 sai đáp án, 2026-12-04) — đo lại bằng mẫu thật trước phát hành
 - [x] gen-check, lint, test, test-integration, web-test xanh
 - [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
 - [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật

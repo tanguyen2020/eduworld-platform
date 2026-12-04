@@ -1,6 +1,6 @@
 # Feature Specification: F028 — Import Word/MathType (`lessons_docx`) qua Pandoc
 
-**Feature Branch**: `028-docx-math-import` · **Created**: 2026-11-27 · **Status**: In progress · **Module**: `learning` + `src/cms/frontend/apps/portal` · **Mốc**: M-C3 · **Phụ thuộc**: F024, F027, F054
+**Feature Branch**: `028-docx-math-import` · **Created**: 2026-11-27 · **Status**: Done · **Module**: `learning` + `src/cms/frontend/apps/portal` · **Mốc**: M-C3 · **Phụ thuộc**: F024, F027, F054
 **Input**: Người soạn có sẵn câu hỏi trong Word với công thức Equation/MathType. Import `.docx` theo mẫu quy ước: tách câu, công thức OMML → LaTeX (Pandoc, image `eduworld/media-tools`) qua allowlist, chỉ tạo **Draft**, kèm báo cáo từng câu. FR nguồn: FR-QB-011 (phần Word/MathType), FR-CNT-017, FR-CNT-006. Quy tắc sở hữu: [CONTENT_PRODUCTION_PLAN §8](../../docs/02-learning/CONTENT_PRODUCTION_PLAN.md#8-import-wordmathtype-confirmed).
 
 ## Clarifications
@@ -16,6 +16,10 @@
 - Q: Giới hạn? → A: File ≤ `csv_import_max` (giới hạn media `document` sẵn có); `docx_import_max_questions`, `docx_convert_timeout`, `docx_convert_memory`, `docx_uncompressed_max`, `docx_zip_entries_max` đăng ký ở CONFIG_DEFAULTS (scope code). → [Confirmed]
 - Q: Pandoc chạy ở đâu? → A: Image `eduworld/media-tools` = stage `media-tools` của `deploy/docker/worker.Dockerfile` (ffmpeg + Pandoc); image `worker` dựng trên stage đó, job `import-jobs` profile `jobs` gọi `pandoc` như tiến trình ngoài với `--sandbox`. → [Confirmed]
 - Q: Tiêu chí nghiệm thu "tỉ lệ chuyển đổi đúng trên bộ mẫu thật Toán/Lý/Hóa"? → A: ≥ 95% công thức đúng và render được, 0 câu sai đáp án; đo trên file thật trước khi mở cho người soạn (F028-AC-16, cần dữ liệu thật). → [Confirmed]
+
+### Session 2026-12-03 (owner)
+
+- Q: AC-16 chờ "dữ liệu thật" thì đóng feature thế nào? → A: Đo cục bộ trên bộ mẫu Word **tự tạo** Toán/Vật lý/Hóa học lớp 1–9 (`src/backend/modules/learning/tests/fixtures/docx/synthetic/`, gắn nhãn SYNTHETIC) với cùng ngưỡng, bằng đường import thật; đo lại bằng mẫu thật của EdTech trước khi phát hành store (quickstart §2.6). → [Confirmed — owner 2026-12-03: dữ liệu tự tạo]
 
 ## User Scenarios & Testing *(bắt buộc)*
 

@@ -34,7 +34,7 @@
 | VI An toàn trẻ em | ✅ | Không chạm chat/hồ sơ học sinh; không dữ liệu học sinh trong file import |
 | VII Một nguồn sự thật, cấu hình | ✅ | Quy tắc mẫu ở CONTENT_PRODUCTION_PLAN §8; tham số mới đăng ký CONFIG_DEFAULTS; allowlist công thức dùng chung `mathx` |
 | VIII UI tách logic, token | ✅ | Portal chỉ điều phối (upload, render MathJax theo ADR-0055, gọi API); Ant Design + token, không hardcode màu; chuỗi qua i18n |
-| IX Test có bằng chứng | ✅ | AC-01…15 có test; AC-16 cần dữ liệu thật — để mở, feature `In progress` |
+| IX Test có bằng chứng | ✅ | AC-01…15 có test; AC-16 đo trên bộ mẫu tự tạo (`TestDocxImportSyntheticSet`, 443/443, 0 sai đáp án, 2026-12-04) [Confirmed — owner 2026-12-03: dữ liệu tự tạo]; đo lại bằng mẫu thật trước phát hành |
 
 ## Project Structure
 

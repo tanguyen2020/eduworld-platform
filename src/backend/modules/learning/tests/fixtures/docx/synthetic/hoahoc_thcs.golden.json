@@ -1,0 +1,651 @@
+{
+ "synthetic": "SYNTHETIC TEST FIXTURE — dữ liệu tự tạo, không lấy từ sách giáo khoa hay file EdTech (owner 2026-12-03)",
+ "file": "hoahoc_thcs.docx",
+ "subject": "Hóa học",
+ "job": {
+  "status": "succeeded",
+  "items_total": 18,
+  "items_importable": 18
+ },
+ "questions": [
+  {
+   "no": 1,
+   "label": "Câu 1",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{HO}_{2}",
+     "latex": "\\text{HO}_{2}",
+     "display": false
+    },
+    {
+     "source": "\\text{H}_{2}\\text{O}",
+     "latex": "\\text{H}_{2}\\text{O}",
+     "display": false
+    },
+    {
+     "source": "\\text{H}_{2}\\text{O}_{2}",
+     "latex": "\\text{H}_{2}\\text{O}_{2}",
+     "display": false
+    },
+    {
+     "source": "\\text{OH}",
+     "latex": "\\text{OH}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 2,
+   "label": "Câu 2",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "16\\ \\text{amu}",
+     "latex": "16\\ \\text{amu}",
+     "display": false
+    },
+    {
+     "source": "\\text{O}_{2}",
+     "latex": "\\text{O}_{2}",
+     "display": false
+    },
+    {
+     "source": "32\\ \\text{amu}",
+     "latex": "32\\ \\text{amu}",
+     "display": false
+    },
+    {
+     "source": "8\\ \\text{amu}",
+     "latex": "8\\ \\text{amu}",
+     "display": false
+    },
+    {
+     "source": "48\\ \\text{amu}",
+     "latex": "48\\ \\text{amu}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 3,
+   "label": "Câu 3",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{CO}_{2}",
+     "latex": "\\text{CO}_{2}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 4,
+   "label": "Câu 4",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{H}_{2} + \\text{O}_{2} \\rightarrow \\text{H}_{2}\\text{O}",
+     "latex": "\\text{H}_{2} + \\text{O}_{2} \\rightarrow \\text{H}_{2}\\text{O}",
+     "display": false
+    },
+    {
+     "source": "2\\text{H}_{2} + \\text{O}_{2} \\rightarrow 2\\text{H}_{2}\\text{O}",
+     "latex": "2\\text{H}_{2} + \\text{O}_{2} \\rightarrow 2\\text{H}_{2}\\text{O}",
+     "display": false
+    },
+    {
+     "source": "\\text{H}_{2} + 2\\text{O}_{2} \\rightarrow 2\\text{H}_{2}\\text{O}",
+     "latex": "\\text{H}_{2} + 2\\text{O}_{2} \\rightarrow 2\\text{H}_{2}\\text{O}",
+     "display": false
+    },
+    {
+     "source": "2\\text{H}_{2} + 2\\text{O}_{2} \\rightarrow 2\\text{H}_{2}\\text{O}",
+     "latex": "2\\text{H}_{2} + 2\\text{O}_{2} \\rightarrow 2\\text{H}_{2}\\text{O}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 5,
+   "label": "Câu 5",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "3\\text{Fe} + 2\\text{O}_{2} \\xrightarrow{t^{\\circ}} \\text{Fe}_{3}\\text{O}_{4}",
+     "latex": "3\\text{Fe} + 2\\text{O}_{2}\\overset{t^{\\circ}}{\\rightarrow}\\text{Fe}_{3}\\text{O}_{4}",
+     "display": true
+    },
+    {
+     "source": "\\text{FeO}",
+     "latex": "\\text{FeO}",
+     "display": false
+    },
+    {
+     "source": "\\text{Fe}_{2}\\text{O}_{3}",
+     "latex": "\\text{Fe}_{2}\\text{O}_{3}",
+     "display": false
+    },
+    {
+     "source": "\\text{Fe}_{3}\\text{O}_{4}",
+     "latex": "\\text{Fe}_{3}\\text{O}_{4}",
+     "display": false
+    },
+    {
+     "source": "\\text{Fe(OH)}_{3}",
+     "latex": "\\text{Fe(OH)}_{3}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 6,
+   "label": "Câu 6",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "11{,}2\\ \\text{lít}",
+     "latex": "11,2\\ \\text{lít}",
+     "display": false
+    },
+    {
+     "source": "\\text{H}_{2}",
+     "latex": "\\text{H}_{2}",
+     "display": false
+    },
+    {
+     "source": "22{,}4\\ \\text{L/mol}",
+     "latex": "22,4\\ \\text{L/mol}",
+     "display": false
+    },
+    {
+     "source": "1\\ \\text{mol}",
+     "latex": "1\\ \\text{mol}",
+     "display": false
+    },
+    {
+     "source": "0{,}5\\ \\text{mol}",
+     "latex": "0,5\\ \\text{mol}",
+     "display": false
+    },
+    {
+     "source": "2\\ \\text{mol}",
+     "latex": "2\\ \\text{mol}",
+     "display": false
+    },
+    {
+     "source": "0{,}25\\ \\text{mol}",
+     "latex": "0,25\\ \\text{mol}",
+     "display": false
+    },
+    {
+     "source": "n = \\frac{V}{22{,}4}",
+     "latex": "n = \\frac{V}{22,4}",
+     "display": false
+    },
+    {
+     "source": "n = \\frac{11{,}2}{22{,}4} = 0{,}5\\ \\text{mol}",
+     "latex": "n = \\frac{11,2}{22,4} = 0,5\\ \\text{mol}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 7,
+   "label": "Câu 7",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "0{,}2\\ \\text{mol}",
+     "latex": "0,2\\ \\text{mol}",
+     "display": false
+    },
+    {
+     "source": "\\text{NaCl}",
+     "latex": "\\text{NaCl}",
+     "display": false
+    },
+    {
+     "source": "M_{\\text{NaCl}} = 58{,}5\\ \\text{g/mol}",
+     "latex": "M_{\\text{NaCl}} = 58,5\\ \\text{g/mol}",
+     "display": false
+    },
+    {
+     "source": "5{,}85\\ \\text{g}",
+     "latex": "5,85\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "11{,}7\\ \\text{g}",
+     "latex": "11,7\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "29{,}25\\ \\text{g}",
+     "latex": "29,25\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "58{,}5\\ \\text{g}",
+     "latex": "58,5\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "m = n \\cdot M = 0{,}2 \\cdot 58{,}5 = 11{,}7\\ \\text{g}",
+     "latex": "m = n \\cdot M = 0,2 \\cdot 58,5 = 11,7\\ \\text{g}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 8,
+   "label": "Câu 8",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "20\\ \\text{g}",
+     "latex": "20\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "80\\ \\text{g}",
+     "latex": "80\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "25\\%",
+     "latex": "25\\%",
+     "display": false
+    },
+    {
+     "source": "20\\%",
+     "latex": "20\\%",
+     "display": false
+    },
+    {
+     "source": "80\\%",
+     "latex": "80\\%",
+     "display": false
+    },
+    {
+     "source": "16\\%",
+     "latex": "16\\%",
+     "display": false
+    },
+    {
+     "source": "C\\% = \\frac{m_{ct}}{m_{dd}} \\cdot 100\\% = \\frac{20}{20 + 80} \\cdot 100\\% = 20\\%",
+     "latex": "C\\% = \\frac{m_{ct}}{m_{dd}} \\cdot 100\\% = \\frac{20}{20 + 80} \\cdot 100\\% = 20\\%",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 9,
+   "label": "Câu 9",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{pH} = 3",
+     "latex": "\\text{pH} = 3",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 10,
+   "label": "Câu 10",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{Zn} + 2\\text{HCl} \\rightarrow \\text{ZnCl}_{2} + \\text{H}_{2}\\uparrow",
+     "latex": "\\text{Zn} + 2\\text{HCl} \\rightarrow \\text{ZnCl}_{2} + \\text{H}_{2} \\uparrow",
+     "display": true
+    },
+    {
+     "source": "\\text{Cl}_{2}",
+     "latex": "\\text{Cl}_{2}",
+     "display": false
+    },
+    {
+     "source": "\\text{H}_{2}",
+     "latex": "\\text{H}_{2}",
+     "display": false
+    },
+    {
+     "source": "\\text{O}_{2}",
+     "latex": "\\text{O}_{2}",
+     "display": false
+    },
+    {
+     "source": "\\text{HCl}",
+     "latex": "\\text{HCl}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 11,
+   "label": "Câu 11",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{SO}_{3}^{2-}",
+     "latex": "\\text{SO}_{3}^{2 -}",
+     "display": false
+    },
+    {
+     "source": "\\text{SO}_{4}^{2-}",
+     "latex": "\\text{SO}_{4}^{2 -}",
+     "display": false
+    },
+    {
+     "source": "\\text{SO}_{4}^{-}",
+     "latex": "\\text{SO}_{4}^{-}",
+     "display": false
+    },
+    {
+     "source": "\\text{S}^{2-}",
+     "latex": "\\text{S}^{2 -}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 12,
+   "label": "Câu 12",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{BaCl}_{2} + \\text{Na}_{2}\\text{SO}_{4} \\rightarrow \\text{BaSO}_{4}\\downarrow + 2\\text{NaCl}",
+     "latex": "\\text{BaCl}_{2} + \\text{Na}_{2}\\text{SO}_{4} \\rightarrow \\text{BaSO}_{4} \\downarrow + 2\\text{NaCl}",
+     "display": false
+    },
+    {
+     "source": "\\text{NaOH} + \\text{HCl} \\rightarrow \\text{NaCl} + \\text{H}_{2}\\text{O}",
+     "latex": "\\text{NaOH} + \\text{HCl} \\rightarrow \\text{NaCl} + \\text{H}_{2}\\text{O}",
+     "display": false
+    },
+    {
+     "source": "\\text{Zn} + 2\\text{HCl} \\rightarrow \\text{ZnCl}_{2} + \\text{H}_{2}\\uparrow",
+     "latex": "\\text{Zn} + 2\\text{HCl} \\rightarrow \\text{ZnCl}_{2} + \\text{H}_{2} \\uparrow",
+     "display": false
+    },
+    {
+     "source": "\\text{CaO} + \\text{H}_{2}\\text{O} \\rightarrow \\text{Ca(OH)}_{2}",
+     "latex": "\\text{CaO} + \\text{H}_{2}\\text{O} \\rightarrow \\text{Ca(OH)}_{2}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 13,
+   "label": "Câu 13",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{CaCO}_{3} \\xrightarrow{t^{\\circ}} \\text{CaO} + \\text{CO}_{2}",
+     "latex": "\\text{CaCO}_{3}\\overset{t^{\\circ}}{\\rightarrow}\\text{CaO} + \\text{CO}_{2}",
+     "display": true
+    },
+    {
+     "source": "100\\ \\text{g}",
+     "latex": "100\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "\\text{CaCO}_{3}",
+     "latex": "\\text{CaCO}_{3}",
+     "display": false
+    },
+    {
+     "source": "M = 100\\ \\text{g/mol}",
+     "latex": "M = 100\\ \\text{g/mol}",
+     "display": false
+    },
+    {
+     "source": "\\text{CaO}",
+     "latex": "\\text{CaO}",
+     "display": false
+    },
+    {
+     "source": "M = 56\\ \\text{g/mol}",
+     "latex": "M = 56\\ \\text{g/mol}",
+     "display": false
+    },
+    {
+     "source": "44\\ \\text{g}",
+     "latex": "44\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "56\\ \\text{g}",
+     "latex": "56\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "28\\ \\text{g}",
+     "latex": "28\\ \\text{g}",
+     "display": false
+    },
+    {
+     "source": "n_{\\text{CaO}} = n_{\\text{CaCO}_{3}} = 1\\ \\text{mol}",
+     "latex": "n_{\\text{CaO}} = n_{\\text{CaCO}_{3}} = 1\\ \\text{mol}",
+     "display": false
+    },
+    {
+     "source": "m_{\\text{CaO}} = 56\\ \\text{g}",
+     "latex": "m_{\\text{CaO}} = 56\\ \\text{g}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 14,
+   "label": "Câu 14",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{CH}_{3}\\text{COOH} + \\text{C}_{2}\\text{H}_{5}\\text{OH} \\rightleftharpoons \\text{CH}_{3}\\text{COOC}_{2}\\text{H}_{5} + \\text{H}_{2}\\text{O}",
+     "latex": "\\text{CH}_{3}\\text{COOH} + \\text{C}_{2}\\text{H}_{5}\\text{OH} \\rightleftharpoons \\text{CH}_{3}\\text{COOC}_{2}\\text{H}_{5} + \\text{H}_{2}\\text{O}",
+     "display": true
+    },
+    {
+     "source": "\\text{CH}_{3}\\text{COOH}",
+     "latex": "\\text{CH}_{3}\\text{COOH}",
+     "display": false
+    },
+    {
+     "source": "\\text{CH}_{3}\\text{COOC}_{2}\\text{H}_{5}",
+     "latex": "\\text{CH}_{3}\\text{COOC}_{2}\\text{H}_{5}",
+     "display": false
+    },
+    {
+     "source": "\\text{C}_{2}\\text{H}_{5}\\text{OH}",
+     "latex": "\\text{C}_{2}\\text{H}_{5}\\text{OH}",
+     "display": false
+    },
+    {
+     "source": "\\text{CH}_{4}",
+     "latex": "\\text{CH}_{4}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 15,
+   "label": "Câu 15",
+   "status": "ready",
+   "type": "multiple_choice",
+   "answer": [
+    "A",
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{CaO}",
+     "latex": "\\text{CaO}",
+     "display": false
+    },
+    {
+     "source": "\\text{CO}_{2}",
+     "latex": "\\text{CO}_{2}",
+     "display": false
+    },
+    {
+     "source": "\\text{Na}_{2}\\text{O}",
+     "latex": "\\text{Na}_{2}\\text{O}",
+     "display": false
+    },
+    {
+     "source": "\\text{SO}_{3}",
+     "latex": "\\text{SO}_{3}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 16,
+   "label": "Câu 16",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\text{CuSO}_{4} \\cdot 5\\text{H}_{2}\\text{O}",
+     "latex": "\\text{CuSO}_{4} \\cdot 5\\text{H}_{2}\\text{O}",
+     "display": false
+    },
+    {
+     "source": "160",
+     "latex": "160",
+     "display": false
+    },
+    {
+     "source": "250",
+     "latex": "250",
+     "display": false
+    },
+    {
+     "source": "178",
+     "latex": "178",
+     "display": false
+    },
+    {
+     "source": "90",
+     "latex": "90",
+     "display": false
+    },
+    {
+     "source": "M = 160 + 5 \\cdot 18 = 250",
+     "latex": "M = 160 + 5 \\cdot 18 = 250",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 17,
+   "label": "Câu 17",
+   "status": "warning",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "TEXT_SCRIPT_CONVERTED"
+   ],
+   "formulas": [
+    {
+     "source": "_{2}",
+     "latex": "_{2}",
+     "display": false,
+     "origin": "text_script"
+    }
+   ]
+  },
+  {
+   "no": 18,
+   "label": "Câu 18",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": []
+  }
+ ]
+}

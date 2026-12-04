@@ -1,0 +1,807 @@
+{
+ "synthetic": "SYNTHETIC TEST FIXTURE — dữ liệu tự tạo, không lấy từ sách giáo khoa hay file EdTech (owner 2026-12-03)",
+ "file": "vatly_thcs.docx",
+ "subject": "Vật lý",
+ "job": {
+  "status": "succeeded",
+  "items_total": 19,
+  "items_importable": 18
+ },
+ "questions": [
+  {
+   "no": 1,
+   "label": "Câu 1",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": []
+  },
+  {
+   "no": 2,
+   "label": "Câu 2",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "2{,}5\\ \\text{km}",
+     "latex": "2,5\\ \\text{km}",
+     "display": false
+    },
+    {
+     "source": "25\\ \\text{m}",
+     "latex": "25\\ \\text{m}",
+     "display": false
+    },
+    {
+     "source": "250\\ \\text{m}",
+     "latex": "250\\ \\text{m}",
+     "display": false
+    },
+    {
+     "source": "2500\\ \\text{m}",
+     "latex": "2500\\ \\text{m}",
+     "display": false
+    },
+    {
+     "source": "25000\\ \\text{m}",
+     "latex": "25000\\ \\text{m}",
+     "display": false
+    },
+    {
+     "source": "1\\ \\text{km} = 1000\\ \\text{m}",
+     "latex": "1\\ \\text{km} = 1000\\ \\text{m}",
+     "display": false
+    },
+    {
+     "source": "2{,}5\\ \\text{km} = 2500\\ \\text{m}",
+     "latex": "2,5\\ \\text{km} = 2500\\ \\text{m}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 3,
+   "label": "Câu 3",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "D = \\frac{m}{V}",
+     "latex": "D = \\frac{m}{V}",
+     "display": false
+    },
+    {
+     "source": "D = m \\cdot V",
+     "latex": "D = m \\cdot V",
+     "display": false
+    },
+    {
+     "source": "D = \\frac{V}{m}",
+     "latex": "D = \\frac{V}{m}",
+     "display": false
+    },
+    {
+     "source": "D = m + V",
+     "latex": "D = m + V",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 4,
+   "label": "Câu 4",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "s = 120\\ \\text{km}",
+     "latex": "s = 120\\ \\text{km}",
+     "display": false
+    },
+    {
+     "source": "t = 2\\ \\text{h}",
+     "latex": "t = 2\\ \\text{h}",
+     "display": false
+    },
+    {
+     "source": "240\\ \\text{km/h}",
+     "latex": "240\\ \\text{km/h}",
+     "display": false
+    },
+    {
+     "source": "60\\ \\text{km/h}",
+     "latex": "60\\ \\text{km/h}",
+     "display": false
+    },
+    {
+     "source": "122\\ \\text{km/h}",
+     "latex": "122\\ \\text{km/h}",
+     "display": false
+    },
+    {
+     "source": "0{,}6\\ \\text{km/h}",
+     "latex": "0,6\\ \\text{km/h}",
+     "display": false
+    },
+    {
+     "source": "v = \\frac{s}{t}",
+     "latex": "v = \\frac{s}{t}",
+     "display": true
+    },
+    {
+     "source": "v = \\frac{120}{2} = 60\\ (\\text{km/h})",
+     "latex": "v = \\frac{120}{2} = 60\\ (\\text{km/h})",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 5,
+   "label": "Câu 5",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "54\\ \\text{km/h}",
+     "latex": "54\\ \\text{km/h}",
+     "display": false
+    },
+    {
+     "source": "\\text{m/s}",
+     "latex": "\\text{m/s}",
+     "display": false
+    },
+    {
+     "source": "5{,}4\\ \\text{m/s}",
+     "latex": "5,4\\ \\text{m/s}",
+     "display": false
+    },
+    {
+     "source": "15\\ \\text{m/s}",
+     "latex": "15\\ \\text{m/s}",
+     "display": false
+    },
+    {
+     "source": "54\\ \\text{m/s}",
+     "latex": "54\\ \\text{m/s}",
+     "display": false
+    },
+    {
+     "source": "194{,}4\\ \\text{m/s}",
+     "latex": "194,4\\ \\text{m/s}",
+     "display": false
+    },
+    {
+     "source": "54\\ \\text{km/h} = \\frac{54 \\cdot 1000}{3600}\\ \\text{m/s} = 15\\ \\text{m/s}",
+     "latex": "54\\ \\text{km/h} = \\frac{54 \\cdot 1000}{3600}\\ \\text{m/s} = 15\\ \\text{m/s}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 6,
+   "label": "Câu 6",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "i = 30^{\\circ}",
+     "latex": "i = 30^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "i'",
+     "latex": "i'",
+     "display": false
+    },
+    {
+     "source": "60^{\\circ}",
+     "latex": "60^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "30^{\\circ}",
+     "latex": "30^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "90^{\\circ}",
+     "latex": "90^{\\circ}",
+     "display": false
+    },
+    {
+     "source": "15^{\\circ}",
+     "latex": "15^{\\circ}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 7,
+   "label": "Câu 7",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\overrightarrow{F}",
+     "latex": "\\overrightarrow{F}",
+     "display": false
+    },
+    {
+     "source": "F = 20\\ \\text{N}",
+     "latex": "F = 20\\ \\text{N}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 8,
+   "label": "Câu 8",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "p = \\frac{F}{S}",
+     "latex": "p = \\frac{F}{S}",
+     "display": false
+    },
+    {
+     "source": "600\\ \\text{N}",
+     "latex": "600\\ \\text{N}",
+     "display": false
+    },
+    {
+     "source": "0{,}3\\ \\text{m}^{2}",
+     "latex": "0,3\\ \\text{m}^{2}",
+     "display": false
+    },
+    {
+     "source": "180\\ \\text{Pa}",
+     "latex": "180\\ \\text{Pa}",
+     "display": false
+    },
+    {
+     "source": "2000\\ \\text{Pa}",
+     "latex": "2000\\ \\text{Pa}",
+     "display": false
+    },
+    {
+     "source": "200\\ \\text{Pa}",
+     "latex": "200\\ \\text{Pa}",
+     "display": false
+    },
+    {
+     "source": "1800\\ \\text{Pa}",
+     "latex": "1800\\ \\text{Pa}",
+     "display": false
+    },
+    {
+     "source": "p = \\frac{600}{0{,}3} = 2000\\ \\text{N/m}^{2} = 2000\\ \\text{Pa}",
+     "latex": "p = \\frac{600}{0,3} = 2000\\ \\text{N/m}^{2} = 2000\\ \\text{Pa}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 9,
+   "label": "Câu 9",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "F_{A} = d \\cdot V",
+     "latex": "F_{A} = d \\cdot V",
+     "display": false
+    },
+    {
+     "source": "F_{A} = \\frac{d}{V}",
+     "latex": "F_{A} = \\frac{d}{V}",
+     "display": false
+    },
+    {
+     "source": "F_{A} = m \\cdot g \\cdot h",
+     "latex": "F_{A} = m \\cdot g \\cdot h",
+     "display": false
+    },
+    {
+     "source": "F_{A} = p \\cdot S",
+     "latex": "F_{A} = p \\cdot S",
+     "display": false
+    },
+    {
+     "source": "d",
+     "latex": "d",
+     "display": false
+    },
+    {
+     "source": "\\text{N/m}^{3}",
+     "latex": "\\text{N/m}^{3}",
+     "display": false
+    },
+    {
+     "source": "V",
+     "latex": "V",
+     "display": false
+    },
+    {
+     "source": "\\text{m}^{3}",
+     "latex": "\\text{m}^{3}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 10,
+   "label": "Câu 10",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "F = 50\\ \\text{N}",
+     "latex": "F = 50\\ \\text{N}",
+     "display": false
+    },
+    {
+     "source": "s = 4\\ \\text{m}",
+     "latex": "s = 4\\ \\text{m}",
+     "display": false
+    },
+    {
+     "source": "12{,}5\\ \\text{J}",
+     "latex": "12,5\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "54\\ \\text{J}",
+     "latex": "54\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "200\\ \\text{J}",
+     "latex": "200\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "46\\ \\text{J}",
+     "latex": "46\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "A = F \\cdot s = 50 \\cdot 4 = 200\\ \\text{J}",
+     "latex": "A = F \\cdot s = 50 \\cdot 4 = 200\\ \\text{J}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 11,
+   "label": "Câu 11",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "A = 3600\\ \\text{J}",
+     "latex": "A = 3600\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "t = 1",
+     "latex": "t = 1",
+     "display": false
+    },
+    {
+     "source": "3600\\ \\text{W}",
+     "latex": "3600\\ \\text{W}",
+     "display": false
+    },
+    {
+     "source": "60\\ \\text{W}",
+     "latex": "60\\ \\text{W}",
+     "display": false
+    },
+    {
+     "source": "216000\\ \\text{W}",
+     "latex": "216000\\ \\text{W}",
+     "display": false
+    },
+    {
+     "source": "6\\ \\text{W}",
+     "latex": "6\\ \\text{W}",
+     "display": false
+    },
+    {
+     "source": "1",
+     "latex": "1",
+     "display": false
+    },
+    {
+     "source": "= 60\\ \\text{s}",
+     "latex": "= 60\\ \\text{s}",
+     "display": false
+    },
+    {
+     "source": "\\mathcal{P} = \\frac{A}{t} = \\frac{3600}{60} = 60\\ \\text{W}",
+     "latex": "\\mathcal{P} = \\frac{A}{t} = \\frac{3600}{60} = 60\\ \\text{W}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 12,
+   "label": "Câu 12",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "m = 2\\ \\text{kg}",
+     "latex": "m = 2\\ \\text{kg}",
+     "display": false
+    },
+    {
+     "source": "20^{\\circ}\\text{C}",
+     "latex": "20^{\\circ}\\text{C}",
+     "display": false
+    },
+    {
+     "source": "70^{\\circ}\\text{C}",
+     "latex": "70^{\\circ}\\text{C}",
+     "display": false
+    },
+    {
+     "source": "c = 4200\\ \\text{J/(kg.K)}",
+     "latex": "c = 4200\\ \\text{J/(kg.K)}",
+     "display": false
+    },
+    {
+     "source": "8400\\ \\text{J}",
+     "latex": "8400\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "210000\\ \\text{J}",
+     "latex": "210000\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "420000\\ \\text{J}",
+     "latex": "420000\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "588000\\ \\text{J}",
+     "latex": "588000\\ \\text{J}",
+     "display": false
+    },
+    {
+     "source": "Q = m \\cdot c \\cdot \\Delta t = 2 \\cdot 4200 \\cdot (70 - 20) = 420000\\ \\text{J}",
+     "latex": "Q = m \\cdot c \\cdot \\Delta t = 2 \\cdot 4200 \\cdot (70 - 20) = 420000\\ \\text{J}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 13,
+   "label": "Câu 13",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": []
+  },
+  {
+   "no": 14,
+   "label": "Câu 14",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "U = 12\\ \\text{V}",
+     "latex": "U = 12\\ \\text{V}",
+     "display": false
+    },
+    {
+     "source": "R = 24\\ \\Omega",
+     "latex": "R = 24\\ \\Omega",
+     "display": false
+    },
+    {
+     "source": "2\\ \\text{A}",
+     "latex": "2\\ \\text{A}",
+     "display": false
+    },
+    {
+     "source": "0{,}5\\ \\text{A}",
+     "latex": "0,5\\ \\text{A}",
+     "display": false
+    },
+    {
+     "source": "288\\ \\text{A}",
+     "latex": "288\\ \\text{A}",
+     "display": false
+    },
+    {
+     "source": "36\\ \\text{A}",
+     "latex": "36\\ \\text{A}",
+     "display": false
+    },
+    {
+     "source": "I = \\frac{U}{R}",
+     "latex": "I = \\frac{U}{R}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 15,
+   "label": "Câu 15",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "R_{1} = 6\\ \\Omega",
+     "latex": "R_{1} = 6\\ \\Omega",
+     "display": false
+    },
+    {
+     "source": "R_{2} = 3\\ \\Omega",
+     "latex": "R_{2} = 3\\ \\Omega",
+     "display": false
+    },
+    {
+     "source": "9\\ \\Omega",
+     "latex": "9\\ \\Omega",
+     "display": false
+    },
+    {
+     "source": "2\\ \\Omega",
+     "latex": "2\\ \\Omega",
+     "display": false
+    },
+    {
+     "source": "18\\ \\Omega",
+     "latex": "18\\ \\Omega",
+     "display": false
+    },
+    {
+     "source": "0{,}5\\ \\Omega",
+     "latex": "0,5\\ \\Omega",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{R_{td}} = \\frac{1}{R_{1}} + \\frac{1}{R_{2}}",
+     "latex": "\\frac{1}{R_{td}} = \\frac{1}{R_{1}} + \\frac{1}{R_{2}}",
+     "display": true
+    },
+    {
+     "source": "R_{td} = \\frac{R_{1}R_{2}}{R_{1} + R_{2}} = \\frac{6 \\cdot 3}{6 + 3} = 2\\ \\Omega",
+     "latex": "R_{td} = \\frac{R_{1}R_{2}}{R_{1} + R_{2}} = \\frac{6 \\cdot 3}{6 + 3} = 2\\ \\Omega",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 16,
+   "label": "Câu 16",
+   "status": "ready",
+   "type": "multiple_choice",
+   "answer": [
+    "A",
+    "B",
+    "D"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\mathcal{P} = U \\cdot I",
+     "latex": "\\mathcal{P} = U \\cdot I",
+     "display": false
+    },
+    {
+     "source": "\\mathcal{P} = I^{2} \\cdot R",
+     "latex": "\\mathcal{P} = I^{2} \\cdot R",
+     "display": false
+    },
+    {
+     "source": "\\mathcal{P} = \\frac{U}{I}",
+     "latex": "\\mathcal{P} = \\frac{U}{I}",
+     "display": false
+    },
+    {
+     "source": "\\mathcal{P} = \\frac{U^{2}}{R}",
+     "latex": "\\mathcal{P} = \\frac{U^{2}}{R}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 17,
+   "label": "Câu 17",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "f = 10\\ \\text{cm}",
+     "latex": "f = 10\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "d = 30\\ \\text{cm}",
+     "latex": "d = 30\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "20\\ \\text{cm}",
+     "latex": "20\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "15\\ \\text{cm}",
+     "latex": "15\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "7{,}5\\ \\text{cm}",
+     "latex": "7,5\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "40\\ \\text{cm}",
+     "latex": "40\\ \\text{cm}",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{f} = \\frac{1}{d} + \\frac{1}{d'}",
+     "latex": "\\frac{1}{f} = \\frac{1}{d} + \\frac{1}{d'}",
+     "display": false
+    },
+    {
+     "source": "d' = \\frac{d \\cdot f}{d - f} = \\frac{30 \\cdot 10}{30 - 10} = 15\\ \\text{cm}",
+     "latex": "d' = \\frac{d \\cdot f}{d - f} = \\frac{30 \\cdot 10}{30 - 10} = 15\\ \\text{cm}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 18,
+   "label": "Câu 18",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "m = 5\\ \\text{kg}",
+     "latex": "m = 5\\ \\text{kg}",
+     "display": false
+    },
+    {
+     "source": "g \\approx 10\\ \\text{m/s}^{2}",
+     "latex": "g \\approx 10\\ \\text{m/s}^{2}",
+     "display": false
+    },
+    {
+     "source": "5\\ \\text{N}",
+     "latex": "5\\ \\text{N}",
+     "display": false
+    },
+    {
+     "source": "50\\ \\text{N}",
+     "latex": "50\\ \\text{N}",
+     "display": false
+    },
+    {
+     "source": "0{,}5\\ \\text{N}",
+     "latex": "0,5\\ \\text{N}",
+     "display": false
+    },
+    {
+     "source": "500\\ \\text{N}",
+     "latex": "500\\ \\text{N}",
+     "display": false
+    },
+    {
+     "source": "P = m \\cdot g \\approx 5 \\cdot 10 = 50\\ \\text{N}",
+     "latex": "P = m \\cdot g \\approx 5 \\cdot 10 = 50\\ \\text{N}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 19,
+   "label": "Câu 19",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "UNSUPPORTED_CONTENT"
+   ],
+   "formulas": [
+    {
+     "source": "10\\ \\text{m/s}",
+     "latex": "10\\ \\text{m/s}",
+     "display": false
+    },
+    {
+     "source": "5\\ \\text{m/s}",
+     "latex": "5\\ \\text{m/s}",
+     "display": false
+    },
+    {
+     "source": "50\\ \\text{m/s}",
+     "latex": "50\\ \\text{m/s}",
+     "display": false
+    },
+    {
+     "source": "2\\ \\text{m/s}",
+     "latex": "2\\ \\text{m/s}",
+     "display": false
+    }
+   ]
+  }
+ ]
+}

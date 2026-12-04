@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 )
@@ -94,6 +95,24 @@ func TestBuildSingleChoice(t *testing.T) {
 	}
 	if it.StemPreview != `Tính \frac{3}{4} của 8.` {
 		t.Fatalf("preview %q", it.StemPreview)
+	}
+}
+
+// The stem preview fits stem_preview varchar(200) as ent checks it — in bytes — and is cut on a character boundary:
+// a long Vietnamese stem (2–3 bytes per letter) was cut at 200 characters and refused by the store (found by the
+// SYNTHETIC set of F028-AC-16).
+func TestStemPreviewFitsBytes(t *testing.T) {
+	long := strings.Repeat("Bạn Hưng đọc được ", 20)
+	items := analyse(t,
+		para(bd("Câu 1."), tx(" "+long)),
+		para(bd("A."), tx(" 1")),
+		para(tx("B. 2")),
+		para(tx("LO: T6-C1-LO1")),
+		para(tx("Độ khó: 1")),
+	)
+	p := items[0].StemPreview
+	if len(p) > DefaultLimits.PreviewMax || !utf8.ValidString(p) || !strings.HasPrefix(long, p) || len(p) < DefaultLimits.PreviewMax-3 {
+		t.Fatalf("preview %d bytes, valid %v: %q", len(p), utf8.ValidString(p), p)
 	}
 }
 

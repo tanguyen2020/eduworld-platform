@@ -1,0 +1,748 @@
+{
+ "synthetic": "SYNTHETIC TEST FIXTURE — dữ liệu tự tạo, không lấy từ sách giáo khoa hay file EdTech (owner 2026-12-03)",
+ "file": "bien_cau_truc.docx",
+ "subject": "Toán",
+ "job": {
+  "status": "succeeded",
+  "items_total": 24,
+  "items_importable": 7
+ },
+ "questions": [
+  {
+   "no": 1,
+   "label": "Câu 1",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\frac{1}{2} + \\frac{1}{2}",
+     "latex": "\\frac{1}{2} + \\frac{1}{2}",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{2} \\cdot 2",
+     "latex": "\\frac{1}{2} \\cdot 2",
+     "display": false
+    },
+    {
+     "source": "1",
+     "latex": "1",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{2}",
+     "latex": "\\frac{1}{2}",
+     "display": false
+    },
+    {
+     "source": "2",
+     "latex": "2",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{2} + \\frac{1}{2} = 1",
+     "latex": "\\frac{1}{2} + \\frac{1}{2} = 1",
+     "display": false
+    },
+    {
+     "source": "\\frac{1}{2} \\cdot 2 = 1",
+     "latex": "\\frac{1}{2} \\cdot 2 = 1",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 2,
+   "label": "Câu 2",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [
+    "FORMULA_NEEDS_REWRITE"
+   ],
+   "formulas": []
+  },
+  {
+   "no": 3,
+   "label": "Câu 3",
+   "status": "error",
+   "type": "",
+   "answer": [],
+   "issues": [
+    "ANSWER_MISSING"
+   ],
+   "formulas": [
+    {
+     "source": "3 + 4 = ?",
+     "latex": "3 + 4 = ?",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 4,
+   "label": "Câu 3",
+   "status": "warning",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "QUESTION_NUMBER_REPEATED"
+   ],
+   "formulas": [
+    {
+     "source": "5 \\times 6",
+     "latex": "5 \\times 6",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 5,
+   "label": "Câu 5",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "C"
+   ],
+   "issues": [
+    "ANSWER_CONFLICT"
+   ],
+   "formulas": [
+    {
+     "source": "2^{4}",
+     "latex": "2^{4}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 6,
+   "label": "Câu 6",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "E"
+   ],
+   "issues": [
+    "ANSWER_UNKNOWN_OPTION"
+   ],
+   "formulas": [
+    {
+     "source": "\\sqrt{49}",
+     "latex": "\\sqrt{49}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 7,
+   "label": "Câu 7",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "METADATA_MISSING"
+   ],
+   "formulas": [
+    {
+     "source": "10 : 2",
+     "latex": "10:2",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 8,
+   "label": "Câu 8",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "DIFFICULTY_INVALID"
+   ],
+   "formulas": [
+    {
+     "source": "9 - 4",
+     "latex": "9 - 4",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 9,
+   "label": "Câu 9",
+   "status": "error",
+   "type": "",
+   "answer": [],
+   "issues": [
+    "UNSUPPORTED_QUESTION_FORMAT"
+   ],
+   "formulas": [
+    {
+     "source": "n^{2} + n",
+     "latex": "n^{2} + n",
+     "display": false
+    },
+    {
+     "source": "n",
+     "latex": "n",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 10,
+   "label": "Câu 10",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [
+    "IMAGE_ALT_MISSING"
+   ],
+   "formulas": []
+  },
+  {
+   "no": 11,
+   "label": "Câu 11",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "IMAGE_TYPE_NOT_ALLOWED"
+   ],
+   "formulas": [
+    {
+     "source": "1 + 1",
+     "latex": "1 + 1",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 12,
+   "label": "Câu 12",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "TEXT_TOO_LONG"
+   ],
+   "formulas": []
+  },
+  {
+   "no": 13,
+   "label": "Câu 13",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "HINTS_TOO_MANY"
+   ],
+   "formulas": [
+    {
+     "source": "7 \\times 8",
+     "latex": "7 \\times 8",
+     "display": false
+    },
+    {
+     "source": "7 \\times 8 = 8 \\times 7",
+     "latex": "7 \\times 8 = 8 \\times 7",
+     "display": false
+    },
+    {
+     "source": "7 \\times 7 = 49",
+     "latex": "7 \\times 7 = 49",
+     "display": false
+    },
+    {
+     "source": "49 + 7",
+     "latex": "49 + 7",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 14,
+   "label": "Câu 14",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "FORMULAS_TOO_MANY"
+   ],
+   "formulas": [
+    {
+     "source": "1^{2}",
+     "latex": "1^{2}",
+     "display": false
+    },
+    {
+     "source": "2^{2}",
+     "latex": "2^{2}",
+     "display": false
+    },
+    {
+     "source": "3^{2}",
+     "latex": "3^{2}",
+     "display": false
+    },
+    {
+     "source": "4^{2}",
+     "latex": "4^{2}",
+     "display": false
+    },
+    {
+     "source": "5^{2}",
+     "latex": "5^{2}",
+     "display": false
+    },
+    {
+     "source": "6^{2}",
+     "latex": "6^{2}",
+     "display": false
+    },
+    {
+     "source": "7^{2}",
+     "latex": "7^{2}",
+     "display": false
+    },
+    {
+     "source": "8^{2}",
+     "latex": "8^{2}",
+     "display": false
+    },
+    {
+     "source": "9^{2}",
+     "latex": "9^{2}",
+     "display": false
+    },
+    {
+     "source": "10^{2}",
+     "latex": "10^{2}",
+     "display": false
+    },
+    {
+     "source": "11^{2}",
+     "latex": "11^{2}",
+     "display": false
+    },
+    {
+     "source": "12^{2}",
+     "latex": "12^{2}",
+     "display": false
+    },
+    {
+     "source": "13^{2}",
+     "latex": "13^{2}",
+     "display": false
+    },
+    {
+     "source": "14^{2}",
+     "latex": "14^{2}",
+     "display": false
+    },
+    {
+     "source": "15^{2}",
+     "latex": "15^{2}",
+     "display": false
+    },
+    {
+     "source": "16^{2}",
+     "latex": "16^{2}",
+     "display": false
+    },
+    {
+     "source": "17^{2}",
+     "latex": "17^{2}",
+     "display": false
+    },
+    {
+     "source": "18^{2}",
+     "latex": "18^{2}",
+     "display": false
+    },
+    {
+     "source": "19^{2}",
+     "latex": "19^{2}",
+     "display": false
+    },
+    {
+     "source": "20^{2}",
+     "latex": "20^{2}",
+     "display": false
+    },
+    {
+     "source": "21^{2}",
+     "latex": "21^{2}",
+     "display": false
+    },
+    {
+     "source": "22^{2}",
+     "latex": "22^{2}",
+     "display": false
+    },
+    {
+     "source": "23^{2}",
+     "latex": "23^{2}",
+     "display": false
+    },
+    {
+     "source": "24^{2}",
+     "latex": "24^{2}",
+     "display": false
+    },
+    {
+     "source": "25^{2}",
+     "latex": "25^{2}",
+     "display": false
+    },
+    {
+     "source": "26^{2}",
+     "latex": "26^{2}",
+     "display": false
+    },
+    {
+     "source": "27^{2}",
+     "latex": "27^{2}",
+     "display": false
+    },
+    {
+     "source": "28^{2}",
+     "latex": "28^{2}",
+     "display": false
+    },
+    {
+     "source": "29^{2}",
+     "latex": "29^{2}",
+     "display": false
+    },
+    {
+     "source": "30^{2}",
+     "latex": "30^{2}",
+     "display": false
+    },
+    {
+     "source": "31^{2}",
+     "latex": "31^{2}",
+     "display": false
+    },
+    {
+     "source": "32^{2}",
+     "latex": "32^{2}",
+     "display": false
+    },
+    {
+     "source": "33^{2}",
+     "latex": "33^{2}",
+     "display": false
+    },
+    {
+     "source": "34^{2}",
+     "latex": "34^{2}",
+     "display": false
+    },
+    {
+     "source": "35^{2}",
+     "latex": "35^{2}",
+     "display": false
+    },
+    {
+     "source": "36^{2}",
+     "latex": "36^{2}",
+     "display": false
+    },
+    {
+     "source": "37^{2}",
+     "latex": "37^{2}",
+     "display": false
+    },
+    {
+     "source": "38^{2}",
+     "latex": "38^{2}",
+     "display": false
+    },
+    {
+     "source": "39^{2}",
+     "latex": "39^{2}",
+     "display": false
+    },
+    {
+     "source": "40^{2}",
+     "latex": "40^{2}",
+     "display": false
+    },
+    {
+     "source": "41^{2}",
+     "latex": "41^{2}",
+     "display": false
+    },
+    {
+     "source": "42^{2}",
+     "latex": "42^{2}",
+     "display": false
+    },
+    {
+     "source": "43^{2}",
+     "latex": "43^{2}",
+     "display": false
+    },
+    {
+     "source": "44^{2}",
+     "latex": "44^{2}",
+     "display": false
+    },
+    {
+     "source": "45^{2}",
+     "latex": "45^{2}",
+     "display": false
+    },
+    {
+     "source": "46^{2}",
+     "latex": "46^{2}",
+     "display": false
+    },
+    {
+     "source": "47^{2}",
+     "latex": "47^{2}",
+     "display": false
+    },
+    {
+     "source": "48^{2}",
+     "latex": "48^{2}",
+     "display": false
+    },
+    {
+     "source": "49^{2}",
+     "latex": "49^{2}",
+     "display": false
+    },
+    {
+     "source": "50^{2}",
+     "latex": "50^{2}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 15,
+   "label": "Câu 15",
+   "status": "warning",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "EXTERNAL_LINK_REMOVED",
+    "FOOTNOTE_REMOVED"
+   ],
+   "formulas": [
+    {
+     "source": "6 : 3",
+     "latex": "6:3",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 16,
+   "label": "Câu 16",
+   "status": "warning",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "LIST_FLATTENED"
+   ],
+   "formulas": [
+    {
+     "source": "x + 2 = 5",
+     "latex": "x + 2 = 5",
+     "display": false
+    },
+    {
+     "source": "5 - 2",
+     "latex": "5 - 2",
+     "display": false
+    },
+    {
+     "source": "x = 7",
+     "latex": "x = 7",
+     "display": false
+    },
+    {
+     "source": "x = 3",
+     "latex": "x = 3",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 17,
+   "label": "Câu 17",
+   "status": "warning",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "TEXT_SCRIPT_CONVERTED"
+   ],
+   "formulas": [
+    {
+     "source": "^{2}",
+     "latex": "^{2}",
+     "display": false,
+     "origin": "text_script"
+    }
+   ]
+  },
+  {
+   "no": 18,
+   "label": "Câu 18",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [
+    "OPTION_ORDER"
+   ],
+   "formulas": [
+    {
+     "source": "4 + 4",
+     "latex": "4 + 4",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 19,
+   "label": "Câu 19",
+   "status": "error",
+   "type": "multiple_choice",
+   "answer": [
+    "A",
+    "B"
+   ],
+   "issues": [
+    "OPTIONS_TOO_FEW"
+   ],
+   "formulas": []
+  },
+  {
+   "no": 20,
+   "label": "Câu 20",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "STEM_EMPTY"
+   ],
+   "formulas": []
+  },
+  {
+   "no": 21,
+   "label": "Câu 21",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "UNKNOWN_CODE"
+   ],
+   "formulas": [
+    {
+     "source": "1 + 2",
+     "latex": "1 + 2",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 22,
+   "label": "Câu 22",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\frac{6}{2}",
+     "latex": "\\frac{6}{2}",
+     "display": false
+    }
+   ]
+  },
+  {
+   "no": 23,
+   "label": "Câu 23",
+   "status": "ready",
+   "type": "single_choice",
+   "answer": [
+    "A"
+   ],
+   "issues": [],
+   "formulas": [
+    {
+     "source": "\\frac{a + b}{2}",
+     "latex": "\\frac{a + b}{2}",
+     "display": true
+    },
+    {
+     "source": "\\sqrt{ab}",
+     "latex": "\\sqrt{ab}",
+     "display": true
+    }
+   ]
+  },
+  {
+   "no": 24,
+   "label": "Câu 24",
+   "status": "error",
+   "type": "single_choice",
+   "answer": [
+    "B"
+   ],
+   "issues": [
+    "LIST_FLATTENED",
+    "ANSWER_UNKNOWN_OPTION",
+    "OPTIONS_TOO_FEW"
+   ],
+   "formulas": [
+    {
+     "source": "3 \\times 3",
+     "latex": "3 \\times 3",
+     "display": false
+    }
+   ]
+  }
+ ]
+}

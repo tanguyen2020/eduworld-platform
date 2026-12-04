@@ -205,7 +205,7 @@ func TestDocxImportFileErrors(t *testing.T) {
 
 // svgFor renders every formula of an item with the TEST FIXTURE SVG (the portal uses MathJax 4).
 func svgFor(it map[string]any) []any {
-	var out []any
+	out := []any{} // a question without formula sends [] like the portal (null is refused)
 	fs, _ := it["formulas"].([]any)
 	for _, f := range fs {
 		out = append(out, map[string]any{"latex": f.(map[string]any)["latex"], "svg": mathSVG, "speech_text": "công thức"})
