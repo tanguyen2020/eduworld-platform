@@ -58,7 +58,7 @@ node scripts/ci/check-workflows.mjs
 | # | Kết quả | Bằng chứng |
 |---|---|---|
 | 1 | Đạt | 9 dịch vụ hạ tầng healthy, `s3-init` exit 0 — `scripts/ci/smoke-compose.sh` 13/13 ok |
-| 2 | Một phần | `.env` và `src/backend/modules/identity/.env` bị git ignore; `.env.example` **chưa tạo** (quyền ghi file `.env*` bị chặn trong phiên, T003/T026) |
+| 2 | Đạt (2026-12-03) | `.env.example` gốc + 5 module (commit 89f519ab, bổ sung 6 biến Game Operations Console); `node scripts/ci/check-env-example.mjs` → 6 file, 0 vấn đề (đủ biến §4, giá trị chỉ local, `.env` thật bị ignore — kiểm bằng `git check-ignore`, không mở file); `node --test scripts/ci/check-env-example.test.mjs` 5/5 (T056) |
 | 3 | Đạt | `migrate --all` (native và image `migrate`) áp baseline 5 database; chạy lại không đổi gì; binary không migrate (`TestCoreAPIDoesNotAutoMigrate`) |
 | 4 | Đạt | `/livez` `/readyz` `/version` 200 trên 9100/9106/9200 (`scripts/ci/test-up-app-except.sh`) |
 | 5 | Đạt | Dừng Valkey → `/readyz` 503 `valkey: fail`, `/livez` 200 (`TestCoreAPIReadinessFollowsDependencies`) |

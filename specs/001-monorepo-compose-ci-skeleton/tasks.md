@@ -143,6 +143,8 @@ Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Cl
 
 - [x] T055 **OQ chốt 2026-11-20** (OQ F020-2) `archgen` kiểm theo operation: mỗi literal `modcall.Op{Operation: …}` phải nằm trong `x-allowed-callers` của spec internal bên nhận cho module gọi; fixture F020-AC-19 fail — file: `src/backend/tools/archgen/opcalls.go`, `src/backend/tools/archgen/testdata/opcalls/` (fixture đặt cạnh archgen thay vì `modules/learning/tests/arch/`) — kiểm: `make arch-check` — **xong 2026-11-29:** go/ast đọc mọi `modcall.Op` của file không phải test; `Operation`/`Callee`/`Caller` là chuỗi hoặc hằng (package/hàm) — trực tiếp hoặc qua helper trả `modcall.Op` (hàm hoặc method, phân giải theo receiver) gọi bằng chuỗi; operation phải có trong `specs/openapi/modules/<callee>.internal.v1.yaml` và module gọi (Caller hoặc module sở hữu file; Caller khác module sở hữu bị báo) trong `x-allowed-callers`; `cmd/` chỉ kiểm operation tồn tại (caller chọn lúc chạy); giá trị không hằng được đếm và in "note" (cưỡng chế lúc chạy bởi `pkg/modcall`) — Bằng chứng: `TestOperationCallSites`/`TestLoadOperations` FAIL (chưa có `loadOperations`/`OperationViolations`) → PASS (7 vi phạm fixture gồm `game` → `learning.executeTenantCloneStep` F020-AC-19); cây thật `go run ./tools/archgen --check`: 750 package, 70 lời gọi facade kiểm, 0 không hằng, 0 vi phạm; đột biến `game` → `chat.executeTenantCloneStep` → 1 vi phạm, exit 1
 
+- [x] T056 Test F001-AC-02: `scripts/ci/check-env-example.mjs` đọc khối dotenv gốc + ví dụ chat của LOCAL_DEVELOPMENT §4 làm danh sách biến bắt buộc (cộng `EW_HTTP_ADDR`, `EW_ADMIN_ADDR`, `EW_WORKER_PROFILE`, `EW_KC_ADMIN_CLIENT_*` của bảng; mỗi module DSN 5 role + `EW_VALKEY_<MODULE>_USER`, chat thêm purger, identity thêm partition admin), kiểm `.env.example` gốc và 5 module có đủ biến, giá trị chỉ local (host localhost/`.local`, secret rỗng/`test`/`change-me`, `*_FILE` rỗng hoặc dưới `deploy/compose/secrets/`), được git theo dõi, còn `.env` thật bị `.gitignore` (`git check-ignore`, không mở file `.env`); chạy trong `specs.yml` — file: `scripts/ci/check-env-example.mjs`, `scripts/ci/check-env-example.test.mjs` — **xong 2026-12-03:** lần chạy đầu báo thiếu 6 biến Game Operations Console (`EW_GAME_SCHEDULED_PUBLISH_MIN_LEAD_MINUTES`…`EW_GAME_RENDER_BACKOFF_SECONDS`) của khối gốc §4 → bổ sung vào `.env.example` gốc; `node scripts/ci/check-env-example.mjs` → 6 file, 0 vấn đề; `node --test scripts/ci/check-env-example.test.mjs` → 5/5 pass (ca thiếu biến, secret thật, host ngoài, `*_FILE` ngoài thư mục secret, khai báo trùng fail đúng dòng)
+
 ## Dependencies & Execution Order
 
 - Setup → Foundational → US1, US2, US3, US4 (song song được sau T015) → US5 → Polish.
@@ -151,7 +153,7 @@ Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Cl
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F001-AC-* có test pass (ghi mã test/TC)
+- [ ] Mọi tiêu chí F001-AC-* có test pass (ghi mã test/TC) — AC-02 xong 2026-12-03 (T056); còn AC-13, AC-15 (SBOM/cosign), AC-16, AC-26 chỉ kiểm được trên GitHub (PR thật, `release.yml`, `apply-repo-settings.sh --check` cần `gh` + quyền admin repo — máy local không có `gh`)
 - [ ] `make gen-check`, `make arch-check`, `make lint`, `make test`, `make test-integration` (và `make web-test`/`make godot-test` nếu có client) xanh
 - [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
 - [ ] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi

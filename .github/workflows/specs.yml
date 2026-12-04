@@ -11,6 +11,9 @@ on:
       - "scripts/package.json"
       - "scripts/package-lock.json"
       - ".github/**"
+      - ".env.example"
+      - "src/backend/modules/*/.env.example"
+      - "docs/11-operations/LOCAL_DEVELOPMENT.md"
   push:
     branches: [main]
     paths:
@@ -21,6 +24,9 @@ on:
       - "scripts/package.json"
       - "scripts/package-lock.json"
       - ".github/**"
+      - ".env.example"
+      - "src/backend/modules/*/.env.example"
+      - "docs/11-operations/LOCAL_DEVELOPMENT.md"
 
 permissions:
   contents: read
@@ -46,6 +52,8 @@ jobs:
         run: |
           node scripts/ci/check-workflows.mjs
           node --test scripts/ci/check-workflows.test.mjs
+          node scripts/ci/check-env-example.mjs
+          node --test scripts/ci/check-env-example.test.mjs
           bash scripts/ci/test-path-filters.sh
           bash scripts/ci/test-design-rules.sh
           bash scripts/ci/test-web-rules.sh
