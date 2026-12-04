@@ -72,6 +72,11 @@ func (h Attempts) resumeView(ctx context.Context, a attempt.Attempt) (dto.Attemp
 	if err != nil {
 		return dto.AttemptView{}, err
 	}
+	return h.openView(ctx, a, src)
+}
+
+// openView is the view of an open attempt a start resumes, with its saved responses (F066-AC-07).
+func (h Attempts) openView(ctx context.Context, a attempt.Attempt, src *ActivitySource) (dto.AttemptView, error) {
 	saved, err := h.savedResponses(ctx, a)
 	if err != nil {
 		return dto.AttemptView{}, err
@@ -166,7 +171,7 @@ func (h Attempts) StartActivity(ctx context.Context, in StartActivityInput) (out
 				return err
 			}
 			if open != nil && open.CheckActive(now, h.policy()) == nil && !open.Abandon(now, h.policy()) {
-				out, err = h.view(ctx, *open, nil, &src, nil, nil)
+				out, err = h.openView(ctx, *open, &src)
 				if err != nil {
 					return err
 				}

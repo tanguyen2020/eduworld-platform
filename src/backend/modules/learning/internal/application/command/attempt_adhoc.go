@@ -183,7 +183,7 @@ func (h Attempts) StartAdHoc(ctx context.Context, in StartAdHocInput) (out dto.A
 	err = h.UoW.Do(ctx, func(ctx context.Context) error {
 		if prev, err := h.Store.AttemptByKey(ctx, p.UserID, key); err != nil || prev != nil {
 			if err == nil {
-				out, err = h.view(ctx, *prev, nil, nil, nil, nil)
+				out, err = h.openView(ctx, *prev, nil)
 			}
 			return err
 		}
@@ -213,7 +213,7 @@ func (h Attempts) StartAdHoc(ctx context.Context, in StartAdHocInput) (out dto.A
 			return err
 		}
 		if open != nil && open.CheckActive(now, h.policy()) == nil && !open.Abandon(now, h.policy()) {
-			if out, err = h.view(ctx, *open, nil, nil, nil, nil); err != nil {
+			if out, err = h.openView(ctx, *open, nil); err != nil {
 				return err
 			}
 			return idempotency.SetResult(ctx, out)

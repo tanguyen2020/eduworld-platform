@@ -97,7 +97,7 @@ func (h Attempts) startAssignmentSet(ctx context.Context, p authz.Principal, in 
 	err = h.UoW.Do(ctx, func(ctx context.Context) error {
 		if prev, err := h.Store.AttemptByKey(ctx, p.UserID, key); err != nil || prev != nil {
 			if err == nil {
-				out, err = h.view(ctx, *prev, nil, nil, nil, nil)
+				out, err = h.openView(ctx, *prev, nil)
 			}
 			return err
 		}
