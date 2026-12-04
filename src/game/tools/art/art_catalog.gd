@@ -22,6 +22,11 @@ const ZoneArenaArt := preload("res://tools/art/zone_arena_art.gd")
 
 const MODELS_DIR: String = "res://assets/models"
 const TOLERANCE: float = 0.002
+## Ground meshes that receive the baked sun shadows of their zone (LightmapGI shadowmask, PERFORMANCE_BUDGET §5 "Bóng",
+## WORLD_RENDERING §7): a lightmap UV2 unwrapped by the engine and the lightmap size hint at
+## `lightmap_texel_size` m/texel (CONFIG_DEFAULTS, [Proposed]: 0.2, as the imported playground pieces).
+const LIGHTMAP_GROUND_MESHES: PackedStringArray = ["env/env_hub_terrain_a", "env/env_social_terrain_a"]
+const LIGHTMAP_GROUND_TEXEL: float = 0.2
 ## Hub portal targets with their own wind-gate icon (area ids of the world seed, F071); others use the default gate.
 ## "main_hub" is the gate home of every other zone (F093: house icon).
 const GATE_TARGETS: PackedStringArray = [
@@ -131,7 +136,21 @@ static func meshes() -> Dictionary:
 		var zone: Dictionary = (ZONES[slug] as GDScript).call("meshes") as Dictionary
 		for key: String in zone:
 			out["%s/%s.res" % [MODELS_DIR, key]] = zone[key]
+	for key: String in LIGHTMAP_GROUND_MESHES:
+		var path: String = "%s/%s.res" % [MODELS_DIR, key]
+		out[path] = with_lightmap_uv2.bind(out[path] as Callable, LIGHTMAP_GROUND_TEXEL)
 	return out
+
+
+## The mesh of `recipe` with a lightmap UV2 unwrapped by the engine (xatlas, editor build — bake_art runs in it) at
+## `texel` m/texel. Not a planar projection: the zone ground meshes stack layers (plaza paving, paths, lawn raised over
+## the base plane), which a top-down projection would map onto the same texels.
+static func with_lightmap_uv2(recipe: Callable, texel: float) -> ArrayMesh:
+	var mesh: ArrayMesh = recipe.call() as ArrayMesh
+	var err: Error = mesh.lightmap_unwrap(Transform3D.IDENTITY, texel)
+	if err != OK:
+		push_error("art_catalog: lightmap unwrap failed (%s)" % error_string(err))
+	return mesh
 
 
 ## Scatter of one vegetation kind referencing the saved mesh (`mesh` = the loaded veg mesh resource).
@@ -201,6 +220,10 @@ static func mesh_difference(saved: ArrayMesh, fresh: ArrayMesh) -> String:
 			return "%d vertices, recipe has %d" % [va.size(), vb.size()]
 		var ua: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 		var ub: PackedVector2Array = b[Mesh.ARRAY_TEX_UV]
+		if (a[Mesh.ARRAY_TEX_UV2] == null) != (b[Mesh.ARRAY_TEX_UV2] == null):
+			return "UV2 differs (re-run tools/art/bake_art.gd)"
+		if saved.lightmap_size_hint != fresh.lightmap_size_hint:
+			return "lightmap size hint differs (re-run tools/art/bake_art.gd)"
 		for i: int in va.size():
 			if va[i].distance_to(vb[i]) > TOLERANCE or ua[i].distance_to(ub[i]) > TOLERANCE:
 				return "vertex %d differs (re-run tools/art/bake_art.gd)" % i

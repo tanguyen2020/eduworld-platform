@@ -1,8 +1,10 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=45 format=3]
 
 ; Main Hub "Quảng trường Tia Sáng" (F062 layout, F071 anchors, F067/F068 art passes — ADR-0102, ADR-0103): rounded
 ; chibi anime cartoon meshes baked by tools/art/bake_art.gd (first-party MIT, assets/LICENSES.md), materials from the
 ; generated toon presets (R32); the Spark Tree shows one growth stage (SparkTree, F068).
+; Static sun shadows baked into the LightmapGI shadowmask at presets Thấp/Trung bình (BakedShadowCasters,
+; PERFORMANCE_BUDGET §5): Zone.lmbake + Zone.exr + Zone_shadow.png are baked by tools/world/bake_lightmaps.sh.
 
 [ext_resource type="Script" path="res://scripts/world/zone_root.gd" id="1_zone"]
 [ext_resource type="Environment" path="res://resources/art/generated/env_hub.tres" id="2_env"]
@@ -33,6 +35,9 @@
 [ext_resource type="Resource" path="res://assets/models/env/env_hub_scatter_flower_a.res" id="21_flowers"]
 [ext_resource type="Resource" path="res://assets/models/env/env_hub_scatter_rice_a.res" id="22_rice"]
 [ext_resource type="Script" path="res://scripts/world/scatter_instance.gd" id="23_scatter"]
+[ext_resource type="LightmapGIData" path="res://scenes/world/zones/main_hub/Zone.lmbake" id="39_lightmap"]
+[ext_resource type="Script" path="res://scripts/world/zone_lightmap.gd" id="40_lightmap_script"]
+[ext_resource type="Script" path="res://scripts/world/baked_shadow_casters.gd" id="41_baked_casters"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
 size = Vector3(60, 1, 60)
@@ -176,13 +181,25 @@ mesh = ExtResource("12_buildings")
 material_override = ExtResource("9_toon")
 mesh = ExtResource("13_props")
 
-[node name="SparkTree" type="MeshInstance3D" parent="Static"]
+[node name="SparkTree" type="MeshInstance3D" parent="Static" groups=["dynamic_shadow"]]
 material_override = ExtResource("9_toon")
 mesh = ExtResource("14_banyan")
 script = ExtResource("28_spark_tree")
 stage_meshes = Array[Mesh]([ExtResource("24_tree_s0"), ExtResource("25_tree_s1"), ExtResource("26_tree_s2"), ExtResource("14_banyan"), ExtResource("27_tree_s4")])
 
 [node name="Navigation" type="NavigationRegion3D" parent="."]
+
+[node name="LightmapGI" type="LightmapGI" parent="."]
+script = ExtResource("40_lightmap_script")
+bounces = 2
+shadowmask_mode = 2
+texel_scale = 1.0
+max_texture_size = 2048
+light_data = ExtResource("39_lightmap")
+
+[node name="BakedShadowCasters" type="Node3D" parent="."]
+script = ExtResource("41_baked_casters")
+roots = Array[NodePath]([NodePath("Static"), NodePath("Ambient"), NodePath("Portals"), NodePath("Interactables")])
 
 [node name="Occluders" type="Node3D" parent="."]
 

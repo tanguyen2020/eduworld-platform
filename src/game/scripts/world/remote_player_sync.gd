@@ -104,13 +104,16 @@ func update_lod() -> void:
 	for rp: Variant in active.values():
 		if not (rp as RemotePlayer).fading:
 			list.append(rp as RemotePlayer)
-	assign_lods(list, origin, QualityPolicy.full_characters(quality_preset, is_pc), impostor_batch)
+	assign_lods(list, origin, QualityPolicy.full_characters(quality_preset, is_pc), impostor_batch,
+			QualityPolicy.character_shadow_body(quality_preset))
 
 
 ## The LOD rule (also used by the Hub benchmark): the `full` closest players to `origin` are full — FAR beyond 30 m —,
 ## the rest impostors; a full avatar draws its ink outline only within the first LOD distance (F138-4, `outline_at`).
-## With `batch`, the impostors are instances of that MultiMesh instead of one mesh per player (F138-4).
-static func assign_lods(players: Array[RemotePlayer], origin: Vector3, full: int, batch: MultiMeshInstance3D = null) -> void:
+## With `batch`, the impostors are instances of that MultiMesh instead of one mesh per player (F138-4). With
+## `shadow_body`, each avatar casts its sun shadow from a low-poly ShadowBody (`character_shadow`, PERFORMANCE_BUDGET §5).
+static func assign_lods(players: Array[RemotePlayer], origin: Vector3, full: int, batch: MultiMeshInstance3D = null,
+		shadow_body: bool = false) -> void:
 	var list: Array[RemotePlayer] = players.duplicate()
 	list.sort_custom(func(a: RemotePlayer, b: RemotePlayer) -> bool:
 		return a.position.distance_squared_to(origin) < b.position.distance_squared_to(origin))
@@ -125,6 +128,8 @@ static func assign_lods(players: Array[RemotePlayer], origin: Vector3, full: int
 		else:
 			rp.set_lod(RemotePlayer.Lod.FULL)
 		rp.avatar.set_outline(outline_at(d))
+		if rp.avatar.shadow_body != shadow_body:
+			rp.avatar.set_shadow_body(shadow_body)
 	if batch != null:
 		fill_impostors(batch, list)
 

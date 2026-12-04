@@ -38,7 +38,9 @@ func _visible_meshes(rp: RemotePlayer) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for node: Node in rp.avatar.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
-		if mi.is_visible_in_tree() and mi.mesh != null and not mi is BlobShadow:
+		# Main pass: the blob shadow and the shadow-only ShadowBody (sun shadow pass, Thấp/Trung bình) are not counted.
+		if mi.is_visible_in_tree() and mi.mesh != null and not mi is BlobShadow \
+				and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			out.append(mi)
 	return out
 
@@ -77,6 +79,8 @@ func test_remote_avatar_draws_one_merged_mesh_and_its_face() -> void:
 	# Passes: merged body + its outline + face + blob / shadow within 8 m; no outline beyond.
 	var near: Dictionary = Bench.avatar_cost(rp, rp.global_position + Vector3(0, 0, 3))
 	assert_int(int(near["passes"])).is_less_equal(4)
+	# Sun shadow pass at Trung bình: the single ShadowBody, the merged body and face cast nothing (2026-12-04).
+	assert_int(int(near["shadow_passes"])).is_equal(1)
 	rp.avatar.set_outline(false)
 	var far: Dictionary = Bench.avatar_cost(rp, rp.global_position + Vector3(0, 0, 12))
 	assert_int(int(far["passes"])).is_less_equal(3)

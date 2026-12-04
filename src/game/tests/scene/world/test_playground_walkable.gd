@@ -240,6 +240,9 @@ func test_repeated_pieces_are_multimeshes_with_lods() -> void:
 		var mm: PlaygroundMultiMesh = node as PlaygroundMultiMesh
 		if mm == null and node.is_in_group(PlaygroundRoot.SHADOW_PROXY_GROUP):
 			continue  # a shadow-only copy of a LOD1 (test_lod_pieces_cast_their_shadow_from_lod1)
+		# Never GI_MODE_DYNAMIC: inside the zone LightmapGI (no probes baked) a dynamic instance takes an empty probe
+		# capture and loses its ambient light (2026-12-04, static shadows baked).
+		assert_int(mm.gi_mode).is_equal(GeometryInstance3D.GI_MODE_DISABLED)
 		if mm.decor:
 			decor += 1
 			assert_bool(mm.is_in_group(ZoneArtQuality.DECOR_GROUP)).is_true()
@@ -250,14 +253,14 @@ func test_repeated_pieces_are_multimeshes_with_lods() -> void:
 			assert_float(mm.visibility_range_end).is_equal(ranges.y)
 	assert_int(decor).is_greater_equal(5)
 	assert_int((pg.get_node("Fences/FenceStraightALOD0") as MultiMeshInstance3D).multimesh.instance_count).is_equal(32)
-	# Imported LOD meshes switch by distance; only LOD0 is lightmapped.
+	# Imported LOD meshes switch by distance; only LOD0 is lightmapped, the farther LODs take no GI (environment ambient).
 	var slide: Node = pg.get_node("Items/Slide")
 	var lod0: MeshInstance3D = slide.find_child("*_LOD0", true, false) as MeshInstance3D
 	var lod1: MeshInstance3D = slide.find_child("*_LOD1", true, false) as MeshInstance3D
 	assert_float(lod0.visibility_range_end).is_equal(PlaygroundRoot.LOD_DISTANCES[0])
 	assert_float(lod1.visibility_range_begin).is_equal(PlaygroundRoot.LOD_DISTANCES[0])
 	assert_int(lod0.gi_mode).is_equal(GeometryInstance3D.GI_MODE_STATIC)
-	assert_int(lod1.gi_mode).is_equal(GeometryInstance3D.GI_MODE_DYNAMIC)
+	assert_int(lod1.gi_mode).is_equal(GeometryInstance3D.GI_MODE_DISABLED)
 	# R33: the LOD distances are CONFIG_DEFAULTS `env_lod_distances`.
 	var nums: Array[float] = []
 	for m: RegExMatch in RegEx.create_from_string("[0-9]+(?:,[0-9]+)?").search_all(_config_row("env_lod_distances").split("|")[2]):
@@ -266,6 +269,9 @@ func test_repeated_pieces_are_multimeshes_with_lods() -> void:
 
 
 func test_lod_pieces_cast_their_shadow_from_lod1() -> void:
+	# Real-time static shadows (preset Cao); at Thấp/Trung bình the zone bakes them (test_baked_static_shadows.gd).
+	var preset: String = QualityManager.preset
+	QualityManager.apply_preset(QualityPolicy.HIGH, false)
 	var zone: ZoneRoot = await _zone()
 	var pg: Node = zone.get_node("Playground")
 	# An imported piece: LOD0 casts nothing, a SHADOWS_ONLY copy of LOD1 covers the LOD0 range.
@@ -298,6 +304,7 @@ func test_lod_pieces_cast_their_shadow_from_lod1() -> void:
 		assert_int((node as GeometryInstance3D).cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	assert_object(pg.get_node("Trees").get_node_or_null("BushRoundALOD0Shadow")).is_null()
 	assert_int(copies).is_greater_equal(10)
+	QualityManager.apply_preset(preset, false)
 
 
 func test_unapproved_kit_shows_the_f094_fallback() -> void:

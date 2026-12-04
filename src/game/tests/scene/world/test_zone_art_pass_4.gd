@@ -158,7 +158,14 @@ static func two_sided_faces(mesh: ArrayMesh) -> int:
 	var seen: Dictionary = {}
 	var count: int = 0
 	for s: int in mesh.get_surface_count():
-		var verts: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		# Indexed surfaces (the zone grounds after their lightmap unwrap, 2026-12-04) are expanded to triangle corners.
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			var corners: PackedVector3Array = PackedVector3Array()
+			for index: int in arrays[Mesh.ARRAY_INDEX] as PackedInt32Array:
+				corners.append(verts[index])
+			verts = corners
 		for i: int in range(0, verts.size(), 3):
 			var keys: Array[String] = []
 			for k: int in 3:

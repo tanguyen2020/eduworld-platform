@@ -31,7 +31,9 @@ func _ready() -> void:
 	var ranges: Vector2 = PlaygroundRoot.lod_ranges(lod, lod_count)
 	visibility_range_begin = ranges.x
 	visibility_range_end = ranges.y
-	gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
+	# Not GI_MODE_DYNAMIC: inside the zone LightmapGI (no probes baked) it would take an empty probe capture and lose
+	# its ambient light; GI disabled keeps the environment ambient of the rest of the zone.
+	gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	# The ink outline pass at LOD0 only (as the characters, F138-4); no sun shadow from the last LOD of a tree.
 	material_override = PlaygroundRoot.flat_material() if decor or flat or lod > 0 else PlaygroundRoot.kit_material()
 	if decor or not shadow or (lod_count > 2 and lod == lod_count - 1):

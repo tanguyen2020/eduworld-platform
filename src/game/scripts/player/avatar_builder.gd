@@ -46,6 +46,10 @@ const PARAM_DECAL_LIFT: StringName = &"decal_lift"
 ## Extra lift of the textured face decal above the head (m): the decal is built 2.5 mm above the head of its own
 ## LOD; the smoothed LOD0 head and depth precision at a distance need a little more.
 const FACE_DECAL_LIFT: float = 0.004
+## Shadow body of a zone character (ShadowBody; PERFORMANCE_BUDGET §5 "Bóng"): node name under the skeleton and the meta
+## that keeps a part's own casting setting while the body casts for it.
+const SHADOW_BODY_NAME: String = "ShadowBody"
+const META_SHADOW_CAST: StringName = &"shadow_body_cast"
 
 ## Face meshes loaded on this client (display data), by expression.
 static var _faces: Dictionary = {}
@@ -91,6 +95,9 @@ var _face_lods: Array[MeshInstance3D] = []
 var _face_file: String = ""
 var _far_cutoff: float = 0.0
 var _merged: MeshInstance3D = null
+## True while the sun shadow of this avatar comes from its ShadowBody (`set_shadow_body`) instead of its meshes.
+var shadow_body: bool = false
+var _shadow_body: MeshInstance3D = null
 
 
 func _ready() -> void:
@@ -203,6 +210,7 @@ func apply(new_config: AvatarConfigModel, catalog: CharacterCatalogModel = null)
 	if new_config == null:
 		_merge_textured()
 		_merge_code()
+		_apply_shadow_body()
 		avatar_built.emit(new_config)
 		return
 	_apply_body(new_config)
@@ -216,6 +224,7 @@ func apply(new_config: AvatarConfigModel, catalog: CharacterCatalogModel = null)
 	_merge_code()
 	_own_materials = _own_materials.filter(func(m: Material) -> bool: return m == _skin_material or _in_use(m))
 	_apply_outline()
+	_apply_shadow_body()
 	avatar_built.emit(new_config)
 
 
@@ -264,6 +273,46 @@ func set_far_cutoff(distance: float) -> void:
 	for lods: Array[MeshInstance3D] in [_lods, _face_lods]:
 		if lods.size() == TexturedKit.LODS:
 			lods[TexturedKit.LODS - 1].visibility_range_end = _far_cutoff
+	if _shadow_body != null:
+		_shadow_body.visibility_range_end = _far_cutoff
+
+
+## Zone characters at the presets whose `character_shadow` is "body" (QualityPolicy.character_shadow_body; PERFORMANCE_BUDGET
+## §5 "Bóng", 2026-12-04 [Confirmed — owner "chốt hết"]): every mesh of the avatar stops casting a sun shadow and one
+## low-poly ShadowBody under the skeleton casts it (shadow only); off restores each mesh's own setting. Display only.
+func set_shadow_body(on: bool) -> void:
+	shadow_body = on
+	_apply_shadow_body()
+
+
+func _apply_shadow_body() -> void:
+	if skeleton == null:
+		return
+	if shadow_body and _shadow_body == null:
+		var mesh: ArrayMesh = ShadowBody.mesh_for(skeleton)
+		if mesh == null:
+			return
+		_shadow_body = MeshInstance3D.new()
+		_shadow_body.name = SHADOW_BODY_NAME
+		skeleton.add_child(_shadow_body)
+		_shadow_body.skeleton = _shadow_body.get_path_to(skeleton)
+		_shadow_body.mesh = mesh
+		_shadow_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_shadow_body.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		_shadow_body.visibility_range_end = _far_cutoff
+	if _shadow_body != null:
+		_shadow_body.visible = shadow_body
+	for node: Node in skeleton.find_children("*", "GeometryInstance3D", true, false):
+		var g: GeometryInstance3D = node as GeometryInstance3D
+		if g == _shadow_body or g.is_queued_for_deletion():
+			continue
+		if shadow_body:
+			if not g.has_meta(META_SHADOW_CAST):
+				g.set_meta(META_SHADOW_CAST, g.cast_shadow)
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif g.has_meta(META_SHADOW_CAST):
+			g.cast_shadow = int(g.get_meta(META_SHADOW_CAST)) as GeometryInstance3D.ShadowCastingSetting
+			g.remove_meta(META_SHADOW_CAST)
 
 
 func _apply_body(c: AvatarConfigModel) -> void:

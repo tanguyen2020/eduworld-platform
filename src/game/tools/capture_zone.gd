@@ -125,6 +125,8 @@ func _run() -> void:
 		await process_frame
 	_dress_player(zone)
 	_spawn_kids(zone, clampi(_arg("kids", "0").to_int(), 0, 12))
+	# As RemotePlayerSync does for players who join later: the preset's character shadows (ShadowBody) for the kids too.
+	(load("res://scripts/world/zone_art_quality.gd") as GDScript).call("apply_character_shadows", zone, preset)
 	var camera: Camera3D = Camera3D.new()
 	camera.name = "CaptureCamera"
 	zone.add_child(camera)

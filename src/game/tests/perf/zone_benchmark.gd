@@ -64,11 +64,12 @@ func _ready() -> void:
 			TexturedKit.enabled = false  # F138: the same crowd with the F068 code avatars (before/after)
 		elif arg.begins_with("--preset=") and arg.trim_prefix("--preset=") in QualityPolicy.PRESET_NAMES:
 			preset = arg.trim_prefix("--preset=")
+	# Every run measures the preset asked for (default Trung bình), with or without the crowd.
+	QualityManager.apply_preset(preset, false)
 	var started: int = Time.get_ticks_msec()
 	zone = (load(zone_path(area)) as PackedScene).instantiate() as Node3D
 	add_child(zone)
 	if avatars > 0:
-		QualityManager.apply_preset(preset, false)
 		var player: Node3D = (zone as ZoneRoot).player if zone is ZoneRoot else null
 		crowd = spawn_avatars(zone, avatars, player.global_position if player != null else AVATAR_CENTER, preset)
 	load_ms = Time.get_ticks_msec() - started
@@ -145,7 +146,8 @@ static func spawn_avatars(parent: Node3D, count: int, center: Vector3, quality: 
 		out.append(rp)
 	var batch: MultiMeshInstance3D = RemotePlayerSync.new_impostor_batch()
 	parent.add_child(batch)
-	RemotePlayerSync.assign_lods(out, center, QualityPolicy.full_characters(quality, false), batch)
+	RemotePlayerSync.assign_lods(out, center, QualityPolicy.full_characters(quality, false), batch,
+			QualityPolicy.character_shadow_body(quality))
 	return out
 
 
@@ -171,13 +173,20 @@ static func avatar_cost(rp: RemotePlayer, viewer: Vector3) -> Dictionary:
 		for node: Node in rp.avatar.find_children("*", "MeshInstance3D", true, false):
 			if (node as MeshInstance3D).is_visible_in_tree():
 				meshes.append(node as MeshInstance3D)
+	var shadow_passes: int = 0
 	for mi: MeshInstance3D in meshes:
 		if mi.mesh == null:
+			continue
+		# Sun shadow pass: one draw per surface of every casting mesh (a ShadowBody replaces the avatar's own casters).
+		if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			shadow_passes += mi.mesh.get_surface_count()
+		# Main pass only below (as scene_stats): a shadow-only mesh draws nothing there.
+		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
 		triangles += mi.mesh.get_faces().size() / 3
 		for s: int in mi.mesh.get_surface_count():
 			passes += HubBench.material_passes(mi.material_override if mi.material_override != null else mi.get_active_material(s))
-	return {"triangles": triangles, "passes": passes, "distance": d}
+	return {"triangles": triangles, "passes": passes, "shadow_passes": shadow_passes, "distance": d}
 
 
 static func _median(values: Array[int]) -> int:

@@ -19,22 +19,28 @@ const RENDERER_KINDS: Dictionary = {
 ## PERFORMANCE_BUDGET §5 (`quality_presets`): base/dynamic render scale range, FPS cap (mobile·web / PC),
 ## shadows, anti-aliasing (none/fxaa/msaa2), visibility range (m), `mesh_lod_threshold`, characters drawn in full (mobile·web
 ## / PC; the rest use LOD/impostor — §5, F092-AC-21), toon outline fade distance (m, 0 = always; "Outline toon") and
-## share of grass / decor instances drawn ("Mật độ cỏ / vật trang trí") — F067, ZoneArtQuality.
+## share of grass / decor instances drawn ("Mật độ cỏ / vật trang trí") — F067, ZoneArtQuality — and the static sun shadows
+## (`static_shadows`: "baked" = from the zone lightmap shadowmask where the zone has one, only characters cast in real
+## time; "realtime" = every static piece casts — BakedShadowCasters, 2026-12-04 [Confirmed — owner "chốt hết"]) and the
+## characters' sun shadow (`character_shadow`: "body" = from one low-poly ShadowBody each, "full" = from the avatar).
 const PRESETS: Dictionary = {
 	"low": {
 		"render_scale": 0.75, "scale_min": 0.6, "scale_max": 0.75, "fps_cap_mobile": 30, "fps_cap_pc": 30,
 		"shadows": false, "aa": "none", "view_distance": 40.0, "lod_threshold": 4.0, "full_characters": 6,
-		"full_characters_pc": 6, "outline_distance": 12.0, "decor_density": 0.25,
+		"full_characters_pc": 6, "outline_distance": 12.0, "decor_density": 0.25, "static_shadows": "baked",
+		"character_shadow": "body",
 	},
 	"medium": {
 		"render_scale": 0.9, "scale_min": 0.7, "scale_max": 1.0, "fps_cap_mobile": 30, "fps_cap_pc": 60,
 		"shadows": true, "aa": "fxaa", "view_distance": 70.0, "lod_threshold": 2.0, "full_characters": 10,
-		"full_characters_pc": 15, "outline_distance": 30.0, "decor_density": 0.6,
+		"full_characters_pc": 15, "outline_distance": 30.0, "decor_density": 0.6, "static_shadows": "baked",
+		"character_shadow": "body",
 	},
 	"high": {
 		"render_scale": 1.0, "scale_min": 1.0, "scale_max": 1.0, "fps_cap_mobile": 30, "fps_cap_pc": 60,
 		"shadows": true, "aa": "msaa2", "view_distance": 120.0, "lod_threshold": 1.0, "full_characters": 20,
-		"full_characters_pc": 30, "outline_distance": 0.0, "decor_density": 1.0,
+		"full_characters_pc": 30, "outline_distance": 0.0, "decor_density": 1.0, "static_shadows": "realtime",
+		"character_shadow": "full",
 	},
 }
 ## `battery_target`: 3D renders at 15 FPS while the screen is idle for more than 10 s (§12).
@@ -79,6 +85,12 @@ static func is_valid_preset(preset: String) -> bool:
 ## Characters drawn in full at `preset` (`quality_presets`): 6 / 10 / 20 (PC 6 / 15 / 30) — lowered by F138-4 (2026-12-03).
 static func full_characters(preset: String, is_pc: bool) -> int:
 	return int(preset_value(preset, "full_characters_pc" if is_pc else "full_characters"))
+
+
+## Zone characters cast their sun shadow from a low-poly ShadowBody at `preset` (`character_shadow` = "body": Thấp, Trung
+## bình; Cao: the full avatar) — PERFORMANCE_BUDGET §5 "Bóng", 2026-12-04 [Confirmed — owner "chốt hết"].
+static func character_shadow_body(preset: String) -> bool:
+	return String(preset_value(preset, "character_shadow")) == "body"
 
 
 static func preset_value(preset: String, key: String) -> Variant:
