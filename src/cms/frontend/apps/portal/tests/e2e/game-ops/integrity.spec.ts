@@ -299,6 +299,9 @@ test.describe('@F142 Vi phạm thi đấu — tên tenant và nickname (chỉ đ
       await expect(reviewRows.first()).toBeVisible({ timeout: 30_000 });
       await expect(reviewRows.first()).toContainText(new RegExp(TENANT, 'i'), { timeout: 30_000 });
       await expect(reviews.locator('code')).toHaveCount(0);
+      // close the topbar tenant filter (a multi-select stays open after the pick) before the screenshot
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')).toHaveCount(0);
       await shot(page, 'queue-names');
 
       const voids = page.waitForResponse((r) => isList(VOIDS)(r) && r.url().includes('status=approved'));
