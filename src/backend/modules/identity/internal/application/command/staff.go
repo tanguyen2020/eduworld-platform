@@ -46,10 +46,10 @@ type UpdateStaffInput struct {
 	Status      *string
 }
 
-// StaffAdmin is the Keycloak part of staff creation.
+// StaffAdmin is the Keycloak part of staff creation (with the lookups that adopt the orphan of a failed attempt).
 type StaffAdmin interface {
+	kcOrphanAdmin
 	CreateUser(ctx context.Context, u port.KCNewUser) (string, error)
-	DisableUser(ctx context.Context, userID string) error
 	ExecuteActionsEmail(ctx context.Context, userID string, actions ...string) error
 }
 
@@ -89,8 +89,8 @@ func normalizeEmail(s string) (string, bool) {
 }
 
 // Create creates the Keycloak user (no password; the action email asks for one), the staff account with the
-// session tenant as home tenant and its initial roles in one use case; a database failure disables the
-// Keycloak user it created.
+// session tenant as home tenant and its initial roles in one use case. A database failure disables the Keycloak user
+// it created; the next attempt adopts that orphan (same email and tenant, ACCOUNT_PROVISIONING §3.4).
 func (h Staff) Create(ctx context.Context, in CreateStaffInput) (out write.StaffRow, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.CreateTenantUser")
 	defer func() { done(err) }()
@@ -127,10 +127,19 @@ func (h Staff) Create(ctx context.Context, in CreateStaffInput) (out write.Staff
 		return out, err
 	}
 	userID := ids.New()
+	linked := linkedIn(h.UoW, h.LocalIssuer, h.Repo.IdentityLinked)
 	kcID, err := h.KC.CreateUser(ctx, port.KCNewUser{Username: username, Email: email, FirstName: name, Enabled: true,
-		Attributes: map[string][]string{"eduworld_user_id": {userID.String()}, "ew_tenant": {tenant.String()}}})
+		Attributes: map[string][]string{"eduworld_user_id": {userID.String()}, "ew_tenant": {tenant.String()},
+			kcProvisionedByAttribute: {kcProvisionedByTenantStaff}}})
 	if errors.Is(err, port.ErrKCConflict) {
-		return out, problem.New(problem.UsernameTaken, "") // the account exists on the SSO (same username or email)
+		var code problem.Code
+		if kcID, userID, code = adoptKCOrphan(ctx, h.KC, linked, kcOrphan{username: username, email: email, provisionedBy: kcProvisionedByTenantStaff,
+			tenant: tenant.String(), forbiddenRoles: []string{KCRealmRolePlatformStaff, "student"}}); code != "" {
+			return out, orphanProblem(code)
+		}
+		if err = h.KC.EnableUser(ctx, kcID); err != nil {
+			compensateKC(ctx, h.KC, linked, kcID, "tenant_staff")
+		}
 	}
 	if err != nil {
 		return out, problem.New(problem.Unavailable, "").Retry().Wrap(err)
@@ -163,7 +172,7 @@ func (h Staff) Create(ctx context.Context, in CreateStaffInput) (out write.Staff
 		return idempotency.SetResult(ctx, StaffView(out)) // same Idempotency-Key → the stored response (R10)
 	})
 	if err != nil {
-		_ = h.KC.DisableUser(context.WithoutCancel(ctx), kcID)
+		compensateKC(ctx, h.KC, linked, kcID, "tenant_staff")
 		return out, err
 	}
 	// The staff sets a password through the Keycloak action email [Proposed]; a failure is logged, the

@@ -125,6 +125,16 @@ func (f *fakeKC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_ = json.NewEncoder(w).Encode(out)
+	case r.Method == http.MethodGet && p == "/users" && r.URL.Query().Get("username") != "":
+		out := []userRep{}
+		for _, u := range f.users {
+			if strings.EqualFold(u.Username, r.URL.Query().Get("username")) {
+				out = append(out, u)
+			}
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	case r.Method == http.MethodGet && strings.HasSuffix(p, "/role-mappings/realm"):
+		_ = json.NewEncoder(w).Encode([]roleRep{{ID: "r-platform_staff", Name: "platform_staff"}, {ID: "r-offline", Name: "offline_access"}})
 	case r.Method == http.MethodPut && strings.HasSuffix(p, "/reset-password"):
 		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodGet && strings.HasPrefix(p, "/roles/"):
@@ -298,6 +308,31 @@ func TestUserAndPassword(t *testing.T) {
 	err = a.SetPassword(ctx, id, "Pw-unique-456", false)
 	if err == nil || strings.Contains(err.Error(), "Pw-unique") {
 		t.Fatalf("error leaks the password or is nil: %v", err)
+	}
+}
+
+// The retry of a staff creation reads the email (FindUserByUsername) and the realm roles of a held username
+// (ACCOUNT_PROVISIONING §3.4).
+func TestFindUserEmailAndRealmRoles(t *testing.T) {
+	f := newFake()
+	a := newAdmin(t, f)
+	ctx := context.Background()
+	if _, err := a.CreateUser(ctx, port.KCNewUser{Username: "gv.an", Email: "gv.an@truong.test"}); err != nil {
+		t.Fatal(err)
+	}
+	u, err := a.FindUserByUsername(ctx, "GV.AN")
+	if err != nil || u.ID != "kc-gv.an" || u.Email != "gv.an@truong.test" || u.Enabled {
+		t.Fatalf("find by username = %+v %v", u, err)
+	}
+	if _, err := a.FindUserByUsername(ctx, "gv.khac"); !errors.Is(err, port.ErrKCNotFound) {
+		t.Fatalf("unknown username = %v", err)
+	}
+	roles, err := a.UserRealmRoles(ctx, u.ID)
+	if err != nil || len(roles) != 2 || roles[0] != "platform_staff" {
+		t.Fatalf("realm roles = %v %v", roles, err)
+	}
+	if last := f.calls[len(f.calls)-1]; last != "GET /admin/realms/eduworld/users/kc-gv.an/role-mappings/realm" {
+		t.Fatalf("call = %s", last)
 	}
 }
 

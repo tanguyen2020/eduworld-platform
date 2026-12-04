@@ -23,6 +23,11 @@ func (StaffRepo) UsernameTaken(ctx context.Context, username string) (bool, erro
 	return AccountRepo{}.UsernameTaken(ctx, username)
 }
 
+// IdentityLinked checks every identity row, soft-deleted included (AccountRepo.IdentityLinked).
+func (StaffRepo) IdentityLinked(ctx context.Context, issuer, subject string) (bool, error) {
+	return AccountRepo{}.IdentityLinked(ctx, issuer, subject)
+}
+
 // EmailTaken checks the email of every account except one (soft-deleted accounts keep their email until
 // anonymized, DATABASE_DESIGN §2.1 [Proposed]).
 func (StaffRepo) EmailTaken(ctx context.Context, email string, except *uuid.UUID) (bool, error) {

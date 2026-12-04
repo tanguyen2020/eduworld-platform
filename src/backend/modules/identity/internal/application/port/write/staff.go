@@ -36,6 +36,9 @@ type StaffRepository interface {
 	// UsernameTaken / EmailTaken check every account, soft-deleted ones included (ADR-0069).
 	UsernameTaken(ctx context.Context, username string) (bool, error)
 	EmailTaken(ctx context.Context, email string, except *uuid.UUID) (bool, error)
+	// IdentityLinked reports whether any identity (issuer, subject) exists, soft-deleted included: a retried creation never
+	// adopts a Keycloak user that an account links (ACCOUNT_PROVISIONING §3.4).
+	IdentityLinked(ctx context.Context, issuer, subject string) (bool, error)
 	// CreateStaff inserts the user (active) and its local identity.
 	CreateStaff(ctx context.Context, s NewStaff) error
 	// Staff returns a live staff account whose home tenant is tenantID (problem NotFound otherwise).

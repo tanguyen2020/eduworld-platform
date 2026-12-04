@@ -29,6 +29,7 @@ type KCUser struct {
 	ID       string
 	Username string
 	Enabled  bool
+	Email    string // filled by FindUserByUsername ("" when the user has none)
 }
 
 // KCNewUser is a local Keycloak user created by module identity (common tenant, ACCOUNT_PROVISIONING §3.4).
@@ -66,6 +67,8 @@ type KeycloakAdmin interface {
 	SetPassword(ctx context.Context, userID, password string, temporary bool) error
 	AddRealmRoles(ctx context.Context, userID string, roles ...string) error
 	RemoveRealmRoles(ctx context.Context, userID string, roles ...string) error
+	// UserRealmRoles returns the names of the realm roles mapped directly to the user.
+	UserRealmRoles(ctx context.Context, userID string) ([]string, error)
 	// DisableUser sets enabled=false (compensation of a provisioning that failed after the user was created).
 	DisableUser(ctx context.Context, userID string) error
 	// EnableUser sets enabled=true (a retry adopting the user that its compensated attempt left disabled).

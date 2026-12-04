@@ -151,7 +151,8 @@ func PlatformStaffView(s write.StaffRow) read.UserView {
 
 // Create creates the Keycloak user (realm role platform_staff, password only — ADR-0094; no password yet, the
 // UPDATE_PASSWORD action email sets it), the staff account without a home tenant and its initial platform roles in
-// one use case; a database failure disables the Keycloak user it created (same compensation as createTenantUser).
+// one use case; a failure after the Keycloak user exists disables it and the next attempt adopts that orphan (same
+// email, ACCOUNT_PROVISIONING §3.4 — same mechanism as createTenantUser).
 func (h PlatformStaff) Create(ctx context.Context, in CreatePlatformStaffInput) (out write.StaffRow, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.CreatePlatformUser")
 	defer func() { done(err) }()
@@ -176,16 +177,27 @@ func (h PlatformStaff) Create(ctx context.Context, in CreatePlatformStaffInput) 
 		return out, err
 	}
 	userID := ids.New()
+	linked := linkedIn(h.UoW, h.LocalIssuer, h.Repo.IdentityLinked)
 	kcID, err := h.KC.CreateUser(ctx, port.KCNewUser{Username: username, Email: email, FirstName: name, Enabled: true,
-		Attributes: map[string][]string{"eduworld_user_id": {userID.String()}}})
+		Attributes: map[string][]string{"eduworld_user_id": {userID.String()}, kcProvisionedByAttribute: {kcProvisionedByPlatformStaff}}})
+	adopted := false
 	if errors.Is(err, port.ErrKCConflict) {
-		return out, problem.New(problem.UsernameTaken, "") // the account exists on the SSO (same username or email)
+		var code problem.Code
+		if kcID, userID, code = adoptKCOrphan(ctx, h.KC, linked, kcOrphan{username: username, email: email, provisionedBy: kcProvisionedByPlatformStaff,
+			forbiddenRoles: []string{"student"}}); code != "" {
+			return out, orphanProblem(code)
+		}
+		adopted, err = true, nil
 	}
 	if err != nil {
 		return out, problem.New(problem.Unavailable, "").Retry().Wrap(err)
 	}
-	compensate := func() { _ = h.KC.DisableUser(context.WithoutCancel(ctx), kcID) }
-	if err := h.KC.AddRealmRoles(ctx, kcID, KCRealmRolePlatformStaff); err != nil {
+	compensate := func() { compensateKC(ctx, h.KC, linked, kcID, "platform_staff") }
+	err = h.KC.AddRealmRoles(ctx, kcID, KCRealmRolePlatformStaff)
+	if err == nil && adopted {
+		err = h.KC.EnableUser(ctx, kcID)
+	}
+	if err != nil {
 		compensate()
 		return out, problem.New(problem.Unavailable, "").Retry().Wrap(err)
 	}

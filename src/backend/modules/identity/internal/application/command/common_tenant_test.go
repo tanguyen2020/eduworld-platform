@@ -19,10 +19,10 @@ import (
 
 // kcAccount is one user of fakeCommonKC.
 type kcAccount struct {
-	id, username, password string
-	enabled, member        bool
-	attrs                  map[string][]string
-	roles                  []string
+	id, username, password, email string
+	enabled, member               bool
+	attrs                         map[string][]string
+	roles                         []string
 }
 
 // fakeCommonKC is a TEST DOUBLE (R17) of the Keycloak Admin user endpoints used by createCommonTenantStudents; a
@@ -78,7 +78,7 @@ func (k *fakeCommonKC) CreateUser(_ context.Context, u port.KCNewUser) (string, 
 	for n, v := range u.Attributes {
 		attrs[n] = append([]string(nil), v...)
 	}
-	k.users[id] = &kcAccount{id: id, username: u.Username, enabled: u.Enabled, attrs: attrs}
+	k.users[id] = &kcAccount{id: id, username: u.Username, email: u.Email, enabled: u.Enabled, attrs: attrs}
 	return id, nil
 }
 
@@ -90,7 +90,7 @@ func (k *fakeCommonKC) FindUserByUsername(_ context.Context, username string) (p
 	if u == nil {
 		return port.KCUser{}, port.ErrKCNotFound
 	}
-	return port.KCUser{ID: u.id, Username: u.username, Enabled: u.enabled}, nil
+	return port.KCUser{ID: u.id, Username: u.username, Enabled: u.enabled, Email: u.email}, nil
 }
 
 func (k *fakeCommonKC) UserAttribute(_ context.Context, id, name string) (string, error) {
@@ -141,6 +141,19 @@ func (k *fakeCommonKC) EnableUser(_ context.Context, id string) error {
 		return err
 	}
 	k.users[id].enabled = true
+	return nil
+}
+
+func (k *fakeCommonKC) UserRealmRoles(_ context.Context, id string) ([]string, error) {
+	if err := k.step("realm_roles"); err != nil {
+		return nil, err
+	}
+	return append([]string(nil), k.users[id].roles...), nil
+}
+
+// ExecuteActionsEmail records the UPDATE_PASSWORD email of a staff account (attrs "sent").
+func (k *fakeCommonKC) ExecuteActionsEmail(_ context.Context, id string, _ ...string) error {
+	k.users[id].attrs["sent"] = append(k.users[id].attrs["sent"], "1")
 	return nil
 }
 
@@ -296,6 +309,8 @@ func TestCreateCommonStudentRetryDoesNotAdoptForeignUsers(t *testing.T) {
 		{name: "disabled user with another source", user: kcAccount{attrs: map[string][]string{"ew_provisioned_by": {"self_registration"}, "eduworld_user_id": {uuid.NewString()}}}},
 		{name: "disabled user without a valid eduworld_user_id", user: kcAccount{attrs: map[string][]string{"ew_provisioned_by": {"platform_common"}, "eduworld_user_id": {"x"}}}},
 		{name: "disabled user already linked (locked, deactivated or anonymized account)", user: kcAccount{attrs: marker}, linked: true},
+		{name: "disabled user holding the platform_staff realm role", user: kcAccount{attrs: marker, roles: []string{command.KCRealmRolePlatformStaff}}},
+		{name: "disabled user with an email (staff)", user: kcAccount{attrs: marker, email: "nv@eduworld.test"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -310,7 +325,7 @@ func TestCreateCommonStudentRetryDoesNotAdoptForeignUsers(t *testing.T) {
 			if res.Status != "failed" || res.ErrorCode != string(problem.UsernameTaken) {
 				t.Fatalf("result = %+v, want failed USERNAME_TAKEN", res)
 			}
-			if held.enabled != c.user.enabled || held.password != "" || len(held.roles) != 0 || held.member {
+			if held.enabled != c.user.enabled || held.password != "" || len(held.roles) != len(c.user.roles) || held.member {
 				t.Fatalf("a foreign Keycloak user must stay untouched: %+v", held)
 			}
 			if len(acc.byUsername) != 0 {

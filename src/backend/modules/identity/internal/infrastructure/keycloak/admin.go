@@ -438,7 +438,7 @@ func (a *Admin) FindUserByUsername(ctx context.Context, username string) (port.K
 	}
 	for _, u := range users {
 		if strings.EqualFold(u.Username, username) {
-			return port.KCUser{ID: u.ID, Username: u.Username, Enabled: u.Enabled}, nil
+			return port.KCUser{ID: u.ID, Username: u.Username, Enabled: u.Enabled, Email: u.Email}, nil
 		}
 	}
 	return port.KCUser{}, port.ErrKCNotFound
@@ -514,6 +514,20 @@ func (a *Admin) RemoveRealmRoles(ctx context.Context, userID string, roles ...st
 	}
 	_, err = a.call(ctx, "remove_realm_roles", http.MethodDelete, "/users/"+url.PathEscape(userID)+"/role-mappings/realm", reps, nil, true)
 	return err
+}
+
+// UserRealmRoles returns the realm roles mapped directly to the user (idempotent GET, retried): a retried staff
+// creation reads them before it adopts an orphan (ACCOUNT_PROVISIONING §3.4).
+func (a *Admin) UserRealmRoles(ctx context.Context, userID string) ([]string, error) {
+	var reps []roleRep
+	if _, err := a.call(ctx, "user_realm_roles", http.MethodGet, "/users/"+url.PathEscape(userID)+"/role-mappings/realm", nil, &reps, true); err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(reps))
+	for _, r := range reps {
+		out = append(out, r.Name)
+	}
+	return out, nil
 }
 
 // DisableUser sets enabled=false on the user (idempotent PUT of the representation).
