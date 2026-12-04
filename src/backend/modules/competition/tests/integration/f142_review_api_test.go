@@ -138,10 +138,11 @@ func TestF142ReviewAPI(t *testing.T) {
 		}
 		again := v.sa(v.sa1, v.tenantA, http.MethodPost, "/game-admin/integrity-reviews", key(), map[string]any{"match_id": m4,
 			"note": "Mở lần hai cho cùng trận này"})
-		if again.status != http.StatusUnprocessableEntity || again.code() != "INVALID_STATE_TRANSITION" {
+		id := open.str("review_id")
+		// Contract: a match with an open review answers 409 CONFLICT with the open review_id in detail.
+		if again.status != http.StatusConflict || again.code() != "CONFLICT" || !strings.Contains(again.str("detail"), id) {
 			t.Fatalf("second open: %d %s", again.status, again.raw)
 		}
-		id := open.str("review_id")
 		dis := v.sa(v.sa2, v.tenantA, http.MethodPost, "/game-admin/integrity-reviews/"+id+":dismiss", key(), map[string]any{
 			"note": "Đã xem dòng thời gian, không có bất thường"})
 		if dis.status != http.StatusOK || dis.str("status") != "dismissed" {

@@ -10,7 +10,7 @@ import { Alert, App as AntApp, Button, Descriptions, Drawer, Flex, Form, Input, 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
-import { useSession } from '../../../session/SessionProvider';
+import { useMe } from '../../../shared/api/hooks/useMe';
 import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 import { formatIct } from '../../../shared/release/ict';
 import {
@@ -186,13 +186,17 @@ function ReviewDrawer({ row, onClose }: { row: ReviewSummary; onClose: () => voi
 function VoidDrawer({ row, onClose }: { row: MatchVoid; onClose: () => void }) {
   const { t } = useTranslation();
   const { modal } = AntApp.useApp();
-  const { userKey } = useSession();
+  // requested_by is the EduWorld user_id (getMe), not the token sub: the four-eyes hint compares the same ids.
+  const me = useMe();
   const detail = useVoid(row.tenant_id, row.void_id);
   const decide = useDecideVoid();
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState('');
   const v = detail.data ?? row;
-  const own = userKey !== null && v.requested_by === userKey;
+  const myId = me.data?.user_id ?? null;
+  const own = myId !== null && v.requested_by === myId;
+  // No approve/reject flash for the requester while getMe loads; a getMe failure still shows them (the backend refuses 403).
+  const meKnown = me.data !== undefined || me.isError;
   const eff = v.effects ?? null;
   return (
     <Drawer open width={720} title={t('gameOps.integrity.void.title')} onClose={onClose} data-testid="integrity-void-drawer">
@@ -232,7 +236,7 @@ function VoidDrawer({ row, onClose }: { row: MatchVoid; onClose: () => void }) {
         ) : (
           <Typography.Text type="secondary">{t('gameOps.integrity.void.none')}</Typography.Text>
         )}
-        {v.status === 'pending_approval' ? (
+        {v.status === 'pending_approval' && meKnown ? (
           own ? (
             <Alert type="info" showIcon message={t('gameOps.integrity.own')} data-testid="integrity-own-request" />
           ) : (

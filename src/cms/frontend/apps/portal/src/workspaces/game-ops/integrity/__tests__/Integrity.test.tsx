@@ -26,7 +26,10 @@ async function dialogWith(text: string | RegExp): Promise<HTMLElement> {
 
 const TENANT = '0193a4d2-7000-7000-8000-00000000aa01';
 const MATCH = '0193a4d2-7000-7000-8000-00000000bb01';
-const ME = '0193a4d2-1111-7000-8000-000000000003'; // sub of the MOCK sa.admin
+// requested_by/decided_by carry the EduWorld user_id (getMe), which is NOT the token `sub` (Keycloak id): the MOCK
+// getMe answers ME for sa.admin while its token sub stays ME_SUB, so the four-eyes check cannot pass by comparing sub.
+const ME = '0193a4d2-2222-7000-8000-000000000003'; // EduWorld user_id of the MOCK sa.admin
+const ME_SUB = '0193a4d2-1111-7000-8000-000000000003'; // token sub of the MOCK sa.admin
 const OTHER = '0193a4d2-1111-7000-8000-0000000000ff';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -89,11 +92,20 @@ function matchVoid(over: Record<string, unknown> = {}) {
   };
 }
 
+/** `sub` of the MOCK bearer token of a recorded request (fakeJwt payload, base64url JSON). */
+function tokenSub(r: RecordedRequest): string | undefined {
+  const part = (r.headers.authorization ?? '').replace(/^Bearer /, '').split('.')[1];
+  if (!part) return undefined;
+  return (JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: string }).sub;
+}
+
 /** Installs the MOCK answers of the integrity operations; returns the fixture lists so a test can change them. */
 function integrityMock(b: MockPortalBackend, reviews: ReturnType<typeof review>[], voids: ReturnType<typeof matchVoid>[], extra?: (r: RecordedRequest) => Response | undefined) {
   b.overrides.unshift((r) => {
     const fromExtra = extra?.(r);
     if (fromExtra) return fromExtra;
+    if (r.method === 'GET' && r.path === '/auth/me' && tokenSub(r) === ME_SUB)
+      return json(200, { user_id: ME, user_type: 'staff', status: 'active', roles: [], display_name: 'Quản trị hệ thống' });
     const q = new URLSearchParams(r.search);
     if (r.method === 'GET' && r.path === '/game-admin/integrity-reviews') {
       const st = q.get('status');

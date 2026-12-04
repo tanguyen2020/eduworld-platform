@@ -290,7 +290,7 @@ func reviewOf(tenant uuid.UUID, m *write.IntegrityMatch, season *write.SeasonRow
 }
 
 // CreateReview is createIntegrityReview (F142-AC-05): a System Admin opens a review of a played match of the tenant
-// (source manual) with a note (audit only); a match with an open review already answers 422 INVALID_STATE_TRANSITION,
+// (source manual) with a note (audit only); a match with an open review already answers 409 CONFLICT (open review_id in detail),
 // a match without a completed result 422 MATCH_NOT_VOIDABLE.
 func (h Integrity) CreateReview(ctx context.Context, matchID uuid.UUID, note string) (out ReviewView, err error) {
 	ctx, done := observability.UseCase(ctx, "competition.command.CreateIntegrityReview")
@@ -328,7 +328,14 @@ func (h Integrity) CreateReview(ctx context.Context, matchID uuid.UUID, note str
 			return err
 		}
 		if !created {
-			return problem.New(problem.InvalidStateTransition, "the match has an open review")
+			cur, err := h.Repo.OpenReview(ctx, matchID)
+			if err != nil {
+				return err
+			}
+			if cur == nil {
+				return problem.New(problem.Conflict, "the match has an open review")
+			}
+			return problem.New(problem.Conflict, "the match has an open review: review_id "+cur.ID.String())
 		}
 		if err := h.Audit.Record(ctx, audit.Event{Action: AuditReviewOpened, TargetType: "integrity_review", TargetID: r.ID.String(),
 			Result: audit.ResultSuccess, Reason: note, Metadata: map[string]any{"match_id": matchID, "source": integrity.SourceManual}}); err != nil {
