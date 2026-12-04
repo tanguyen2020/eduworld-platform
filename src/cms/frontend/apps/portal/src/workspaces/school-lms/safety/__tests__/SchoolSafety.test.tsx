@@ -12,7 +12,7 @@
 // F122-AC-29 menu/action turned off → hidden; 403 FEATURE_DISABLED → notice + permissions reloaded.
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CS, renderSafety, T_A } from '../../../../test/chat-safety-mock';
+import { chatSafetyState, CS, renderSafety, T_A, T_B } from '../../../../test/chat-safety-mock';
 import { problem, stopPortals } from '../../../../test/portal-harness';
 
 vi.setConfig({ testTimeout: 900_000 }); // whole-portal screens on a shared, throttled CPU (other agents run tests too)
@@ -35,6 +35,8 @@ describe('Thông báo an toàn của trường (F122-AC-18, AC-19, AC-20)', () =
     expect(first.headers['x-tenant-id']).toBe(T_A);
     expect(await screen.findByText(/Nguyễn An \(Khối 3\)/)).toBeInTheDocument();
     expect(screen.queryByText(/lớp|3A/i)).toBeNull();
+    // the name comes from identity (getStudentProfile) in the tenant of the scope — module chat sends ids only (T073)
+    expect(backend.calls('GET', `/students/${CS.studentA}`).every((r) => r.headers['x-tenant-id'] === T_A)).toBe(true);
     // state filter
     await pick(user, 'Trạng thái', 'Tất cả');
     await waitFor(() => expect(new URLSearchParams(backend.calls('GET', '/tenant/safety/school-notifications').at(-1)!.search).get('acknowledged')).toBeNull());
@@ -59,6 +61,32 @@ describe('Thông báo an toàn của trường (F122-AC-18, AC-19, AC-20)', () =
     expect(ack.body).toEqual({ contact_outcome: 'parent_contacted', note: 'Đã gọi điện cho mẹ học sinh' });
     expect(state.schoolNotifications[0]!.school_ack_at).toBeTruthy();
     expect(await screen.findByText('Đã xác nhận.')).toBeInTheDocument();
+  });
+
+  it('T073: student names resolved by identity getStudentProfile, once per student; unresolvable (moved) → the code, no error', async () => {
+    const { backend, user } = await renderSafety('/school-lms/safety-notifications', { account: 'ad.truong.a' });
+    const row = (await screen.findByText(/Nguyễn An \(Khối 3\)/)).closest('tr')!;
+    expect(row).toHaveTextContent(CS.studentMoved.slice(-8));
+    // the 404 of the moved student is no error on the screen (the moderation banner is the only alert)
+    expect(screen.queryByText(/Mã truy vết/)).toBeNull();
+    await user.click(within(row).getByRole('link', { name: /Nghiêm trọng \(p1\)/ }));
+    const detail = await screen.findByTestId('notification-detail');
+    expect(within(detail).getByText(/Nguyễn An/)).toBeInTheDocument();
+    expect(within(detail).getByText(new RegExp(CS.studentMoved.slice(-8)))).toBeInTheDocument();
+    // list + detail share one cached answer per student; every call in the tenant of the scope
+    expect(backend.calls('GET', `/students/${CS.studentA}`)).toHaveLength(1);
+    expect(backend.calls('GET', `/students/${CS.studentMoved}`)).toHaveLength(1);
+    expect(backend.calls('GET', /^\/students\//).every((r) => r.headers['x-tenant-id'] === T_A)).toBe(true);
+  });
+
+  it('T073 tenant isolation: a school of another tenant never gets the name of a TH Demo A student', async () => {
+    const state = chatSafetyState();
+    state.schoolNotifications.push({ ...state.schoolNotifications[0]!, notification_id: '0193a4d2-e000-7000-8000-0000000000b1', tenant_id: T_B });
+    const { backend } = await renderSafety('/school-lms/safety-notifications', { account: 'ad.truong.b', state });
+    await waitFor(() => expect(backend.calls('GET', `/students/${CS.studentA}`).length).toBeGreaterThan(0));
+    expect(backend.calls('GET', /^\/students\//).every((r) => r.headers['x-tenant-id'] === T_B)).toBe(true);
+    expect(await screen.findAllByText(new RegExp(CS.studentA.slice(-8)))).not.toHaveLength(0);
+    expect(screen.queryByText(/Nguyễn An/)).toBeNull();
   });
 
   it('F122-AC-18 (T066): the list asks the server for the last 30 days (created_from); "Mọi thời gian" drops it', async () => {
@@ -90,6 +118,8 @@ describe('Thông báo an toàn của trường (F122-AC-18, AC-19, AC-20)', () =
     const { user } = await renderSafety('/school-lms/safety-notifications', { account: 'ad.truong.a', width: 390 });
     const cards = await screen.findByTestId('responsive-cards');
     expect(screen.queryByRole('table')).toBeNull();
+    // the list may still be fetching (antd Spin blur sets pointer-events: none on the cards): wait until it settled
+    await waitFor(() => expect(cards.querySelector('.ant-spin-blur')).toBeNull());
     await user.click((await within(cards).findAllByRole('link'))[0]!);
     expect(await screen.findByTestId('notification-detail')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Xác nhận đã liên hệ phụ huynh' })).toBeInTheDocument();

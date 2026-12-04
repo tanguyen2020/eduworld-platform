@@ -14,13 +14,23 @@ import { useTranslation } from 'react-i18next';
 import { Link, Route, Routes, useParams } from 'react-router-dom';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { ApiError } from '../../../shared/api/middleware/problem';
-import { LIMITS, SafetyError, SeverityTag } from '../../../shared/chatSafety/ui';
+import { LIMITS, SafetyError, SeverityTag, shortId } from '../../../shared/chatSafety/ui';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ResponsiveTable } from '../../../shell/ResponsiveTable';
 import { SchoolSelect } from '../common/SchoolSelect';
 import { SingleTenantGate } from '../common/scope';
 import { PageTitle } from '../common/ui';
-import { useAcknowledge, useSchoolNotifications, type SchoolNotification } from './api';
+import { useAcknowledge, useSchoolNotifications, useStudentName, type SchoolNotification } from './api';
+
+type NotifiedStudent = NonNullable<SchoolNotification['students']>[number];
+
+/** Name of a notified student, resolved through identity (T073); the short id while unknown or not resolvable. */
+function StudentName({ s }: { s: NotifiedStudent }) {
+  return <>{useStudentName(s.student_id, s.display_name) ?? shortId(s.student_id)}</>;
+}
+
+/** antd forwards `role` (rc-util pickAttrs) but RadioGroupProps does not type it. */
+const RADIOGROUP = { role: 'radiogroup' } as const;
 
 const OUTCOMES = ['parent_contacted', 'unable_to_contact', 'not_needed'] as const;
 const formatTime = (ts?: string | null) => (ts ? dayjs(ts).format('DD/MM/YYYY HH:mm') : '');
@@ -55,7 +65,8 @@ function AckForm({ n, onDone }: { n: SchoolNotification; onDone: () => void }) {
         }
       >
         <Form.Item name="contact_outcome" label={t('chatSafety.ack.outcome')} rules={[{ required: true, message: t('chatSafety.ack.outcomeRequired') }]}>
-          <Radio.Group>
+          {/* role radiogroup: Form.Item puts aria-required on this div, allowed only on a radiogroup (axe, F122 T047) */}
+          <Radio.Group {...RADIOGROUP} aria-label={t('chatSafety.ack.outcome')}>
             <Flex vertical>
               {OUTCOMES.map((o) => (
                 <Radio key={o} value={o}>
@@ -92,7 +103,7 @@ export function NotificationDetail({ n }: { n: SchoolNotification }) {
             dataSource={n.students ?? []}
             renderItem={(s) => (
               <List.Item key={s.student_id}>
-                {s.display_name ?? s.student_id}
+                <StudentName s={s} />
                 {s.grade_level ? ` · ${t('chatSafety.notifications.grade', { grade: s.grade_level })}` : ''} · <Tag>{t(`chatSafety.role.${s.role}`)}</Tag>
               </List.Item>
             )}
@@ -138,7 +149,18 @@ function NotificationList() {
   const list = useSchoolNotifications({ acknowledged: f.state === 'all' ? undefined : f.state === 'acknowledged', schoolId: f.schoolId, createdFrom: f.createdFrom });
   const columns: ColumnType<SchoolNotification>[] = [
     { key: 'title', title: t('chatSafety.notifications.incident'), render: (_, r) => <Link to={r.notification_id}>{t('chatSafety.notifications.incidentTitle', { severity: t(`chatSafety.severity.${r.severity}`), at: formatTime(r.school_notified_at) })}</Link> },
-    { key: 'students', title: t('chatSafety.notifications.students'), render: (_, r) => (r.students ?? []).map((s) => `${s.display_name ?? s.student_id}${s.grade_level ? ` (${t('chatSafety.notifications.grade', { grade: s.grade_level })})` : ''}`).join(', ') },
+    {
+      key: 'students',
+      title: t('chatSafety.notifications.students'),
+      render: (_, r) =>
+        (r.students ?? []).map((s, i) => (
+          <span key={s.student_id}>
+            {i > 0 ? ', ' : ''}
+            <StudentName s={s} />
+            {s.grade_level ? ` (${t('chatSafety.notifications.grade', { grade: s.grade_level })})` : ''}
+          </span>
+        )),
+    },
     { key: 'severity', title: t('chatSafety.cases.severity'), render: (_, r) => <SeverityTag value={r.severity} /> },
     { key: 'due', title: t('chatSafety.notifications.ackDue'), render: (_, r) => <SlaBadge dueAt={r.ack_due_at} done={!!r.school_ack_at} /> },
     { key: 'state', title: t('chatSafety.notifications.state'), render: (_, r) => (r.school_ack_at ? <Tag color="success">{t('chatSafety.notifications.acknowledged')}</Tag> : <Tag color="warning">{t('chatSafety.notifications.pending')}</Tag>) },

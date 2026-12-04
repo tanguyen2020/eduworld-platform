@@ -12,7 +12,8 @@
         "danger": { "$value": "{ops.palette.status.error}", "$description": "Danger button text and solid danger fill (light)." },
         "on-danger": { "$value": "{ops.palette.white}", "$description": "Text on the solid danger fill (light)." },
         "warning": { "$value": "{ops.palette.amber.800}", "$description": "Warning tag text (light)." },
-        "success": { "$value": "{ops.palette.green.800}", "$description": "Success tag text (light)." }
+        "success": { "$value": "{ops.palette.green.800}", "$description": "Success tag text (light)." },
+        "error": { "$value": "{ops.palette.red.700}", "$description": "Error tag text (light): the status red #DC2626 is 4.4:1 on the error background." }
       },
       "bg": {
         "base": { "$value": "{ops.palette.white}", "$description": "Ant Design colorBgBase (light)." },

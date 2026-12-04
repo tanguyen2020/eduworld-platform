@@ -74,6 +74,13 @@
             { "token": "banner.success.bg", "level": "normal" }
           ] } }
         },
+        "error": {
+          "$value": "{ops.mode.text.error}",
+          "$description": "Text of the error tag (antd Tag colorError, e.g. severity p1, SLA \"Quá hạn\"): the status red is 4.4:1 on the light error background and darkAlgorithm derives a red below 4.5:1 on the dark one (axe, F122 T047).",
+          "$extensions": { "eduworld": { "contrastWith": [
+            { "token": "banner.error.bg", "level": "normal" }
+          ] } }
+        },
         "info": {
           "$value": "{ops.mode.text.link}",
           "$description": "Text of the info/processing tag (antd Tag colorInfo, e.g. \"Gốc\" of a bilingual field): darkAlgorithm derives a blue below 4.5:1 on its dark background (axe, F058 T057).",

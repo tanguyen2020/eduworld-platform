@@ -2,17 +2,10 @@
 // served by MSW. Never imported by application code.
 import vi from '../../i18n/vi.json';
 import type { TokenProvider } from '../auth/TokenProvider';
+import { TEST_CONFIG } from '../../test/test-config';
 import { createApiClient, type ApiClientOptions } from './client';
-import type { RuntimeConfig } from './types';
 
-export const TEST_CONFIG: RuntimeConfig = {
-  apiBaseUrl: 'https://public.gateway.test/api/v1',
-  apiInternalBaseUrl: 'https://internal.gateway.test/api/v1',
-  env: 'test',
-  principalCacheTtlSeconds: 60,
-  sessionIdleTimeoutSeconds: 1800,
-  gamePreviewUrl: 'https://preview.game.test/web/index.html',
-};
+export { TEST_CONFIG };
 
 export const PUBLIC = TEST_CONFIG.apiBaseUrl;
 export const INTERNAL = TEST_CONFIG.apiInternalBaseUrl;

@@ -5,7 +5,7 @@
 // caller win (e.g. `filterOption={false}` + `onSearch` for a server-side search).
 import { Alert, Empty, Select, type SelectProps } from 'antd';
 import type { RefSelectProps } from 'antd/es/select';
-import { forwardRef, type ReactElement, type Ref } from 'react';
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type ReactElement, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OPS_UI_NS } from '../i18n';
 import { viFilterOption } from './viSearch';
@@ -15,8 +15,23 @@ export type SearchSelectProps<V = unknown> = SelectProps<V> & {
   truncated?: boolean;
 };
 
-function SearchSelectInner<V = unknown>({ truncated, popupRender, dropdownRender, ...props }: SearchSelectProps<V>, ref: Ref<RefSelectProps>) {
+function SearchSelectInner<V = unknown>(
+  { truncated, popupRender, dropdownRender, 'aria-required': ariaRequired, ...props }: SearchSelectProps<V>,
+  ref: Ref<RefSelectProps>,
+) {
   const { t } = useTranslation(OPS_UI_NS);
+  const select = useRef<RefSelectProps>(null);
+  useImperativeHandle(ref, () => select.current!, []);
+  // Form.Item gives a required control `aria-required`; rc-select would put it on the combobox input AND on the wrapper
+  // div, where a role-less element may not carry it (axe aria-allowed-attr, critical — F122 T047). It is set on the
+  // combobox only.
+  const required = ariaRequired === true || ariaRequired === 'true';
+  useLayoutEffect(() => {
+    const input = select.current?.nativeElement?.querySelector('input[role="combobox"]');
+    if (!input) return;
+    if (required) input.setAttribute('aria-required', 'true');
+    else input.removeAttribute('aria-required');
+  });
   const render = popupRender ?? dropdownRender;
   const withNotice = (menu: ReactElement): ReactElement => {
     const inner = render ? (render(menu) as ReactElement) : menu;
@@ -30,7 +45,7 @@ function SearchSelectInner<V = unknown>({ truncated, popupRender, dropdownRender
   };
   return (
     <Select<V>
-      ref={ref}
+      ref={select}
       showSearch
       filterOption={viFilterOption}
       notFoundContent={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('select.empty')} />}

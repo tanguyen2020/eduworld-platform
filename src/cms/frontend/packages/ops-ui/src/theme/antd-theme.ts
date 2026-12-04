@@ -68,6 +68,8 @@ export const lightTheme: ThemeConfig = {
       itemSelectedColor: "#2A62F0"
     },
     Tag: {
+      colorError: "#B91C1C",
+      colorErrorBg: "#FFF2F0",
       colorInfo: "#2563EB",
       colorInfoBg: "#E6F4FF",
       colorSuccess: "#166534",
@@ -142,6 +144,8 @@ export const darkTheme: ThemeConfig = {
       itemSelectedColor: "#8AB4F8"
     },
     Tag: {
+      colorError: "#F87171",
+      colorErrorBg: "#2C1618",
       colorInfo: "#8AB4F8",
       colorInfoBg: "#111A2C",
       colorSuccess: "#86EFAC",
@@ -217,6 +221,8 @@ export const compactTheme: ThemeConfig = {
       itemSelectedColor: "#2A62F0"
     },
     Tag: {
+      colorError: "#B91C1C",
+      colorErrorBg: "#FFF2F0",
       colorInfo: "#2563EB",
       colorInfoBg: "#E6F4FF",
       colorSuccess: "#166534",

@@ -24,6 +24,8 @@ export const CS = {
   schoolOther: '0193a4d2-2000-7000-8000-0000000000ff',
   studentA: '0193a4d2-4000-7000-8000-0000000000a1',
   studentOther: '0193a4d2-4000-7000-8000-0000000000f2',
+  /** A student of a notification identity no longer resolves for the school (moved away): no name, no grade. */
+  studentMoved: '0193a4d2-4000-7000-8000-0000000000f3',
   msg1: '0193a4d2-d000-7000-8000-000000000001',
   msg2: '0193a4d2-d000-7000-8000-000000000002',
   notifA: '0193a4d2-e000-7000-8000-000000000001',
@@ -117,13 +119,13 @@ export function chatSafetyState() {
     ] as Record<string, unknown>[],
     schoolNotifications: [
       { notification_id: CS.notifA, case_id: CS.caseA, tenant_id: T_A, school_id: CS.schoolA, severity: 'p1', category_code: 'bullying',
-        students: [{ student_id: CS.studentA, display_name: 'Nguyễn An', grade_level: 3, role: 'affected' }], measures_taken: 'Đã khóa chat 24 giờ',
+        students: [{ student_id: CS.studentA, grade_level: 3, role: 'affected' }, { student_id: CS.studentMoved, role: 'offender' }], measures_taken: 'Đã khóa chat 24 giờ',
         summary: 'Học sinh bị bạn trêu chọc lặp lại trong trận', school_notified_at: iso(-30), ack_due_at: iso(-6), created_at: iso(-30) },
       { notification_id: CS.notifAcked, case_id: CS.caseB, tenant_id: T_A, school_id: CS.schoolA, severity: 'p3', category_code: 'spam',
-        students: [{ student_id: CS.studentA, display_name: 'Nguyễn An', grade_level: 3, role: 'offender' }], summary: 'Gửi tin lặp nhiều lần',
+        students: [{ student_id: CS.studentA, grade_level: 3, role: 'offender' }], summary: 'Gửi tin lặp nhiều lần',
         school_notified_at: iso(-60), ack_due_at: iso(-36), school_ack_at: iso(-40), contact_outcome: 'not_needed', created_at: iso(-60) },
       { notification_id: CS.notifOld, case_id: CS.caseB, tenant_id: T_A, school_id: CS.schoolA, severity: 'p3', category_code: 'spam',
-        students: [{ student_id: CS.studentA, display_name: 'Nguyễn An', grade_level: 3, role: 'offender' }], summary: 'Vụ việc cũ hơn 30 ngày',
+        students: [{ student_id: CS.studentA, grade_level: 3, role: 'offender' }], summary: 'Vụ việc cũ hơn 30 ngày',
         school_notified_at: iso(-24 * 45), ack_due_at: iso(-24 * 44), created_at: iso(-24 * 45) },
     ] as Record<string, unknown>[],
     categories: [
@@ -293,6 +295,14 @@ export function installChatSafetyMock(backend: MockPortalBackend, state: ChatSaf
       if (q.get('acknowledged') === 'false') rows = rows.filter((n) => !n.school_ack_at);
       if (q.get('overdue') === 'true') rows = rows.filter((n) => !n.school_ack_at && String(n.ack_due_at) < new Date().toISOString());
       return json(200, paged(rows, q, 50));
+    }
+    // getStudentProfile of module identity (F122 T073): the name of a student of the session tenant; else 404 (other tenant,
+    // moved away — the backend does not reveal it). Module chat sends ids only (R13).
+    if ((x = m(/^\/students\/([^/]+)$/)) && rec.method === 'GET') {
+      if (x[1] === CS.studentA && tenantHeader === T_A) {
+        return json(200, { student_id: CS.studentA, display_name: 'Nguyễn An', school_id: CS.schoolA, school_name: 'TH Demo A', grade_level: 3 });
+      }
+      return problem(404, 'NOT_FOUND');
     }
     if (key === 'GET /tenant/safety/school-notifications') {
       let rows = state.schoolNotifications.filter((n) => n.tenant_id === tenantHeader);

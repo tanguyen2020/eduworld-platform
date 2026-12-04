@@ -38,6 +38,8 @@
   --ew-antd-components-statistic-title-font-size: 14px;
   --ew-antd-components-tabs-ink-bar-color: #2A62F0;
   --ew-antd-components-tabs-item-selected-color: #2A62F0;
+  --ew-antd-components-tag-color-error: #B91C1C;
+  --ew-antd-components-tag-color-error-bg: #FFF2F0;
   --ew-antd-components-tag-color-info: #2563EB;
   --ew-antd-components-tag-color-info-bg: #E6F4FF;
   --ew-antd-components-tag-color-success: #166534;
@@ -101,6 +103,7 @@
   --ew-ops-color-sider-text-selected: #163A7A;
   --ew-ops-color-text-accent: #2A62F0;
   --ew-ops-color-text-danger: #DC2626;
+  --ew-ops-color-text-error: #B91C1C;
   --ew-ops-color-text-info: #2563EB;
   --ew-ops-color-text-link: #2563EB;
   --ew-ops-color-text-on-danger: #FFFFFF;
@@ -127,6 +130,7 @@
   --ew-ops-mode-text-accent: #2A62F0;
   --ew-ops-mode-text-base: #000000;
   --ew-ops-mode-text-danger: #DC2626;
+  --ew-ops-mode-text-error: #B91C1C;
   --ew-ops-mode-text-link: #2563EB;
   --ew-ops-mode-text-on-danger: #FFFFFF;
   --ew-ops-mode-text-primary: #1F2430;
@@ -174,6 +178,7 @@
   --ew-ops-palette-neutral-850: #1F1F1F;
   --ew-ops-palette-neutral-900: #141414;
   --ew-ops-palette-red-300: #F87171;
+  --ew-ops-palette-red-700: #B91C1C;
   --ew-ops-palette-slate-200: #E3E7EE;
   --ew-ops-palette-slate-50: #F7F8FA;
   --ew-ops-palette-slate-600: #4B5263;
@@ -241,6 +246,8 @@
   --ew-antd-components-menu-dark-sub-menu-item-bg: #0E1C3A;
   --ew-antd-components-tabs-ink-bar-color: #8AB4F8;
   --ew-antd-components-tabs-item-selected-color: #8AB4F8;
+  --ew-antd-components-tag-color-error: #F87171;
+  --ew-antd-components-tag-color-error-bg: #2C1618;
   --ew-antd-components-tag-color-info: #8AB4F8;
   --ew-antd-components-tag-color-info-bg: #111A2C;
   --ew-antd-components-tag-color-success: #86EFAC;
@@ -280,6 +287,7 @@
   --ew-ops-color-sider-text-selected: #FFFFFF;
   --ew-ops-color-text-accent: #8AB4F8;
   --ew-ops-color-text-danger: #F87171;
+  --ew-ops-color-text-error: #F87171;
   --ew-ops-color-text-info: #8AB4F8;
   --ew-ops-color-text-link: #8AB4F8;
   --ew-ops-color-text-on-danger: #141414;
@@ -304,6 +312,7 @@
   --ew-ops-mode-text-accent: #8AB4F8;
   --ew-ops-mode-text-base: #FFFFFF;
   --ew-ops-mode-text-danger: #F87171;
+  --ew-ops-mode-text-error: #F87171;
   --ew-ops-mode-text-link: #8AB4F8;
   --ew-ops-mode-text-on-danger: #141414;
   --ew-ops-mode-text-primary: #E8E8E8;

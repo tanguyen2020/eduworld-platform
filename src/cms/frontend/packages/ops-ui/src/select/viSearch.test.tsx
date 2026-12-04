@@ -1,6 +1,7 @@
 // Owner rule 2026-11-22 (ADMIN_PORTAL §1.6): dropdown search ignores case and Vietnamese diacritics; SearchSelect is
 // searchable by default, shows an empty state and warns when the list was cut.
 import { fireEvent, render, screen } from '@testing-library/react';
+import { Form } from 'antd';
 import { describe, expect, it } from 'vitest';
 import { SearchSelect } from './SearchSelect';
 import { foldVi, optionText, viFilterOption } from './viSearch';
@@ -32,6 +33,17 @@ describe('SearchSelect', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'tieng viet' } });
     expect(await screen.findByTitle('Tiếng Việt')).toBeInTheDocument();
     expect(screen.queryByTitle('Toán')).toBeNull();
+  });
+  it('required in a Form.Item: aria-required on the combobox only, not on the wrapper div (axe aria-allowed-attr, F122 T047)', () => {
+    const { container } = render(
+      <Form>
+        <Form.Item name="x" label="mon" rules={[{ required: true }]}>
+          <SearchSelect aria-label="mon" options={options} />
+        </Form.Item>
+      </Form>,
+    );
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-required', 'true');
+    expect(container.querySelector('.ant-select')).not.toHaveAttribute('aria-required');
   });
   it('shows the truncated warning', () => {
     render(<SearchSelect aria-label="mon" open truncated options={options} />);

@@ -195,9 +195,13 @@
       "red": {
         "300": {
           "$value": "#F87171",
-          "$description": "Danger button text and fill (dark)."
+          "$description": "Danger button text and fill (dark); error tag text (dark)."
         },
-        "$description": "Light red of danger text on the dark surfaces (DESIGN_SYSTEM §4.1)."
+        "700": {
+          "$value": "#B91C1C",
+          "$description": "Error tag text (light)."
+        },
+        "$description": "Red of danger and error-tag text (DESIGN_SYSTEM §4.1): light red on the dark surfaces; the status red #DC2626 is 4.4:1 on the light error background, below AA for text."
       },
       "amber": {
         "400": {
@@ -642,6 +646,16 @@
           "$type": "color",
           "$value": "{banner.warning.bg}",
           "$description": "Background of Tag color=\"warning\" (declared so the contrast check covers the pair)."
+        },
+        "colorError": {
+          "$type": "color",
+          "$value": "{ops.color.text.error}",
+          "$description": "Text of Tag color=\"error\" (severity p1, SLA \"Quá hạn\" of the chat-safety screens) at AA on its background."
+        },
+        "colorErrorBg": {
+          "$type": "color",
+          "$value": "{banner.error.bg}",
+          "$description": "Background of Tag color=\"error\" (declared so the contrast check covers the pair)."
         }
       }
     }

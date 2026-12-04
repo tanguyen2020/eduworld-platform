@@ -4,7 +4,7 @@
 // (invisible to the page) and the readable CSRF cookie, demo accounts of the quickstart and their permission sets
 // built from the menu catalog. Never imported by application code; NOT a real backend and no live integration.
 import { WORKSPACE_CATALOG, type WorkspaceKey } from '../generated/menu-catalog';
-import { TEST_CONFIG } from '../shared/api/test-utils';
+import { TEST_CONFIG } from './test-config';
 
 /** Requests of the portal shell itself on every screen (x-portal-shell / banner, F122): not a screen API. */
 export const SHELL_PATHS: readonly string[] = ['/tenant/chat/moderation-status', '/admin/chat/moderation-switches'];

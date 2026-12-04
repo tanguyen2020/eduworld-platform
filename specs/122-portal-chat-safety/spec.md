@@ -79,6 +79,10 @@ Khoảng trống mới phát hiện khi làm T060–T066; chọn mặc định a
 
 - Q: Bước 18 không có cột khối vì module chat không trả `students[].grade_level` (contract đã có trường tùy chọn từ WP-C1) — lấy khối ở đâu? → A: [Confirmed — owner "chốt hết"] Module chat điền `grade_level` lúc trả lời từ projection `ref.students` của chính nó (`student.placement_changed` của identity, R13 — không đọc DB identity, không gọi đồng bộ): khối **hiện tại**, chỉ khi học sinh còn là học sinh hiệu lực của trường được thông báo (chuyển trường, bị xóa mềm hoặc chưa có khối → không có `grade_level`, R16); dòng `chat.school_safety_notifications` vẫn chỉ lưu `student_id` + `role`; áp cho mọi operation trả `SchoolSafetyNotification` (gửi, danh sách trường, danh sách platform, xác nhận, chi tiết case). Không đổi contract (trường đã có). `display_name` vẫn do portal phân giải (F121 Clarifications) — chưa có operation identity cho việc này, portal hiện mã học sinh; ngoài phạm vi T050 (T071).
 
+### Session 2026-12-04 (T047, T073 — tên học sinh trong thông báo trường)
+
+- Q: `SchoolSafetyNotification.students[].display_name` không bao giờ được điền (portal hiện mã học sinh) — module chat có được lấy tên không? → A: [Confirmed — theo F121 Clarifications và MODERATION §6.4 đã chốt "module chat không giữ tên, portal phân giải qua identity"] Module chat **không** lấy tên: facade internal của identity không có operation trả tên cho chat (`checkMemberships`, `listProjectionSnapshot` không trả PII), payload `student.placement_changed` không có họ tên, và R13 cấm đọc DB identity — thêm operation/trường mới là ngoài phạm vi F122. Portal phân giải bằng operation **public có sẵn** `getStudentProfile` (`GET /students/{student_id}`, `school.people.read` — School Admin/Tenant Admin, cùng tenant phiên; tenant khác → 404, trường khác → 403) cho mỗi học sinh của thông báo, cache 5 phút dùng chung giữa danh sách và chi tiết; 403/404 (chuyển trường, xóa mềm) → hiện mã rút gọn của học sinh (8 ký tự cuối), không báo lỗi. Không đổi contract (T073).
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Hàng đợi case của Platform Safety Team (Priority: P1) 🎯 MVP

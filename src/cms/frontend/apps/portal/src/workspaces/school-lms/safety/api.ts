@@ -48,6 +48,35 @@ export function useSchoolNotifications(f: { acknowledged?: boolean; schoolId?: s
   );
 }
 
+/** How long a resolved student name is reused (list and detail share it; one getStudentProfile per student). */
+const STUDENT_NAME_STALE_MS = 5 * 60_000;
+
+/**
+ * Name of a student of a school notification (F122 T073, F121 Clarifications: module chat sends ids only, the portal
+ * resolves names through identity — R13). getStudentProfile in the tenant of the scope: school staff see their own
+ * students (R16); another tenant or a student who left the school → 403/404 → no name (the caller shows the id).
+ */
+export function useStudentName(studentId: string, known?: string | null): string | undefined {
+  const api = useApi();
+  const scope = useSchoolLmsScope();
+  const q = useQuery({
+    queryKey: qk('student-name', scope, studentId),
+    enabled: scope.ready && !known,
+    staleTime: STUDENT_NAME_STALE_MS,
+    retry: false,
+    queryFn: async () => {
+      try {
+        const s = await api.call<Schemas['StudentSummary']>(api.client.GET('/students/{student_id}', { params: { path: { student_id: studentId } }, headers: scope.headers }));
+        return s.display_name ?? null;
+      } catch (e) {
+        if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return null;
+        throw e;
+      }
+    },
+  });
+  return known ?? q.data ?? undefined;
+}
+
 /** acknowledgeSchoolSafetyNotification (F122-AC-19): Idempotency-Key per intent; 409 = already acknowledged. */
 export function useAcknowledge() {
   const api = useApi();
