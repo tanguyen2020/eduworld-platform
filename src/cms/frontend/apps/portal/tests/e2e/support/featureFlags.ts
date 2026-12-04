@@ -175,7 +175,22 @@ export async function runMenuToggle(open: (user: string, onContext?: (c: Browser
     await expect(link).toHaveCount(0, { timeout: 60_000 });
     await expect(user.page.getByTestId('feature-disabled')).toBeVisible({ timeout: 30_000 });
   } finally {
-    if (original) await setFlag(admin.page, flag, original, `${c.reason} — khôi phục sau kiểm thử`);
+    if (original) {
+      await setFlag(admin.page, flag, original, `${c.reason} — khôi phục sau kiểm thử`);
+      // the backend applies the restore as late as the change (tens of seconds): wait until the screen loads again, so
+      // the suites run after this one do not meet a stale `403 FEATURE_DISABLED`
+      if (original !== 'off')
+        await expect
+          .poll(
+            async () => {
+              const r = user.page.waitForResponse((x) => c.api.test(x.url()) && x.request().method() === 'GET', { timeout: 20_000 }).catch(() => undefined);
+              await user.page.goto(c.path).catch(() => undefined); // a full boot reads the permissions again
+              return (await r)?.status();
+            },
+            { timeout: 4 * 60_000, intervals: [15_000], message: `${c.menuKey} back on: the screen loads again` },
+          )
+          .toBe(200);
+    }
     await user.close();
     await admin.close();
   }

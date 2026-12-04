@@ -13,11 +13,14 @@
 import { randomUUID } from 'node:crypto';
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { e2eReady } from '../support/auth';
+import { uuidv7 } from '../../../src/shared/api/ids';
 import { CONTENT, re } from '../support/contentFixture';
 import { openOptions, pickTenantFilter, spaGoto } from '../support/nav';
 import { enterTenant, openSession, type Session } from '../support/session';
 
 const BAR = 'Trạng thái và thao tác';
+/** Think time of the student before each answer (ms): above answer_rate and the rapid-guess threshold of grade 3. */
+const ANSWER_WAIT_MS = 4000;
 const TENANT = re(CONTENT.tenant.name);
 /** Keys of an answer key / scoring rule / per-option feedback that must never reach a student or the preview (R6). */
 const ANSWER_KEYS = /"(answer_key|correct_option_id|correct_option_ids|correct_answer|accepted_answers|is_correct|scoring_rule|explanation|feedback|option_feedback|hints)"/;
@@ -75,14 +78,14 @@ async function studentSession(portalBase: string): Promise<Student> {
   let takeover = false;
   for (;;) {
     const gs = await api.post('game/sessions', {
-      headers: { ...headers, 'Idempotency-Key': randomUUID(), 'X-Device-Id': deviceId },
+      headers: { ...headers, 'Idempotency-Key': uuidv7(), 'X-Device-Id': deviceId },
       data: { client_platform: platform, client_version: clientVersion, ...(takeover ? { takeover: true } : {}) },
     });
     if (gs.status() === 409 && !takeover) {
       takeover = true; // an active session of a previous run: take it over, as the game asks the student
       continue;
     }
-    expect(gs.status(), 'createGameSession').toBe(201);
+    expect(gs.status(), `createGameSession: ${gs.ok() ? '' : (((await gs.json().catch(() => ({}))) as { code?: string }).code ?? '')}`).toBe(201);
     break;
   }
   return { api, headers };
@@ -181,7 +184,10 @@ test.describe('@F058 Quiz — soạn → xem trước → duyệt → xuất b�
     } finally {
       await sa.close();
     }
+    // reload to read the approved version: the author holds two tenants, so the portal may ask for the tenant again
     await page.reload();
+    await enterTenant(page, TENANT);
+    await spaGoto(page, `/content-studio/activities/${quizId}`);
     await expect(bar).toContainText('Đã duyệt', { timeout: 60_000 });
     const keys: string[] = [];
     page.on('request', (r) => {
@@ -202,7 +208,7 @@ test.describe('@F058 Quiz — soạn → xem trước → duyệt → xuất b�
     try {
       // getLearningActivity: the render of the published version, v1
       const r = await api.get(`learning/activities/${quizId}`, { headers });
-      expect(r.status(), 'getLearningActivity').toBe(200);
+      expect(r.status(), `getLearningActivity: ${r.ok() ? '' : await r.text()}`).toBe(200);
       const renderText = await r.text();
       expect(renderText).not.toMatch(ANSWER_KEYS);
       const render = JSON.parse(renderText) as { activity_id: string; activity_version_id: string; version?: number; activity_type: string };
@@ -210,9 +216,9 @@ test.describe('@F058 Quiz — soạn → xem trước → duyệt → xuất b�
       expect(render.activity_type).toBe('quiz');
       expect(render.version).toBe(1);
       // startActivityAttempt: pins that version (ADR-0043)
-      const startKey = randomUUID();
+      const startKey = uuidv7(); // Idempotency-Key = UUIDv7 (ADR-0089 §4), else 400
       const s = await api.post(`learning/activities/${quizId}/attempts`, { headers: { ...headers, 'Idempotency-Key': startKey }, data: { mode: 'practice' } });
-      expect(s.status(), 'startActivityAttempt').toBe(201);
+      expect(s.status(), `startActivityAttempt: ${s.ok() ? '' : await s.text()}`).toBe(201);
       const startText = await s.text();
       expect(startText).not.toMatch(ANSWER_KEYS);
       const attempt = JSON.parse(startText) as {
@@ -223,15 +229,18 @@ test.describe('@F058 Quiz — soạn → xem trước → duyệt → xuất b�
       };
       expect(attempt.activity_version_id).toBe(render.activity_version_id);
       expect(attempt.items ?? []).toHaveLength(CONTENT.quiz.questionCount);
-      // a raw answer per item (never a score, ADR-0016); the server grades each one
+      // a raw answer per item (never a score, ADR-0016); the server grades each one. Answered like a child, not a bot:
+      // `answer_rate` refuses < 1 s per question (429) and `rapid_guess_min_response_ms` (× 1.5 for grades 1–3) flags
+      // fast answers — the same 4 s as `answer_wait_ms` of make seed-attempts (CONFIG_DEFAULTS)
       for (const it of attempt.items ?? []) {
+        await new Promise((resolve) => setTimeout(resolve, ANSWER_WAIT_MS));
         const a = await api.post(`learning/activity-attempts/${attempt.attempt_id}/responses`, {
-          headers: { ...headers, 'Idempotency-Key': randomUUID() },
+          headers: { ...headers, 'Idempotency-Key': uuidv7() },
           data: { kind: 'question', position: it.position, question_version_id: it.question_version_id, response: trueFalseAnswer(it.render_payload ?? {}) },
         });
         expect(a.status(), `submitActivityResponse ${it.position}: ${a.ok() ? '' : await a.text()}`).toBeLessThan(300);
       }
-      const done = await api.post(`learning/activity-attempts/${attempt.attempt_id}:submit`, { headers: { ...headers, 'Idempotency-Key': randomUUID() } });
+      const done = await api.post(`learning/activity-attempts/${attempt.attempt_id}:submit`, { headers: { ...headers, 'Idempotency-Key': uuidv7() } });
       expect(done.status(), `submitActivityAttempt: ${done.ok() ? '' : await done.text()}`).toBe(200);
       const submitted = (await done.json()) as { activity_version_id: string; status: string; evaluation?: { max_score?: number } };
       expect(submitted.activity_version_id, 'the attempt stays on v1').toBe(render.activity_version_id);

@@ -63,8 +63,13 @@ test.describe('@F058 Video Manager — video 2 chương, phụ đề vi, cue 01:
     page.on('request', (r) => {
       if (r.method() === 'POST' && /\/api\/v1\/cms\/learning\/activities$/.test(new URL(r.url()).pathname)) creates.push(r.headers()['idempotency-key'] ?? '');
     });
-    await spaGoto(page, '/content-studio/activities/new');
-    await page.getByRole('button', { name: 'Bài học video' }).click();
+    // the portal may still land on the workspace home after the tenant pick: go to the builder again until it shows
+    const videoType = page.getByRole('button', { name: 'Bài học video' });
+    await expect(async () => {
+      await spaGoto(page, '/content-studio/activities/new');
+      await expect(videoType).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 90_000 });
+    await videoType.click();
     await expect(page.getByTestId('video-lesson-editor')).toBeVisible({ timeout: 30_000 });
     // general information: Toán, grade 3, one LO, audio exemption (grade 1–3 instructions)
     await page.getByRole('textbox', { name: 'Tiêu đề (Tiếng Việt)' }).fill(title);
