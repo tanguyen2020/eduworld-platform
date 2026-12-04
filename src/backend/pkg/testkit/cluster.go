@@ -92,10 +92,7 @@ func StartCluster(ctx context.Context, t testing.TB, migrate bool) *Cluster {
 			Files:          files,
 			Networks:       []string{net.Name},
 			NetworkAliases: map[string][]string{net.Name: {"postgres"}},
-			// The entrypoint restarts the server after init scripts: wait for the second "ready" line.
-			// The port wait too: Kiri opens the port-forward a moment after the ready log.
-			WaitingFor: wait.ForAll(wait.ForLog("database system is ready to accept connections").WithOccurrence(2),
-				wait.ForListeningPort("5432/tcp")).WithStartupTimeoutDefault(2 * time.Minute),
+			WaitingFor:     postgresWait(),
 		},
 		Started: true,
 	})
@@ -189,6 +186,35 @@ func StartValkey(ctx context.Context, t testing.TB) (testcontainers.Container, s
 	return start(ctx, t, "valkey/valkey:8", "6379/tcp", nil, wait.ForLog("Ready to accept connections"))
 }
 
+// postgresStartup bounds the start of the Postgres container (init scripts, then a restart) on a loaded machine.
+const postgresStartup = 2 * time.Minute
+
+// postgresWait waits for the second "ready" line (the entrypoint restarts the server after the init scripts) and
+// for the port (Kiri opens the port-forward a moment after the ready log).
+func postgresWait() wait.Strategy {
+	return waitAll(postgresStartup, wait.ForLog("database system is ready to accept connections").WithOccurrence(2),
+		wait.ForListeningPort("5432/tcp"))
+}
+
+// waitAll waits for every strategy, each with the given startup timeout. ForAll(...).WithStartupTimeoutDefault is
+// not enough: it only bounds the context, and a log or port strategy without its own timeout still gives up after
+// the 60 s default of testcontainers.
+func waitAll(timeout time.Duration, ss ...wait.Strategy) wait.Strategy {
+	for _, s := range ss {
+		switch x := s.(type) {
+		case *wait.LogStrategy:
+			if x.Timeout() == nil {
+				x.WithStartupTimeout(timeout)
+			}
+		case *wait.HostPortStrategy:
+			if x.Timeout() == nil {
+				x.WithStartupTimeout(timeout)
+			}
+		}
+	}
+	return wait.ForAll(ss...).WithDeadline(timeout)
+}
+
 // StartNATS starts NATS with JetStream and returns the container and nats:// URL.
 func StartNATS(ctx context.Context, t testing.TB) (testcontainers.Container, string) {
 	t.Helper()
@@ -201,7 +227,7 @@ func start(ctx context.Context, t testing.TB, image, port string, cmd []string, 
 	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		// The port wait too: Kiri opens the port-forward a moment after the ready log.
 		ContainerRequest: testcontainers.ContainerRequest{Image: image, ExposedPorts: []string{port}, Cmd: cmd,
-			WaitingFor: wait.ForAll(w, wait.ForExposedPort()).WithStartupTimeoutDefault(time.Minute)},
+			WaitingFor: waitAll(time.Minute, w, wait.ForExposedPort())},
 		Started: true,
 	})
 	if err != nil {
