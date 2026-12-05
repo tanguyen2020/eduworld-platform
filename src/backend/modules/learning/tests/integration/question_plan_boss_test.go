@@ -118,4 +118,24 @@ func TestQuestionPlanBossAndMaterials(t *testing.T) {
 	if _, err := renders("chat", uuid.MustParse(mid)); code(err) != problem.CallerNotAllowed {
 		t.Fatalf("chat: %v", err)
 	}
+	// A platform clue card (the DEV seed of F110 is one) is assigned to the tenant like the other platform resources
+	// (ADR-0029: the content_read policy of content.learning_materials reads resource_type learning_material) and
+	// then renders for its students; before the assignment it is not found.
+	pb := lessonBody(s.qc, map[string]any{"kind": "rich_text", "id": "b_clue", "content": rich("Mỗi dây treo 6 chiếc đèn")})
+	delete(pb, "completion_rule")
+	pb["material_kind"] = "rich_text"
+	pm := must(t, c.do(t, http.MethodPost, materialsPath, cmNoidung, idem(), pb), http.StatusCreated, "platform material")
+	pmid := pm.str("content_id")
+	c.publishDoc(ctx, t, "learning_materials", "learning_material_versions", "learning_material_id", pmid, 1)
+	if _, err := renders("game", uuid.MustParse(pmid)); code(err) != problem.NotFound {
+		t.Fatalf("platform material before the assignment: %v", err)
+	}
+	c.assignResource(ctx, t, "learning_material", pmid, c.tenantA)
+	out, err = renders("game", uuid.MustParse(pmid))
+	if err != nil {
+		t.Fatalf("assigned platform material: %v", err)
+	}
+	if pd := out.(learningapi.GetLearningMaterialRenders200JSONResponse).Data; len(pd) != 1 || len(pd[0].Blocks) != 1 {
+		t.Fatalf("assigned platform material renders: %+v", pd)
+	}
 }

@@ -1,6 +1,7 @@
 package command
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -84,7 +85,7 @@ func (h GameManifest) rebuild(ctx context.Context, tenants []uuid.UUID, cause uu
 	if err != nil {
 		return err
 	}
-	for _, tenant := range tenants {
+	for _, tenant := range sortedTenants(tenants) {
 		sc, err := authz.EventScope(tenant)
 		if err != nil {
 			return err
@@ -96,6 +97,14 @@ func (h GameManifest) rebuild(ctx context.Context, tenants []uuid.UUID, cause uu
 		}
 	}
 	return nil
+}
+
+// sortedTenants is one order for every manifest builder: the LockSeries locks of two builders that write several tenants
+// in one transaction never wait on each other in a cycle.
+func sortedTenants(tenants []uuid.UUID) []uuid.UUID {
+	out := slices.Clone(tenants)
+	slices.SortFunc(out, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	return out
 }
 
 func manifestItem(itemType string, id uuid.UUID, code string, versionID uuid.UUID, versionNo int, sha string) (json.RawMessage, error) {
@@ -163,6 +172,9 @@ func (h GameManifest) entries(ctx context.Context) (gameEntries, error) {
 }
 
 func (h GameManifest) rebuildOne(ctx context.Context, tenant uuid.UUID, g gameEntries, cause uuid.UUID, itemType string, releasedAt time.Time) error {
+	if err := h.Store.LockSeries(ctx, tenant); err != nil {
+		return err
+	}
 	version, raw, err := h.Store.Latest(ctx, tenant)
 	if err != nil {
 		return err

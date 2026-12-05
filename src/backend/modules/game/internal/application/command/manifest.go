@@ -71,7 +71,7 @@ func (h Manifests) now() time.Time {
 func (h Manifests) Merge(ctx context.Context, r LearningRelease) (err error) {
 	ctx, done := observability.UseCase(ctx, "game.command.MergeLearningManifestEntries")
 	defer func() { done(err) }()
-	for _, tenant := range r.Tenants {
+	for _, tenant := range sortedTenants(r.Tenants) {
 		sc, err := authz.EventScope(tenant)
 		if err != nil {
 			return err
@@ -84,6 +84,9 @@ func (h Manifests) Merge(ctx context.Context, r LearningRelease) (err error) {
 }
 
 func (h Manifests) mergeOne(ctx context.Context, tenant uuid.UUID, r LearningRelease) error {
+	if err := h.Store.LockSeries(ctx, tenant); err != nil {
+		return err
+	}
 	version, entries, err := h.Store.Latest(ctx, tenant)
 	if err != nil {
 		return err

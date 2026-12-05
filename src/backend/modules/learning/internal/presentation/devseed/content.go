@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -33,11 +34,23 @@ type File struct {
 	Questions         []QuestionSeed `json:"questions"`
 	// PoolQuestions are published and assigned like Questions but belong to no question set or activity: the pool the
 	// selection rules of the DEV mini-games of module game draw from (validateMinigameQuestionSource, F073).
-	PoolQuestions []QuestionSeed  `json:"pool_questions"`
-	QuestionSet   TitledSeed      `json:"question_set"`
-	Activity      ActivitySeed    `json:"activity"`
-	Lesson        LessonSeed      `json:"lesson"`
-	Comment       json.RawMessage `json:"$comment,omitempty"`
+	PoolQuestions []QuestionSeed `json:"pool_questions"`
+	QuestionSet   TitledSeed     `json:"question_set"`
+	Activity      ActivitySeed   `json:"activity"`
+	Lesson        LessonSeed     `json:"lesson"`
+	// LearningMaterials are published platform learning materials (F024) of the topic: the clue cards of the interdependent
+	// step of the DEV co-op quest of module game (getLearningMaterialRenders, F103/F110).
+	LearningMaterials []MaterialSeed  `json:"learning_materials"`
+	Comment           json.RawMessage `json:"$comment,omitempty"`
+}
+
+// MaterialSeed is a learning material (LearningMaterialAuthoringInput: title, summary, material_kind, blocks), found
+// again by its title.
+type MaterialSeed struct {
+	Title   string `json:"title"`
+	Summary string `json:"summary"`
+	Kind    string `json:"material_kind"`
+	Blocks  []any  `json:"blocks"`
 }
 
 // QuestionSeed is a question body (QuestionAuthoringInput without the curriculum fields) and its seed tag.
@@ -84,6 +97,13 @@ func (f File) Validate() error {
 		}
 		seen[q.Key] = true
 	}
+	titles := map[string]bool{}
+	for _, m := range f.LearningMaterials {
+		if m.Title == "" || titles[m.Title] || m.Kind == "" || len(m.Blocks) == 0 {
+			return fmt.Errorf("devseed: learning material %q: unique title, material_kind and blocks required", m.Title)
+		}
+		titles[m.Title] = true
+	}
 	return nil
 }
 
@@ -126,7 +146,8 @@ type Result struct {
 	QuestionSet  uuid.UUID
 	Activity     uuid.UUID
 	Lesson       uuid.UUID
-	Published    int // workflow publishes done by this run (0 on a second run)
+	Materials    []uuid.UUID // learning_materials, in file order
+	Published    int         // workflow publishes done by this run (0 on a second run)
 	// Activities are the activities of lesson files by key (AssignmentSeed.Content "activity:<key>").
 	Activities map[string]uuid.UUID
 }
@@ -199,6 +220,19 @@ func Run(ctx context.Context, c Client, a Assigner, f File) (Result, error) {
 	if out.Lesson, err = c.doc(ctx, "lesson", "/cms/learning/lessons", f.Lesson.Title, lesson, &out.Published); err != nil {
 		return out, fmt.Errorf("lesson: %w", err)
 	}
+	for _, m := range f.LearningMaterials {
+		body := map[string]any{"title": map[string]any{"vi": m.Title}, "material_kind": m.Kind, "subject_id": refs.subject,
+			"grade_level": f.GradeLevel, "curriculum_version_id": refs.version, "topic_id": refs.topic, "objective_ids": refs.objectives,
+			"owner_scope": "platform", "content_language": "vi", "blocks": m.Blocks}
+		if m.Summary != "" {
+			body["summary"] = map[string]any{"vi": m.Summary}
+		}
+		id, err := c.doc(ctx, "learning_material", "/cms/learning/learning-materials", m.Title, body, &out.Published)
+		if err != nil {
+			return out, fmt.Errorf("learning material %q: %w", m.Title, err)
+		}
+		out.Materials = append(out.Materials, id)
+	}
 	if a == nil {
 		return out, nil
 	}
@@ -211,6 +245,12 @@ func Run(ctx context.Context, c Client, a Assigner, f File) (Result, error) {
 			t  string
 			id uuid.UUID
 		}{"question", q})
+	}
+	for _, m := range out.Materials {
+		assign = append(assign, struct {
+			t  string
+			id uuid.UUID
+		}{"learning_material", m})
 	}
 	for _, x := range assign {
 		if err := a.Assign(ctx, x.t, x.id); err != nil {
@@ -515,6 +555,30 @@ func IsStatus(err error, status int) bool {
 
 // Do is the HTTP helper of the seed (also used by the System Admin assigner of cmd/seed-content).
 func Do(ctx context.Context, hc *http.Client, base, token, method, path string, h map[string]string, body, out any) (string, error) {
+	// A read answered 503 (a facade call over its deadline on a busy dev stack, e.g. listTenantAssignments) is retried; a
+	// write never is (its Idempotency-Key is new on every call).
+	for attempt := 1; ; attempt++ {
+		etag, err := doOnce(ctx, hc, base, token, method, path, h, body, out)
+		if method != http.MethodGet || attempt >= readAttempts || !IsStatus(err, http.StatusServiceUnavailable) {
+			return etag, err
+		}
+		t := time.NewTimer(time.Duration(attempt) * readRetryDelay)
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return "", ctx.Err()
+		case <-t.C:
+		}
+	}
+}
+
+// readAttempts and readRetryDelay bound the retries of a read answered 503 (Do).
+var (
+	readAttempts   = 4
+	readRetryDelay = time.Second
+)
+
+func doOnce(ctx context.Context, hc *http.Client, base, token, method, path string, h map[string]string, body, out any) (string, error) {
 	var rd io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)

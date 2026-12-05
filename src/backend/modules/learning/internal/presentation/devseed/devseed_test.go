@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -49,6 +50,21 @@ func TestSeedFileValid(t *testing.T) {
 	}
 	if types["true_false"] < 5 || types["matching"] < 3 || !slices.Contains(f.TenantCodes, "common") {
 		t.Fatalf("mini-game pool %v, tenants %v", types, f.TenantCodes)
+	}
+	// The two clue cards of the interdependent step of the DEV co-op quest of module game (seed/console, F110): titled
+	// [DEV] (module game finds them by title), unique, with content blocks.
+	if len(f.LearningMaterials) != 2 {
+		t.Fatalf("learning materials %d", len(f.LearningMaterials))
+	}
+	for _, m := range f.LearningMaterials {
+		if !strings.HasPrefix(m.Title, "[DEV]") || m.Kind != "rich_text" || len(m.Blocks) == 0 {
+			t.Fatalf("learning material %+v", m)
+		}
+	}
+	twice := f
+	twice.LearningMaterials = append(slices.Clone(f.LearningMaterials), f.LearningMaterials[0])
+	if twice.Validate() == nil {
+		t.Fatal("duplicate learning material title accepted")
 	}
 	dup := f
 	dup.PoolQuestions = append(slices.Clone(f.PoolQuestions), f.Questions[0])
@@ -142,5 +158,34 @@ func TestPortalLoginAndAdminAssigner(t *testing.T) {
 	missing := &AdminAssigner{HTTP: srv.Client(), BaseURL: base, Token: tok, Codes: []string{"khong-co"}}
 	if err := missing.Assign(ctx, "lesson", id); err == nil {
 		t.Fatal("unknown tenant code accepted")
+	}
+}
+
+// MOCK (TEST FAKE): a read answered 503 (facade call over its deadline on a busy dev stack) is retried until it
+// succeeds; a write answered 503 is not sent again.
+func TestDoRetriesReadsOn503Only(t *testing.T) {
+	defer func(a int, d time.Duration) { readAttempts, readRetryDelay = a, d }(readAttempts, readRetryDelay)
+	readAttempts, readRetryDelay = 4, time.Millisecond
+	var mu sync.Mutex
+	calls := map[string]int{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		calls[r.Method]++
+		if calls[r.Method] < 3 || r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"code":"UNAVAILABLE"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":[]}`))
+	}))
+	defer srv.Close()
+	ctx := context.Background()
+	if _, err := Do(ctx, srv.Client(), srv.URL, "tok", http.MethodGet, "/admin/tenant-assignments", nil, nil, nil); err != nil || calls["GET"] != 3 {
+		t.Fatalf("read: %v after %d calls", err, calls["GET"])
+	}
+	if _, err := Do(ctx, srv.Client(), srv.URL, "tok", http.MethodPost, "/admin/tenant-assignments", nil, map[string]any{}, nil); !IsStatus(err, 503) ||
+		calls["POST"] != 1 {
+		t.Fatalf("write: %v after %d calls", err, calls["POST"])
 	}
 }

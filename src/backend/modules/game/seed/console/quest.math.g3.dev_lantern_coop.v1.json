@@ -1,0 +1,127 @@
+{
+  "schema_version": 2,
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000110201",
+  "code": "math.g3.dev_lantern_coop",
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "quest_type": "party",
+  "name": {
+    "vi": "[DEV] Cùng nhau thắp đèn lồng",
+    "en": "[DEV] Light the lanterns together"
+  },
+  "description": {
+    "vi": "Quest co-op dữ liệu dev: cả nhóm cùng giải bảng nhân, rồi ghép hai thẻ dữ kiện để tìm số đèn.",
+    "en": "Dev data co-op quest: the party solves times tables together, then joins two clue cards to find the lanterns."
+  },
+  "narrative": {
+    "vi": "Ông Số cần cả nhóm giúp treo đèn cho lễ hội.",
+    "en": "Mr. Numbers needs the whole party to hang the festival lanterns."
+  },
+  "giver_npc_id": "npc.mr_numbers",
+  "area_id": "learning_zone.math",
+  "grade_levels": [
+    3
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f1",
+  "subject_code": "math",
+  "objective_ids": [
+    "01936b2e-0000-7000-8000-00000000c311"
+  ],
+  "estimated_minutes": 10,
+  "start_trigger": {
+    "kind": "quest_board",
+    "area_id": "learning_zone.math"
+  },
+  "repeatability": {
+    "mode": "repeatable",
+    "cooldown_hours": 0,
+    "max_completions": 50
+  },
+  "party_mode": "party_optional",
+  "party_size": {
+    "min": 2,
+    "max": 4
+  },
+  "shared_progress_policy": "collective_count",
+  "steps": [
+    {
+      "step_id": "count",
+      "order": 1,
+      "type": "activity",
+      "title": {
+        "vi": "Cả nhóm giải 20 câu đúng",
+        "en": "The party answers 20 questions right"
+      },
+      "content_ref": {
+        "kind": "activity",
+        "id": "0193a5f4-6c1e-7b2a-9d1f-0000001100a1"
+      },
+      "pass_rule": {
+        "min_correct_ratio": 0.5,
+        "min_questions": 2,
+        "max_attempts_per_day": 20
+      },
+      "collective_target": {
+        "metric": "correct_answers",
+        "count": 20,
+        "min_contribution": 5
+      }
+    },
+    {
+      "step_id": "puzzle",
+      "order": 2,
+      "type": "interdependent",
+      "depends_on": [
+        "count"
+      ],
+      "title": {
+        "vi": "Ghép thẻ dữ kiện: cần bao nhiêu đèn?",
+        "en": "Join the clue cards: how many lanterns?"
+      },
+      "content_ref": {
+        "kind": "activity",
+        "id": "0193a5f4-6c1e-7b2a-9d1f-0000001100a1"
+      },
+      "pass_rule": {
+        "min_correct_ratio": 0.5,
+        "min_questions": 1,
+        "max_attempts_per_day": 20
+      },
+      "roles": [
+        {
+          "role": "lantern_counter",
+          "title": {
+            "vi": "Người đếm đèn",
+            "en": "Lantern counter"
+          },
+          "clue_content_ref": {
+            "kind": "learning_material",
+            "id": "0193a5f4-6c1e-7b2a-9d1f-0000001100c1"
+          }
+        },
+        {
+          "role": "string_keeper",
+          "title": {
+            "vi": "Người giữ dây",
+            "en": "String keeper"
+          },
+          "clue_content_ref": {
+            "kind": "learning_material",
+            "id": "0193a5f4-6c1e-7b2a-9d1f-0000001100c2"
+          }
+        }
+      ],
+      "role_assignment": "auto",
+      "completion": "all_members"
+    }
+  ],
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 40
+    }
+  ]
+}

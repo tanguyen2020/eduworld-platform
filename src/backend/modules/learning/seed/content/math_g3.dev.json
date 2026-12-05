@@ -1,5 +1,5 @@
 {
-  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): published platform content for Toán khối 3 over GDPT2018_SAMPLE, loaded by `make seed-content` through the public CMS API (create → submit_review → approve → publish) and assigned to the demo tenants (ADR-0029). pool_questions (8 true_false, 4 matching, tags devseed-mg3-tf*/devseed-mg3-m*) are published and assigned too but belong to no question set or activity: the question pool of the DEV mini-games of module game (seed/minigames). Fake data, not reviewed by EdTech. Never assigned to real tenants.",
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): published platform content for Toán khối 3 over GDPT2018_SAMPLE, loaded by `make seed-content` through the public CMS API (create → submit_review → approve → publish) and assigned to the demo tenants (ADR-0029). pool_questions (8 true_false, 4 matching, tags devseed-mg3-tf*/devseed-mg3-m*) are published and assigned too but belong to no question set or activity: the question pool of the DEV mini-games of module game (seed/minigames). learning_materials (2 rich_text clue cards [DEV] Thẻ dữ kiện …) are published and assigned the same way: the clue cards of the interdependent step of the DEV co-op quest of module game (seed/console, F110), found there by title. Fake data, not reviewed by EdTech. Never assigned to real tenants.",
   "curriculum_code": "GDPT2018_SAMPLE",
   "subject_code": "math",
   "grade_level": 3,
@@ -297,5 +297,43 @@
     "blocks": [
       { "kind": "rich_text", "content": { "blocks": [{ "type": "paragraph", "text": "Bảng nhân 7: 7 × 1 = 7, 7 × 2 = 14, … 7 × 9 = 63. Mỗi lần nhân thêm 1, kết quả tăng thêm 7." }] } }
     ]
-  }
+  },
+  "learning_materials": [
+    {
+      "title": "[DEV] Thẻ dữ kiện: số đèn mỗi dây",
+      "summary": "Thẻ dữ kiện của vai Người đếm đèn (dữ liệu dev)",
+      "material_kind": "rich_text",
+      "blocks": [
+        {
+          "kind": "rich_text",
+          "content": {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Mỗi dây treo 6 chiếc đèn lồng."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "[DEV] Thẻ dữ kiện: số dây đèn",
+      "summary": "Thẻ dữ kiện của vai Người giữ dây (dữ liệu dev)",
+      "material_kind": "rich_text",
+      "blocks": [
+        {
+          "kind": "rich_text",
+          "content": {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Quảng trường có 7 dây đèn."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
 }

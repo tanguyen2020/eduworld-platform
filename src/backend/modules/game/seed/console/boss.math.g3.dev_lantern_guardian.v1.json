@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "boss_id": "0193a5f4-6c1e-7b2a-9d1f-000000110101",
+  "code": "math.boss.dev_lantern_guardian",
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "name": {
+    "vi": "[DEV] Hộ Vệ Đèn Lồng",
+    "en": "[DEV] Lantern Guardian"
+  },
+  "description": {
+    "vi": "Boss dữ liệu dev: hai hiệp bảng nhân, chơi một mình hoặc cùng nhóm.",
+    "en": "Dev data boss: two times-table rounds, solo or with a party."
+  },
+  "area_id": "learning_zone.math",
+  "grade_levels": [
+    3
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f1",
+  "objective_ids": [
+    "01936b2e-0000-7000-8000-00000000c311"
+  ],
+  "mode": "party_optional",
+  "party_size": {
+    "min": 2,
+    "max": 4
+  },
+  "total_time_limit_seconds": 900,
+  "max_phase_retries": 2,
+  "reconnect_grace_seconds": 120,
+  "phases": [
+    {
+      "phase_id": "p1",
+      "order": 1,
+      "title": {
+        "vi": "Hiệp 1: Thắp đèn",
+        "en": "Round 1: Light the lanterns"
+      },
+      "energy_share": 0.5,
+      "time_limit_seconds": 180,
+      "requirements": [
+        {
+          "requirement_id": "r1",
+          "kind": "activity",
+          "activity_ref": {
+            "activity_type": "quiz",
+            "activity_id": "0193a5f4-6c1e-7b2a-9d1f-0000001100a1"
+          }
+        }
+      ],
+      "completion_rule": {
+        "type": "collective_count",
+        "collective_target": 4,
+        "min_contribution": 1
+      },
+      "on_fail": "retry_phase"
+    },
+    {
+      "phase_id": "p2",
+      "order": 2,
+      "title": {
+        "vi": "Hiệp 2: Gió lồng đèn",
+        "en": "Round 2: Lantern wind"
+      },
+      "energy_share": 0.5,
+      "time_limit_seconds": 180,
+      "requirements": [
+        {
+          "requirement_id": "r2",
+          "kind": "activity",
+          "activity_ref": {
+            "activity_type": "quiz",
+            "activity_id": "0193a5f4-6c1e-7b2a-9d1f-0000001100a1"
+          },
+          "pass_rule": {
+            "min_correct_ratio": 0.3
+          }
+        }
+      ],
+      "completion_rule": {
+        "type": "all"
+      },
+      "on_fail": "retry_phase"
+    }
+  ],
+  "defeat_rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "first_defeat_rewards": [
+    {
+      "type": "xp",
+      "amount": 30
+    }
+  ]
+}

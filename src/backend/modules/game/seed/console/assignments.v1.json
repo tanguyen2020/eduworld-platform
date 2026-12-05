@@ -1,0 +1,19 @@
+{
+  "$comment": "DEV SEED ONLY (F110, F111): tenants of the console seed (ADR-0029). quest_assignments go through the System Admin API (cmd/seed-content, /admin/tenant-assignments); boss_assignments through make seed-game (cmd/seed, AssignSeedQuests under a PlatformScope) because resource_type boss is not in the ResourceType enum of assignToTenants yet. The live festival needs no assignment: its audience names the tenant.",
+  "quest_assignments": [
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000110201",
+      "tenants": [
+        "th-demo-a"
+      ]
+    }
+  ],
+  "boss_assignments": [
+    {
+      "boss_id": "0193a5f4-6c1e-7b2a-9d1f-000000110101",
+      "tenants": [
+        "th-demo-a"
+      ]
+    }
+  ]
+}

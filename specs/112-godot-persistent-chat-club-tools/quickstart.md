@@ -6,7 +6,7 @@
 
 - Phụ thuộc: F110, F111 (client), F119 (client chat), F120, F121 (backend Done), F091/F092 (hub instance, realtime), F125 (`compact`).
 - Lệnh: `make up`, `make seed`, `make up-app`; mở `src/game/` bằng Godot 4.x, chạy `res://scenes/bootstrap/bootstrap.tscn` hai instance với `--device-id` khác nhau ([LOCAL_DEVELOPMENT](../../docs/11-operations/LOCAL_DEVELOPMENT.md)).
-- Tài khoản demo: `hs.an.3a`, `hs.binh.3a` (TH Demo A, bạn bè), `hs.dung.7a` (owner club "Nhà thám hiểm" đã duyệt), `hs.em.7a` (bạn của Dũng, thành viên club); một học sinh tenant `common`; `ad.truong.a` (portal) để khóa club và đặt preset/giờ chat.
+- Tài khoản demo: học sinh A/B là hai bạn bè cùng TH Demo A có sẵn trong realm dev — `hs.chi.3b` (A) và `hs.binh.3a` (B) (hoặc `hs.an.3a` khi không agent nào khác đang giữ); club dùng club tổng hợp "[DEV] CLB Toán" của `make seed-social` (chủ `hs.phuc.5`, thành viên A và B); một học sinh tenant `common`; `ad.truong.a` (portal) để khóa club và đặt preset/giờ chat. Không thêm seed `hs.em.7a` [Confirmed — owner 2026-12-04, cùng quyết định F142 T001]: kịch bản nhắc Dũng/Em thì đọc Dũng = A, Em = B; riêng vai owner club (kịch bản 13–17) là `hs.phuc.5`, Em ở vai thành viên/phó nhóm là B.
 
 ## 2. Kịch bản kiểm tra
 

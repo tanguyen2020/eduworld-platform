@@ -1,0 +1,20 @@
+{
+  "$comment": "DEV SEED ONLY (F110, F111): placeholders of the console seed resolved on the running stack by cmd/seed-content before anything is created — subjects/objectives by code (curriculum_code), activities and learning materials by their [DEV] title.vi among the platform content of make seed-content (module learning), tenants by code (System Admin API). Not read by cmd/seed.",
+  "curriculum_code": "GDPT2018_SAMPLE",
+  "subjects": {
+    "0193a5f4-6c1e-7b2a-9d1f-0000000720f1": "math"
+  },
+  "objectives": {
+    "01936b2e-0000-7000-8000-00000000c311": "MATH.G3.NUM.MUL_TABLE.2"
+  },
+  "activities": {
+    "0193a5f4-6c1e-7b2a-9d1f-0000001100a1": "[DEV] Quiz bảng nhân 6–9"
+  },
+  "learning_materials": {
+    "0193a5f4-6c1e-7b2a-9d1f-0000001100c1": "[DEV] Thẻ dữ kiện: số đèn mỗi dây",
+    "0193a5f4-6c1e-7b2a-9d1f-0000001100c2": "[DEV] Thẻ dữ kiện: số dây đèn"
+  },
+  "tenants": {
+    "0193a5f4-6c1e-7b2a-9d1f-0000001100f1": "th-demo-a"
+  }
+}

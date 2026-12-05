@@ -1,0 +1,26 @@
+{
+  "$comment": "DEV SEED ONLY (F111 quickstart #13–14, LOCAL_DEVELOPMENT §5): synthetic club data of the demo tenants, loaded by `make seed-social` through the public API (cmd/seed-social). school_settings: student_club_creation of a school (school_admin of that school, updateSchoolSettings). clubs: created by a student owner of a school whose policy is requires_approval for the run only (temporary true, restored afterwards — a staff-created school_club has no operation yet, F120 Clarifications), approved by the school admin, members invited by the owner and accepting with their own login. Fake data, never for real tenants.",
+  "school_settings": [
+    {
+      "tenant_code": "pgd-demo",
+      "school_code": "DEMOB1",
+      "school_admin": "ad.truong.b",
+      "student_club_creation": true
+    }
+  ],
+  "clubs": [
+    {
+      "tenant_code": "th-demo-a",
+      "school_code": "DEMOA1",
+      "school_admin": "ad.truong.a",
+      "owner": "hs.phuc.5",
+      "club_type": "interest_group",
+      "name": "[DEV] CLB Toán",
+      "description": "Club dữ liệu dev: cùng luyện bảng nhân mỗi tuần.",
+      "members": [
+        "hs.chi.3b",
+        "hs.binh.3a"
+      ]
+    }
+  ]
+}

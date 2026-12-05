@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "event_id": "0193a5f4-6c1e-7b2a-9d1f-000000111701",
+  "code": "festival.dev_live_lanterns",
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "event_kind": "world_festival",
+  "name": {
+    "vi": "[DEV] Lễ hội Trăng Rằm",
+    "en": "[DEV] Mid-Autumn Lantern Festival"
+  },
+  "description": {
+    "vi": "Sự kiện dữ liệu dev, luôn đang diễn ra ở local: cùng cả trường thắp đèn lồng bằng cách giải toán và khám phá!",
+    "en": "Dev data event, always live on a local stack: light up lanterns with your whole school by solving maths and exploring!"
+  },
+  "short_tagline": {
+    "vi": "Thắp đèn lồng cùng bạn bè",
+    "en": "Light lanterns with friends"
+  },
+  "theme_code": "mid_autumn",
+  "schedule": {
+    "start_at": "now-10m",
+    "end_at": "now+14d",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "claim_grace_hours": 72
+  },
+  "audience": {
+    "scope": "tenant",
+    "tenant_ids": [
+      "0193a5f4-6c1e-7b2a-9d1f-0000001100f1"
+    ],
+    "grade_levels": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "components": {
+    "community_goal": {
+      "goal_code": "lanterns_math_dev",
+      "name": {
+        "vi": "Thắp 1.000 đèn lồng",
+        "en": "Light 1,000 lanterns"
+      },
+      "metric": "correct_answers",
+      "scope": "school",
+      "target": 1000,
+      "per_student_daily_cap": 50,
+      "show_grade_contributions": true,
+      "milestones": [
+        {
+          "percent": 25,
+          "rewards": [
+            {
+              "type": "currency",
+              "currency_code": "xu",
+              "amount": 10
+            }
+          ],
+          "world_change_code": "lanterns_stage_1"
+        },
+        {
+          "percent": 50,
+          "rewards": [
+            {
+              "type": "currency",
+              "currency_code": "xu",
+              "amount": 20
+            }
+          ],
+          "world_change_code": "lanterns_stage_2"
+        },
+        {
+          "percent": 100,
+          "rewards": [
+            {
+              "type": "item",
+              "item_id": "frame_gold_01"
+            }
+          ],
+          "world_change_code": "lanterns_full"
+        }
+      ]
+    }
+  },
+  "event_points": {
+    "enabled": true,
+    "daily_cap": 200,
+    "sources": [
+      {
+        "source_code": "quest.completed",
+        "points": 20
+      },
+      {
+        "source_code": "learning_activity.completed",
+        "points": 5
+      },
+      {
+        "source_code": "discovery.found",
+        "points": 10
+      }
+    ]
+  },
+  "milestone_rewards": [
+    {
+      "milestone_id": "m1",
+      "event_points": 50,
+      "rewards": [
+        {
+          "type": "currency",
+          "currency_code": "xu",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "milestone_id": "m2",
+      "event_points": 150,
+      "rewards": [
+        {
+          "type": "badge",
+          "badge_id": "badge_explorer_01"
+        }
+      ]
+    }
+  ]
+}

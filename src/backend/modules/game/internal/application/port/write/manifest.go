@@ -20,10 +20,14 @@ type ManifestRow struct {
 
 // ManifestStore writes tenant manifests in the tenant transaction of ctx (F026 US6).
 type ManifestStore interface {
+	// LockSeries serializes the writers of tenant's manifest series until the transaction ends (pg_advisory_xact_lock):
+	// a builder calls it before Latest, so two rebuilds of one tenant (a publish, an ADR-0029 assignment, the event
+	// scheduler) take versions one after another instead of failing on the key. Readers never take it.
+	LockSeries(ctx context.Context, tenant uuid.UUID) error
 	// Latest returns the newest manifest version and entries of tenant (0, nil when none).
 	Latest(ctx context.Context, tenant uuid.UUID) (int64, json.RawMessage, error)
-	// Insert adds the next manifest version: a concurrent writer of the same version violates the key (tenant_id,
-	// manifest_version) and the event is redelivered (rows are immutable: no UPDATE privilege, so no row lock).
+	// Insert adds the next manifest version (after LockSeries): the key (tenant_id, manifest_version) still refuses a
+	// second row of one version (rows are immutable: no UPDATE privilege, so no row lock).
 	Insert(ctx context.Context, m ManifestRow) error
 }
 

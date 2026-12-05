@@ -4,6 +4,7 @@ package seedfiles
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -225,6 +226,33 @@ func MiniGames(dir string) ([]command.ContentItem, error) {
 			typ = write.ItemQuest
 		}
 		out = append(out, command.ContentItem{Type: typ, Payload: raw})
+	}
+	return out, nil
+}
+
+// BossAssignments reads the boss_assignments of seed/console/assignments.v1.json (F110 DEV seed): the bosses published
+// through the Game Operations Console (cmd/seed-content, they need the learning activity ids of the running stack) and
+// assigned here because resource_type boss is not assignable through assignToTenants yet. No file = none.
+func BossAssignments(dir string) ([]QuestAssignment, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, "console", "assignments.v1.json")) //nolint:gosec // repository seed path
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Bosses []struct {
+			BossID  string   `json:"boss_id"`
+			Tenants []string `json:"tenants"`
+		} `json:"boss_assignments"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("console assignments.v1.json: %w", err)
+	}
+	out := make([]QuestAssignment, 0, len(doc.Bosses))
+	for _, a := range doc.Bosses {
+		out = append(out, QuestAssignment{QuestID: a.BossID, Tenants: a.Tenants})
 	}
 	return out, nil
 }

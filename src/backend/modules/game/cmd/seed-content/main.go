@@ -4,10 +4,15 @@
 // validateMinigameQuestionSource of module learning; then assigns them to the demo tenants through the System Admin API
 // (ADR-0029). The learning ids of the files (subject, objectives) are placeholders resolved by code through the CMS API
 // before anything is created (learning_refs.json), so the selection rules draw from the DEV pool of `make seed-content`.
+// The same workflow publishes seed/console (F110, F111): a grade-3 two-phase boss and a co-op quest with an
+// interdependent step over the DEV quiz and the two DEV clue cards of `make seed-content` (activities and learning
+// materials resolved by title), and a world festival of th-demo-a that is live now (schedule "now±…" resolved at the run
+// time, console.go; a new version only when the live window ends within liveMinLeft). The boss is assigned by
+// `make seed-game` (resource_type boss is not assignable through assignToTenants yet).
 // Accounts: author gd.thietke (game_designer), reviewer cm.duyet (content_reviewer), publisher lo.vanhanh
 // (liveops), cm.noidung (content_author) to read the curriculum codes, System Admin sa.admin for the assignments
-// (demo users of the dev realm). Running it again publishes nothing new. LOCAL_DEVELOPMENT §5: `make seed-game-content`
-// after `make seed-content`.
+// (demo users of the dev realm), each logged in once per run. Running it again publishes nothing new.
+// LOCAL_DEVELOPMENT §5: `make seed-game-content` after `make seed-content`.
 //
 // With -republish-world (`make seed-republish-world`, world.go) it instead republishes, as a new identical version through
 // the same console workflow, the published world areas module competition has not projected and whose content.published
@@ -40,7 +45,8 @@ import (
 )
 
 func main() {
-	dir := flag.String("dir", filepath.Join("modules", "game", "seed", "minigames"), "mini-game seed directory")
+	dirs := flag.String("dir", filepath.Join("modules", "game", "seed", "minigames")+","+filepath.Join("modules", "game", "seed", "console"),
+		"comma-separated console seed directories (mini-games F073; boss, co-op quest, live festival F110/F111)")
 	republish := flag.Bool("republish-world", false, "republish the world areas module competition has not projected (no mini-game seed)")
 	projected := flag.String("projected", "", "with -republish-world: JSON of `devtool world-areas` of module competition (file, - = stdin)")
 	flag.Parse()
@@ -50,7 +56,7 @@ func main() {
 	if *republish {
 		err = republishWorld(ctx, *projected, time.Now())
 	} else {
-		err = run(ctx, *dir)
+		err = run(ctx, strings.Split(*dirs, ","), time.Now())
 	}
 	if err != nil {
 		slog.Error("game content seed failed", "error", err)
@@ -66,65 +72,106 @@ func env(k string) (string, error) {
 	return v, nil
 }
 
-// seedItem is one file of the directory: its console type and its authored payload.
+// seedItem is one file of a directory: its console type and its authored payload (placeholders not resolved yet).
 type seedItem struct {
 	configType string
 	idField    string
 	payload    map[string]any
 }
 
-func load(dir string) ([]seedItem, map[string][]string, error) {
+// itemKinds maps the id field of a seed file to its console type and its resource_type of the assignments, in publish
+// order: the configs before the quests that play them, the events (which may name quests) last.
+var itemKinds = []struct{ idField, configType, resourceType string }{
+	{"minigame_config_id", "minigame-configs", "minigame_config"},
+	{"boss_id", "bosses", "boss"},
+	{"quest_id", "quests", "quest"},
+	{"event_id", "events", "event"},
+}
+
+// seedDir is what load reads from one directory.
+type seedDir struct {
+	dir    string
+	items  []seedItem
+	assign map[string][]string // resource id → tenant codes (assignments / quest_assignments)
+	bosses int                 // boss_assignments: written by make seed-game, only counted here
+}
+
+func load(dir string) (seedDir, error) {
+	out := seedDir{dir: dir, assign: map[string][]string{}}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, nil, err
+		return out, err
 	}
-	var items []seedItem
-	var quests []seedItem
-	assign := map[string][]string{}
+	byKind := make([][]seedItem, len(itemKinds))
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-			continue
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") || e.Name() == learningRefsFile {
+			continue // learningRefsFile: placeholders resolved by learningRefs
 		}
 		b, err := os.ReadFile(filepath.Join(dir, e.Name())) //nolint:gosec // seed file of the repository
 		if err != nil {
-			return nil, nil, err
-		}
-		if e.Name() == learningRefsFile {
-			continue // placeholders resolved by learningRefs
+			return out, err
 		}
 		if e.Name() == "assignments.v1.json" {
 			var f struct {
 				Assignments      []map[string]any `json:"assignments"`
 				QuestAssignments []map[string]any `json:"quest_assignments"`
+				BossAssignments  []map[string]any `json:"boss_assignments"`
 			}
 			if err := json.Unmarshal(b, &f); err != nil {
-				return nil, nil, fmt.Errorf("%s: %w", e.Name(), err)
+				return out, fmt.Errorf("%s: %w", e.Name(), err)
 			}
 			for _, a := range append(f.Assignments, f.QuestAssignments...) {
 				id, _ := a["quest_id"].(string)
 				if id == "" {
 					id, _ = a["minigame_config_id"].(string)
 				}
-				for _, t := range a["tenants"].([]any) {
-					assign[id] = append(assign[id], t.(string))
+				tenants, _ := a["tenants"].([]any)
+				if id == "" || len(tenants) == 0 {
+					return out, fmt.Errorf("%s: an assignment without id or tenants", e.Name())
+				}
+				for _, t := range tenants {
+					code, _ := t.(string)
+					out.assign[id] = append(out.assign[id], code)
 				}
 			}
+			out.bosses = len(f.BossAssignments)
 			continue
 		}
 		var m map[string]any
 		if err := json.Unmarshal(b, &m); err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", e.Name(), err)
+			return out, fmt.Errorf("%s: %w", e.Name(), err)
 		}
-		if _, ok := m["minigame_config_id"]; ok {
-			items = append(items, seedItem{configType: "minigame-configs", idField: "minigame_config_id", payload: m})
-		} else {
-			quests = append(quests, seedItem{configType: "quests", idField: "quest_id", payload: m})
+		kind := slices.IndexFunc(itemKinds, func(k struct{ idField, configType, resourceType string }) bool {
+			_, ok := m[k.idField]
+			return ok
+		})
+		if kind < 0 {
+			return out, fmt.Errorf("%s: no minigame_config_id, boss_id, quest_id or event_id", e.Name())
 		}
+		k := itemKinds[kind]
+		byKind[kind] = append(byKind[kind], seedItem{configType: k.configType, idField: k.idField, payload: m})
 	}
-	return append(items, quests...), assign, nil // the configs before the quest that plays them
+	for _, its := range byKind {
+		out.items = append(out.items, its...)
+	}
+	return out, nil
 }
 
-func run(ctx context.Context, dir string) error {
+// resourceType is the resource_type of the assignments of the item id of d ("quest" when the id is not a seed item).
+func (d seedDir) resourceType(id string) string {
+	for _, it := range d.items {
+		if it.payload[it.idField] == id {
+			for _, k := range itemKinds {
+				if k.configType == it.configType {
+					return k.resourceType
+				}
+			}
+		}
+	}
+	return "quest"
+}
+
+func run(ctx context.Context, dirs []string, now time.Time) error {
 	if os.Getenv("EW_ENV") != "local" {
 		return errors.New("seed-content is a local dev seed: EW_ENV must be local")
 	}
@@ -140,11 +187,19 @@ func run(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
-	items, assignments, err := load(dir)
-	if err != nil {
-		return err
+	var seeds []seedDir
+	for _, dir := range dirs {
+		if dir = strings.TrimSpace(dir); dir == "" {
+			continue
+		}
+		d, err := load(dir)
+		if err != nil {
+			return err
+		}
+		seeds = append(seeds, d)
 	}
 	hc := &http.Client{Timeout: 30 * time.Second}
+	// One password login per account and run (the demo accounts have a small login budget).
 	admin, err := login(ctx, hc, api, "sa.admin", pw)
 	if err != nil {
 		return err
@@ -161,66 +216,93 @@ func run(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
-	// The learning ids of the files are placeholders: resolve them by code on the running stack (learning_refs.json), as
-	// the content author of the learning seed (cm.noidung reads the CMS curriculum; the reviewer has no curriculum.read).
+	// The learning ids of the files are placeholders: resolve them on the running stack (learning_refs.json), as the
+	// content author of the learning seed (cm.noidung reads the CMS; the reviewer has no curriculum.read).
 	contentAuthor, err := login(ctx, hc, api, "cm.noidung", pw)
 	if err != nil {
 		return err
 	}
-	resolve, err := learningRefs(ctx, hc, api, contentAuthor, dir)
-	if err != nil {
-		return err
+	r := roles{author: author, reviewer: reviewer, publisher: publisher}
+	tenants := map[string]string{}
+	tenantOf := func(code string) (string, error) {
+		if tid, ok := tenants[code]; ok {
+			return tid, nil
+		}
+		tid, err := tenantID(ctx, hc, internal, admin, code)
+		if err == nil {
+			tenants[code] = tid
+		}
+		return tid, err
 	}
-	published := 0
-	for _, it := range items {
-		it.payload = replaceIDs(it.payload, resolve).(map[string]any)
-		n, err := publishOne(ctx, hc, internal, roles{author: author, reviewer: reviewer, publisher: publisher}, it)
+	published, refreshed, assigned, nItems, nRefs, nAssign, nBosses := 0, 0, 0, 0, 0, 0, 0
+	for _, d := range seeds {
+		resolve, err := learningRefs(ctx, hc, api, contentAuthor, d.dir)
 		if err != nil {
 			return err
 		}
-		published += n
-	}
-	tenants := map[string]string{}
-	assigned := 0
-	for id, codes := range assignments {
-		ids := make([]string, 0, len(codes))
-		for _, code := range codes {
-			tid, ok := tenants[code]
-			if !ok {
-				if tid, err = tenantID(ctx, hc, internal, admin, code); err != nil {
+		codes, err := tenantRefs(d.dir)
+		if err != nil {
+			return err
+		}
+		for placeholder, code := range codes {
+			if resolve[placeholder], err = tenantOf(code); err != nil {
+				return err
+			}
+		}
+		nItems, nRefs, nAssign, nBosses = nItems+len(d.items), nRefs+len(resolve), nAssign+len(d.assign), nBosses+d.bosses
+		for _, it := range d.items {
+			relative := hasRelativeTime(it.payload)
+			it.payload = resolveTimes(replaceIDs(it.payload, resolve), now).(map[string]any)
+			n, err := publishOne(ctx, hc, internal, r, it)
+			if err != nil {
+				return err
+			}
+			published += n
+			if relative {
+				// An item whose schedule follows the run time (the live festival): a new version when its current window
+				// ends within liveMinLeft (console.go).
+				if n, err = refreshLive(ctx, hc, internal, r, it, now); err != nil {
 					return err
 				}
-				tenants[code] = tid
+				refreshed += n
 			}
-			ids = append(ids, tid)
 		}
-		rt := "quest"
-		if slices.ContainsFunc(items, func(s seedItem) bool {
-			return s.configType == "minigame-configs" && s.payload["minigame_config_id"] == id
-		}) {
-			rt = "minigame_config"
-		}
-		// Only the tenants without the resource (listTenantAssignments): a second run sends nothing, so assignToTenants
-		// records no new tenant_data.assigned.
-		have, err := listAll(ctx, hc, internal, admin,
-			"/admin/tenant-assignments?resource_type="+url.QueryEscape(rt)+"&resource_id="+url.QueryEscape(id))
-		if err != nil {
-			return err
-		}
-		ids = slices.DeleteFunc(ids, func(t string) bool {
-			return slices.ContainsFunc(have, func(a map[string]any) bool { return a["tenant_id"] == t })
-		})
-		if len(ids) == 0 {
-			continue
-		}
-		assigned++
-		if _, err := do(ctx, hc, internal, admin, http.MethodPost, "/admin/tenant-assignments", nil,
-			map[string]any{"resource_type": rt, "resource_id": id, "tenant_ids": ids}, nil); err != nil {
-			return err
+		for id, codes := range d.assign {
+			ids := make([]string, 0, len(codes))
+			for _, code := range codes {
+				tid, err := tenantOf(code)
+				if err != nil {
+					return err
+				}
+				ids = append(ids, tid)
+			}
+			rt := d.resourceType(id)
+			// Only the tenants without the resource (listTenantAssignments): a second run sends nothing, so assignToTenants
+			// records no new tenant_data.assigned.
+			have, err := listAll(ctx, hc, internal, admin,
+				"/admin/tenant-assignments?resource_type="+url.QueryEscape(rt)+"&resource_id="+url.QueryEscape(id))
+			if err != nil {
+				return err
+			}
+			ids = slices.DeleteFunc(ids, func(t string) bool {
+				return slices.ContainsFunc(have, func(a map[string]any) bool { return a["tenant_id"] == t })
+			})
+			if len(ids) == 0 {
+				continue
+			}
+			assigned++
+			if _, err := do(ctx, hc, internal, admin, http.MethodPost, "/admin/tenant-assignments", nil,
+				map[string]any{"resource_type": rt, "resource_id": id, "tenant_ids": ids}, nil); err != nil {
+				return err
+			}
 		}
 	}
-	slog.InfoContext(ctx, "game content seed done", "items", len(items), "learning_refs", len(resolve), "published_now", published,
-		"assignments", len(assignments), "assigned_now", assigned)
+	if nBosses > 0 {
+		slog.InfoContext(ctx, "boss assignments are written by make seed-game (resource_type boss is not assignable through the System Admin API)",
+			"bosses", nBosses)
+	}
+	slog.InfoContext(ctx, "game content seed done", "items", nItems, "refs", nRefs, "published_now", published,
+		"refreshed_now", refreshed, "assignments", nAssign, "assigned_now", assigned)
 	return nil
 }
 
@@ -368,9 +450,11 @@ func learningRefs(ctx context.Context, hc *http.Client, base, token, dir string)
 		return nil, err
 	}
 	var f struct {
-		CurriculumCode string            `json:"curriculum_code"`
-		Subjects       map[string]string `json:"subjects"`
-		Objectives     map[string]string `json:"objectives"`
+		CurriculumCode    string            `json:"curriculum_code"`
+		Subjects          map[string]string `json:"subjects"`
+		Objectives        map[string]string `json:"objectives"`
+		Activities        map[string]string `json:"activities"`         // placeholder → title.vi
+		LearningMaterials map[string]string `json:"learning_materials"` // placeholder → title.vi
 	}
 	if err := json.Unmarshal(b, &f); err != nil {
 		return nil, fmt.Errorf("%s: %w", learningRefsFile, err)
@@ -420,7 +504,59 @@ func learningRefs(ctx context.Context, hc *http.Client, base, token, dir string)
 			return nil, fmt.Errorf("objective %s not found in %s: run make seed-learning first", code, f.CurriculumCode)
 		}
 	}
+	// Activities and learning materials of the learning seed are found by their (unique, [DEV]) title among the platform
+	// content: their ids differ on every stack.
+	byTitle := func(path, idField string, titles map[string]string, what string) error {
+		if len(titles) == 0 {
+			return nil
+		}
+		items, err := listAll(ctx, hc, base, token, path)
+		if err != nil {
+			return err
+		}
+		for placeholder, title := range titles {
+			for _, it := range items {
+				t, _ := it["title"].(map[string]any)
+				owner, _ := it["owner_scope"].(string)
+				if id, _ := it[idField].(string); t["vi"] == title && (owner == "" || owner == "platform") && id != "" {
+					out[placeholder] = id
+				}
+			}
+			if out[placeholder] == "" {
+				return fmt.Errorf("%s %q not found: run make seed-content first", what, title)
+			}
+		}
+		return nil
+	}
+	if err := byTitle("/cms/learning/activities", "activity_id", f.Activities, "platform activity"); err != nil {
+		return nil, err
+	}
+	if err := byTitle("/cms/learning/learning-materials", "content_id", f.LearningMaterials, "platform learning material"); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// tenantRefs reads the "tenants" of learningRefsFile of dir: placeholder id → tenant code (resolved with the System
+// Admin API, tenantID). No file or no tenants = none.
+func tenantRefs(dir string) (map[string]string, error) {
+	b, err := os.ReadFile(filepath.Join(dir, learningRefsFile)) //nolint:gosec // seed file of the repository
+	if errors.Is(err, os.ErrNotExist) {
+		return map[string]string{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var f struct {
+		Tenants map[string]string `json:"tenants"`
+	}
+	if err := json.Unmarshal(b, &f); err != nil {
+		return nil, fmt.Errorf("%s: %w", learningRefsFile, err)
+	}
+	if f.Tenants == nil {
+		return map[string]string{}, nil
+	}
+	return f.Tenants, nil
 }
 
 // listAll reads every page of a list endpoint (page.next_cursor).

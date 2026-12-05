@@ -108,7 +108,7 @@ build: ## Build every binary into ./bin with build metadata
 	  CGO_ENABLED=0 $(GO) build -trimpath -ldflags "$(LDFLAGS) -X $(GOPKG)/pkg/buildinfo.Binary=$$b" -o $(GOBIN)/$$b ./cmd/$$b; done
 
 # ---------- database ----------
-.PHONY: migrate migrate-diff migrate-lint seed seed-identity seed-learning seed-game seed-check seed-content seed-game-content seed-republish-world seed-media seed-attempts db-privileges db-backup db-restore
+.PHONY: migrate migrate-diff migrate-lint seed seed-identity seed-learning seed-game seed-check seed-content seed-game-content seed-republish-world seed-social seed-media seed-attempts db-privileges db-backup db-restore
 migrate: $(addprefix migrate-,$(MODULES)) ## Apply Atlas migrations to every module database
 
 migrate-%: ## Apply Atlas migrations of one module (role <module>_migrator)
@@ -134,7 +134,7 @@ seed-content: ## DEV published content Toán khối 3 + ADR-0029 assignment of i
 	EW_ENV=local EW_SEED_API_URL=$${EW_SEED_API_URL:-http://localhost:9080/api/v1} EW_SEED_INTERNAL_API_URL=$${EW_SEED_INTERNAL_API_URL:-http://localhost:9180/api/v1} \
 	  $(GO) run ./modules/learning/cmd/seed-content
 
-seed-game-content: ## DEV mini-game configs + their quest (seed/minigames) through the Game Operations Console (F078: create, review, publish, assign to the demo tenants; after make seed-content; EW_SEED_PASSWORD = demo password)
+seed-game-content: ## DEV mini-game configs + their quest (seed/minigames), the grade-3 boss, co-op quest and live festival (seed/console, F110/F111) through the Game Operations Console (F078: create, review, publish, assign to the demo tenants; after make seed-content; EW_SEED_PASSWORD = demo password)
 	EW_ENV=local EW_SEED_API_URL=$${EW_SEED_API_URL:-http://localhost:9080/api/v1} EW_SEED_INTERNAL_API_URL=$${EW_SEED_INTERNAL_API_URL:-http://localhost:9180/api/v1} \
 	  $(GO) run ./modules/game/cmd/seed-content
 
@@ -142,6 +142,10 @@ seed-republish-world: ## Local only: republish (new identical version, console w
 	EW_ENV=local EW_DB_COMPETITION_DSN=$(call dsn,competition,app) $(GO) run ./modules/competition/cmd/devtool world-areas | \
 	  EW_ENV=local EW_SEED_API_URL=$${EW_SEED_API_URL:-http://localhost:9080/api/v1} EW_SEED_INTERNAL_API_URL=$${EW_SEED_INTERNAL_API_URL:-http://localhost:9180/api/v1} \
 	  $(GO) run ./modules/game/cmd/seed-content -republish-world -projected=-
+
+seed-social: ## DEV club data (modules/chat/seed/social): student_club_creation of DEMOB1 + the club "[DEV] CLB Toán" of DEMOA1 created by a student while the policy is opened for the run (then restored), approved and joined through the API (F111; after make seed-check; EW_SEED_PASSWORD = demo password)
+	EW_ENV=local EW_SEED_API_URL=$${EW_SEED_API_URL:-http://localhost:9080/api/v1} EW_SEED_CLIENT_VERSION=$${EW_SEED_CLIENT_VERSION:-0.1.0} \
+	  $(GO) run ./modules/chat/cmd/seed-social
 
 # Image with ffmpeg for the synthetic clips of make seed-media (the worker image is media-tools + the worker binary).
 SEED_MEDIA_IMAGE ?= eduworld/worker:local

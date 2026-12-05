@@ -1,11 +1,12 @@
 extends GdUnitTestSuite
 ## T044 live part, clubs (F111-AC-19, AC-20, AC-22, AC-23; quickstart #13, #14; TC-SOC-004, TC-SOC-005): against the
-## backend compose with the social seed — A (TH Demo A, `student_club_creation = disabled`, member of the school club
-## "CLB Toán") sees that club under "club của em" with members shown by nickname / role only, and creating a club is
+## backend compose with the social seed (`make seed-social`) — A (TH Demo A, `student_club_creation = disabled`, member of
+## the synthetic club "[DEV] CLB Toán") sees that club under "club của em" with members shown by nickname / role only (a
+## school_club is preferred; the seed makes an active interest_group because no staff path creates a school_club), and creating a club is
 ## refused (`403`, the form closes); D (THCS Demo B, `requires_approval`) cannot send a 1-letter name (form check, no
 ## request) and a valid name creates an `interest_group` waiting for the school (`pending_approval`, not active).
 ## Skipped unless EDUWORLD_IT_API_BASE_URL is set (LiveBackend; with EDUWORLD_IT_SESSION_DIR the stored sessions are
-## resumed). EDUWORLD_IT_CLUBS_A / _D (optional) pick the students (defaults `hs.an.3a`, `hs.dung.7a`). Each run leaves
+## resumed). EDUWORLD_IT_CLUBS_A / _D (optional) pick the students (defaults `hs.chi.3b`, `hs.dung.7a`). Each run leaves
 ## one pending club of D (synthetic name "Nhom Doc Sach <time>") for the school to review or reject.
 
 const SKIP_REASON: String = "needs the backend compose with the social seed (EDUWORLD_IT_API_BASE_URL)"
@@ -19,17 +20,17 @@ static func _user(suffix: String, fallback: String) -> String:
 
 func test_school_club_shown_creation_closed_and_pending_where_approval_is_required(
 		do_skip: bool = LiveBackend.skip(), skip_reason: String = SKIP_REASON) -> void:
-	var a_live: LiveBackend = await LiveBackend.sign_in(self, _user("A", "hs.an.3a"))
+	var a_live: LiveBackend = await LiveBackend.sign_in(self, _user("A", "hs.chi.3b"))
 	var a: ClubService = ClubService.new(a_live.api)
 	assert_bool((await a.load_lists("g1_3")).ok).override_failure_message("A listClubs").is_true()
 	var school: ClubModel = null
 	var names: PackedStringArray = []
 	for c: ClubModel in a.store.mine:
 		names.append("%s:%s:%s" % [c.club_type, c.status, c.name])
-		if c.club_type == "school_club":
+		if c.club_type == "school_club" or (school == null and c.is_active()):
 			school = c
 	print("clubs-live: A's clubs %s" % [names])
-	assert_object(school).override_failure_message("A has no school club (%s)" % [names]).is_not_null()
+	assert_object(school).override_failure_message("A has no active club (%s)" % [names]).is_not_null()
 	assert_array(a.store.discoverable).is_empty()
 	if school != null:
 		assert_bool((await a.open_club(school.club_id)).ok).override_failure_message("A getClub").is_true()

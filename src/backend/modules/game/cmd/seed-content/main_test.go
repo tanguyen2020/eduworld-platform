@@ -71,11 +71,11 @@ func TestLearningRefsResolveSeedPlaceholders(t *testing.T) {
 	if _, err := learningRefs(ctx, srv.Client(), base, "bad", dir); err == nil {
 		t.Fatal("unauthorized list accepted")
 	}
-	items, _, err := load(dir)
+	d, err := load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 3 {
-		t.Fatalf("load read %d seed items (learning_refs.json is not one)", len(items))
+	if len(d.items) != 3 || d.items[2].configType != "quests" {
+		t.Fatalf("load read %d seed items (learning_refs.json is not one; configs before the quest)", len(d.items))
 	}
 }

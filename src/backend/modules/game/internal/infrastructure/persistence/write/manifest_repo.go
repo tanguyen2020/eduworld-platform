@@ -18,6 +18,18 @@ type ManifestRepo struct{}
 
 var _ write.ManifestStore = ManifestRepo{}
 
+// LockSeries implements write.ManifestStore: the transaction lock of the tenant's manifest series (released at commit).
+func (ManifestRepo) LockSeries(ctx context.Context, tenant uuid.UUID) error {
+	t, err := tx(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := t.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('game.content_manifests:' || $1::text, 0))`, tenant); err != nil {
+		return fmt.Errorf("content manifest: lock: %w", err)
+	}
+	return nil
+}
+
 // Latest implements write.ManifestStore.
 func (ManifestRepo) Latest(ctx context.Context, tenant uuid.UUID) (int64, json.RawMessage, error) {
 	t, err := tx(ctx)
