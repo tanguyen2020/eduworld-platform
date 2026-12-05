@@ -58,3 +58,20 @@ Bảng F111-AC → test: [tasks.md](tasks.md#bằng-chứng-f111-ac--test-2026-1
 Còn chờ: kịch bản §2 với backend thật và hai thiết bị (T044, T046 — kịch bản 1–4, 9, 15–17, 20), đo FPS kịch bản 21 (SC-005).
 
 Polish điện thoại 2026-11-28 (T047): ảnh `screenshots/*-polish-*` — 17 màn F111 ở 1280×720, 844×390, 740×360 `vi` `g1_3`; `en` `g1_3` cho `club_page`, `friends_suggest`, `event_detail`, `events_today`; `g6_7` cho `events_season`, `events_week`, `clubs`, `friends_suggest` — đã xem từng ảnh: đầu trang club một dòng + thành viên hai thẻ một hàng (≥ 3 thành viên thấy ngay), "Vừa chơi cùng" thấy trọn hàng ô đầu, dải cấp Mùa thấy ngay, điểm + nhiệm vụ đầu của chi tiết sự kiện thấy ngay; sửa thêm khi xem ảnh: tab "Tuần này" mất biểu tượng trên tab đang chọn (đổi biểu tượng sách màu), ô "Vừa chơi cùng" xuống dòng không đều (nickname + cấp một hàng cố định), dòng tiêu đề nhóm bị bẻ từng chữ (tiêu đề không xuống dòng khi chia dòng).
+
+## 6. Chạy thật hai client (T044, 2026-12-05)
+
+Stack compose local (core-api `be510a68`, `EW_REALTIME_PUBLIC_URL = ws://localhost:9080/realtime/v1`), Godot 4.7.2 headless, `LiveBackend` dùng lại phiên đã lưu (`EDUWORLD_IT_SESSION_DIR`); không dùng `hs.an.3a`.
+
+**Tham gia bạn — `tests/integration/test_join_friend_headless.gd`** (A `hs.chi.3b`, B `hs.binh.3a` — bạn bè, cùng trường): **pass** 1/1 (2 s 56 ms, chạy lại lần 2 vẫn pass).
+
+| Kịch bản §2 | Bước chạy thật | Kết quả |
+|---|---|---|
+| #1 | B `enterWorldArea learning_zone.math` (`200`, trace `ffded4459dc7b7b012eb5b549e744e54`) + `hub.instance.join`; A `main_hub` (`200`, trace `558a50ccbd5fdb0e33007be741abc130`); danh sách bạn của A (`listFriends` trước, rồi `presence.friend.updated`) thấy B `online` ở `learning_zone.math`; A bấm "Tham gia bạn" → join khu Toán có `follow_user_id` = B → cùng `room_id` với B, thấy B, thông báo `KEY_JOINED` mang nickname của B | ✓ |
+
+Ba điều sửa trong lúc chạy:
+- **Test:** `hs.chi.3b` chưa từng mở game nên chưa có nickname → room host từ chối join (`CONFLICT` "profile incomplete", thử lại được); client thật đưa học sinh qua tạo nhân vật trước, test làm giống học sinh (chọn gợi ý đầu `suggestNicknames` → `updateGameProfile` `200`) và join lại tới khi nickname được chiếu sang module competition.
+- **Test:** khu của bạn chỉ đến qua `presence.friend.updated` (`PlayerCard` của `listFriends` chỉ có trạng thái) — test nạp danh sách bạn trước khi B đổi khu và gọi `enterWorldArea` như `SceneRouter`.
+- **Client (lỗi thật):** `HubSync.enter_area` gọi khi một `hub.instance.join` đang chờ trả lời bị **bỏ im lặng** (học sinh ở lại khu cũ) — "Tham gia bạn" ngay sau khi vào khu gặp đúng race này (1/2 lượt chạy trước khi sửa). Nay join mới được gửi ngay khi join cũ được trả lời (`tests/unit/multiplayer/test_hub_sync_follow.gd` 2 test mới đỏ → xanh; unit multiplayer/networking/world/social 252 case, 0 lỗi).
+
+**Sự kiện — `test_event_center_headless.gd`** (A `hs.chi.3b`, D `hs.dung.7a`) và **club — `test_club_headless.gd`** (A `hs.chi.3b`, D `hs.dung.7a`): **bị chặn bởi seed** — `listLiveEvents` của A rỗng vì seed liveops đặt "Lễ hội Trăng Rằm" từ `2027-09-08` (`src/backend/modules/game/seed/liveops/events.v1.json`), chưa live; A không có club trường ("CLB Toán" chưa có seed), tạo club `403 PERMISSION_DENIED` (đúng với `student_club_creation = disabled`); D (THCS Demo B) tạo club cũng `403` vì chưa có seed `student_club_creation = requires_approval`. #7, #8, #13, #14 phần chạy thật còn chờ seed liveops đang live và seed club/thiết lập club.

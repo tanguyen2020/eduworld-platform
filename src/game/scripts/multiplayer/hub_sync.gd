@@ -69,6 +69,8 @@ var _last_yaw_deg: float = 0.0
 var _last_anim: String = ""
 var _last_emote_ms: int = -EMOTE_INTERVAL_MS
 var _joining: bool = false
+## The area (or the follow) changed while a join was on its way: join again once it is answered.
+var _area_changed: bool = false
 var _fresh: bool = false
 
 
@@ -92,14 +94,17 @@ func is_frozen() -> bool:
 
 
 ## The world entered `area_id`: joins it (now when Online, else once the connection is up).
-## F111: `follow_user_id` (a friend) makes that first join a "Tham gia bạn" one.
+## F111: `follow_user_id` (a friend) makes that first join a "Tham gia bạn" one. Asked while a join is on its way
+## (e.g. "Tham gia bạn" right after arriving), the new join is sent once that one is answered — never dropped.
 func enter_area(area_id: String, spawn_point: String = "", follow_user_id: String = "") -> void:
 	if area_id.is_empty() or area_id.length() > ID_MAX_LENGTH or spawn_point.length() > ID_MAX_LENGTH:
 		return
 	desired_area = area_id
 	desired_spawn = spawn_point
 	desired_follow = follow_user_id if Uuid.is_valid(follow_user_id) else ""
-	if realtime != null and realtime.is_online():
+	if _joining:
+		_area_changed = true
+	elif realtime != null and realtime.is_online():
 		join()
 
 
@@ -118,6 +123,7 @@ func follow(user_id: String) -> bool:
 func leave_area() -> void:
 	desired_area = ""
 	desired_follow = ""
+	_area_changed = false
 	_reset_room()
 
 
@@ -136,6 +142,11 @@ func join() -> CommandResult:
 		payload["follow_user_id"] = follow_id
 	var result: CommandResult = await realtime.send_command(TYPE_JOIN, payload)
 	_joining = false
+	if _area_changed:
+		# The answer is for an area the world already left: join the one it is in now.
+		_area_changed = false
+		if not desired_area.is_empty() and realtime.is_online():
+			return await join()
 	if not result.ok and result.code != CommandResult.CODE_OFFLINE:
 		Log.info("hub_join_failed", {"code": result.code, "area_id": desired_area, "follow": not follow_id.is_empty()})
 		if follow_id.is_empty():

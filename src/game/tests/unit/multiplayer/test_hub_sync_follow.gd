@@ -98,3 +98,27 @@ func test_request_area_passes_the_follow_id_to_the_world() -> void:
 	assert_bool(entered[1].has("follow_user_id")).is_false()
 	# A bad id is not passed on.
 	assert_bool(SceneRouter.follow_of({"follow_user_id": "nope"}).is_empty()).is_true()
+
+
+func test_a_follow_asked_while_a_join_is_on_its_way_is_sent_after_its_ack() -> void:
+	await h.connect_online()
+	hub.enter_area("main_hub", "main_hub.default")
+	assert_int(_joins().size()).is_equal(1)
+	# "Tham gia bạn" right after arriving: the first join is not acked yet — the follow must not be dropped.
+	hub.enter_area("learning_zone.math", "", FRIEND)
+	assert_int(_joins().size()).is_equal(1)
+	h.ack_last("hub.instance.join")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(_joins().size()).is_equal(2)
+	assert_dict(_joins()[1]["payload"] as Dictionary).is_equal({"area_id": "learning_zone.math", "follow_user_id": FRIEND})
+
+
+func test_leaving_while_a_join_is_on_its_way_sends_nothing_more() -> void:
+	await h.connect_online()
+	hub.enter_area("main_hub")
+	hub.leave_area()
+	h.ack_last("hub.instance.join")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(_joins().size()).is_equal(1)
