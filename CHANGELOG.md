@@ -9,6 +9,7 @@ Nhóm mục: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, `
 ## [Unreleased]
 
 ### Added
+- 2026-12-05 — **F109 T048 — chạy lại hai client Đấu trường pass** ([quickstart §5.10](specs/109-godot-arena-competition-ui/quickstart.md#510-chạy-lại-hai-client-t048-2026-12-05)): `test_arena_flow_headless.gd` (`hs.chi.3b` + `hs.binh.3a`) — xếp trận 1v1, chấp nhận, câu hỏi, reveal, reconnect dựng lại từ snapshot, trận của người khác `404`.
 - 2026-12-05 — **F102 T028 — chạy lại hai client party pass** ([quickstart §5.5](specs/102-godot-party-ui/quickstart.md#55-chạy-lại-hai-client-t028-2026-12-05)): `test_party_flow_headless.gd` nhận `EDUWORLD_IT_PARTY_A/B`; `hs.chi.3b` + `hs.binh.3a` tạo → mời → chấp nhận → Ready → Bắt đầu (`201`, cùng phòng) → giải tán.
 - 2026-12-05 — **F092 T020 — chạy thật hai client trong Main Hub pass** ([quickstart §5](specs/092-realtime-client-hub-multiplayer/quickstart.md#5-chạy-thật-hai-client-t020-2026-12-05)): `test_hub_multiplayer.gd` — `hs.chi.3b` và `hs.binh.3a` cùng instance thấy nhau và nhận di chuyển, `hs.dung.7a` (tenant khác) ở instance riêng, không bao giờ xuất hiện (F092-AC-19, TC-TEN-012).
 - 2026-12-05 — **F112 T038 — chạy thật hai client chat HUD pass** ([quickstart §6](specs/112-godot-persistent-chat-club-tools/quickstart.md#6-chạy-thật-hai-client-t038-2026-12-05)): `test_chat_hub_live_headless.gd` (`hs.chi.3b` + `hs.binh.3a`) — tab Khu vực/Cả trường/Bạn bè, tin Khu vực, đổi khu, DM `openDirectChannel`, chặn khóa DM; T038 giữ `[ ]` vì kịch bản portal/thiết bị.
