@@ -156,6 +156,8 @@ stateDiagram-v2
 | `expired` | Hết `deadline_at`; worker auto-submit |
 | `abandoned` | Bỏ dở hoặc tạm dừng quá resume window (`attempt_resume_window`); giữ dữ liệu phân tích, phát `activity.abandoned`, không phát `activity.submitted`; mọi lệnh sau đó nhận `410 ATTEMPT_EXPIRED` |
 
+Job `attempt-lifecycle` (mỗi phút) áp `idle_timeout`, resume window và `deadline_grace` cho mọi mode **trừ `exam`**: attempt exam do [EXAM_ENGINE §6–§7](EXAM_ENGINE.md#6-làm-bài--deadline-server) quản lý (grace `exam_offline_sync_grace`), job này không tạm dừng, bỏ dở hay hết hạn nó.
+
 Mọi chiến lược chấm đều tự động nên `submitted → graded` diễn ra trong cùng transaction; hai trạng thái vẫn tách để tương thích exam (chấm trong worker sau khi nộp, [EXAM_ENGINE §8](EXAM_ENGINE.md#8-chấm--công-bố-kết-quả)).
 
 ### 6.3. Resume

@@ -123,6 +123,7 @@ Worker chuyển trạng thái theo thời gian; event `exam.opened`, `exam.close
 - Client hiển thị đồng hồ dựa trên `deadline_at` + `server_time` trả về trong mọi response (bù lệch đồng hồ).
 - Lưu câu trả lời: `PUT /api/v1/exams/attempts/{id}/answers/{position}` (ghi đè, chấm **trì hoãn** đến khi nộp; server vẫn lưu lịch sử append-only).
 - Không trả `is_correct`/explanation trong khi làm; không có gợi ý.
+- Attempt `mode=exam` chỉ do exam engine quản lý (deadline + `exam_offline_sync_grace`, `exam.autosubmit`, đóng cửa sổ): job vòng đời activity (`attempt-lifecycle`, [ACTIVITY_ENGINE §6.2](ACTIVITY_ENGINE.md#62-vòng-đời)) không tạm dừng, bỏ dở hay hết hạn nó [Confirmed — owner "chốt hết" 2026-12-05].
 - Mất kết nối: thời gian **vẫn chạy**; client giữ câu trả lời chưa gửi **chỉ trong bộ nhớ (RAM)** của phiên đang chạy, không ghi ra đĩa hay storage của trình duyệt (thoát game là mất phần chưa gửi), rồi gửi lại khi kết nối lại. Server nhận câu trả lời đến trễ nếu `answered_at_client` < `deadline_at` **và** server nhận trước `deadline_at + exam_offline_sync_grace`; `exam_offline_sync_grace` = 30 giây [Confirmed]. Ân hạn này chỉ áp cho đề kiểm tra; attempt hoạt động thường dùng ân hạn mạng `deadline_grace` ([ACTIVITY_ENGINE §11](ACTIVITY_ENGINE.md#11-toàn-vẹn-và-chống-gian-lận)). Client không tự quyết định theo ân hạn: server trả `EXAM_TIME_OVER` khi quá hạn.
 
 ## 7. Nộp bài
@@ -145,7 +146,7 @@ Nộp thành công (chủ động, `auto_timeout` hay `window_closed`) ghi đún
 
 - Worker job `exam.autosubmit` chạy mỗi `exam_autosubmit_interval` = 15 giây [Confirmed]: chọn attempt `in_progress AND deadline_at + exam_offline_sync_grace < now()` (`FOR UPDATE SKIP LOCKED`), chuyển `expired → submitted` (`submit_reason='auto_timeout'`), đưa vào hàng chấm tự động. Attempt có lần ghi xung đột (học sinh vẫn đang lưu câu trả lời) được bỏ qua, không làm hỏng cả lượt chạy, và được nộp ở lượt sau.
 - Đồng thời, request answer đến sau `deadline_at + exam_offline_sync_grace` bị từ chối `422 EXAM_TIME_OVER`.
-- Window đóng: mọi attempt còn mở bị auto-submit (attempt xung đột như trên được bỏ qua, job `exam.autosubmit` nộp sau `deadline_at` + grace); học sinh chưa bắt đầu → `absent` (bản ghi `exam_participation`).
+- Window đóng: mọi attempt còn mở bị auto-submit (`window_closed`) ngay lúc đóng; lần nộp thua row version (học sinh vừa lưu câu trả lời cuối) được chạy lại tại chỗ, mỗi lượt một savepoint trong transaction đóng cửa sổ, tối đa 3 lượt [Confirmed — owner "chốt hết" 2026-12-05]. Nếu cả 3 lượt đều thua: phiên vẫn đóng, attempt giữ `in_progress` cho job `exam.autosubmit` (nộp sau `deadline_at` + grace), ghi log WARN kèm `attempt_id` và tăng `eduworld_exam_close_submit_contended_total`. Học sinh chưa bắt đầu → `absent` (bản ghi `exam_participation`).
 
 ## 8. Chấm & công bố kết quả
 

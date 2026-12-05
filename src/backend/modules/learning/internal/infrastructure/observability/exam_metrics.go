@@ -28,6 +28,10 @@ var (
 		Name: "eduworld_exam_submissions_total",
 		Help: "Exam submissions by exam type and result (ok, late, duplicate, rejected, auto_submitted).",
 	}, []string{"exam_type", "result"})
+	examCloseContended = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "eduworld_exam_close_submit_contended_total",
+		Help: "Open exam attempts the window close left to exam.autosubmit after every in-place submit retry lost the row version.",
+	})
 	examSubmitDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
 		Name:    "eduworld_exam_submit_duration_seconds",
 		Help:    "Server duration of an accepted student exam submit, by exam type (SLO latency submit: bucket 0.4 s).",
@@ -37,7 +41,7 @@ var (
 
 // RegisterExams adds the exam engine metrics to r; already registered collectors are ignored.
 func RegisterExams(r prometheus.Registerer) {
-	for _, c := range []prometheus.Collector{examStarted, examAutoSubmit, examAnswerRejected, examRegraded, examSubmissions, examSubmitDuration} {
+	for _, c := range []prometheus.Collector{examStarted, examAutoSubmit, examAnswerRejected, examRegraded, examSubmissions, examSubmitDuration, examCloseContended} {
 		_ = r.Register(c)
 	}
 }
@@ -53,6 +57,9 @@ func (ExamCounter) AutoSubmitted(reason string) { examAutoSubmit.WithLabelValues
 
 // AnswerRejected counts one refused answer.
 func (ExamCounter) AnswerRejected(code string) { examAnswerRejected.WithLabelValues(code).Inc() }
+
+// CloseSubmitContended counts one attempt the window close left to exam.autosubmit.
+func (ExamCounter) CloseSubmitContended() { examCloseContended.Inc() }
 
 // Regraded counts one regraded attempt.
 func (ExamCounter) Regraded(action string) { examRegraded.WithLabelValues(action).Inc() }

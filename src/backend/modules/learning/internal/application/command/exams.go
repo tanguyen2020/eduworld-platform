@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -71,6 +72,9 @@ type ExamMetrics interface {
 	SubmitDuration(examType string, d time.Duration)
 	AnswerRejected(code string)
 	Regraded(action string)
+	// CloseSubmitContended counts one open attempt the window close could not submit (every in-place retry lost the row
+	// version) and left to exam.autosubmit (eduworld_exam_close_submit_contended_total).
+	CloseSubmitContended()
 }
 
 // Exams holds the write use cases of the exam engine (F042): sessions created from a published blueprint with locked
@@ -779,9 +783,22 @@ func (h Exams) close(ctx context.Context, id uuid.UUID, now time.Time, rep *Exam
 	}
 	submitted := 0
 	for _, a := range open {
-		_, done, err := h.submitAttempt(ctx, a, exam.ReasonWindowClosed, nil)
-		if isVersionMismatch(err) {
-			continue // nothing written for it; still in_progress, the auto-submit job submits it after deadline_at + grace
+		// A submit that loses the row version to the student's last save is retried in place, one savepoint per run, so
+		// the attempt is submitted at close time (EXAM_ENGINE §7.2).
+		var done bool
+		err := retryAttemptWrite(ctx, savepointRuns{h.UoW}, func(ctx context.Context) error {
+			var err error
+			_, done, err = h.submitAttempt(ctx, a, exam.ReasonWindowClosed, nil)
+			return err
+		})
+		if errors.Is(err, errAttemptContended) {
+			// Every run lost: nothing written for it; still in_progress, exam.autosubmit submits it after deadline_at + grace.
+			slog.WarnContext(ctx, "exam close: attempt left to exam.autosubmit after contended submits", "attempt_id", a.String(),
+				"exam_session_id", s.ID.String())
+			if h.Metrics != nil {
+				h.Metrics.CloseSubmitContended()
+			}
+			continue
 		}
 		if err != nil {
 			return err

@@ -233,7 +233,8 @@ func (AttemptRepo) StartedSince(ctx context.Context, studentID uuid.UUID, since 
 
 // Due implements write.AttemptStore (ctx carries tenancy.Bypass(platform_job): every tenant).
 func (AttemptRepo) Due(ctx context.Context, idleBefore, resumeBefore, deadlineBefore time.Time, limit int) ([]write.DueAttempt, error) {
-	rows, err := client(ctx).Attempt.Query().Where(entatt.Status(string(attempt.StatusInProgress)),
+	// Exam attempts are owned by the exam engine (EXAM_ENGINE §6–§7): never paused, abandoned or expired by this job.
+	rows, err := client(ctx).Attempt.Query().Where(entatt.Status(string(attempt.StatusInProgress)), entatt.ModeNEQ(string(attempt.ModeExam)),
 		entatt.Or(entatt.And(entatt.PausedAtIsNil(), entatt.LastActivityAtLT(idleBefore)), entatt.LastActivityAtLT(resumeBefore),
 			entatt.DeadlineAtLT(deadlineBefore))).
 		Order(entatt.ByLastActivityAt()).Limit(limit).All(ctx)

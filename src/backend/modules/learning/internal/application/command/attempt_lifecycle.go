@@ -73,6 +73,9 @@ func (h Attempts) lifecycleOne(ctx context.Context, tenant, id uuid.UUID, rep *L
 		if err != nil {
 			return err
 		}
+		if a.Mode == attempt.ModeExam {
+			return nil // owned by the exam engine (deadline + exam_offline_sync_grace, exam.autosubmit, window close)
+		}
 		pol, now := h.policy(), h.now()
 		row := a.RowVersion
 		switch {
