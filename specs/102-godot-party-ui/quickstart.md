@@ -130,3 +130,6 @@ Stack compose local, image `core-api`/`realtime`/`worker` dựng từ `b5981c7c`
 
 Kết quả `test_party_flow_headless.gd`: **1 case, 0 failure, 0 lỗi** → T028 `[x]`.
 
+### 5.5. Chạy lại hai client (T028, 2026-12-05)
+
+Stack compose local (core-api `be510a68`, `EW_REALTIME_PUBLIC_URL = ws://localhost:9080/realtime/v1`), Godot 4.7.2 headless, `test_party_flow_headless.gd` với `EDUWORLD_IT_PARTY_A = hs.chi.3b`, `EDUWORLD_IT_PARTY_B = hs.binh.3a` (biến môi trường mới, để `hs.an.3a` không tốn lượt đăng nhập); phiên lưu, 0 đăng nhập mật khẩu. `createParty` `201` (party `01a243d2-2296-7c94-9a4a-15d6b7d33a95`, trace `a66b987aad4941f769bdc2a965d58daa`) → `inviteToParty` `201` → `acceptPartyInvitation` `200` → Ready trong ngân sách SC-002 → `listPartyEligibleActivities` `200` → `startPartySession` `201` (trace `367f855f9d8ac56f0dc7876500c843d8`), cả hai nhận `party.session.started` cùng phòng → `disbandParty` `204`. Kết quả: **1 case, 0 failure** (1 s 809 ms) — hồi quy xanh.

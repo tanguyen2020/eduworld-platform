@@ -7,12 +7,16 @@ extends GdUnitTestSuite
 ## `party.session.started` with the same room. The party is disbanded at the end so the run can be repeated. Skipped
 ## unless EDUWORLD_IT_API_BASE_URL is set (LiveBackend), like the other live integration tests — the F102 ACs that need
 ## it stay "pending live run" until it passes in the owner's environment (F092 note: EW_REALTIME_PUBLIC_URL set).
+## EDUWORLD_IT_PARTY_A / EDUWORLD_IT_PARTY_B (optional) pick two other seeded students of one school who are friends
+## (e.g. `hs.chi.3b` + `hs.binh.3a` after the F119 chat run made them friends), so `hs.an.3a` keeps its login budget.
 
 const SKIP_REASON: String = "needs the backend compose with the party seed and EW_REALTIME_PUBLIC_URL (EDUWORLD_IT_API_BASE_URL)"
 const LEADER: String = "hs.an.3a"
 const FRIEND: String = "hs.binh.3a"
 ## Frames waited for a socket / a message (SC-002: ≤ 1 s p95 for Ready; generous for CI machines).
 const WAIT_FRAMES: int = 900
+const ENV_A: String = "EDUWORLD_IT_PARTY_A"
+const ENV_B: String = "EDUWORLD_IT_PARTY_B"
 ## SC-002 / AC-UX-104: a friend's Ready shows within 1 s on a normal network.
 const READY_BUDGET_MS: int = 1000
 
@@ -66,8 +70,8 @@ func _dispose(p: Player) -> void:
 
 func test_two_students_make_a_party_get_ready_and_start(
 		do_skip: bool = LiveBackend.skip(), skip_reason: String = SKIP_REASON) -> void:
-	var a: Player = await _join(LEADER)
-	var b: Player = await _join(FRIEND)
+	var a: Player = await _join(OS.get_environment(ENV_A) if not OS.get_environment(ENV_A).is_empty() else LEADER)
+	var b: Player = await _join(OS.get_environment(ENV_B) if not OS.get_environment(ENV_B).is_empty() else FRIEND)
 	assert_bool(Uuid.is_valid(a.student_id) and Uuid.is_valid(b.student_id)).is_true()
 	assert_bool(await _wait(func() -> bool: return a.realtime.is_online() and b.realtime.is_online())) \
 			.override_failure_message("sockets offline (EW_REALTIME_PUBLIC_URL?)").is_true()
