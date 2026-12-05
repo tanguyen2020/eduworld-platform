@@ -134,28 +134,36 @@ function WeakObjectivesWidget({ w, f }: { w: Widgets; f: DashboardFilters }) {
     <List
       size="small"
       dataSource={w.weak_objectives ?? []}
-      renderItem={(o) => (
-        <List.Item key={o.objective_id}>
-          {/* the contract has no LO title (code + YCCĐ ref only): the finding is the main line, the code a small one-line
-              label with the full value in a tooltip — never wrapped mid-word (F143-AC-23); the links sit under the text so
-              the text keeps the card width */}
-          <Flex vertical style={{ minWidth: 0, width: '100%' }}>
-            <Typography.Text strong>
-              {t('dashboard.weak.belowProficient', { ratio: pct(o.below_proficient_ratio) })}
-              {o.grade_levels?.length ? ` · ${o.grade_levels.map((g) => t('dashboard.filter.gradeN', { n: g })).join(', ')}` : ''}
-            </Typography.Text>
-            <Typography.Text type="secondary" style={{ fontSize: 'var(--ew-ops-size-font-13)' }} ellipsis={{ tooltip: true }} data-testid="weak-objective-code">
-              {o.yccd_ref ? t('dashboard.weak.codeRef', { code: o.code, ref: o.yccd_ref }) : o.code}
-            </Typography.Text>
-            <Space size="middle" wrap>
-              {o.grade_levels?.length === 1 ? <Link to={gradeHref(f, o.grade_levels[0]!)}>{t('dashboard.weak.skillMap')}</Link> : null}
-              <ActionGate actionKey="action.school_lms.assignments.edit">
-                <Link to={practiceWizardHref({ objectiveId: o.objective_id, schoolId: f.schoolId, subjectId: f.subjectId, grade: f.grade ?? (o.grade_levels?.length === 1 ? o.grade_levels[0] : undefined) })}>{t('dashboard.weak.assignPractice')}</Link>
-              </ActionGate>
-            </Space>
-          </Flex>
-        </List.Item>
-      )}
+      renderItem={(o) => {
+        const code = o.yccd_ref ? t('dashboard.weak.codeRef', { code: o.code, ref: o.yccd_ref }) : o.code;
+        return (
+          <List.Item key={o.objective_id}>
+            {/* the LO title is the main line, the code + YCCĐ ref a small secondary line — both one line with the full value
+                in a tooltip, never wrapped mid-word (F143-AC-23); without lo_title (LO no longer readable) the code is the main
+                line. The finding sits below, the links under the text so the text keeps the card width */}
+            <Flex vertical style={{ minWidth: 0, width: '100%' }}>
+              <Typography.Text strong ellipsis={{ tooltip: true }} data-testid="weak-objective-title">
+                {o.lo_title || code}
+              </Typography.Text>
+              {o.lo_title ? (
+                <Typography.Text type="secondary" style={{ fontSize: 'var(--ew-ops-size-font-13)' }} ellipsis={{ tooltip: true }} data-testid="weak-objective-code">
+                  {code}
+                </Typography.Text>
+              ) : null}
+              <Typography.Text>
+                {t('dashboard.weak.belowProficient', { ratio: pct(o.below_proficient_ratio) })}
+                {o.grade_levels?.length ? ` · ${o.grade_levels.map((g) => t('dashboard.filter.gradeN', { n: g })).join(', ')}` : ''}
+              </Typography.Text>
+              <Space size="middle" wrap>
+                {o.grade_levels?.length === 1 ? <Link to={gradeHref(f, o.grade_levels[0]!)}>{t('dashboard.weak.skillMap')}</Link> : null}
+                <ActionGate actionKey="action.school_lms.assignments.edit">
+                  <Link to={practiceWizardHref({ objectiveId: o.objective_id, schoolId: f.schoolId, subjectId: f.subjectId, grade: f.grade ?? (o.grade_levels?.length === 1 ? o.grade_levels[0] : undefined) })}>{t('dashboard.weak.assignPractice')}</Link>
+                </ActionGate>
+              </Space>
+            </Flex>
+          </List.Item>
+        );
+      }}
     />
   );
 }

@@ -136,6 +136,12 @@ func TestSchoolDashboardWidgets(t *testing.T) {
 		fmt.Sprint(weak[0]["grade_levels"]) != "[3]" {
 		t.Fatalf("weak objectives %v", weak)
 	}
+	// The LO title (description of the objective) is the main text of the card, the code its secondary text.
+	for _, o := range weak {
+		if o["lo_title"] != "Học sinh có thể "+o["code"].(string) {
+			t.Fatalf("weak objective without its LO title: %v", o)
+		}
+	}
 	// F043-AC-08: a1 (3 objectives beginning), a2 (rapid guesses, shown as "làm quá nhanh"), b1 (2 missed in 14 days), with
 	// their current grade.
 	att := list(w, "students_needing_attention")
@@ -739,6 +745,14 @@ func TestDashboardRoleAndQueryCatalog(t *testing.T) {
 		if _, err := m.ObjectiveStats(ctx, sc); err != nil {
 			return err
 		}
+		// LO titles of the weak LO card: the objectives of the curriculum assigned to tenant A; a tenant without the
+		// assignment reads none (explicit tenant filter of objective_titles, RLS on top).
+		if titles, err := m.ObjectiveTitles(ctx, sc, k.objectives); err != nil || len(titles) != 3 || titles[k.objectives[1]] != "Học sinh có thể DMATH.G3.NUM.SUB" {
+			return fmt.Errorf("objective titles of tenant A: %v %w", titles, err)
+		}
+		if titles, err := m.ObjectiveTitles(ctx, read.DashScope{TenantID: uuid.New()}, k.objectives); err != nil || len(titles) != 0 {
+			return fmt.Errorf("objective titles of a tenant without the curriculum: %v %w", titles, err)
+		}
 		if _, _, err := m.Attention(ctx, sc, 50); err != nil {
 			return err
 		}
@@ -781,5 +795,29 @@ func TestDashboardRoleAndQueryCatalog(t *testing.T) {
 	}
 	if seen < 20 {
 		t.Fatalf("only %d plans collected", seen)
+	}
+	// objective_titles (LO title of the weak LO card) reads ≤ 20 objectives by primary key, never the whole curriculum.
+	byPK := regexp.MustCompile(`Index (Only )?Scan using \w+ on learning_objectives`)
+	if len(plans.ByQuery["objective_titles"]) == 0 {
+		t.Fatal("no plan of objective_titles")
+	}
+	for _, p := range plans.ByQuery["objective_titles"] {
+		if !byPK.MatchString(p) || strings.Contains(p, "Seq Scan on learning_objectives") {
+			t.Errorf("objective_titles without the primary-key path:\n%s", p)
+		}
+	}
+	// A soft-deleted objective has no title (the card falls back to its code).
+	if _, err := c.platform.ExecContext(ctx, `UPDATE curriculum.learning_objectives SET deleted_at = now() WHERE objective_id = $1`, k.objectives[0]); err != nil {
+		t.Fatal(err)
+	}
+	err = session.Read(k.principalCtx(ctx, adS), func(ctx context.Context) error {
+		titles, err := m.ObjectiveTitles(ctx, read.DashScope{TenantID: c.tenantA}, k.objectives)
+		if _, deleted := titles[k.objectives[0]]; err != nil || deleted || len(titles) != 2 {
+			return fmt.Errorf("titles after the soft delete: %v %w", titles, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

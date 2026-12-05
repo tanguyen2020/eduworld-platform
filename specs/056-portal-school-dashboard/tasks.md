@@ -141,6 +141,10 @@ Nguồn: Clarifications "Session 2026-11-21 (ADR-0095 — [Confirmed])" của sp
 - [x] T056 Báo cáo: bỏ `course_results` và `skill_map` lớp khỏi màn xuất, `regulation_reference` không lọc lớp; mức tham khảo đánh số học sinh (F056-AC-14, AC-16) — file: `dashboard/reports/{ReportsScreen,ReferenceLevelsPage}.tsx`, MOCK `dashboard-mock.ts` (giữ trường lớp trong fixture để chứng minh không hiển thị)
 - [x] T057 Sau WP-L2: trang khối `grades/:grade` (`getGradeDashboard`: heatmap LO, học sinh cursor, "< 5" khi `suppressed`), tổng quan `widgets.grades`/`by_grade`/`grade_levels`/`grade_level`, `skill_map` theo khối, mức tham khảo lọc khối và tên từ `listTenantGradeStudents` — file: `dashboard/grade/GradeDashboardPage.tsx`, `dashboard/overview/OverviewPage.tsx`, `dashboard/reports/*`, `test/dashboard-mock.ts` — kiểm: `grade-student.test.tsx`, `results-reports.test.tsx`
 
+## Tên LO trên thẻ "LO cần củng cố" (2026-12-05, sau F143)
+
+- [x] T058 Thẻ ② dùng `weak_objectives[].lo_title` (F043 T049): tên LO là dòng chính (đậm, một dòng "…" + tooltip), mã + YCCĐ là dòng phụ nhỏ (một dòng "…" + tooltip), kết luận tỉ lệ · khối ở dòng dưới; thiếu `lo_title` thì mã là dòng chính, không lặp dòng phụ; `pnpm gen:api` sinh lại `schema.gen.d.ts`; fixture MOCK (R17) `test/dashboard-mock.ts` có `lo_title` — file: `dashboard/overview/OverviewPage.tsx`, `dashboard/__tests__/overview.test.tsx` — Bằng chứng: 2 test "F143 thẻ LO" FAIL → PASS; Vitest thư mục `school-lms/dashboard` 39/39 (6 file; `overview.test.tsx` 10/10 sau khi sửa assert lớp ellipsis cho jsdom), `tsc` portal 0 lỗi, ESLint 0 cảnh báo, `pnpm gen:check` khớp
+
 ## Dependencies & Execution Order
 
 - Setup → Foundational (T004–T006 trước T027/T031) → US1 → US2, US6 (song song) → US3, US4 → US5 → Polish.

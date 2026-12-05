@@ -17637,6 +17637,11 @@ export interface components {
                     code: string;
                     /** @description Khối hiển thị có từ 50% học sinh trở lên dưới mức thành thạo */
                     grade_levels?: components["schemas"]["GradeLevel"][];
+                    /**
+                     * @description Tên LO cho người đọc — mô tả (`description`) của learning objective, cắt còn 255 ký tự. Vắng khi LO không còn đọc được (đã xóa mềm hoặc không còn gán cho tenant): client hiển thị `code` thay thế.
+                     * @example Thực hiện được phép chia hết và phép chia có dư trong phạm vi 1000
+                     */
+                    lo_title?: string;
                     objective_id: components["schemas"]["Uuid"];
                     yccd_ref?: string;
                 }[];

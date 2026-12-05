@@ -211,6 +211,9 @@ type DashboardReader interface {
 	// Grades lists the grades of the schools of the scope (one school) with their size and state facts.
 	Grades(ctx context.Context, sc DashScope) ([]GradeSummary, error)
 	ObjectiveStats(ctx context.Context, sc DashScope) ([]ObjectiveStat, error)
+	// ObjectiveTitles returns the description of the learning objectives ids (at most 20) readable by the tenant of sc
+	// (not deleted, own or assigned curriculum): an objective missing from the map has no readable title.
+	ObjectiveTitles(ctx context.Context, sc DashScope, ids []uuid.UUID) (map[uuid.UUID]string, error)
 	Attention(ctx context.Context, sc DashScope, limit int) ([]AttentionEntry, int, error)
 	Assignments(ctx context.Context, sc DashScope, now time.Time, limit int) ([]AssignmentRow, error)
 	SelfStudy(ctx context.Context, sc DashScope) (SelfStudyFacts, error)

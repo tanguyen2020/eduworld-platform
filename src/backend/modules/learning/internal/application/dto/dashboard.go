@@ -70,6 +70,7 @@ type DashboardGradeView struct {
 type WeakObjectiveView struct {
 	ObjectiveID          uuid.UUID `json:"objective_id"`
 	Code                 string    `json:"code"`
+	LoTitle              string    `json:"lo_title,omitempty"`
 	YccdRef              string    `json:"yccd_ref,omitempty"`
 	BelowProficientRatio float64   `json:"below_proficient_ratio"`
 	GradeLevels          []int     `json:"grade_levels"`

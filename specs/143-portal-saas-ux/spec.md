@@ -26,7 +26,7 @@
 
 - Q: Sidebar mở mọi nhóm nên rất dài; nhãn dài bị cắt? → A: Accordion — chỉ nhóm của trang hiện tại mở, nhóm người dùng tự mở/đóng được nhớ theo người dùng + workspace; nhãn quá dài có "…" và tooltip tên đủ (không đổi nhãn danh mục). Thuộc F143-AC-01.
 - Q: Danh sách trống chung chung ("Chưa có dữ liệu")? → A: Mọi màn áp mẫu có tiêu đề nói rõ điều gì chưa có + một hành động tiếp theo theo quyền (Học sinh/Trường → "Đồng bộ SIS/CSV"; Bài tập → "Giao bài"). Thuộc F143-AC-15.
-- Q: Tổng quan học tập có hai tiêu đề (h1 + lời chào h2)? → A: Một h1; lời chào là dòng chữ. Thẻ "LO cần củng cố": hợp đồng chỉ có mã + YCCĐ, nên dòng chính là kết luận ("55% học sinh dưới mức thành thạo · Khối 3"), mã là dòng nhỏ một dòng có "…" + tooltip; tên LO cần trường mới trong `getSchoolDashboard` — [Proposed] cho F056, ngoài phạm vi F143.
+- Q: Tổng quan học tập có hai tiêu đề (h1 + lời chào h2)? → A: Một h1; lời chào là dòng chữ. Thẻ "LO cần củng cố": hợp đồng chỉ có mã + YCCĐ, nên dòng chính là kết luận ("55% học sinh dưới mức thành thạo · Khối 3"), mã là dòng nhỏ một dòng có "…" + tooltip; tên LO cần trường mới trong `getSchoolDashboard` — [Proposed] cho F056, ngoài phạm vi F143. **Cập nhật 2026-12-05:** contract đã có `weak_objectives[].lo_title` (F043 T049, F056 T058): dòng chính là tên LO một dòng có "…" + tooltip, mã + YCCĐ là dòng phụ nhỏ, kết luận tỉ lệ ở dòng dưới; không có `lo_title` thì mã là dòng chính.
 
 ## User Scenarios & Testing *(bắt buộc)*
 

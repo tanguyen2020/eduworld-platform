@@ -66,6 +66,35 @@ describe('Tổng quan trường (US1)', () => {
     expect(within(screen.getByTestId('widget-weak')).getByText('Chưa có LO nào cần củng cố trong khoảng này.')).toBeInTheDocument();
   });
 
+  it('F143 thẻ LO: lo_title is the main line (one line, ellipsis + tooltip), the code a small secondary line', async () => {
+    await renderDashboard(URL);
+    const w = await screen.findByTestId('widget-weak');
+    const title = await within(w).findByTestId('weak-objective-title');
+    expect(title).toHaveTextContent('Thực hiện được phép chia hết và phép chia có dư trong phạm vi 1000');
+    expect(title).toHaveClass('ant-typography-ellipsis');
+    expect(title.querySelector('strong')).not.toBeNull();
+    const code = within(w).getByTestId('weak-objective-code');
+    expect(code).toHaveTextContent('TOAN.3.CHIA_DU (YCCĐ 3.12)');
+    expect(code).toHaveClass('ant-typography-secondary');
+    expect(code).toHaveClass('ant-typography-ellipsis');
+    expect(within(w).getByText('55% học sinh dưới mức thành thạo · Khối 3')).toBeInTheDocument();
+  });
+
+  it('F143 thẻ LO: without lo_title (LO no longer readable) the code is the main line, no duplicate secondary line', async () => {
+    await renderDashboard(URL, {
+      setup: (d) => {
+        d.school = () => {
+          const s = schoolDashboardFixture() as { widgets: { weak_objectives: Record<string, unknown>[] } };
+          for (const o of s.widgets.weak_objectives) delete o.lo_title;
+          return s;
+        };
+      },
+    });
+    const w = await screen.findByTestId('widget-weak');
+    expect(await within(w).findByTestId('weak-objective-title')).toHaveTextContent('TOAN.3.CHIA_DU (YCCĐ 3.12)');
+    expect(within(w).queryByTestId('weak-objective-code')).toBeNull();
+  });
+
   it('F056-AC-05: neutral reason labels incl. "Làm quá nhanh", link to the profile, no ranking or score column', async () => {
     await renderDashboard(URL);
     const w = await screen.findByTestId('widget-attention');

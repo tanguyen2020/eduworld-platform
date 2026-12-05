@@ -29,7 +29,7 @@ var _ read.DashboardReader = DashboardModel{}
 
 // Catalog lists the query ids of the dashboards with one representative statement each (EXPLAIN test, TC-DASH-001).
 var Catalog = []string{"school_totals", "grade_totals", "school_series", "active_students", "grades",
-	"objective_stats", "attention", "assignments", "self_study", "grade_students", "profile_subjects", "profile_topics",
+	"objective_stats", "objective_titles", "attention", "assignments", "self_study", "grade_students", "profile_subjects", "profile_topics",
 	"profile_trend", "profile_assignments", "profile_recommendations", "school_cells", "tenant_cells", "available_from",
 	"active_by_grade", "active_cells"}
 
@@ -545,6 +545,39 @@ func (DashboardModel) ObjectiveStats(ctx context.Context, sc read.DashScope) ([]
 		out = append(out, s)
 	}
 	return out, dashErr("objective_stats", rows.Err())
+}
+
+// ObjectiveTitles implements read.DashboardReader (query objective_titles: the description of ≤ 20 learning objectives by
+// primary key, outside the objective_stats heatmap query). The tenant filter repeats the content_read policy explicitly
+// (own rows, or platform rows of a curriculum assigned to the tenant); RLS applies on top for the role learning_dashboard.
+func (DashboardModel) ObjectiveTitles(ctx context.Context, sc read.DashScope, ids []uuid.UUID) (map[uuid.UUID]string, error) {
+	out := map[uuid.UUID]string{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	q, err := dtx(ctx, "objective_titles")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.query(ctx, `SELECT lo.objective_id, lo.description
+		FROM curriculum.learning_objectives lo
+		WHERE lo.objective_id = ANY($2::uuid[]) AND lo.deleted_at IS NULL
+			AND (lo.tenant_id = $1 OR (lo.tenant_id IS NULL AND EXISTS (SELECT 1 FROM infra.tenant_resource_assignments a
+				WHERE a.resource_type = 'curriculum' AND a.resource_id = lo.curriculum_id AND a.tenant_id = $1 AND a.deleted_at IS NULL)))
+		LIMIT 20`, sc.TenantID, strIDs(ids))
+	if err != nil {
+		return nil, dashErr("objective_titles", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id uuid.UUID
+		var title string
+		if err := rows.Scan(&id, &title); err != nil {
+			return nil, dashErr("objective_titles", err)
+		}
+		out[id] = title
+	}
+	return out, dashErr("objective_titles", rows.Err())
 }
 
 func ints(xs []int64) []int {

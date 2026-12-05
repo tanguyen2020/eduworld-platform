@@ -59,7 +59,7 @@ export function schoolDashboardFixture(): Row {
         { grade_level: 3, students: 32, active_students: 21, accuracy: 0.7, assignment_completion_rate: 0.67, suppressed: false },
         { grade_level: 4, students: null, active_students: null, accuracy: null, assignment_completion_rate: null, suppressed: true },
       ],
-      weak_objectives: [{ objective_id: DASH_IDS.loChiaDu, code: 'TOAN.3.CHIA_DU', yccd_ref: 'YCCĐ 3.12', below_proficient_ratio: 0.55, grade_levels: [3] }],
+      weak_objectives: [{ objective_id: DASH_IDS.loChiaDu, code: 'TOAN.3.CHIA_DU', lo_title: 'Thực hiện được phép chia hết và phép chia có dư trong phạm vi 1000', yccd_ref: 'YCCĐ 3.12', below_proficient_ratio: 0.55, grade_levels: [3] }],
       students_needing_attention: [
         { student_id: IDS.studentAn, display_name: 'Nguyễn An', grade_level: 3, reasons: ['rapid_guess'] },
         { student_id: LMS_IDS.studentBinh, display_name: 'Lê Bình', grade_level: 3, reasons: ['missed_assignments', 'inactive_game'] },

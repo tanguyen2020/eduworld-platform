@@ -217,7 +217,8 @@ func (q Dashboards) gradeWidgets(ctx context.Context, sc read.DashScope, rg anal
 }
 
 // weakObjectives aggregates the LO heatmap of the visible grades (rm_grade_objective_stats): objectives with students
-// below proficient, the grades where half of the students or more are below proficient.
+// below proficient, the grades where half of the students or more are below proficient, with the LO title (description
+// of the objective, at most 255 characters; absent when the objective cannot be read).
 func (q Dashboards) weakObjectives(ctx context.Context, sc read.DashScope, mask analytics.GradeMask, w *dto.SchoolWidgets, m *read.RollupMeta) error {
 	stats, err := q.Model.ObjectiveStats(ctx, sc)
 	if err != nil {
@@ -269,6 +270,20 @@ func (q Dashboards) weakObjectives(ctx context.Context, sc read.DashScope, mask 
 	})
 	if len(weak) > 20 {
 		weak = weak[:20]
+	}
+	if len(weak) > 0 {
+		// The titles of the objectives kept only: ≤ 20 primary-key lookups, outside the heatmap query of the hot path.
+		ids := make([]uuid.UUID, len(weak))
+		for i := range weak {
+			ids[i] = weak[i].ObjectiveID
+		}
+		titles, err := q.Model.ObjectiveTitles(ctx, sc, ids)
+		if err != nil {
+			return err
+		}
+		for i := range weak {
+			weak[i].LoTitle = truncateRunes(titles[weak[i].ObjectiveID], 255)
+		}
 	}
 	w.WeakObjectives = weak
 	return nil
