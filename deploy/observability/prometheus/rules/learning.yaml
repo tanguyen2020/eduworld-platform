@@ -21,3 +21,15 @@ groups:
           summary: "Fewer than 2 months of partitions ahead for {{ $labels.table }} (no DEFAULT partition)"
           runbook_url: "docs/11-operations/runbooks/LearningPartitionsMissing.md"
           source: "docs/11-operations/MONITORING.md#5-alert-rules--confirmed"
+  # EXAM_ENGINE §7.2: window close could not submit an open attempt after 3 in-place retries (lost row version race);
+  # the attempt is left to exam.autosubmit, so it is submitted late (deadline path) but not lost.
+  - name: learning-exams
+    rules:
+      - alert: ExamCloseSubmitContended
+        expr: sum(increase(eduworld_exam_close_submit_contended_total[15m])) > 0
+        labels: { severity: warning, module: learning }
+        annotations:
+          summary: "Exam window close left contended attempts to exam.autosubmit"
+          description: "At least one open exam attempt could not be submitted at window close after 3 in-place retries; exam.autosubmit submits it later with reason auto_timeout. Check the WARN logs (attempt_id) and that exam.autosubmit runs."
+          runbook_url: "docs/11-operations/runbooks/ExamCloseSubmitContended.md"
+          source: "docs/11-operations/MONITORING.md#5-alert-rules--confirmed"

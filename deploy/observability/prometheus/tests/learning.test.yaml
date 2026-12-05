@@ -47,3 +47,24 @@ tests:
               summary: Fewer than 2 months of partitions ahead for learning_events (no DEFAULT partition)
               runbook_url: docs/11-operations/runbooks/LearningPartitionsMissing.md
               source: docs/11-operations/MONITORING.md#5-alert-rules--confirmed
+  - name: ExamCloseSubmitContended
+    interval: 1m
+    input_series:
+      - series: eduworld_exam_close_submit_contended_total
+        values: 0x30 1x10
+    alert_rule_test:
+      # Counter flat for 30 minutes: increase over 15m is 0, the alert stays quiet.
+      - eval_time: 25m
+        alertname: ExamCloseSubmitContended
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: ExamCloseSubmitContended
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              module: learning
+            exp_annotations:
+              summary: Exam window close left contended attempts to exam.autosubmit
+              description: At least one open exam attempt could not be submitted at window close after 3 in-place retries; exam.autosubmit submits it later with reason auto_timeout. Check the WARN logs (attempt_id) and that exam.autosubmit runs.
+              runbook_url: docs/11-operations/runbooks/ExamCloseSubmitContended.md
+              source: docs/11-operations/MONITORING.md#5-alert-rules--confirmed
