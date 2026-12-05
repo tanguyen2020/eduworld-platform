@@ -1,6 +1,6 @@
 # Feature Specification: F058 — Workspace B — Learning Activity Builder (quiz, interactive_exercise, video_lesson), UI re-evaluate
 
-**Feature Branch**: `058-portal-activity-builder` · **Created**: 2026-11-16 · **Status**: Ready · **Module**: `src/cms/frontend/apps/portal` (workspace `content-studio`) + `src/cms/frontend/packages/ops-ui` · **Mốc**: M-C3 · **Phụ thuộc**: F030, F031, F053, F065
+**Feature Branch**: `058-portal-activity-builder` · **Created**: 2026-11-16 · **Status**: Done · **Module**: `src/cms/frontend/apps/portal` (workspace `content-studio`) + `src/cms/frontend/packages/ops-ui` · **Mốc**: M-C3 · **Phụ thuộc**: F030, F031, F053, F065
 **Input**: Learning Activity Builder của Learning Content Studio cho `quiz`, `interactive_exercise` (nguồn câu hỏi, chấm, phản hồi, hoàn thành) và Video Manager cho `video_lesson` (video, chương, phụ đề, câu hỏi chèn, nhánh, quy tắc hoàn thành), preview "như học sinh thấy", thao tác workflow trên một activity, và màn **Chấm lại hệ thống** (re-evaluate) từ trang version câu hỏi/activity. FR nguồn: FR-CNT-013, FR-EXR-008, FR-CMS-003, FR-CMS-006, FR-CNT-014, FR-CNT-010, FR-QB-003.
 
 ## Clarifications
