@@ -16,6 +16,8 @@ signal attempt_failed(code: String)
 signal offline_changed(offline: bool)
 ## A refusal that ends the session (`403 GAME_ACCESS_STUDENT_ONLY`…, F063-AC-11): handled like F061/F062.
 signal access_denied(code: String)
+## The last heartbeat in flight was answered (submit waits for it, see `submit`).
+signal progress_settled()
 
 const PATH_ACTIVITIES: String = "/learning/activities/%s/attempts"
 const PATH_ATTEMPTS: String = "/learning/activity-attempts"
@@ -61,6 +63,9 @@ var pending: PendingWrites = PendingWrites.new()
 var offline: bool = false
 ## Code of the last failure (`NETWORK_ERROR`, `HTTP_503`, Problem code…), empty after a success.
 var last_error_code: String = ""
+## Heartbeats on the wire. The submit waits until they are answered: a heartbeat and a submit racing on the same
+## attempt made the server answer the submit `409 ATTEMPT_ALREADY_SUBMITTED` while it was still open (live 2026-12-05).
+var progress_in_flight: int = 0
 ## Trace id of the last failure (shown in the "Chi tiết" view for support).
 var last_trace_id: String = ""
 ## `ContentManifest.activity_min_client_versions` once a manifest is loaded (FR-EXR-015); empty = not known.
@@ -293,7 +298,13 @@ func choose_branch(branch_point_id: String, option_id: String) -> ResponseResult
 func report_progress(report: Dictionary) -> Dictionary:
 	if attempt == null or report.is_empty():
 		return {}
+	progress_in_flight += 1
 	var result: ApiResult = await _send(ApiRequest.make_post("%s/%s/progress" % [PATH_ATTEMPTS, attempt.attempt_id], report))
+	progress_in_flight = maxi(0, progress_in_flight - 1)
+	if progress_in_flight == 0:
+		progress_settled.emit()
+	if attempt == null:
+		return {}
 	if not result.ok:
 		last_error_code = result.code if not result.code.is_empty() else ApiResult.CODE_INVALID_RESPONSE
 		if result.status == 404 or (result.status == 403 and last_error_code in ACCESS_DENIED_CODES):
@@ -354,6 +365,10 @@ func pause() -> bool:
 func submit() -> AttemptModel:
 	if attempt == null:
 		return null
+	while progress_in_flight > 0:
+		await progress_settled
+	if attempt == null:
+		return null
 	if not pending.is_empty():
 		await flush_pending()
 		if not pending.is_empty():
@@ -370,6 +385,22 @@ func submit() -> AttemptModel:
 	_forget(signature)
 	if not result.ok and result.status == 409 and result.code == CODE_ALREADY_SUBMITTED:
 		result = await _send(ApiRequest.make_get("%s/%s" % [PATH_ATTEMPTS, attempt_id]))
+		var current: AttemptModel = AttemptModel.from_dict(result.body(), _now_unix()) if result.ok else null
+		if current != null and not current.is_finished():
+			# Not submitted after all (a concurrent write of the attempt): one new submit with a new key.
+			var again: ApiRequest = ApiRequest.make_post("%s/%s:submit" % [PATH_ATTEMPTS, attempt_id])
+			again.idempotency_key = _key(signature)
+			result = await _send(again)
+			if result.is_transient():
+				last_error_code = result.code
+				return null
+			_forget(signature)
+			if not result.ok and result.status == 409 and result.code == CODE_ALREADY_SUBMITTED:
+				result = await _send(ApiRequest.make_get("%s/%s" % [PATH_ATTEMPTS, attempt_id]))
+				var still: AttemptModel = AttemptModel.from_dict(result.body(), _now_unix()) if result.ok else null
+				if still != null and not still.is_finished():
+					_failed(ApiResult.failure(CODE_ALREADY_SUBMITTED))
+					return null
 	if not result.ok:
 		_failed(result)
 		return null

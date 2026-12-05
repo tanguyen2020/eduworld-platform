@@ -25,13 +25,14 @@ func load_file(path: String) -> bool:
 	return true
 
 
+## Plays (or resumes). A stream loaded while the player was paused (branch prompt, cue) keeps `paused`, so it is
+## cleared on both paths — otherwise the chosen segment would sit at 0 behind a "Phát" button (F065-AC-24).
 func play() -> void:
 	if player == null:
 		return
-	if player.is_playing():
-		player.paused = false
-	else:
+	if not player.is_playing():
 		player.play()
+	player.paused = false
 
 
 func pause() -> void:

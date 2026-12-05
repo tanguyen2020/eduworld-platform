@@ -141,6 +141,43 @@ func test_already_submitted_counts_as_success_and_loads_the_attempt() -> void:
 	assert_str(service.last_error_code).is_empty()
 
 
+## Live run 2026-12-05 (F065 quickstart): the end-of-video heartbeat and the submit raced; the server answered the
+## submit `409 ATTEMPT_ALREADY_SUBMITTED` while the attempt was still open, and the player showed "Bài đã nộp". A 409
+## whose attempt reads `in_progress` is not a submit: one new submit (new key) follows; never a finished screen.
+func test_already_submitted_but_still_open_submits_again() -> void:
+	await _start_practice()
+	h.http.reply(LearningFixtures.ROUTE_SUBMIT, 409, LearningFixtures.problem(409, "ATTEMPT_ALREADY_SUBMITTED"))
+	h.http.reply(LearningFixtures.ROUTE_SUBMIT, 200, LearningFixtures.submitted())
+	h.http.reply(LearningFixtures.ROUTE_GET, 200, LearningFixtures.fresh_attempt())
+	var done: AttemptModel = await service.submit()
+	assert_object(done).is_not_null()
+	assert_str(done.status).is_equal("graded")
+	var subs: Array[FakeHttp.Recorded] = h.http.find(LearningFixtures.ROUTE_SUBMIT)
+	assert_int(subs.size()).is_equal(2)
+	assert_str(String(subs[1].headers["idempotency-key"])).is_not_equal(String(subs[0].headers["idempotency-key"]))
+
+
+## The same race the other way round: a heartbeat in flight is answered before the submit leaves.
+func test_submit_waits_for_the_heartbeat_in_flight() -> void:
+	await _start_practice()
+	h.http.delay_frames = 4
+	h.http.reply("POST /learning/activity-attempts/*/progress", 200, {"position_ms": 200000, "watched_ratio": 1.0})
+	h.http.reply(LearningFixtures.ROUTE_SUBMIT, 200, LearningFixtures.submitted())
+	var done: Array[AttemptModel] = []
+	service.attempt_submitted.connect(func(a: AttemptModel) -> void: done.append(a))
+	service.report_progress({"client_seq": 9, "position_ms": 200000})
+	service.submit()
+	# The heartbeat is still on the wire: no submit has left yet.
+	assert_int(h.http.count(LearningFixtures.ROUTE_SUBMIT)).override_failure_message("submit raced the heartbeat").is_equal(0)
+	for i: int in 60:
+		if not done.is_empty():
+			break
+		await get_tree().process_frame
+	assert_int(done.size()).is_equal(1)
+	assert_int(h.http.count(LearningFixtures.ROUTE_SUBMIT)).is_equal(1)
+	assert_int(service.progress_in_flight).is_equal(0)
+
+
 func test_submit_retry_after_network_loss_reuses_the_key() -> void:
 	await _start_practice()
 	h.http.fail(LearningFixtures.ROUTE_SUBMIT)

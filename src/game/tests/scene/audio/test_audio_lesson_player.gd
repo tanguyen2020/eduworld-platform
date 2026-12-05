@@ -62,6 +62,28 @@ func test_exhausted_plays_grey_out_and_answers_stay_possible() -> void:
 	assert_str((h.renderer.get_node("%Toast") as Label).text).is_equal("ui.audio.plays_exhausted")
 
 
+## Reopened with every play used and the questions still open (closed after the last play, or plays used on another
+## device — live run 2026-12-05): nothing can be heard again, so the first unanswered question opens at once instead of
+## leaving the student in front of a dimmed button with no way to answer (F066-AC-19 "vẫn cho trả lời").
+func test_reopened_with_every_play_used_opens_the_questions() -> void:
+	h = await AudioRendererHarness.create(self, AudioFixtures.attempt(2, 2))
+	await await_idle_frame()
+	assert_bool(h.renderer.plays.exhausted).is_true()
+	assert_bool((h.renderer.get_node("%Play") as Button).disabled).is_true()
+	assert_bool((h.renderer.get_node("%Overlay") as Control).visible).override_failure_message(
+			"no question opened: the student cannot answer").is_true()
+	assert_bool(h.renderer.wants_action_bar()).is_true()
+	assert_bool(h.playback.playing).is_false()
+
+
+## Reopened in the middle of the last play: that play goes on ("Nghe" resumes it), no question jumps in.
+func test_reopened_inside_the_last_play_resumes_it() -> void:
+	h = await AudioRendererHarness.create(self, AudioFixtures.attempt(2, 2, "always", true, 5000))
+	await await_idle_frame()
+	assert_bool((h.renderer.get_node("%Overlay") as Control).visible).is_false()
+	assert_bool((h.renderer.get_node("%Play") as Button).disabled).is_false()
+
+
 func test_timed_question_pauses_the_audio() -> void:
 	h = await AudioRendererHarness.create(self, AudioFixtures.attempt(null, 0))
 	assert_bool((h.renderer.get_node("%Plays") as Label).visible).is_false()

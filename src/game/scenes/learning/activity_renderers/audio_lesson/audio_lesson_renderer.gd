@@ -71,6 +71,12 @@ func setup(attempt_model: AttemptModel, ctx: RendererContext) -> void:
 	_bind_controls()
 	_refresh()
 	await _load_audio()
+	# Reopened with every play used (closed after the last play, or plays used on another device): nothing can be heard
+	# again, so the questions left open now, as after the end of the last play — never a dimmed button with no way to
+	# answer (F066-AC-19).
+	if plays.exhausted and plays.needs_new_play(playback.position_ms()) and not attempt.is_finished() and _unanswered() > 0:
+		heard_once = true
+		_next_question_or_finish()
 
 
 func _read_payload() -> void:

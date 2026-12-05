@@ -1,6 +1,6 @@
 # Video Learning
 
-> Trạng thái: Draft · Phiên bản: 0.3 · Owner: EdTech Specialist + Senior Godot Developer · Cập nhật: 2026-11-26 (F099: trình phát thân thiện — chỉ hiển thị) · 2026-11-24 (ADR-0101: bỏ Windows, client chỉ Web/Android/iOS) · 2026-11-16
+> Trạng thái: Draft · Phiên bản: 0.3 · Owner: EdTech Specialist + Senior Godot Developer · Cập nhật: 2026-12-05 (§4: nộp bài chờ heartbeat đang bay; `409` mà attempt còn `in_progress` → nộp lại một lần; đoạn sau điểm rẽ phát ngay sau khi chọn) · 2026-11-26 (F099: trình phát thân thiện — chỉ hiển thị) · 2026-11-24 (ADR-0101: bỏ Windows, client chỉ Web/Android/iOS) · 2026-11-16
 > Liên quan: [ACTIVITY_ENGINE](ACTIVITY_ENGINE.md) · [CONTENT_MODEL](CONTENT_MODEL.md) · [QUESTION_BANK](QUESTION_BANK.md) · [LEARNING_ANALYTICS](LEARNING_ANALYTICS.md) · [ADR-0044](../adr/ADR-0044-luu-tru-hinh-anh-va-media-object-storage-s3-compatible-cdn.md) · [ADR-0043](../adr/ADR-0043-phat-hanh-noi-dung-draft-publish-con-tro-phien-ban-giu-phien.md) · [GODOT_ARCHITECTURE](../08-game-client/GODOT_ARCHITECTURE.md) · Schema: [`video-lesson.schema.json`](../../specs/schemas/activities/video-lesson.schema.json)
 
 ## 1. Mục đích và phạm vi
@@ -48,7 +48,7 @@
 
 ## 4. Tiến độ và resume
 
-- Client gửi **heartbeat tiến độ** mỗi 10 giây khi đang phát và khi tạm dừng/thoát: `{attempt_id, position_ms, watched_ranges[], playback_rate}` qua `POST /api/v1/learning/activity-attempts/{attempt_id}/progress` (idempotent theo `client_seq`).
+- Client gửi **heartbeat tiến độ** mỗi 10 giây khi đang phát và khi tạm dừng/thoát: `{attempt_id, position_ms, watched_ranges[], playback_rate}` qua `POST /api/v1/learning/activity-attempts/{attempt_id}/progress` (idempotent theo `client_seq`). Nộp bài (`:submit`) chỉ gửi sau khi heartbeat đang bay được trả lời — heartbeat cuối khi hết video và nộp bài chạy song song từng làm server trả `409 ATTEMPT_ALREADY_SUBMITTED` cho attempt vẫn `in_progress` (chạy thật 2026-12-05); nếu vẫn gặp `409` mà attempt đọc lại còn `in_progress`, client nộp lại một lần với key mới, không hiện màn "đã nộp".
 - Server lưu `video_progress` (gộp các khoảng đã xem, không lưu từng giây) và tính `watched_ratio` (tổng khoảng đã xem ÷ thời lượng).
 - **Resume:** bắt đầu lại activity trong thời hạn resume ([ACTIVITY_ENGINE §6.3](ACTIVITY_ENGINE.md#63-resume)) → server trả `resume_position_ms`; client hỏi "Xem tiếp từ 03:12?".
 - Server kiểm tra hợp lý: `watched_ranges` không thể tăng nhanh hơn thời gian thực × `playback_rate` tối đa (chống báo khống). Vượt ngưỡng thì bỏ phần bất hợp lý và ghi integrity signal ([ANTI_CHEAT](../10-security/ANTI_CHEAT.md)).
@@ -79,6 +79,7 @@ sequenceDiagram
 
 - Tại `branch_point`, video dừng, học sinh chọn hướng (ví dụ "Thử nhỏ giọt nước vào dầu" / "vào nước").
 - Lựa chọn được ghi vào attempt (dùng cho phân tích, không chấm đúng/sai trừ khi cấu hình là câu hỏi).
+- Sau khi server nhận lựa chọn, client tải đoạn `next_segment_id` và **phát ngay** từ đầu đoạn (không đòi bấm "Phát" lại).
 - Hoàn thành khi đi hết một nhánh tới điểm kết thúc được đánh dấu `is_ending`.
 
 ## 7. Quy tắc hoàn thành (`completion_rule`)

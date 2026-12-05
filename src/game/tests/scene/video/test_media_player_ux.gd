@@ -234,9 +234,19 @@ func test_audio_listen_again_and_plays_done() -> void:
 	assert_str(play.text).is_equal(AudioLessonRenderer.LISTEN_AGAIN_KEY)
 	assert_str(a.renderer.coach_hint()).is_equal(AudioLessonRenderer.COACH_AGAIN_KEY)
 	a.dispose()
-	a = await AudioRendererHarness.create(self, AudioFixtures.attempt(2, 2))
+	a = await AudioRendererHarness.create(self, AudioFixtures.attempt(2, 2, "always", true, 5000))
+	assert_bool(a.renderer.plays.exhausted).is_true()
+	a.renderer.call("_on_finished")
+	await await_idle_frame()
+	(a.renderer.get_node("%Overlay") as Control).visible = false
 	assert_bool((a.renderer.get_node("%Play") as Button).disabled).is_true()
 	assert_str(a.renderer.coach_hint()).is_equal(AudioLessonRenderer.COACH_PLAYS_DONE_KEY)
+	a.dispose()
+	# Reopened with every play used: the questions open at once (F066-AC-19), the label keeps "đã nghe đủ" words.
+	a = await AudioRendererHarness.create(self, AudioFixtures.attempt(2, 2))
+	assert_bool((a.renderer.get_node("%Play") as Button).disabled).is_true()
+	assert_bool((a.renderer.get_node("%Overlay") as Control).visible).is_true()
+	assert_bool((a.renderer.get_node("%Exhausted") as Control).visible).is_true()
 
 
 # ---------- simulation (AC-11, AC-13) ----------
