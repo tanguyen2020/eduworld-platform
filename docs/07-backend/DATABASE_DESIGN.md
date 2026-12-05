@@ -1024,7 +1024,7 @@ CREATE UNIQUE INDEX attempts_one_open_uq ON assessment.attempts (student_id, con
   WHERE status = 'in_progress' AND mode IN ('exam','assignment') AND deleted_at IS NULL;
 ```
 
-Chống nộp trùng: `UPDATE assessment.attempts SET status='submitted', submitted_at=$now, version=version+1 WHERE attempt_id=$1 AND tenant_id=$tenant AND deleted_at IS NULL AND status='in_progress' AND version=$v` — 0 dòng ảnh hưởng → `ATTEMPT_ALREADY_SUBMITTED`.
+Chống nộp trùng: `UPDATE assessment.attempts SET status='submitted', submitted_at=$now, version=version+1 WHERE attempt_id=$1 AND tenant_id=$tenant AND deleted_at IS NULL AND status='in_progress' AND version=$v` — 0 dòng ảnh hưởng → nạp lại attempt và chạy lại lệnh; `ATTEMPT_ALREADY_SUBMITTED` chỉ khi attempt nạp lại đã nộp ([ACTIVITY_ENGINE §9](../02-learning/ACTIVITY_ENGINE.md#9-api)).
 
 ### 3.5. Attempt answers (partitioned)
 

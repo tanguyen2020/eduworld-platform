@@ -314,7 +314,7 @@ func (h Attempts) Respond(ctx context.Context, in RespondInput) (out dto.Respons
 		return out, err
 	}
 	key := idemKey(ctx)
-	err = h.UoW.Do(ctx, func(ctx context.Context) error {
+	err = retryAttemptWrite(ctx, h.UoW, func(ctx context.Context) error {
 		a, err := h.loadOwn(ctx, p, in.AttemptID)
 		if err != nil {
 			return err
@@ -462,7 +462,7 @@ func (h Attempts) Pause(ctx context.Context, id uuid.UUID) (out dto.AttemptView,
 	if err != nil {
 		return out, err
 	}
-	err = h.UoW.Do(ctx, func(ctx context.Context) error {
+	err = retryAttemptWrite(ctx, h.UoW, func(ctx context.Context) error {
 		a, err := h.loadOwn(ctx, p, id)
 		if err != nil {
 			return err
@@ -489,7 +489,9 @@ func (h Attempts) Pause(ctx context.Context, id uuid.UUID) (out dto.AttemptView,
 // Submit submits an attempt once (F030-AC-12, AC-13): conditional transition on the row version, score of the plugin
 // from the scored answers, duration on the server clock, effective evaluation, learning events and outbox
 // activity.submitted + activity.graded in one transaction. Another key after the submit is 409
-// ATTEMPT_ALREADY_SUBMITTED; the same key replays the stored answer (pkg/httpx).
+// ATTEMPT_ALREADY_SUBMITTED; the same key replays the stored answer (pkg/httpx). A save that loses the row version to
+// another request of the student (the last heartbeat) reloads and submits again (retryAttemptWrite): 409
+// ATTEMPT_ALREADY_SUBMITTED only when the reloaded attempt is submitted, 409 CONFLICT retryable when every run loses.
 func (h Attempts) Submit(ctx context.Context, id uuid.UUID) (out dto.AttemptView, err error) {
 	ctx, done := observability.UseCase(ctx, "learning.command.SubmitActivityAttempt")
 	defer func() { done(err) }()
@@ -518,7 +520,7 @@ func (h Attempts) Submit(ctx context.Context, id uuid.UUID) (out dto.AttemptView
 	if err := h.checkAnswerRate(ctx, RateSubmit, p.UserID, id); err != nil {
 		return out, err
 	}
-	err = h.UoW.Do(ctx, func(ctx context.Context) error {
+	err = retryAttemptWrite(ctx, h.UoW, func(ctx context.Context) error {
 		a, err := h.loadOwn(ctx, p, id)
 		if err != nil {
 			return err
@@ -612,9 +614,9 @@ func (h Attempts) gradeAttempt(ctx context.Context, a *attempt.Attempt, reason s
 		return nil, nil, attemptProblem(err)
 	}
 	if err := h.Store.UpdateAttempt(ctx, *a, row); err != nil {
-		if pe, ok := problemOf(err); ok && pe.Code == problem.VersionMismatch {
-			return nil, nil, problem.New(problem.AttemptAlreadySubmitted, "")
-		}
+		// VERSION_MISMATCH stays as it is: another writer (a heartbeat, an answer, a concurrent submit) committed since
+		// the load and the attempt may still be in_progress, so it is not ATTEMPT_ALREADY_SUBMITTED. The caller decides on
+		// the reloaded attempt: Submit runs again (retryAttemptWrite), the lifecycle job skips it until its next run.
 		return nil, nil, err
 	}
 	evID := ids.New()

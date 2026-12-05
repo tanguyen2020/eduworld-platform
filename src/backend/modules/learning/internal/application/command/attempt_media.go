@@ -115,7 +115,20 @@ func (h Attempts) progressOf(ctx context.Context, a attempt.Attempt) (videolesso
 	if h.Progress == nil {
 		return videolesson.Progress{}, errors.New("command: no media progress store")
 	}
-	p, err := h.Progress.Progress(ctx, a.ID)
+	return h.progressRow(ctx, a, h.Progress.Progress)
+}
+
+// progressSnapshot returns the progress row of an attempt without locking it, or a new one: for submit and grading,
+// which only read it (lock order: the attempt row, then the progress row — see write.MediaProgressStore).
+func (h Attempts) progressSnapshot(ctx context.Context, a attempt.Attempt) (videolesson.Progress, error) {
+	if h.Progress == nil {
+		return videolesson.Progress{}, errors.New("command: no media progress store")
+	}
+	return h.progressRow(ctx, a, h.Progress.ProgressSnapshot)
+}
+
+func (h Attempts) progressRow(ctx context.Context, a attempt.Attempt, read func(context.Context, uuid.UUID) (*videolesson.Progress, error)) (videolesson.Progress, error) {
+	p, err := read(ctx, a.ID)
 	if err != nil || p != nil {
 		if p == nil {
 			return videolesson.Progress{}, err
@@ -182,7 +195,8 @@ func (h Attempts) ReportProgress(ctx context.Context, in ProgressInput) (out dto
 	if err := in.Validate(); err != nil {
 		return out, err
 	}
-	err = h.UoW.Do(ctx, func(ctx context.Context) error {
+	// A heartbeat racing a submit or an answer of the same student reloads and applies again (retryAttemptWrite).
+	err = retryAttemptWrite(ctx, h.UoW, func(ctx context.Context) error {
 		a, err := h.loadOwn(ctx, p, in.AttemptID)
 		if err != nil {
 			return err
@@ -396,7 +410,7 @@ func (h Attempts) timelineOutcome(ctx context.Context, a attempt.Attempt) (*vide
 	if !ok || err != nil {
 		return nil, err
 	}
-	prog, err := h.progressOf(ctx, a)
+	prog, err := h.progressSnapshot(ctx, a)
 	if err != nil {
 		return nil, err
 	}

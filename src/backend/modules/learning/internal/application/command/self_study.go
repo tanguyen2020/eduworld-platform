@@ -174,7 +174,7 @@ func (h Attempts) RevealHint(ctx context.Context, in RevealHintInput) (out dto.H
 	if in.Position < 1 {
 		return out, problem.Invalid("/position", problem.SubInvalid, "no item at this position")
 	}
-	err = h.UoW.Do(ctx, func(ctx context.Context) error {
+	err = retryAttemptWrite(ctx, h.UoW, func(ctx context.Context) error {
 		a, err := h.loadOwn(ctx, p, in.AttemptID)
 		if err != nil {
 			return err

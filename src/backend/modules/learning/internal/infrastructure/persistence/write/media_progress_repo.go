@@ -67,6 +67,17 @@ func (MediaProgressRepo) Progress(ctx context.Context, attemptID uuid.UUID) (*vi
 		WHERE tenant_id = infra.current_tenant_id() AND attempt_id = $1 AND deleted_at IS NULL FOR UPDATE`, attemptID))
 }
 
+// ProgressSnapshot implements write.MediaProgressStore (no row lock).
+func (MediaProgressRepo) ProgressSnapshot(ctx context.Context, attemptID uuid.UUID) (*videolesson.Progress, error) {
+	tx, err := txOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// tenancyguard:ok tenant of the session (RLS + infra.current_tenant_id()) and deleted_at IS NULL
+	return ScanProgress(tx.QueryRowContext(ctx, `SELECT `+ProgressColumns+` FROM assessment.video_progress
+		WHERE tenant_id = infra.current_tenant_id() AND attempt_id = $1 AND deleted_at IS NULL`, attemptID))
+}
+
 // SaveProgress implements write.MediaProgressStore (insert, or update of the live row of the attempt).
 func (MediaProgressRepo) SaveProgress(ctx context.Context, p videolesson.Progress) error {
 	tx, err := txOf(ctx)

@@ -46,6 +46,10 @@ const SignalAudioProgressImplausible = "audio_progress_implausible"
 type MediaProgressStore interface {
 	// Progress locks and returns the progress row of an attempt (nil when none).
 	Progress(ctx context.Context, attemptID uuid.UUID) (*videolesson.Progress, error)
+	// ProgressSnapshot returns the progress row of an attempt without locking it (nil when none), for the readers that
+	// do not write it (submit, grading). Lock order of the writers: the attempt row, then the progress row; a reader that
+	// locked the progress row before saving the attempt would deadlock with a heartbeat (ACTIVITY_ENGINE §9).
+	ProgressSnapshot(ctx context.Context, attemptID uuid.UUID) (*videolesson.Progress, error)
 	// SaveProgress inserts or updates the progress row of an attempt.
 	SaveProgress(ctx context.Context, p videolesson.Progress) error
 	// BranchChoices returns the choices of an attempt in choice order.
