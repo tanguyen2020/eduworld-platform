@@ -65,3 +65,19 @@ make design-tokens-check   # nếu có token mới
 | `search_*` | mọi khối | Từ khóa in đậm không thấy khi font không có đậm → thêm gạch chân |
 | `hud` | g1_3, g8_9 | Nút chat ở hàng "Sự kiện/Thêm" bị toast "Em có 1 bài…" che → chuyển xuống hàng dưới-phải trước "Về Quảng trường"; badge đè chữ "Chat" → đặt cao hơn |
 | `manage_*` | mọi khối | Không lỗi chặn; nút "Lưu" mờ khi chưa đổi gì (biểu tượng theo kiểu nút mờ của Theme) |
+
+## 6. Chạy thật hai client (T038, 2026-12-05)
+
+Stack compose local (core-api `be510a68`, `EW_REALTIME_PUBLIC_URL = ws://localhost:9080/realtime/v1`), Godot 4.7.2 headless, `tests/integration/test_chat_hub_live_headless.gd` với `EDUWORLD_IT_CHATHUB_A = hs.chi.3b`, `EDUWORLD_IT_CHATHUB_B = hs.binh.3a` (bạn bè, TH Demo A; không dùng `hs.an.3a`; `hs.em.7a` ở §1 không có trong realm dev — DM chạy giữa A và B). `LiveBackend` dùng lại phiên đã lưu. **Pass** 1/1 (5 s 784 ms) sau khi sửa lỗi client dưới đây.
+
+| Kịch bản §2 | Bước chạy thật | Kết quả |
+|---|---|---|
+| #1 | Hai client cùng `main_hub`, cùng `room_id`; tab `area`, `world`, `friends` (A, B chưa có club), không có tab lớp/khối; cả hai join channel Khu vực, tin của A tới B (pipeline server + JetStream ack trước fan-out) | ✓ |
+| #2 | A vào `learning_zone.math` → tab Khu vực đổi sang channel của instance mới, channel cũ rời RAM; A join được channel mới | ✓ |
+| #5 | `openDirectChannel` `201` lần đầu (lượt 08:15), các lượt sau `200` cùng channel; B nhận tin DM của A | ✓ |
+| #6 | B chặn A (`PUT /social/blocks` `204`, trace `a33da2aec592b1e6c8d95f7ed40234d3`) → DM của A khóa "Cuộc trò chuyện này đang tạm đóng" (`ui.chat.dm.frozen`), tin cũ vẫn đọc được; cuối lượt gỡ chặn + kết bạn lại | ✓ |
+| #11 (một phần) | Tab Cả trường/Khu vực không có danh sách thành viên (assert loại tab) | ✓ |
+
+**Lỗi client tìm thấy và sửa:** channel Khu vực/Cả trường của một instance mới **chưa có dòng** cho tới lần join hoặc gửi đầu (tạo lười, F120-AC-13) nên `listChannelMessages` trả `404`; `ChatService.load_history` coi `404` là "không còn là thành viên" (F112-AC-13, dành cho club) và gỡ channel → không bao giờ gửi `chat.channel.join` → chat Khu vực của instance mới chết với mọi học sinh (lượt đầu fail "join area"; log server không có `JoinChannel` nào cho channel đó). Nay `404` lịch sử của World/Area không gỡ tab, join vẫn đi và tạo channel: lượt chạy lại thấy `404` (trace `68ab5c46617c339ed34ca717f291b6df`) rồi `200` (trace `12dac482785bd5680b5ad96da009777e`) cho channel Khu vực mới `df58815f-1c46-5697-b00e-458283b54531`, và `404` → join cho channel khu Toán. Test mới `test_area_history_404_before_the_channel_exists_keeps_the_tab_and_joins` (`tests/scene/chat/test_persistent_channel_states.gd`) đỏ → xanh; scene + unit chat 173 case, ma trận F112 + contract 43 case, 0 lỗi.
+
+Còn lại của T038: #3, #4, #7–#10, #12–#21 (badge, Exam Zone, tenant `common`, giờ chat/preset của trường, club khóa/bị gỡ, tìm kiếm, quản lý club, điện thoại, FPS) — cần thao tác portal/seed club và thiết bị.

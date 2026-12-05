@@ -5,8 +5,8 @@ extends GdUnitTestSuite
 ## drops the unsent message (no automatic resend) and locks the channel with "Kênh này đang nghỉ…" until the next
 ## `listMyChannels`; `CURFEW_ACTIVE` locks every channel with the end of the curfew from the bootstrap; `sendable_kinds`
 ## [quick, emoji] hides typing / stickers / GIFs and [] locks the composer; a `read_only` club reads "Club đang tạm
-## khóa…"; leaving / being removed from a club or a history `404` removes its tab and its messages, with no reason; World /
-## Area have no forward / pin / seen and no member list.
+## khóa…"; leaving / being removed from a club or a history `404` removes its tab and its messages, with no reason (not
+## for World / Area: created lazily at the first join, F120-AC-13); World / Area have no forward / pin / seen and no member list.
 
 const BANDS: PackedStringArray = ["g1_3", "g4_5", "g6_7", "g8_9"]
 
@@ -165,6 +165,20 @@ func test_history_404_removes_the_tab() -> void:
 	await _open("club:%s" % F111Fixtures.CLUB_OWN)
 	await s.settle(6)
 	assert_bool(hub_screen.tab_ids().has("club:%s" % F111Fixtures.CLUB_OWN)).is_false()
+
+
+## F120-AC-13: the Area / World channel of a fresh hub instance has no row until the first join or send creates it —
+## its history answers 404 then, which must not drop the tab: the join (that creates it) still goes out.
+func test_area_history_404_before_the_channel_exists_keeps_the_tab_and_joins() -> void:
+	s.h.http.clear(F112Fixtures.ROUTE_MESSAGES).reply(F112Fixtures.ROUTE_MESSAGES, 404, AuthHarness.problem(404, "NOT_FOUND"))
+	await _open("area")
+	await s.settle(6)
+	assert_bool(hub_screen.tab_ids().has("area")).is_true()
+	assert_object(s.services.chat.store.channel(F112Fixtures.AREA)).is_not_null()
+	var joined: bool = false
+	for e: Dictionary in s.rt.peer().sent_of("chat.channel.join"):
+		joined = joined or String((e["payload"] as Dictionary).get("channel_id", "")) == F112Fixtures.AREA
+	assert_bool(joined).override_failure_message("chat.channel.join of the area channel").is_true()
 
 
 func test_world_has_no_forward_pin_seen_or_members() -> void:

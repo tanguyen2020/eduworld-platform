@@ -81,6 +81,8 @@ const CODE_CURFEW: String = "CURFEW_ACTIVE"
 ## Persistent channel types (F112): a history `404` there means the student is not a member any more.
 const PERSISTENT: PackedStringArray = [ChatChannelModel.TYPE_WORLD, ChatChannelModel.TYPE_AREA, ChatChannelModel.TYPE_TEAM,
 	ChatChannelModel.TYPE_DIRECT]
+## World / Area: no row until the first join or send creates it (F120-AC-13) — a history `404` is not a removal there.
+const IMPLICIT: PackedStringArray = [ChatChannelModel.TYPE_WORLD, ChatChannelModel.TYPE_AREA]
 
 var realtime: GameRealtimeClient = null
 var app_state: Node = null
@@ -234,9 +236,10 @@ func load_history(channel_id: String, before_seq: int = 0) -> ApiResult:
 		var page: Dictionary = DataRead.dict_of(result.body(), "page")
 		store.load_history(channel_id, msgs, DataRead.bool_of(page, "has_more"), before_seq > 0)
 	elif result.status == 404:
-		# F112-AC-13: not a member any more — the tab and the messages go, no reason shown.
+		# F112-AC-13: not a member any more — the tab and the messages go, no reason shown. Not World / Area: their row
+		# is created lazily by the first join or send (F120-AC-13), so a fresh hub instance answers 404 until then.
 		var ch: ChatChannelModel = store.channel(channel_id)
-		if ch != null and ch.channel_type in PERSISTENT:
+		if ch != null and ch.channel_type in PERSISTENT and not ch.channel_type in IMPLICIT:
 			remove_channel(channel_id)
 	return result
 
