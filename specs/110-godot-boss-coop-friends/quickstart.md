@@ -77,3 +77,19 @@ Chạy trên máy local, Godot 4.7.2 (headless cho GdUnit4, Compatibility/OpenGL
 Ảnh polish điện thoại 2026-11-28 (`screenshots/*-polish-*`, 78 ảnh): 19 màn (trừ `hub_coop`, `game_menu` — không đổi) ở 1280×720, 844×390, 740×360 `vi` `g1_3` + mẫu `en` (`boss_question`, `boss_wrong`, `boss_result_time_up`, `boss_info`, `coop_step`, `friends`, `friends_find`) ở cả ba cỡ; Compatibility/OpenGL. Ảnh `-after-` cũ giữ để so sánh.
 
 Còn chờ: kịch bản §2 với backend thật và hai thiết bị (T035, T037), số đo FPS kịch bản 9 (SC-004).
+
+## 6. Chạy thật hai client (T035, 2026-12-05)
+
+Stack compose local (core-api `be510a68`, `EW_REALTIME_PUBLIC_URL = ws://localhost:9080/realtime/v1`), Godot 4.7.2 headless, `LiveBackend` dùng lại phiên đã lưu (`EDUWORLD_IT_SESSION_DIR`); không dùng `hs.an.3a`.
+
+**Bạn bè — `tests/integration/test_friends_headless.gd`** (A `hs.binh.3a`, B `hs.chi.3b` — bạn của A, C `hs.nam.2` — cùng trường, chưa là bạn, D `hs.dung.7a` — tenant khác): 1 case, 0 failure (4 s 849 ms).
+
+| Kịch bản §2 | Bước chạy thật | Kết quả |
+|---|---|---|
+| #14 | `listFriends` của A có B `online` (presence server, trace `67969b06307de47b4f2be076162d38ee`); payload chỉ nickname + avatar, không tên thật/trường/khối (R16), không nhóm theo lớp | ✓ |
+| #15 | A tạo mã (`createFriendCode` `201`, trace `6b0855551942b1f7ba19b727f567004f`); C nhập chữ thường → chuẩn hóa, `redeemFriendCode` `201` (trace `0e0801273ccfdd7cf92dffe665da4d08`); A thấy ở lời mời đến và từ chối (`204`, trace `ef9b97fc01cceb5992ebc52df0b7d9f7`); lời mời đi của C không bao giờ hiện "bị từ chối" | ✓ |
+| #16 | A gửi lời mời tới D (tenant khác) → `404 NOT_FOUND` (trace `13cc7d9f49efba6b050964bda759a6cd`), không trả gì về D | ✓ |
+| #17 (một phần) | A tắt tiếng B → B trong `listMutes`; bỏ tắt tiếng → hết (trace `ac1311d8c48b5243e74caf72e4e9e34f`, `6342d1b541b91ba1b3640343278f051e`); đường chặn chạy trong test chat F119 ([F119 quickstart §5.5](../119-godot-chat-ui/quickstart.md#55-chạy-lại-hai-client-t032-2026-12-05)) | ✓ |
+| #18 | A ẩn trạng thái (`presence.status.set hidden`) → `presence.friend.updated` của B thấy A offline; bật lại | ✓ |
+
+**Boss party — `tests/integration/test_boss_party_headless.gd`** (A `hs.chi.3b`, B `hs.binh.3a`): **bị chặn bởi seed** — tạo/mời/chấp nhận party pass (party `01a243b5-d251-70b6-b072-0e21791934d7`, trace tạo `c85bd8746cb0dcae01daf85ee64cd3ff`), nhưng `listEligibleActivities` (trace `f590ec5c32c264ceb1b91e80f1c8f388`) chỉ trả 12 mục `explore`, không có boss: seed module game (`make seed-game`, `make seed-game-content`) chưa có boss khối 3 hai phase (`solo` + `party`) như §1 yêu cầu, cũng chưa có quest co-op `collective_count` có bước `interdependent`. Test dừng sạch (giải tán party, kết thúc hai phiên). #2–#8, #10–#13 phần chạy thật còn chờ seed boss/co-op.
