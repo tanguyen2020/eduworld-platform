@@ -15,7 +15,7 @@
       "value": ""
     },
     {
-      "key": "cue_option_id",
+      "key": "cue_answer_option",
       "value": ""
     },
     {
@@ -133,7 +133,9 @@
               "  pm.collectionVariables.set('cue_id', cue.cue_id);",
               "  const item = (b.items || []).find(function (i) { return i.position === cue.position; });",
               "  const opts = (item && item.render_payload && item.render_payload.options) || [];",
-              "  if (!pm.environment.get('cue_option_id') && opts.length) { pm.collectionVariables.set('cue_option_id', opts[0].id); }",
+              "  // cue_option_id of the environment (empty in the template) would shadow a collection variable of the same name:",
+              "  // the body reads cue_answer_option = the env value when filled, else the first option of the cue question.",
+              "  pm.collectionVariables.set('cue_answer_option', pm.environment.get('cue_option_id') || (opts.length ? opts[0].id : ''));",
               "}"
             ]
           }
@@ -587,7 +589,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"kind\": \"cue_answer\",\n  \"cue_id\": \"{{cue_id}}\",\n  \"response\": { \"option_id\": \"{{cue_option_id}}\" }\n}",
+          "raw": "{\n  \"kind\": \"cue_answer\",\n  \"cue_id\": \"{{cue_id}}\",\n  \"response\": { \"option_id\": \"{{cue_answer_option}}\" }\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -117,4 +117,11 @@ EDUWORLD_IT_API_BASE_URL=http://localhost:9080/api/v1 EDUWORLD_IT_STUDENT_PASSWO
   "$GODOT" --headless --path src/game -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -c -a res://tests/integration/audio_simulation/test_audio_simulation_flow.gd -rd res://reports
 ```
 
-Còn lại cho Done: chạy lại kịch bản 5 sau khi dựng lại `core-api`, chốt mã lỗi kịch bản 7, phần hình Godot, portal (19, 20), T048.
+Còn lại cho Done: ~~chạy lại kịch bản 5 sau khi dựng lại `core-api`~~ (✅ 2026-12-05, dưới), chốt mã lỗi kịch bản 7, phần hình Godot, portal (19, 20), T048.
+
+**2026-12-05 — kiểm lại kịch bản 5 trên stack** (`core-api` dựng từ `main` `be510a68`, đã có bản sửa `235754f0`; 07:39 giờ địa phương, ngoài giờ giới nghiêm). Attempt `01a23eba-…` không dùng được nữa: đã bị nộp `manual` lúc 06:54 bởi một phiên khác của `hs.binh.3a` (agent Godot chạy hai client), nên theo coordinator dùng học sinh khối 3 khác của `th-demo-a` được giao bài [DEV]: **`hs.trung.a1`** (seed SIS `DEMOA1-HS004`, khối 3, có trong 2 bài giao "[DEV] Xem video bảng nhân"/"[DEV] Nghe đếm số"), đăng nhập game **một lần** rồi logout `204`.
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 5 | ✅ start `201` attempt mới (`saved_responses` 0, `plays_used` 0) → `play_started` `200` (`plays_used` 1) → heartbeat thời gian thực 5000 ms `200` → trả lời `fill_in_blank` vị trí 2 `200` (`is_correct = true`) → **start lại** `201` cùng attempt, `in_progress`, `saved_responses = [{position 2, blanks.b_1 "  da  nang ", hints_revealed 0}]`, `plays_used` 1, `resume_position_ms` 5000; GET attempt trả cùng `saved_responses` (F066-AC-07) | attempt `01a243a4-072b-734b-8c86-294b2455d1f0` (để mở), req `71840cad-20f9-45c9-b237-5e66ca199c62` |
+

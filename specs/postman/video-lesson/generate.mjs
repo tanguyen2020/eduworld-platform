@@ -151,7 +151,9 @@ const items = [
     `  pm.collectionVariables.set('cue_id', cue.cue_id);`,
     `  const item = (b.items || []).find(function (i) { return i.position === cue.position; });`,
     `  const opts = (item && item.render_payload && item.render_payload.options) || [];`,
-    `  if (!pm.environment.get('cue_option_id') && opts.length) { pm.collectionVariables.set('cue_option_id', opts[0].id); }`,
+    `  // cue_option_id of the environment (empty in the template) would shadow a collection variable of the same name:`,
+    `  // the body reads cue_answer_option = the env value when filled, else the first option of the cue question.`,
+    `  pm.collectionVariables.set('cue_answer_option', pm.environment.get('cue_option_id') || (opts.length ? opts[0].id : ''));`,
     `}`,
   ], { idem: true }),
   request('reportActivityProgress — heartbeat (client_seq, watched_ranges)', progress, A,
@@ -167,7 +169,7 @@ const items = [
     `ew.noAnswerKeys();`,
   ]),
   request('submitActivityResponse — trả lời câu chèn (cue_answer, server chấm)', respond, A,
-    '{\n  "kind": "cue_answer",\n  "cue_id": "{{cue_id}}",\n  "response": { "option_id": "{{cue_option_id}}" }\n}', [
+    '{\n  "kind": "cue_answer",\n  "cue_id": "{{cue_id}}",\n  "response": { "option_id": "{{cue_answer_option}}" }\n}', [
       `const b = ew.ok(${respond.status}, ${S(respond)});`,
       `pm.test('is_correct do server chấm', function () { pm.expect(b.is_correct).to.be.a('boolean'); });`,
     ], { idem: true }),
@@ -193,7 +195,7 @@ const collection = {
     schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
   },
   variable: [
-    { key: 'attempt_id', value: '' }, { key: 'cue_id', value: '' }, { key: 'cue_option_id', value: '' },
+    { key: 'attempt_id', value: '' }, { key: 'cue_id', value: '' }, { key: 'cue_answer_option', value: '' },
     { key: 'client_seq', value: '0' }, { key: 'idempotency_key', value: '' }, { key: 'submit_key', value: '' },
   ],
   item: items,
