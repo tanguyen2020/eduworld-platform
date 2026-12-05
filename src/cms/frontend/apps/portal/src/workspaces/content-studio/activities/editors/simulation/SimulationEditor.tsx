@@ -51,7 +51,10 @@ export function simulationConfig(): Config {
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 
-/** Local blockers (F066-AC-26): a template, at least one goal with a metric, required parameters set. */
+/**
+ * Local blockers (F066-AC-26): a template, at least one goal with a metric. The parameters are checked by the server
+ * with the template rules (ACTIVITY_CONFIG_INVALID on /config/content/parameters, shown under the form).
+ */
 export function simulationBlockers(config: Config, ctx: BlockerContext) {
   const c = obj(config.content);
   const out: { field: string; message: string }[] = [];

@@ -140,4 +140,23 @@ Còn lại cho Done: ~~chạy lại kịch bản 5 sau khi dựng lại `core-ap
 
 **Lỗi tìm thấy và đã sửa (client, đỏ → xanh):** mở lại bài nghe khi đã hết lượt (đóng sau lượt cuối hoặc dùng lượt ở thiết bị khác) — nút mờ, câu chưa trả lời không mở, học sinh chỉ còn "Thoát" (trái F066-AC-19 "vẫn cho trả lời"); `AudioLessonRenderer.setup` mở câu chưa trả lời như sau lượt cuối (đang giữa lượt cuối thì nghe tiếp); `test_audio_lesson_player.gd` 5/6 → 6/6.
 
-Còn lại cho Done: chốt mã lỗi kịch bản 7, portal (19, 20), T048 (Web/thiết bị).
+Còn lại cho Done: chốt mã lỗi kịch bản 7, ~~portal (19, 20)~~ (✅ 2026-12-05, dưới), T048 (Web/thiết bị).
+
+**2026-12-05 — portal (kịch bản 19, 20), stack compose, portal dev cùng origin `:8060`** (Vite `:8062` sau proxy cùng origin `:8060` → gateway `:9080`/`:9180`; CDN và gateway chỉ cho phép `:5173`/`:8060`). Suite mới `src/cms/frontend/apps/portal/tests/e2e/content-studio/audio-simulation-builder.spec.ts` (`@F066`): **3/3 PASS** (46,5 s, 1 worker). Tác giả là `qlcm.truong.a` (TH Demo A), không phải `cm.noidung` như bảng §2: media seed của `make seed-media` là media **tenant** th-demo-a (media nền tảng chưa gán được cho tenant — `media_g3.dev.json`), `cm.noidung` chỉ thấy media nền tảng. Mỗi tài khoản đăng nhập một lần cho cả phiên (`qlcm.truong.a`, `ad.truong.a`; trạng thái phiên dùng lại giữa các suite, mật khẩu chỉ qua env). Mỗi lượt chạy để lại hai bản nháp "[E2E] …" trong th-demo-a (không xóa, ADR-0028).
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 19 | ✅ chọn "Bài nghe" → editor; audio `devseed-g3-audio-dem-so.ogg` và transcript `.vi.vtt` từ "Thư viện phương tiện", thời lượng 45 giây lấy từ tệp; lỗi theo trường của kiểm tra sớm: "Đoạn 2 vượt quá thời lượng âm thanh.", "Đoạn 2 chồng lấn với đoạn 1.", "Mốc của câu 1 nằm ngoài thời lượng âm thanh." (hết khi sửa); câu `single_choice` từ Question Bank hỏi tại 20 s; `max_plays` 2, tắt đổi tốc độ, transcript "Luôn hiện" → Lưu: `createCmsActivity` `201` **một lần** có `Idempotency-Key`, config lưu `segments` 2, `at_ms` 20000, `interaction` đúng; đoạn bị sửa chồng nhau trên đường gửi → server `422 ACTIVITY_CONFIG_INVALID` `/config/content/segments` hiện trong danh sách chặn; lưu lại không sửa → `200` | draft `01a24416-147d-7335-8760-ff548b02cddc`, trace `ef73f655b37609d43d856b8d6b76b386` |
+| 20 | ✅ chọn "Mô phỏng" → `listSimulationTemplates` `200`; chọn `physics.lever` → form tham số sinh từ `parameter_schema`: đúng 6 ô (một ô mỗi thuộc tính, nhãn = `title`), không `textarea`, không ô script/code, dòng "Mô phỏng chỉ dùng template đóng gói sẵn; không có ô nhập script hay mã."; danh sách đại lượng của mục tiêu = `metrics` của template; thêm bước, câu kết luận, seed "Cố định", `max_runs` 3. Lưu khi chưa nhập tham số bắt buộc → server `422 ACTIVITY_CONFIG_INVALID` `/config/content/parameters` ("arm_length_m must be between 0.2 and 5") hiện dưới form tham số; nhập 4 tham số bắt buộc → `201` | trace `11470134a4a3c64b0a11a9d1c08dff88`, draft `01a24416-4c4e-73cf-bf3e-dae02ce7f302` |
+| 20 (role không có quyền) | ✅ `ad.truong.a` (school_admin, không có `learning_content.activity.write`): danh sách hoạt động "Bạn chỉ có quyền xem hoạt động học tập.", không nút "Tạo hoạt động"; editor mô phỏng mở bằng URL chỉ đọc (không "+ Thêm mục tiêu"/"+ Thêm bước", ô template bị khóa); gửi lại đúng body tạo mô phỏng ở trên bằng phiên này → `403 PERMISSION_DENIED` (gateway đòi `Idempotency-Key` UUIDv7 trước, `400` nếu sai định dạng) | trace `dd803717156d9d89a2c85ea6ad25121a` |
+
+Lệnh (trong `src/cms/frontend`, portal dev theo LOCAL_DEVELOPMENT §6.4 trên origin được CDN/gateway cho phép):
+
+```bash
+EW_E2E_PORTAL_URL=http://localhost:8060 EW_E2E_PASSWORD=<mật khẩu demo> \
+  pnpm exec playwright test -c apps/portal/tests/e2e/playwright.config.ts apps/portal/tests/e2e/content-studio/audio-simulation-builder.spec.ts --workers=1
+```
+
+Ghi chú: bộ chặn sớm của mô phỏng chỉ kiểm template, mục tiêu và đại lượng; tham số bắt buộc do server kiểm theo luật template (`ACTIVITY_CONFIG_INVALID` hiện dưới form) — đúng chú thích "Early checks only" của `SimulationEditor`, không coi là lỗi.
+
+Còn lại cho Done: chốt mã lỗi kịch bản 7, T048 (Web/thiết bị).
