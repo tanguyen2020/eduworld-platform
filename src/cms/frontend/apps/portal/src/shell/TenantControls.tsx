@@ -83,7 +83,11 @@ const tenantOption = (x: TenantLike, t: Translate) => {
   };
 };
 
-/** Presentational switcher (stories, tests): one working tenant among several. */
+/**
+ * Presentational switcher (stories, tests): one working tenant among several. In the one-row topbar (F143-AC-07) it
+ * shrinks and cuts its label with an ellipsis (min-width 0) instead of sliding under the search button; at most the
+ * sidebar width, like the name of a single tenant.
+ */
 export function TenantSwitcherView({ tenants, value, onChange }: { tenants: readonly TenantLike[]; value: string; onChange: (tenantId: string) => void }) {
   const { t } = useTranslation();
   return (
@@ -91,6 +95,7 @@ export function TenantSwitcherView({ tenants, value, onChange }: { tenants: read
       aria-label={t('shell.tenantSwitcher.label')}
       value={value}
       onChange={onChange}
+      style={{ minWidth: 0, maxWidth: 'var(--ew-layout-sider-expanded)' }}
       popupMatchSelectWidth={false}
       options={tenants.map((x) => tenantOption(x, t))}
     />

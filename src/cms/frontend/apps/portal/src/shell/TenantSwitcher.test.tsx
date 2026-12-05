@@ -31,4 +31,18 @@ describe('TenantSwitcherView (SearchSelect)', () => {
     await user.click(option);
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(TENANTS[0]!.tenant_id, expect.anything()));
   });
+
+  // F143-AC-07 (live @visual 2026-12-05): in the one-row topbar the switcher of a multi-tenant account kept its content
+  // width and slid under "Tìm nhanh" at 1280 px; it must shrink (min-width 0) and cut its label with an ellipsis.
+  it('F143-AC-07 shrinks in the one-row topbar instead of sliding under the buttons on its right', async () => {
+    const i18n = await createI18n('vi-VN');
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <TenantSwitcherView tenants={TENANTS} value={TENANTS[0]!.tenant_id} onChange={() => undefined} />
+      </I18nextProvider>,
+    );
+    const select = container.querySelector<HTMLElement>('.ant-select')!;
+    expect(parseFloat(select.style.minWidth)).toBe(0);
+    expect(select.style.maxWidth).not.toBe('');
+  });
 });

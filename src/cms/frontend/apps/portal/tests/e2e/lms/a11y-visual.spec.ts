@@ -26,7 +26,8 @@ const SCREENS: Screen[] = [
     name: 'lms-wizard',
     url: () => '/school-lms/assignments/new',
     ready: (page) => page.getByTestId('content-picker'),
-    mask: (page) => [page.getByTestId('content-picker').getByRole('tabpanel')],
+    // the choices are a List under the Tabs (the tab panels stay empty): every published "[E2E] …" of another suite lands there
+    mask: (page) => [page.getByTestId('content-picker').locator('.ant-list')],
   },
   {
     name: 'lms-assignment-detail',

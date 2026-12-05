@@ -48,6 +48,8 @@ const SCREENS: Screen[] = [
       await spaGoto(page, '/content-studio/activities/new?type=quiz');
       await expect(page.getByRole('region', { name: 'Trạng thái và thao tác' })).toBeVisible({ timeout: 60_000 });
     },
+    // the content area keeps its scroll across in-app navigation ("Xem thêm" of the list in beforeAll): top of the builder
+    settle: (page) => page.getByTestId('portal-content').evaluate((el) => el.scrollTo(0, 0)),
     mask: () => [],
   },
   {
@@ -83,6 +85,9 @@ const SCREENS: Screen[] = [
       }).toPass({ timeout: 60_000 });
       await page.getByTestId('regrade-entry').getByRole('button', { name: 'Chấm lại hệ thống…' }).click();
       await expect(page.getByTestId('regrade-dialog')).toBeVisible({ timeout: 60_000 });
+      // axe reads the colours through the opacity of the zoom-in: wait until the modal finished appearing (a run of
+      // 2026-12-05 failed color-contrast on the radio labels once, then passed)
+      await expect(page.locator('.ant-modal').filter({ has: page.getByTestId('regrade-dialog') })).not.toHaveClass(/-(appear|enter)/, { timeout: 10_000 });
     },
     shot: (page) => page.locator('.ant-modal-content').filter({ has: page.getByTestId('regrade-dialog') }),
     mask: () => [],
@@ -101,10 +106,18 @@ test.describe('@F058 @visual Activity Builder — axe và visual regression (TC-
     test.setTimeout(3 * 60_000);
     s = await openSession(browser, 'qlcm.truong.a');
     await enterTenant(s.page, /TH Demo A/);
-    const list = s.page.waitForResponse((r) => /\/api\/v1\/cms\/learning\/activities(\?|$)/.test(r.url()) && r.request().method() === 'GET', { timeout: 60_000 });
+    // the seeded video is found through the cursor pages ("Xem thêm"): the "[E2E] …" drafts of other suites come first
+    const isList = (r: import('@playwright/test').Response) => /\/api\/v1\/cms\/learning\/activities(\?|$)/.test(r.url()) && r.request().method() === 'GET';
+    let list = s.page.waitForResponse(isList, { timeout: 60_000 });
     await spaGoto(s.page, '/content-studio/activities');
-    const rows = ((await (await list).json()) as { data: { activity_id: string; title?: { vi?: string } }[] }).data;
-    videoId = rows.find((a) => a.title?.vi === VIDEO)?.activity_id;
+    for (let pageNo = 0; pageNo < 20 && !videoId; pageNo++) {
+      const rows = ((await (await list).json()) as { data: { activity_id: string; title?: { vi?: string } }[] }).data;
+      videoId = rows.find((a) => a.title?.vi === VIDEO)?.activity_id;
+      const more = s.page.getByTestId('portal-content').getByRole('button', { name: 'Xem thêm' });
+      if (videoId || !(await more.waitFor({ timeout: 5_000 }).then(() => true).catch(() => false))) break;
+      list = s.page.waitForResponse(isList, { timeout: 60_000 });
+      await more.click();
+    }
   });
   test.afterAll(async () => s?.close());
 

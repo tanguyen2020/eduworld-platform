@@ -208,7 +208,7 @@ Portal là web app (React + Ant Design 5, ADR-0047), chạy trên trình duyệt
 
 | Breakpoint | Độ rộng | Bố cục |
 |---|---|---|
-| **Desktop** | ≥ 1280 px | Topbar đầy đủ (nút "Tìm nhanh" có chữ và phím tắt); sidebar mở (thu gọn được thành icon 64 px); panel thuộc tính bên phải; bảng nhiều cột |
+| **Desktop** | ≥ 1280 px | Topbar đầy đủ (nút "Tìm nhanh" có chữ và phím tắt; bộ chọn "Đơn vị làm việc" của tài khoản nhiều tenant co lại và cắt "…" khi thiếu chỗ, không trượt dưới các nút bên phải); sidebar mở (thu gọn được thành icon 64 px); panel thuộc tính bên phải; bảng nhiều cột |
 | **Tablet** | 768–1279 px | Topbar **một hàng** (F143: "Tìm nhanh" và menu tài khoản chỉ còn icon, tên trong `aria-label`); sidebar thành drawer (nút ☰); panel thuộc tính thành tab "Thuộc tính" trong trang; bảng ẩn cột phụ (cấu hình theo cột `priority`); form 2 cột → 1 cột dưới 1024 px |
 | **Mobile** | < 768 px | Topbar rút gọn (☰, tên workspace, 🔔, 👤; tìm kiếm thành icon mở toàn màn; bộ chọn tenant của System Admin vào menu ☰); **bảng chuyển thành danh sách thẻ** (mỗi thẻ: tiêu đề, 2–3 trường chính, trạng thái, menu ⋯); form 1 cột, nút hành động chính cố định ở đáy; bộ lọc mở bằng ngăn kéo dưới (bottom sheet) |
 
