@@ -198,10 +198,11 @@ func (h Attempts) RevealHint(ctx context.Context, in RevealHintInput) (out dto.H
 			return attemptProblem(err)
 		}
 		it, _ = a.Item(in.Position)
-		if err := h.Store.UpdateItem(ctx, *it); err != nil {
+		// Lock order (ACTIVITY_ENGINE §9): the attempt row, then the item row.
+		if err := h.Store.UpdateAttempt(ctx, a, row); err != nil {
 			return err
 		}
-		if err := h.Store.UpdateAttempt(ctx, a, row); err != nil {
+		if err := h.Store.UpdateItem(ctx, *it); err != nil {
 			return err
 		}
 		if h.Self != nil && h.Self.Metrics != nil {

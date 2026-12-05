@@ -425,10 +425,11 @@ func (h QuestionPlans) scoreOnce(ctx context.Context, in ScorePlanInput) (out Pl
 		}
 		att.Record(ans, g.IsCorrect && !late, score)
 		it, _ = att.Item(pos)
-		if err := a.Store.UpdateItem(ctx, *it); err != nil {
+		// Lock order (ACTIVITY_ENGINE §9): the attempt row, then the item row.
+		if err := a.Store.UpdateAttempt(ctx, *att, att.RowVersion); err != nil {
 			return err
 		}
-		if err := a.Store.UpdateAttempt(ctx, *att, att.RowVersion); err != nil {
+		if err := a.Store.UpdateItem(ctx, *it); err != nil {
 			return err
 		}
 		answerID := ids.New()

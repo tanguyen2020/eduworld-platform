@@ -388,10 +388,11 @@ func (h Attempts) Respond(ctx context.Context, in RespondInput) (out dto.Respons
 			game = &gp
 		}
 		it, _ = a.Item(in.Position)
-		if err := h.Store.UpdateItem(ctx, *it); err != nil {
+		// Lock order (ACTIVITY_ENGINE §9): the attempt row, then the item row.
+		if err := h.Store.UpdateAttempt(ctx, a, a.RowVersion); err != nil {
 			return err
 		}
-		if err := h.Store.UpdateAttempt(ctx, a, a.RowVersion); err != nil {
+		if err := h.Store.UpdateItem(ctx, *it); err != nil {
 			return err
 		}
 		if err := h.Store.InsertAnswer(ctx, write.AnswerRow{ID: ids.New(), TenantID: a.TenantID, SchoolID: a.SchoolID, AttemptID: a.ID,

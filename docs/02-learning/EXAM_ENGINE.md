@@ -136,14 +136,16 @@ UPDATE assessment.attempts
 SET status = 'submitted', submitted_at = now()
 WHERE attempt_id = $1 AND status = 'in_progress'
 RETURNING ...;
--- 0 row: nếu status ∈ (submitted, graded) → trả kết quả hiện có (cùng key) hoặc 409 EXAM_ALREADY_SUBMITTED (khác key)
+-- 0 row: nạp lại attempt; nếu status ∈ (submitted, graded) → trả kết quả hiện có (cùng key) hoặc 409 EXAM_ALREADY_SUBMITTED (khác key)
 ```
+
+Nộp thành công (chủ động, `auto_timeout` hay `window_closed`) ghi đúng một audit `exam_attempt.submitted` (`exam_session_id`, `submit_reason`, `answered_count`; R10) và một `exam.submitted` trong cùng transaction. **Ghi đồng thời:** `:submit` và lưu câu trả lời (`PUT …/answers/{position}`) ghi có điều kiện theo row version; lần ghi thua một request khác của cùng học sinh (vd. câu trả lời cuối đua với `:submit`) được nạp lại và chạy lại trong transaction mới theo [ACTIVITY_ENGINE §9](ACTIVITY_ENGINE.md#9-api) (tối đa 3 lượt, transaction thua rollback nên không trùng audit/event; hết lượt → `409 CONFLICT` `retryable: true`). `409 EXAM_ALREADY_SUBMITTED` chỉ khi attempt nạp lại thật sự đã nộp. Thứ tự khóa riêng của exam: dòng `exam_participations` trước dòng attempt (như `startExamAttempt`), rồi tới dòng item.
 
 ### 7.2. Tự động nộp khi hết giờ
 
-- Worker job `exam.autosubmit` chạy mỗi `exam_autosubmit_interval` = 15 giây [Confirmed]: chọn attempt `in_progress AND deadline_at + exam_offline_sync_grace < now()` (`FOR UPDATE SKIP LOCKED`), chuyển `expired → submitted` (`submit_reason='auto_timeout'`), đưa vào hàng chấm tự động.
+- Worker job `exam.autosubmit` chạy mỗi `exam_autosubmit_interval` = 15 giây [Confirmed]: chọn attempt `in_progress AND deadline_at + exam_offline_sync_grace < now()` (`FOR UPDATE SKIP LOCKED`), chuyển `expired → submitted` (`submit_reason='auto_timeout'`), đưa vào hàng chấm tự động. Attempt có lần ghi xung đột (học sinh vẫn đang lưu câu trả lời) được bỏ qua, không làm hỏng cả lượt chạy, và được nộp ở lượt sau.
 - Đồng thời, request answer đến sau `deadline_at + exam_offline_sync_grace` bị từ chối `422 EXAM_TIME_OVER`.
-- Window đóng: mọi attempt còn mở bị auto-submit; học sinh chưa bắt đầu → `absent` (bản ghi `exam_participation`).
+- Window đóng: mọi attempt còn mở bị auto-submit (attempt xung đột như trên được bỏ qua, job `exam.autosubmit` nộp sau `deadline_at` + grace); học sinh chưa bắt đầu → `absent` (bản ghi `exam_participation`).
 
 ## 8. Chấm & công bố kết quả
 

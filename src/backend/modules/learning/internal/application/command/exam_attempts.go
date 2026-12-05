@@ -320,7 +320,8 @@ type SaveExamInput struct {
 
 // SaveExamAnswer saves one answer (F042-AC-12, AC-15): append-only, the latest counts, graded at the submit; nothing
 // about correctness is returned; after deadline_at + exam_offline_sync_grace (or answered after deadline_at) → 422
-// EXAM_TIME_OVER; a submitted attempt → 409 EXAM_ALREADY_SUBMITTED; another device → 409 EXAM_ACTIVE_ON_OTHER_DEVICE.
+// EXAM_TIME_OVER; a submitted attempt → 409 EXAM_ALREADY_SUBMITTED; another device → 409 EXAM_ACTIVE_ON_OTHER_DEVICE. A
+// save that loses the row version to another request of the student reloads and saves again (retryAttemptWrite).
 func (h Exams) SaveExamAnswer(ctx context.Context, in SaveExamInput) (err error) {
 	ctx, done := observability.UseCase(ctx, "learning.command.SaveExamAnswer")
 	defer func() { done(err) }()
@@ -334,7 +335,7 @@ func (h Exams) SaveExamAnswer(ctx context.Context, in SaveExamInput) (err error)
 	if err := h.Att.checkAnswerRate(ctx, RateAnswer, p.UserID, in.AttemptID); err != nil {
 		return err
 	}
-	return h.UoW.Do(ctx, func(ctx context.Context) error {
+	return retryAttemptWrite(ctx, h.UoW, func(ctx context.Context) error {
 		a, err := h.loadExamAttempt(ctx, p, in.AttemptID)
 		if err != nil {
 			return err
@@ -360,10 +361,11 @@ func (h Exams) SaveExamAnswer(ctx context.Context, in SaveExamInput) (err error)
 		row := a.RowVersion
 		it.AnswerCount++
 		a.LastActivityAt = now
-		if err := h.Att.Store.UpdateItem(ctx, *it); err != nil {
+		// Lock order (ACTIVITY_ENGINE §9): the attempt row, then the item row.
+		if err := h.Att.Store.UpdateAttempt(ctx, a, row); err != nil {
 			return err
 		}
-		if err := h.Att.Store.UpdateAttempt(ctx, a, row); err != nil {
+		if err := h.Att.Store.UpdateItem(ctx, *it); err != nil {
 			return err
 		}
 		return h.Att.Store.InsertAnswer(ctx, write.AnswerRow{ID: ids.New(), TenantID: a.TenantID, SchoolID: a.SchoolID, AttemptID: a.ID,
@@ -387,7 +389,9 @@ type SubmitExamInput struct {
 
 // SubmitExamAttempt submits an attempt once (F042-AC-18): conditional in_progress → submitted on the row version;
 // another key after the submit (or after the auto-submit) is 409 EXAM_ALREADY_SUBMITTED, the same key replays the
-// stored answer (pkg/httpx); the worker grades it (exam.submitted).
+// stored answer (pkg/httpx); the worker grades it (exam.submitted). A save that loses the row version to another request
+// of the student (an answer save) reloads and submits again (retryAttemptWrite): 409 EXAM_ALREADY_SUBMITTED only when the
+// reloaded attempt is submitted, 409 CONFLICT retryable when every run loses.
 func (h Exams) SubmitExamAttempt(ctx context.Context, in SubmitExamInput) (out dto.ExamSubmitView, err error) {
 	ctx, done := observability.UseCase(ctx, "learning.command.SubmitExamAttempt")
 	defer func() { done(err) }()
@@ -410,7 +414,7 @@ func (h Exams) SubmitExamAttempt(ctx context.Context, in SubmitExamInput) (out d
 	if err != nil {
 		return out, err
 	}
-	err = h.UoW.Do(ctx, func(ctx context.Context) error {
+	err = retryAttemptWrite(ctx, h.UoW, func(ctx context.Context) error {
 		a, err := h.loadExamAttempt(ctx, p, in.AttemptID)
 		if err != nil {
 			return err
@@ -452,8 +456,10 @@ func (h Exams) SubmitExamAttempt(ctx context.Context, in SubmitExamInput) (out d
 }
 
 // submitAttempt moves an in-progress (or expired) exam attempt to submitted in the transaction of ctx: submitted_at
-// capped at deadline_at for a timeout, the participation submitted, exam.submitted for the grading worker. It reports
-// false when the attempt was already submitted (a concurrent submit or the auto-submit won).
+// capped at deadline_at for a timeout, the participation submitted, audit exam_attempt.submitted (R10), exam.submitted
+// for the grading worker. It reports false when the loaded attempt is already submitted. A save that loses the row version
+// (another request committed since the load; the attempt may still be in_progress) returns VERSION_MISMATCH with nothing
+// written: the caller reloads (SubmitExamAttempt) or skips the attempt until its next run (jobs).
 func (h Exams) submitAttempt(ctx context.Context, id uuid.UUID, reason string, _ *uuid.UUID) (string, bool, error) {
 	a, err := h.Att.Store.Attempt(ctx, id)
 	if err != nil {
@@ -461,6 +467,11 @@ func (h Exams) submitAttempt(ctx context.Context, id uuid.UUID, reason string, _
 	}
 	if a.Status != attempt.StatusInProgress && a.Status != attempt.StatusExpired {
 		return "", false, nil
+	}
+	// Lock order (ACTIVITY_ENGINE §9, EXAM_ENGINE §7): the participation row (as startExamAttempt), then the attempt row.
+	part, err := h.Store.Participation(ctx, a.ContextID, a.StudentID, true)
+	if err != nil {
+		return "", false, err
 	}
 	now := h.now()
 	end := now
@@ -471,13 +482,6 @@ func (h Exams) submitAttempt(ctx context.Context, id uuid.UUID, reason string, _
 	row := a.RowVersion
 	a.Status, a.SubmittedAt, a.SubmitReason, a.DurationMS, a.PausedAt, a.LastActivityAt = attempt.StatusSubmitted, &end, &reason, &d, nil, now
 	if err := h.Att.Store.UpdateAttempt(ctx, a, row); err != nil {
-		if pe, ok := problemOf(err); ok && pe.Code == problem.VersionMismatch {
-			return "", false, nil
-		}
-		return "", false, err
-	}
-	part, err := h.Store.Participation(ctx, a.ContextID, a.StudentID, true)
-	if err != nil {
 		return "", false, err
 	}
 	if part != nil {
@@ -492,6 +496,11 @@ func (h Exams) submitAttempt(ctx context.Context, id uuid.UUID, reason string, _
 	}
 	latest, err := h.Store.LatestAnswers(ctx, a.ID)
 	if err != nil {
+		return "", false, err
+	}
+	if err := h.Audit.Record(ctx, audit.Event{Action: "exam_attempt.submitted", TargetType: "attempt", TargetID: a.ID.String(),
+		Result: audit.ResultSuccess, SchoolID: s.SchoolID.String(), Metadata: map[string]any{"exam_session_id": s.ID, "submit_reason": reason,
+			"answered_count": len(latest)}}); err != nil {
 		return "", false, err
 	}
 	if reason != exam.ReasonManual && h.Metrics != nil {
@@ -539,6 +548,9 @@ func (h Exams) AutoSubmitExpired(ctx context.Context, limit int) (rep AutoSubmit
 			typ, ok, err = h.submitAttempt(ctx, d.AttemptID, exam.ReasonAutoTimeout, nil)
 			return err
 		}); err != nil {
+			if isVersionMismatch(err) {
+				continue // the student is still saving: the next run (exam_autosubmit_interval) submits it
+			}
 			return rep, err
 		}
 		if ok {
@@ -572,6 +584,11 @@ func (h Exams) gradeAttempt(ctx context.Context, id uuid.UUID) error {
 	}
 	s, err := h.Store.Session(ctx, a.ContextID, false)
 	if err != nil || s == nil {
+		return err
+	}
+	// Lock order (ACTIVITY_ENGINE §9, EXAM_ENGINE §7): the participation row, the attempt row, then the item rows.
+	part, err := h.Store.Participation(ctx, s.ID, a.StudentID, true)
+	if err != nil {
 		return err
 	}
 	latest, err := h.Store.LatestAnswers(ctx, a.ID)
@@ -609,18 +626,20 @@ func (h Exams) gradeAttempt(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 		it.FinalIsCorrect, it.FinalScore = &c, &sc
-		if err := h.Att.Store.UpdateItem(ctx, *it); err != nil {
-			return err
-		}
 	}
 	res := examResult(a)
 	row := a.RowVersion
 	a.Score, a.MaxScore, a.GradedAt, a.Status = &res.Score, &res.MaxScore, &now, attempt.StatusGraded
 	if err := h.Att.Store.UpdateAttempt(ctx, a, row); err != nil {
 		if pe, ok := problemOf(err); ok && pe.Code == problem.VersionMismatch {
-			return nil
+			return nil // a concurrent grading (redelivery) graded it
 		}
 		return err
+	}
+	for _, it := range a.Items {
+		if err := h.Att.Store.UpdateItem(ctx, it); err != nil {
+			return err
+		}
 	}
 	evID := ids.New()
 	details, _ := json.Marshal(map[string]any{"items": a.ItemResults(), "strategies": res.Strategies})
@@ -635,10 +654,6 @@ func (h Exams) gradeAttempt(ctx context.Context, id uuid.UUID) error {
 		ga.SubmitReason = &r
 	}
 	if err := h.Att.graded(ctx, ga, res, evID, nil); err != nil {
-		return err
-	}
-	part, err := h.Store.Participation(ctx, s.ID, a.StudentID, true)
-	if err != nil {
 		return err
 	}
 	if part != nil && part.LastAttemptID != nil && *part.LastAttemptID == a.ID {

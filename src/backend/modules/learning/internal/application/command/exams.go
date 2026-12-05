@@ -780,6 +780,9 @@ func (h Exams) close(ctx context.Context, id uuid.UUID, now time.Time, rep *Exam
 	submitted := 0
 	for _, a := range open {
 		_, done, err := h.submitAttempt(ctx, a, exam.ReasonWindowClosed, nil)
+		if isVersionMismatch(err) {
+			continue // nothing written for it; still in_progress, the auto-submit job submits it after deadline_at + grace
+		}
 		if err != nil {
 			return err
 		}
