@@ -55,11 +55,20 @@ export function MenuGate({ menuKey, children }: { menuKey: MenuKey; children: JS
 /** Menu keys of one workspace (`menu.<workspace>.<menu>`). */
 export type WorkspaceMenuKey<W extends WorkspaceKey> = Extract<MenuKey, `menu.${W}.${string}`>;
 
+/** Props of a menu screen: the menu label (h1) and, for workspaces A, B, D, E, the page description (F144-AC-01). */
+export interface MenuScreenProps {
+  title: string;
+  description?: string;
+}
+
 /** Screens of a workspace: every menu key of the catalog maps to a component (missing key → compile error). */
-export type MenuScreens<W extends WorkspaceKey> = Record<WorkspaceMenuKey<W>, ComponentType<{ title: string }>>;
+export type MenuScreens<W extends WorkspaceKey> = Record<WorkspaceMenuKey<W>, ComponentType<MenuScreenProps>>;
+
+/** i18n key of the page description of a menu (`pageDescription.<workspace>.<menu>`, F144). */
+export const pageDescriptionKey = (menuKey: string): string => `pageDescription.${menuKey.replace(/^menu./, '')}`;
 
 /** Default screen until a later feature attaches the real one to the menu key. */
-export const placeholderScreen: ComponentType<{ title: string }> = MenuPlaceholder;
+export const placeholderScreen: ComponentType<MenuScreenProps> = MenuPlaceholder;
 
 /**
  * Routes of a workspace chunk, generated from the catalog: index → the workspace home (F143-AC-08: `home`, or the
@@ -67,7 +76,7 @@ export const placeholderScreen: ComponentType<{ title: string }> = MenuPlacehold
  * (`path` from the catalog). Workspace features only attach components to menu keys (ADR-0090).
  */
 export function WorkspaceRoutes<W extends WorkspaceKey>({ workspace, screens, home: Home }: { workspace: W; screens: MenuScreens<W>; home?: ComponentType }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { view } = usePermissions();
   const ws = workspaceByKey(workspace);
   const first = view ? visibleMenus(ws, view)[0] : undefined;
@@ -76,14 +85,15 @@ export function WorkspaceRoutes<W extends WorkspaceKey>({ workspace, screens, ho
     <Routes>
       <Route index element={first ? Home ? <Home /> : <WorkspaceHome workspace={workspace} /> : <ForbiddenPage />} />
       {ws.menus.map((m) => {
-        const Screen = (screens as Record<string, ComponentType<{ title: string }>>)[m.key] ?? placeholderScreen;
+        const Screen = (screens as Record<string, ComponentType<MenuScreenProps>>)[m.key] ?? placeholderScreen;
+        const descriptionKey = pageDescriptionKey(m.key);
         return (
           <Route
             key={m.key}
             path={`${relative(m.path)}/*`}
             element={
               <MenuGate menuKey={m.key}>
-                <Screen title={t(m.labelKey)} />
+                <Screen title={t(m.labelKey)} description={i18n.exists(descriptionKey) ? t(descriptionKey) : undefined} />
               </MenuGate>
             }
           />

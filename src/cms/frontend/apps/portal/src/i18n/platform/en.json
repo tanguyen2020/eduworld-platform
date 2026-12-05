@@ -47,7 +47,6 @@
     "learning_material": "Learning material"
   },
   "tenants": {
-    "description": "Schools, multi-school units and the common tenant using EduWorld; create, edit, connect SIS and suspend.",
     "toolbar": "Filter the tenant list",
     "emptyTitle": "No matching tenant",
     "emptyHint": "Change the keyword or tenant type, or create a new tenant.",
@@ -111,7 +110,9 @@
     "unassignContent": "The tenant will no longer see this data. Learning history and existing assignments are kept.",
     "unassigned": "Unassigned.",
     "removeDefault": "Also remove the default assignment rule for new tenants",
-    "removeDefaultHint": "Tenants created later will no longer get this data automatically."
+    "removeDefaultHint": "Tenants created later will no longer get this data automatically.",
+    "toolbar": "Assign to tenants",
+    "emptyTitle": "Not assigned to any tenant yet"
   },
   "clone": {
     "stepSource": "Source",
@@ -157,7 +158,10 @@
     "restoreTitle": "Restore \"{{title}}\"",
     "restored": "Restored.",
     "notRestorable": "A newer record with the same code exists",
-    "mergedAccount": "Merged accounts are read only and cannot be restored"
+    "mergedAccount": "Merged accounts are read only and cannot be restored",
+    "toolbar": "Filter the trash",
+    "emptyTitle": "The trash is empty",
+    "emptyHint": "Deleted records of the chosen type and tenants show up here to be restored."
   },
   "catalog": {
     "countries": "Countries",
@@ -229,7 +233,10 @@
     "schoolSearch": "Search by school name/code (2+ characters)",
     "allSchoolStatuses": "All statuses",
     "selectTenants": "Pick at least one tenant in the tenant filter to see the school catalog.",
-    "sameProvince": "The new unit must differ from the old unit."
+    "sameProvince": "The new unit must differ from the old unit.",
+    "schoolToolbar": "Filter the school catalogue",
+    "schoolEmpty": "No school matches the filters",
+    "provinceToolbar": "Filter the provinces"
   },
   "import": {
     "file": "CSV file",
@@ -321,7 +328,9 @@
     "schoolTasksConfirmTitle": "Change \"School-assigned work\" in the game?",
     "schoolTasksConfirmOn": "Students in this scope will see \"School-assigned work\" (already assigned work included) at their next sign-in.",
     "schoolTasksConfirmOff": "Students in this scope will not see \"School-assigned work\" in the game; the assigned work is kept.",
-    "schoolTasksMissing": "This setting is missing on the server (the F141 migration is needed)."
+    "schoolTasksMissing": "This setting is missing on the server (the F141 migration is needed).",
+    "runsToolbar": "Filter the cleanup runs",
+    "runsEmpty": "No cleanup run yet"
   },
   "access": {
     "tabUsers": "Users",
@@ -347,7 +356,8 @@
     "search": "Search by code",
     "roles": "Held by roles",
     "catalogVersion": "Catalog version: {{version}}",
-    "readOnly": "Permissions are defined in code — view only, nothing is added, edited or deleted here."
+    "readOnly": "Permissions are defined in code — view only, nothing is added, edited or deleted here.",
+    "toolbar": "Filter the permissions"
   },
   "roles": {
     "code": "Role code",
@@ -378,7 +388,9 @@
     "permissionsRequired": "Pick at least one permission.",
     "scopeNotAllowed": "Permissions not allowed for the role scope: {{codes}}",
     "appliesWithin": "Saved. The change applies within {{seconds}} seconds to the {{users}} users holding the role.",
-    "gone": "The role no longer exists (deleted). Back to the list."
+    "gone": "The role no longer exists (deleted). Back to the list.",
+    "toolbar": "Filter the roles",
+    "emptyTitle": "No role matches the filters"
   },
   "userRoles": {
     "memberTenantsHelp": "Only the tenants the account belongs to.",
@@ -419,7 +431,9 @@
     "revoke": "Revoke",
     "revokeTitle": "Revoke role {{role}}",
     "revokeConsequence": "The user loses the permissions of this role within {{seconds}} seconds.",
-    "revoked": "Revoked. The change applies within {{seconds}} seconds."
+    "revoked": "Revoked. The change applies within {{seconds}} seconds.",
+    "toolbar": "Filter the role assignments",
+    "emptyTitle": "No matching role assignment"
   },
   "users": {
     "platformOnlyHint": "No tenant selected: the list holds platform staff only. Pick tenants in the tenant filter to see their accounts.",
@@ -508,7 +522,9 @@
     "evidenceParentEmail": "Parent email (masked)",
     "evidenceNoEmail": "None",
     "evidenceConfirmedAt": "Parent confirmed the email",
-    "evidenceNotConfirmed": "Not confirmed"
+    "evidenceNotConfirmed": "Not confirmed",
+    "toolbar": "Filter the users",
+    "emptyTitle": "No user matches the filters"
   },
   "audit": {
     "tabSystem": "System-wide",
@@ -544,7 +560,10 @@
     "apply": "Filter",
     "tenantHint": "No tenant picked: platform entries only.",
     "permissionsHint": "Every role.* and user_role.* action in one list; pick an Action to see one kind only.",
-    "allPermissionActions": "Every role.*, user_role.* action"
+    "allPermissionActions": "Every role.*, user_role.* action",
+    "toolbar": "Filter the log",
+    "emptyTitle": "No log entry in this period",
+    "emptyHint": "Change the period or the filters, then select Filter."
   },
   "loginEvents": {
     "student": "Student",
@@ -573,7 +592,10 @@
       "cleanup": "Account cleanup",
       "client_crash": "Client crashed",
       "curfew": "Curfew"
-    }
+    },
+    "toolbar": "Filter the sign-ins",
+    "emptyTitle": "No sign-in in this period",
+    "emptyHint": "Change the period or the tenant filter, then select Filter."
   },
   "featureFlags": {
     "key": "Key",
@@ -613,7 +635,9 @@
     },
     "protectedHelp": "Protected item: it cannot be turned off.",
     "saved": "Saved. The change applies within a few tens of seconds.",
-    "stale": "Someone else changed it. The new value (version {{version}}) was reloaded — check and save again."
+    "stale": "Someone else changed it. The new value (version {{version}}) was reloaded — check and save again.",
+    "toolbar": "Filter menus & actions",
+    "emptyTitle": "No menu or action matches the filters"
   },
   "integrations": {
     "readOnly": "View only, to check settings while supporting schools. No secret, credential or token is shown.",
@@ -685,6 +709,11 @@
     "runKind": "Kind",
     "startedAt": "Started",
     "finishedAt": "Finished",
-    "rejectedRows": "Rejected rows"
+    "rejectedRows": "Rejected rows",
+    "sisToolbar": "Filter the SIS connections",
+    "sisEmpty": "No SIS connection matches"
+  },
+  "reports": {
+    "toolbar": "Pick tenants and a period"
   }
 }

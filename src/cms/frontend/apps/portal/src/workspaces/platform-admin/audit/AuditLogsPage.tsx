@@ -16,19 +16,19 @@ import { TenantFilter } from '../../../shell/TenantControls';
 import { filterFromParams, PERMISSION_AUDIT_ACTIONS, useAuditLogs, type AuditLogEntry, type AuditMode } from '../api/audit';
 import { useTenantDirectory } from '../api/tenants';
 import { AUDIT_MAX_RANGE_DAYS, isUuid, LIMITS } from '../limits';
-import { formatTime, limitInputProps, PageTitle, TenantCell } from '../ui';
+import { formatTime, limitInputProps, PageTitle, TenantCell, useLargeScreen } from '../ui';
 import { AuditDetailDrawer } from './AuditDetailDrawer';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 type Mode = AuditMode;
 
-export function AuditLogsPage({ title }: { title: string }) {
+export function AuditLogsPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tab: Mode = params.get('tab') === 'permissions' ? 'permissions' : 'system';
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       <Tabs
         activeKey={tab}
         onChange={(k) => setParams({ tab: k }, { replace: true })}
@@ -52,6 +52,7 @@ interface FormValues {
 
 function AuditLogView({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
+  const large = useLargeScreen();
   const [params, setParams] = useSearchParams();
   const [initialNow] = useState(() => dayjs());
   const filter = useMemo(() => filterFromParams(params, mode, initialNow), [params, mode, initialNow]);
@@ -94,10 +95,11 @@ function AuditLogView({ mode }: { mode: Mode }) {
 
   return (
     <section aria-label={t(mode === 'system' ? 'platform.audit.tabSystem' : 'platform.audit.tabPermissions')}>
+      <ListToolbar label={t('platform.audit.toolbar')}>
       <Form
         form={form}
         name={`audit_${mode}`}
-        layout="inline"
+        layout={large ? 'inline' : 'vertical'}
         onFinish={apply}
         initialValues={{ range: [dayjs(filter.from), dayjs(filter.to)], actor_id: filter.actorId, action: filter.action, resource_type: filter.resourceType, resource_id: filter.resourceId }}
       >
@@ -132,10 +134,11 @@ function AuditLogView({ mode }: { mode: Mode }) {
         <TenantFilter />
         <Typography.Text type="secondary">{t('platform.audit.tenantHint')}</Typography.Text>
       </Space>
+      </ListToolbar>
       {mode === 'permissions' ? <Typography.Paragraph type="secondary">{t('platform.audit.permissionsHint')}</Typography.Paragraph> : null}
       {list.error ? <ProblemMessage error={list.error} /> : null}
       {rangeError ? <Alert type="warning" showIcon message={t('platform.audit.rangeLimit', { days: AUDIT_MAX_RANGE_DAYS })} /> : null}
-      <Table rowKey="audit_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="audit_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.audit.emptyTitle')} description={t('platform.audit.emptyHint')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

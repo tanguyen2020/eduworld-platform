@@ -44,10 +44,10 @@ function EditRoute() {
   );
 }
 
-export function QuestionBankScreen({ title }: { title: string }) {
+export function QuestionBankScreen({ title, description }: { title: string; description?: string }) {
   return (
     <Routes>
-      <Route index element={<ContentListPage type="question" title={title} />} />
+      <Route index element={<ContentListPage type="question" title={title} description={description} />} />
       <Route path="new" element={<QuestionEditorPage />} />
       <Route path="import" element={<ImportWizardPage />} />
       <Route path=":questionId" element={<EditRoute />} />

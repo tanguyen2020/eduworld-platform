@@ -3,6 +3,7 @@
 // If-Match; `422` errors go back to their step, which is marked and blocked), 7 Gửi duyệt (transitionGameConfigVersion
 // submit_review; TRANSLATION_INCOMPLETE and the other validation errors map to their field), 8 Lên lịch (publish with an
 // ICT `publish_at` once another reviewer approved — reviewer ≠ author is the server's rule).
+import { PageHeader } from '@eduworld/ops-ui';
 import { initialValue, withConsts } from '@eduworld/ops-ui/game-console';
 import { Alert, App as AntApp, Button, Card, Flex, Form, Input, Typography } from 'antd';
 import { useState } from 'react';
@@ -87,7 +88,7 @@ export function EventCreatePage({ def }: { def: ConfigTypeDef }) {
 
   return (
     <Flex vertical gap="middle" data-testid="event-create">
-      <Typography.Title level={1}>{t('gameOps.event.createTitle')}</Typography.Title>
+      <PageHeader title={t('gameOps.event.createTitle')} />
       <Card>
         <Flex vertical gap="middle">
           <Form layout="vertical" component="div">

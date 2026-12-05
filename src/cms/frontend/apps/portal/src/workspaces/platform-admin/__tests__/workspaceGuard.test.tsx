@@ -61,7 +61,7 @@ describe('Menu/action tắt (F057-AC-22)', () => {
   it('turned-off catalog import hides its tab; system settings edit off → read only, no Save', async () => {
     await renderPlatform('/platform-admin/catalog', { disabledActions: ['action.platform_admin.catalog.import_schools'] });
     expect(await screen.findByRole('tab', { name: 'Quốc gia' })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Import trường (CSV)' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Nhập trường từ CSV' })).toBeNull();
     stopPortals();
     await renderPlatform('/platform-admin/system-settings', { disabledActions: ['action.platform_admin.system_settings.edit'] });
     expect(await screen.findByText('Bạn chỉ có quyền xem cấu hình.')).toBeInTheDocument();

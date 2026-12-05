@@ -5,7 +5,7 @@
 // effects; approve/reject are hidden from the requester (four-eyes — the server refuses it anyway, 403). Every write is
 // gated by `action.game_ops.integrity.void` and sends one Idempotency-Key per intent. Display only: module competition
 // decides voidability, windows and four-eyes (AGENTS R1, R7, R20).
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, PageHeader, SearchSelect } from '@eduworld/ops-ui';
 import { Alert, App as AntApp, Button, Descriptions, Drawer, Flex, Form, Input, List, Modal, Space, Table, Tabs, Tag, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -314,7 +314,7 @@ function ReviewsTab() {
   const names = useTenantNames();
   return (
     <Flex vertical gap="middle">
-      <Space wrap>
+      <ListToolbar label={t('gameOps.integrity.toolbar')}>
         <SearchSelect
           allowClear
           aria-label={t('gameOps.integrity.filter.status')}
@@ -333,13 +333,14 @@ function ReviewsTab() {
           onChange={(v) => setMode(v)}
           options={MODES.map((m) => ({ value: m, label: t(`gameOps.integrity.mode.${m}`) }))}
         />
-      </Space>
+      </ListToolbar>
       {q.error ? (
         <GameOpsError error={q.error} />
       ) : (
         <Table<ReviewSummary>
           rowKey="review_id"
           data-testid="integrity-reviews"
+          locale={{ emptyText: <EmptyState compact title={t('gameOps.integrity.emptyReviews')} description={t('gameOps.integrity.emptyReviewsHint')} /> }}
           loading={q.isPending}
           pagination={false}
           dataSource={q.rows}
@@ -390,21 +391,24 @@ function VoidsTab() {
   const names = useTenantNames();
   return (
     <Flex vertical gap="middle">
-      <SearchSelect
-        allowClear
-        aria-label={t('gameOps.integrity.filter.status')}
-        placeholder={t('gameOps.integrity.filter.status')}
-        style={{ minWidth: 200, maxWidth: 320 }}
-        value={status}
-        onChange={(v) => setStatus(v)}
-        options={VOID_STATUSES.map((s) => ({ value: s, label: t(`gameOps.integrity.voidStatus.${s}`) }))}
-      />
+      <ListToolbar label={t('gameOps.integrity.toolbarVoids')}>
+        <SearchSelect
+          allowClear
+          aria-label={t('gameOps.integrity.filter.status')}
+          placeholder={t('gameOps.integrity.filter.status')}
+          style={{ minWidth: 200, maxWidth: 320 }}
+          value={status}
+          onChange={(v) => setStatus(v)}
+          options={VOID_STATUSES.map((s) => ({ value: s, label: t(`gameOps.integrity.voidStatus.${s}`) }))}
+        />
+      </ListToolbar>
       {q.error ? (
         <GameOpsError error={q.error} />
       ) : (
         <Table<MatchVoid>
           rowKey="void_id"
           data-testid="integrity-voids"
+          locale={{ emptyText: <EmptyState compact title={t('gameOps.integrity.emptyVoids')} description={t('gameOps.integrity.emptyVoidsHint')} /> }}
           loading={q.isPending}
           pagination={false}
           dataSource={q.rows}
@@ -441,11 +445,11 @@ function VoidsTab() {
   );
 }
 
-export function IntegrityPage({ title }: { title: string }) {
+export function IntegrityPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   return (
     <Flex vertical gap="middle" data-testid="integrity-page">
-      <Typography.Title level={1}>{title}</Typography.Title>
+      <PageHeader title={title} description={description} />
       <Tabs
         items={[
           { key: 'reviews', label: t('gameOps.integrity.tabs.reviews'), children: <ReviewsTab /> },

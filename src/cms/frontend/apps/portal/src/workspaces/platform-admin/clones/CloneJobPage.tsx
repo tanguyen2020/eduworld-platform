@@ -38,7 +38,7 @@ export function CloneJobView({ jobId }: { jobId: string }) {
       </Descriptions>
       {typeof j.cloned_count === 'number' ? <Typography.Paragraph>{t('platform.clone.clonedCount', { count: j.cloned_count })}</Typography.Paragraph> : null}
       {j.id_map?.length ? (
-        <Table<IdMapRow>
+        <Table<IdMapRow> scroll={{ x: true }}
           rowKey="source_id"
           size="small"
           pagination={false}

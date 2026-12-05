@@ -2,7 +2,7 @@
 // status and name/code search (`q` 2–100). The System Admin reads one or more tenants of the tenant filter with
 // `tenant_ids[]` (CrossTenantScope, no X-Tenant-Id) and must pick at least one — the backend refuses a cross-tenant read
 // without tenant_ids (OQ F057-4); the Tenant column shows the tenant of each school.
-import { Alert, Button, Input, Space, Table, Tag } from 'antd';
+import { Alert, Button, Input, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,7 @@ import { SCHOOL_LEVELS, SCHOOL_STATUSES, useCatalogSchools, useProvinceOptions, 
 import { useTenantDirectory } from '../api/tenants';
 import { LIMITS } from '../limits';
 import { TenantCell } from '../ui';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 export function SchoolCatalogPage() {
   const { t, i18n } = useTranslation();
@@ -36,7 +36,7 @@ export function SchoolCatalogPage() {
 
   return (
     <section aria-label={t('platform.catalog.schools')}>
-      <Space wrap>
+      <ListToolbar label={t('platform.catalog.schoolToolbar')}>
         <TenantFilter />
         <SearchSelect
           aria-label={t('platform.catalog.province')}
@@ -73,12 +73,12 @@ export function SchoolCatalogPage() {
           allowClear
           onSearch={(v) => setFilter((f) => ({ ...f, q: v.trim().length >= LIMITS.schoolSearch.minLength ? v.trim() : undefined }))}
         />
-      </Space>
+      </ListToolbar>
       {list.ready ? null : <Alert type="warning" showIcon message={t('platform.catalog.selectTenants')} />}
       {list.error ? <ProblemMessage error={list.error} /> : null}
       {list.ready ? (
         <>
-          <Table rowKey="school_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+          <Table scroll={{ x: true }} rowKey="school_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.catalog.schoolEmpty')} /> }} />
           {list.hasNextPage ? (
             <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
               {t('platform.common.loadMore')}

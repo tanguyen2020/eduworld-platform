@@ -1,0 +1,65 @@
+{
+  "pageDescription": {
+    "game_ops": {
+      "dashboard": "Game configs by type and review status, to see what is waiting.",
+      "world": "Edit regions, areas and scenes of the game world; send for review, then publish by version.",
+      "npcs": "Edit NPCs and their dialogues; every change is a new version to review.",
+      "quests": "Edit quests and story chapters: steps, conditions and rewards.",
+      "minigames": "Configure the mini-games used in the game world.",
+      "challenges": "Edit challenges with their rules and difficulty levels.",
+      "bosses": "Configure multi-round bosses and their rewards.",
+      "progression": "Level thresholds, XP sources and season tracks; simulations run on the server.",
+      "achievements": "Edit achievements with their unlock conditions and tiers.",
+      "items": "Edit the items and collections students earn in the game.",
+      "shop": "Shop items and in-game currencies (no real-money purchase).",
+      "rewards": "Reward rules for XP, items and daily caps.",
+      "events": "Edit events, event templates and seasons; see the event calendar.",
+      "competition": "Configure matchmaking, ranking, seasons, tournaments, leaderboards and competition rewards.",
+      "integrity": "Review matches flagged for cheating and decide match voids (two reviewers).",
+      "chat_assets": "Sticker packs and the GIF library students use in chat.",
+      "media": "Upload and look up the media of game content.",
+      "translations": "Export and import translation files and find game content missing a translation.",
+      "players": "No screen of its own yet: look up student accounts in Platform Administration › Users & roles, violations in Moderation.",
+      "parties": "No screen of its own yet: see party status in the Live monitoring of Game Live Operations.",
+      "review": "Game config versions waiting for review; open one to approve or reject it."
+    },
+    "content_studio": {
+      "curriculum": "Curricula by subject and grade: topics, learning objectives and versions.",
+      "lessons": "Lessons put content and activities together by learning objective.",
+      "activities": "Build learning activities by type (quiz, video, audio, simulation…) and send them for review.",
+      "simulations": "Simulation templates packaged with the system (read only); use them when building a simulation activity.",
+      "question_bank": "Write, find and send for review the questions used by lessons, tests and activities.",
+      "question_sets": "Question sets, fixed or rule-based, used by activities and tests.",
+      "assessments": "Test blueprints: number of questions per learning objective and level.",
+      "regrade": "Enter a question or activity version id to see its re-evaluations; create one from the version page.",
+      "media": "Videos, audio and images used in lessons: upload, check and follow their processing.",
+      "reviews": "Content waiting for review: open it to preview and decide, or approve several at once."
+    },
+    "platform_admin": {
+      "tenants": "Schools, multi-school units and the common tenant using EduWorld; create, edit, connect SIS and suspend.",
+      "access_control": "Platform staff accounts, roles and permissions; assign roles to users.",
+      "tenant_data": "Assign platform data to tenants or clone data between tenants (student data is never copied).",
+      "catalog": "Shared catalogue of countries, provinces and schools for every tenant.",
+      "chat_safety": "Sensitive-term catalogue used to moderate chat: test a text, edit and publish versions.",
+      "moderation_switches": "Turn each chat moderation step on or off per tenant; every change needs a reason and is logged.",
+      "system_settings": "Platform-wide settings: inactive-student cleanup, chat retention, access hours, self-registration.",
+      "feature_toggles": "Turn portal menus and actions on or off for the whole platform or one tenant.",
+      "student_activity": "Student game sign-ins by time, tenant and device.",
+      "reports": "Learning summary of every tenant; groups under 5 students are hidden.",
+      "efficacy_studies": "Learning efficacy studies with their participating schools and data agreements.",
+      "learning_experiments": "A/B experiments on learning content: groups, allocation and results.",
+      "integrations": "Status of SIS connections and external integrations (read only; alerts live in monitoring).",
+      "trash": "Deleted (soft-deleted) records of every tenant; restore with a reason.",
+      "audit_logs": "Activity log of every tenant by time, actor and resource."
+    },
+    "live_ops": {
+      "live_dashboard": "Players online, matches, queues and running events; refreshes on its own.",
+      "game_analytics": "Gameplay reports by period, tenant and grade; download a report when needed.",
+      "moderation_cases": "Chat moderation cases of every tenant by level and deadline; notices sent to schools.",
+      "sanctions": "Measures applied to students (warning, mute, blocks, lock); apply or revoke them with a reason.",
+      "tenant_terms": "Extra terms and term categories a tenant asked for.",
+      "oncall": "No screen of its own yet: the on-call rota lives in the alerting system and the runbooks.",
+      "incidents": "No screen of its own yet: incidents are handled through alerts and runbooks."
+    }
+  }
+}

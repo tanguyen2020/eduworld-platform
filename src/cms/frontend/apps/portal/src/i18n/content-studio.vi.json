@@ -9,7 +9,8 @@
       }
     },
     "simulationTemplates": {
-      "screenHelp": "Template mô phỏng đóng gói sẵn trong hệ thống (không tải script lên). Dùng template khi soạn hoạt động mô phỏng trong Learning Activity Builder.",
+      "emptyHint": "Template mô phỏng đi kèm bản phát hành của hệ thống.",
+      "emptyTitle": "Chưa có template mô phỏng",
       "code": "Mã template",
       "titleCol": "Tên",
       "kind": "Loại",
@@ -22,6 +23,11 @@
       "metrics": "Đại lượng"
     },
     "activity": {
+      "emptyFilteredHint": "Bỏ bớt bộ lọc để xem thêm.",
+      "emptyFiltered": "Không có hoạt động phù hợp bộ lọc",
+      "emptyHint": "Chọn một loại hoạt động, soạn nội dung rồi gửi duyệt.",
+      "emptyTitle": "Chưa có hoạt động nào",
+      "toolbar": "Lọc hoạt động",
       "instructionsAudio": "Âm thanh đọc hướng dẫn",
       "instructionsAudioHelp": "Bắt buộc với lớp 1–3: ghi âm giọng người đọc hướng dẫn (bản ngôn ngữ gốc).",
       "audioExempt": "Lý do miễn âm thanh",
@@ -285,6 +291,10 @@
       }
     },
     "regrade": {
+      "emptyPickHint": "Nhập mã phiên bản câu hỏi hoặc hoạt động ở thanh phía trên.",
+      "emptyHint": "Phiên bản này chưa được chấm lại lần nào.",
+      "emptyTitle": "Chưa có yêu cầu chấm lại",
+      "toolbar": "Chọn phiên bản",
       "title": "Chấm lại hệ thống",
       "open": "Chấm lại hệ thống…",
       "keeps": "Bài làm gốc và evaluation cũ được giữ (đánh dấu thay thế); điểm mới do hệ thống chấm, có ghi audit. Không có chấm tay.",
@@ -315,7 +325,6 @@
       "question": "Câu hỏi của đề cần chấm lại",
       "counts": "{{done}}/{{total}} bài",
       "createdAt": "Thời điểm",
-      "screenHelp": "Nhập mã phiên bản câu hỏi/hoạt động để xem các yêu cầu chấm lại; tạo yêu cầu từ trang phiên bản.",
       "versionId": "Mã phiên bản",
       "scopes": {
         "question_version": "Câu hỏi",
@@ -372,6 +381,11 @@
       "VALIDATION_FAILED": "Giá trị không hợp lệ."
     },
     "media": {
+      "emptyFilteredHint": "Bỏ bớt bộ lọc hoặc đổi từ khóa tìm.",
+      "emptyFiltered": "Không có media phù hợp bộ lọc",
+      "emptyHint": "Tải lên video, audio hoặc hình ảnh để dùng trong bài học.",
+      "emptyTitle": "Chưa có media nào",
+      "toolbar": "Lọc media",
       "loading": "Đang tải tệp…",
       "status": { "quarantined": "Đang kiểm tra", "processing": "Đang xử lý", "ready": "Sẵn sàng", "rejected": "Bị từ chối" },
       "none": "Chưa chọn tệp",
@@ -475,6 +489,7 @@
       "none": "Chưa có chương trình học đã xuất bản cho môn và khối này nên chưa có chủ đề để chọn. Xuất bản chương trình ở mục Chương trình học."
     },
     "curriculum": {
+      "toolbar": "Chọn chương trình và phiên bản",
       "grade": "Khối {{grade}}",
       "empty": "Chương trình chưa có chủ đề.",
       "tree": "Cây chương trình",
@@ -631,6 +646,9 @@
       }
     },
     "review": {
+      "emptyHint": "Nội dung được gửi duyệt sẽ hiện ở đây.",
+      "emptyTitle": "Không có nội dung chờ duyệt",
+      "toolbar": "Lọc nội dung chờ duyệt",
       "col": { "title": "Nội dung", "type": "Loại", "lane": "Luồng duyệt", "submitted": "Gửi lúc", "due": "Hạn duyệt" },
       "lane": { "tenant": "Của trường / đơn vị", "platform_learning": "Nội dung EduWorld" },
       "mine": "Giao cho tôi",
@@ -803,10 +821,6 @@
       "deleted": "Đã chuyển vào Thùng rác.",
       "toolbar": "Lọc danh sách",
       "emptyHint": "Đổi bộ lọc hoặc tạo nội dung mới.",
-      "description": {
-        "question": "Soạn, tìm và gửi duyệt câu hỏi dùng cho bài học, đề và hoạt động.",
-        "lesson": "Bài học ghép nội dung và hoạt động theo mục tiêu học tập."
-      },
       "empty": "Không có nội dung phù hợp bộ lọc."
     },
     "import": {

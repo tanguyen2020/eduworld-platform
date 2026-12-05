@@ -2,7 +2,7 @@
 // `group_code`, filtered by `scope_kind` and code text (≤ PermissionCode maxLength), with `catalog_version` and, per
 // permission, the roles (first page of listPlatformRoles) that contain it. Permissions are defined in code: there is
 // no add/edit/delete here.
-import { Button, Collapse, Input, Space, Table, Tag, Typography } from 'antd';
+import { Button, Collapse, Input, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { SCOPE_KINDS, usePermissionCatalogPages, useRoleOptions, type PermissionScopeKind } from '../api/roles';
 import { LIMITS } from '../limits';
 import { limitInputProps } from '../ui';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 export function PermissionCatalogPage() {
   const { t, i18n } = useTranslation();
@@ -37,7 +37,7 @@ export function PermissionCatalogPage() {
 
   return (
     <section aria-label={t('platform.access.tabPermissions')}>
-      <Space wrap>
+      <ListToolbar label={t('platform.permissions.toolbar')}>
         <SearchSelect
           aria-label={t('platform.permissions.scopeKind')}
           allowClear
@@ -54,7 +54,7 @@ export function PermissionCatalogPage() {
           {...limitInputProps(LIMITS.permissionSearch)}
         />
         {version ? <Tag>{t('platform.permissions.catalogVersion', { version })}</Tag> : null}
-      </Space>
+      </ListToolbar>
       <Typography.Paragraph type="secondary">{t('platform.permissions.readOnly')}</Typography.Paragraph>
       {catalog.error ? <ProblemMessage error={catalog.error} /> : null}
       {catalog.data && groups.length ? (
@@ -64,7 +64,7 @@ export function PermissionCatalogPage() {
         items={groups.map((g) => ({
           key: g.groupCode,
           label: t('authz.permissionGroup', { group: g.groupCode, total: g.items.length }),
-          children: <Table rowKey="code" size="small" columns={columns} dataSource={g.items} pagination={false} />,
+          children: <Table scroll={{ x: true }} rowKey="code" size="small" columns={columns} dataSource={g.items} pagination={false} />,
         }))}
       />
       ) : null}

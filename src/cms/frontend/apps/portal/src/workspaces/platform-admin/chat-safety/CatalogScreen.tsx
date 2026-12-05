@@ -7,7 +7,7 @@
 // Terms are never written to logs, telemetry or browser storage (R14, R15).
 import { Alert, Button, Flex, Form, Input, Modal, Switch, Table, Tabs, Tag, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect, SensitiveTermTester } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect, SensitiveTermTester } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -15,7 +15,7 @@ import { LIMITS, SafetyError, SENSITIVE_SEVERITIES } from '../../../shared/chatS
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useMediaQuery } from '../../../shell/useMediaQuery';
 import { PublishDialog } from '../../../shared/chatSafety/PublishDialog';
-import { formatTime } from '../ui';
+import { formatTime, PageTitle } from '../ui';
 import { useAllCategories, useAllowlist, useCatalogWrites, useCategories, useTerms, useTestTerms, useVersions, type Category, type CategoryInput, type Term, type TermFilters } from './api';
 
 const ACTIONS = ['allow', 'mask', 'block', 'hold_for_review', 'block_and_alert'] as const;
@@ -199,7 +199,7 @@ function Terms({ large, writes }: { large: boolean; writes: Writes }) {
   ];
   return (
     <Flex vertical gap="middle">
-      <Flex gap="small" wrap align="center">
+      <ListToolbar label={t('chatSafety.terms.filterToolbar')}>
         <SearchSelect
           aria-label={t('chatSafety.terms.category')}
           placeholder={t('chatSafety.terms.allCategories')}
@@ -243,9 +243,17 @@ function Terms({ large, writes }: { large: boolean; writes: Writes }) {
             </Button>
           </ActionGate>
         ) : null}
-      </Flex>
+      </ListToolbar>
       {list.error ? <SafetyError error={list.error} /> : null}
-      <Table rowKey="term_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: t('chatSafety.common.empty') }} />
+      <Table
+        rowKey="term_id"
+        columns={columns}
+        dataSource={list.rows}
+        loading={list.isFetching}
+        pagination={false}
+        scroll={{ x: true }}
+        locale={{ emptyText: <EmptyState compact title={t('chatSafety.terms.emptyFiltered')} description={t('chatSafety.terms.emptyFilteredHint')} /> }}
+      />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('chatSafety.common.loadMore')}
@@ -341,7 +349,7 @@ function Allowlist({ large, writes }: { large: boolean; writes: Writes }) {
         </ActionGate>
       ) : null}
       {list.error ? <SafetyError error={list.error} /> : null}
-      <Table rowKey="entry_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: t('chatSafety.common.empty') }} />
+      <Table rowKey="entry_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: <EmptyState compact title={t('chatSafety.allowlist.emptyTitle')} description={t('chatSafety.allowlist.emptyHint')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('chatSafety.common.loadMore')}
@@ -431,13 +439,13 @@ function Versions({ large, writes }: { large: boolean; writes: Writes }) {
   );
 }
 
-export function CatalogScreen({ title }: { title: string }) {
+export function CatalogScreen({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const large = useLarge();
   const writes = useCatalogWrites();
   return (
     <section>
-      <Typography.Title level={1}>{title}</Typography.Title>
+      <PageTitle title={title} description={description} />
       {!large ? <Alert type="info" showIcon message={t('chatSafety.common.largeScreen')} /> : null}
       <Tabs
         items={[

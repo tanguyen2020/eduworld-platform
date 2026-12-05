@@ -28,18 +28,18 @@ import {
 } from './api';
 import { RESEARCH_LIMITS as L } from './limits';
 import { StatusTag, UuidField } from './ResearchForms';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
-export function LearningExperimentsScreen({ title }: { title: string }) {
+export function LearningExperimentsScreen({ title, description }: { title: string; description?: string }) {
   return (
     <Routes>
-      <Route index element={<ExperimentList title={title} />} />
+      <Route index element={<ExperimentList title={title} description={description} />} />
       <Route path=":experimentId" element={<ExperimentDetail />} />
     </Routes>
   );
 }
 
-function ExperimentList({ title }: { title: string }) {
+function ExperimentList({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<LearningExperimentStatus | undefined>();
   const [kind, setKind] = useState<LearningExperimentKind | undefined>();
@@ -57,9 +57,9 @@ function ExperimentList({ title }: { title: string }) {
   ];
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       <Typography.Paragraph type="secondary">{t('platform.research.experiments.intro')}</Typography.Paragraph>
-      <Space wrap>
+      <ListToolbar label={t('platform.research.experiments.toolbar')}>
         <SearchSelect aria-label={t('platform.research.common.status')} allowClear placeholder={t('platform.research.common.allStatuses')} value={status} onChange={setStatus} options={EXPERIMENT_STATUSES.map((x) => ({ value: x, label: t(`platform.research.status.${x}`) }))} />
         <SearchSelect aria-label={t('platform.research.experiments.kind')} allowClear placeholder={t('platform.research.experiments.allKinds')} value={kind} onChange={setKind} options={EXPERIMENT_KINDS.map((x) => ({ value: x, label: t(`platform.research.experimentKind.${x}`) }))} />
         <ActionGate actionKey="action.platform_admin.learning_experiments.edit">
@@ -67,9 +67,9 @@ function ExperimentList({ title }: { title: string }) {
             {t('platform.research.experiments.create')}
           </Button>
         </ActionGate>
-      </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="experiment_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.research.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="experiment_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.research.experiments.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.research.common.loadMore')}
@@ -228,7 +228,7 @@ function ExperimentDetail() {
             <Descriptions.Item label={t('platform.research.studies.tenants')}>{e.tenant_ids.length}</Descriptions.Item>
             {e.stop_reason ? <Descriptions.Item label={t('platform.research.experiments.stopReason')}>{t(`platform.research.stopReason.${e.stop_reason}`)}</Descriptions.Item> : null}
           </Descriptions>
-          <Table
+          <Table scroll={{ x: true }}
             rowKey="code"
             size="small"
             pagination={false}
@@ -321,7 +321,7 @@ function Results({ experimentId }: { experimentId: string }) {
         <>
           <Typography.Paragraph type="secondary">{t('platform.research.experiments.computedAt', { at: formatTime(q.data.computed_at) })}</Typography.Paragraph>
           {q.data.guardrail_breached ? <Alert type="error" showIcon message={t('platform.research.experiments.guardrailBreached')} /> : null}
-          <Table
+          <Table scroll={{ x: true }}
             rowKey="arm_code"
             size="small"
             pagination={false}

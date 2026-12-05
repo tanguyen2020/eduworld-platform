@@ -3,7 +3,7 @@
 // description, platform default, override, effective value, protected (`can_disable = false`), version, updated
 // at/by. "Sửa" opens the editor (platform default or tenant override, mandatory reason, If-Match). Flags come from
 // code and the menu catalog: no create, no delete.
-import { Alert, Button, Space, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,11 +14,11 @@ import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { FLAG_KINDS, useFeatureFlags, type FeatureFlag, type FeatureFlagKind } from '../api/featureFlags';
 import { formatTime, PageTitle, TenantSelect, useLargeScreen } from '../ui';
 import { FeatureFlagEditor } from './FeatureFlagEditor';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 const onOff = (v: boolean) => (v ? 'platform.featureFlags.on' : 'platform.featureFlags.off');
 
-export function FeatureFlagListPage({ title }: { title: string }) {
+export function FeatureFlagListPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const large = useLargeScreen();
   const [kind, setKind] = useState<FeatureFlagKind | undefined>();
@@ -67,8 +67,8 @@ export function FeatureFlagListPage({ title }: { title: string }) {
 
   return (
     <section>
-      <PageTitle title={title} />
-      <Space wrap>
+      <PageTitle title={title} description={description} />
+      <ListToolbar label={t('platform.featureFlags.toolbar')}>
         <SearchSelect
           aria-label={t('platform.featureFlags.kind')}
           allowClear
@@ -79,10 +79,10 @@ export function FeatureFlagListPage({ title }: { title: string }) {
         />
         <TenantSelect allowClear ariaLabel={t('platform.featureFlags.tenantView')} value={tenantId} onChange={(v) => setTenantId((v as string | undefined) || undefined)} />
         {large ? null : <Alert type="info" showIcon message={t('platform.common.largeScreenReadOnly')} />}
-      </Space>
+      </ListToolbar>
       <Typography.Paragraph type="secondary">{t('platform.featureFlags.fromCode')}</Typography.Paragraph>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="flag_key" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="flag_key" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.featureFlags.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

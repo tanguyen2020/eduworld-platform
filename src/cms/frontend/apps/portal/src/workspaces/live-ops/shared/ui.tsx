@@ -3,7 +3,8 @@
 // trace_id, internal gateway down → "Cần kết nối mạng quản trị (VPN)", 403 FEATURE_DISABLED → "Tính năng đang tạm tắt"
 // while the shell reloads getMyPermissions — F080-AC-25, AC-33) and the error of one dashboard widget. No data logic.
 import type { DashboardWidgetError } from '@eduworld/ops-ui/dashboard';
-import { Flex, Typography } from 'antd';
+import { PageHeader } from '@eduworld/ops-ui';
+import { Typography } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ActionKey, MenuKey } from '../../../generated/menu-catalog';
@@ -12,15 +13,10 @@ import { usePermissions } from '../../../permissions/usePermissions';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 
-export function PageTitle({ title, extra }: { title: string; extra?: ReactNode }) {
-  return (
-    <Flex justify="space-between" align="center" wrap="wrap" gap="small">
-      <Typography.Title level={1} id="ew-menu-title">
-        {title}
-      </Typography.Title>
-      {extra}
-    </Flex>
-  );
+/** Header of a workspace E screen: the ops-ui page template (F144-AC-01) — one h1 (id for aria-labelledby), the page
+ * description, actions on the right. */
+export function PageTitle({ title, description, extra }: { title: string; description?: ReactNode; extra?: ReactNode }) {
+  return <PageHeader title={title} titleId="ew-menu-title" description={description} extra={extra} />;
 }
 
 export function useActionEnabled(key: ActionKey): boolean {

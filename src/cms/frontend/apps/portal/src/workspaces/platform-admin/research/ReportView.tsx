@@ -41,7 +41,7 @@ export function ReportView({ report }: { report: EfficacyReport }) {
       {report.status === 'succeeded' ? (
         <>
           <Typography.Title level={4}>{t('platform.research.report.arms')}</Typography.Title>
-          <Table
+          <Table scroll={{ x: true }}
             rowKey="field"
             size="small"
             pagination={false}
@@ -65,7 +65,7 @@ export function ReportView({ report }: { report: EfficacyReport }) {
             <Typography.Paragraph type="secondary">{t('platform.research.report.noEffect')}</Typography.Paragraph>
           )}
           <Typography.Title level={4}>{t('platform.research.report.objectives')}</Typography.Title>
-          <Table
+          <Table scroll={{ x: true }}
             rowKey={(x) => String(x.objective_id)}
             size="small"
             pagination={false}

@@ -3,6 +3,7 @@
 // is sent, ③ upload + dry run (`dry_run = true`): server errors by row (`row`, `field`, `code`, `message`; a full list
 // of 500 says it was cut), ④ real run creating drafts. Needs `learning_content.import` (ActionGate) and ≥ 1024 px. The
 // source "Word (.docx)" switches to the Word import of F028 (DocxImportPanel).
+import { PageHeader } from '@eduworld/ops-ui';
 import { Alert, App as AntApp, Button, Card, Flex, Form, Input, Progress, Segmented, Steps, Table, Typography, Upload } from 'antd';
 import { InboxOutlined } from '@ant-design/icons';
 import { useState } from 'react';
@@ -40,7 +41,13 @@ export function ImportWizardPage({ pollMs }: { pollMs?: number }) {
   const [parseError, setParseError] = useState<string | null>(null);
   const [source, setSource] = useState<'sheet' | 'docx'>('sheet');
 
-  if (!wide) return <LargeScreenRequired />;
+  if (!wide)
+    return (
+      <>
+        <PageHeader title={t('content_studio.import.title')} titleId="ew-cs-import" />
+        <LargeScreenRequired />
+      </>
+    );
 
   const choose = async (f: File) => {
     setFile(f);
@@ -125,12 +132,7 @@ export function ImportWizardPage({ pollMs }: { pollMs?: number }) {
   return (
     <section aria-labelledby="ew-cs-import">
       <Flex vertical gap="middle">
-        <Flex justify="space-between" align="center">
-          <Typography.Title level={1} id="ew-cs-import">
-            {t('content_studio.import.title')}
-          </Typography.Title>
-          <Button onClick={() => navigate('..')}>{t('content_studio.import.back')}</Button>
-        </Flex>
+        <PageHeader title={t('content_studio.import.title')} titleId="ew-cs-import" extra={<Button onClick={() => navigate('..')}>{t('content_studio.import.back')}</Button>} />
         <Segmented
           aria-label={t('content_studio.import.source')}
           value={source}

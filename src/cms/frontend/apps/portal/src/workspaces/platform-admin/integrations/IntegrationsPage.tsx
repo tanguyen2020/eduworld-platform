@@ -11,7 +11,7 @@ import { PageTitle } from '../ui';
 import { IntegrationOverviewTab } from './IntegrationOverviewTab';
 import { SisConnectionsTab } from './SisConnectionsTab';
 
-export function IntegrationsPage({ title }: { title: string }) {
+export function IntegrationsPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const { view } = usePermissions();
   const canOverview = !!view && actionStatus('action.platform_admin.integrations.view', view) === 'enabled';
@@ -22,7 +22,7 @@ export function IntegrationsPage({ title }: { title: string }) {
   ];
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       <Typography.Paragraph type="secondary">{t('platform.integrations.readOnly')}</Typography.Paragraph>
       <Tabs items={items} destroyOnHidden />
     </section>

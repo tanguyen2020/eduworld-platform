@@ -2,8 +2,9 @@
 // held in memory, then createGameConfig (version 1 draft, one Idempotency-Key per intent: a retry after a network error
 // sends the same key). The server validates the payload (F078): `422` field errors are shown on their field; on success
 // the editor of v1 opens (autosave from there). Events use the Event Builder wizard instead (EventCreatePage).
+import { PageHeader } from '@eduworld/ops-ui';
 import { initialValue, withConsts } from '@eduworld/ops-ui/game-console';
-import { Alert, Button, Card, Flex, Form, Input, Typography } from 'antd';
+import { Alert, Button, Card, Flex, Form, Input } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -19,11 +20,18 @@ import { TITLE_MAX } from './ConfigEditorPage';
 import { EventCreatePage } from './EventCreatePage';
 
 export function CreateConfigPage() {
+  const { t } = useTranslation();
   const { configType } = useParams();
   const wide = useMediaQuery(EDITOR_MIN_WIDTH_QUERY);
   if (!isConfigType(configType)) return <GameOpsError error={null} />;
-  if (!wide) return <LargeScreenRequired />;
   const def = CONFIG_TYPES[configType];
+  if (!wide)
+    return (
+      <>
+        <PageHeader title={def.builder === 'event' ? t('gameOps.event.createTitle') : t('gameOps.create.title', { type: t(`gameOps.type.${def.type}`) })} />
+        <LargeScreenRequired />
+      </>
+    );
   if (def.builder === 'event') return <EventCreatePage def={def} />;
   return <CreateForm def={def} />;
 }
@@ -42,7 +50,7 @@ function CreateForm({ def }: { def: ConfigTypeDef }) {
   const errors = fieldErrorsOf(create.error, t, (k) => i18n.exists(k));
   return (
     <Flex vertical gap="middle" data-testid="create-config">
-      <Typography.Title level={1}>{t('gameOps.create.title', { type: t(`gameOps.type.${def.type}`) })}</Typography.Title>
+      <PageHeader title={t('gameOps.create.title', { type: t(`gameOps.type.${def.type}`) })} />
       <Card>
         <Flex vertical gap="middle">
           <Alert type="info" showIcon message={t('gameOps.create.hint')} />

@@ -3,8 +3,8 @@
 // (participants, participation rate, community goal progress, milestone claims, rewards granted, "Cập nhật lúc") and
 // the emergency operations (EventRunActions). The selected run is looked up again in the reloaded rows, so a 409 or a
 // finished operation shows the current status. Display only (AGENTS R1).
-import { SearchSelect } from '@eduworld/ops-ui';
-import { Button, Card, Descriptions, Empty, Flex, Progress, Spin, Table, Tag, Typography } from 'antd';
+import { EmptyState, SearchSelect } from '@eduworld/ops-ui';
+import { Button, Card, Descriptions, Flex, Progress, Spin, Table, Tag, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -98,7 +98,7 @@ export function EventMonitorPage() {
         pagination={false}
         scroll={{ x: true }}
         dataSource={runs.rows}
-        locale={{ emptyText: <Empty description={t('liveOps.events.empty')} /> }}
+        locale={{ emptyText: <EmptyState compact title={t('liveOps.events.empty')} /> }}
         onRow={(r) => ({ onClick: () => setSelectedId(r.event_run_id) })}
         rowClassName={(r) => (r.event_run_id === selectedId ? 'ant-table-row-selected' : '')}
         columns={[

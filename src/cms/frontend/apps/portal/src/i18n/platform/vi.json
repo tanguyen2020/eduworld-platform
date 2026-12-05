@@ -47,7 +47,6 @@
     "learning_material": "Học liệu"
   },
   "tenants": {
-    "description": "Trường, đơn vị nhiều trường và tenant chung dùng EduWorld; tạo, sửa, kết nối SIS và tạm dừng.",
     "toolbar": "Lọc danh sách tenant",
     "emptyTitle": "Không có tenant phù hợp",
     "emptyHint": "Đổi từ khóa hoặc loại tenant, hoặc tạo tenant mới.",
@@ -75,10 +74,10 @@
     "duplicate": "Mã tenant hoặc alias đã tồn tại.",
     "qa": {
       "label": "Tenant QA",
-      "help": "Tenant chỉ chứa tài khoản kiểm thử (synthetic monitoring). Dữ liệu của tenant không tính vào Game Analytics và tổng hợp học tập platform.",
+      "help": "Tenant chỉ chứa tài khoản kiểm thử (synthetic monitoring). Dữ liệu của tenant không tính vào Phân tích game và tổng hợp học tập platform.",
       "commonDisabled": "Tenant chung không thể đánh dấu QA.",
       "confirmOnTitle": "Đánh dấu {{name}} là tenant QA?",
-      "confirmOnContent": "Toàn bộ dữ liệu của tenant này, kể cả dữ liệu đã ghi trước khi đánh dấu, sẽ bị loại khỏi Game Analytics và tổng hợp học tập platform. Trong thời gian đánh dấu, sự kiện của tenant không được ghi vào analytics: nếu sau này bỏ cờ, dữ liệu của khoảng thời gian đã đánh dấu sẽ không được bổ sung lại (không backfill).",
+      "confirmOnContent": "Toàn bộ dữ liệu của tenant này, kể cả dữ liệu đã ghi trước khi đánh dấu, sẽ bị loại khỏi Phân tích game và tổng hợp học tập platform. Trong thời gian đánh dấu, sự kiện của tenant không được ghi vào analytics: nếu sau này bỏ cờ, dữ liệu của khoảng thời gian đã đánh dấu sẽ không được bổ sung lại (không backfill).",
       "confirmOffTitle": "Bỏ đánh dấu QA của {{name}}?",
       "confirmOffContent": "Dữ liệu ghi trước khi đánh dấu (còn trong thời hạn lưu) sẽ xuất hiện lại trong dashboard. Dữ liệu trong thời gian đã đánh dấu không có và không được bổ sung lại (không backfill).",
       "confirm": "Xác nhận",
@@ -111,7 +110,9 @@
     "unassignContent": "Tenant sẽ không còn thấy dữ liệu này. Lịch sử học tập và bài đã giao giữ nguyên.",
     "unassigned": "Đã gỡ gán.",
     "removeDefault": "Bỏ luôn quy tắc gán mặc định cho tenant mới",
-    "removeDefaultHint": "Tenant tạo sau sẽ không còn được gán tự động dữ liệu này."
+    "removeDefaultHint": "Tenant tạo sau sẽ không còn được gán tự động dữ liệu này.",
+    "toolbar": "Gán cho tenant",
+    "emptyTitle": "Dữ liệu này chưa gán cho tenant nào"
   },
   "clone": {
     "stepSource": "Nguồn",
@@ -157,13 +158,16 @@
     "restoreTitle": "Khôi phục \"{{title}}\"",
     "restored": "Đã khôi phục.",
     "notRestorable": "Đã có bản ghi mới cùng mã",
-    "mergedAccount": "Tài khoản đã gộp chỉ xem, không khôi phục"
+    "mergedAccount": "Tài khoản đã gộp chỉ xem, không khôi phục",
+    "toolbar": "Lọc thùng rác",
+    "emptyTitle": "Thùng rác trống",
+    "emptyHint": "Bản ghi bị xóa của loại dữ liệu và tenant đang chọn sẽ hiện ở đây để khôi phục."
   },
   "catalog": {
     "countries": "Quốc gia",
     "provinces": "Tỉnh/thành",
     "schools": "Danh mục trường",
-    "import": "Import trường (CSV)",
+    "import": "Nhập trường từ CSV",
     "countryCode": "Mã quốc gia",
     "nameVi": "Tên tiếng Việt",
     "nameEn": "Tên tiếng Anh",
@@ -224,12 +228,15 @@
     "sources": {
       "sis": "SIS",
       "manual": "Thủ công",
-      "import": "Import"
+      "import": "Nhập tệp"
     },
     "schoolSearch": "Tìm theo tên/mã trường (từ 2 ký tự)",
     "allSchoolStatuses": "Mọi trạng thái",
     "selectTenants": "Chọn ít nhất một tenant ở bộ lọc tenant để xem danh mục trường.",
-    "sameProvince": "Đơn vị mới phải khác đơn vị cũ."
+    "sameProvince": "Đơn vị mới phải khác đơn vị cũ.",
+    "schoolToolbar": "Lọc danh mục trường",
+    "schoolEmpty": "Không có trường phù hợp bộ lọc",
+    "provinceToolbar": "Lọc tỉnh/thành"
   },
   "import": {
     "file": "Tệp CSV",
@@ -321,12 +328,14 @@
     "schoolTasksConfirmTitle": "Đổi cấu hình \"Nhà trường giao\" trong game?",
     "schoolTasksConfirmOn": "Học sinh trong phạm vi này sẽ thấy mục \"Nhà trường giao\" (kể cả bài đã giao) ở lần đăng nhập kế tiếp.",
     "schoolTasksConfirmOff": "Học sinh trong phạm vi này sẽ không thấy mục \"Nhà trường giao\" trong game; bài giao vẫn được lưu.",
-    "schoolTasksMissing": "Chưa có cấu hình này trên server (cần migration F141)."
+    "schoolTasksMissing": "Chưa có cấu hình này trên server (cần migration F141).",
+    "runsToolbar": "Lọc lượt dọn",
+    "runsEmpty": "Chưa có lượt dọn học sinh nào"
   },
   "access": {
     "tabUsers": "Người dùng",
     "tabRoles": "Role",
-    "tabPermissions": "Permission catalog",
+    "tabPermissions": "Danh mục quyền",
     "tabUserRoles": "UserRole"
   },
   "scopeKind": {
@@ -347,7 +356,8 @@
     "search": "Tìm theo mã",
     "roles": "Role đang chứa",
     "catalogVersion": "Phiên bản catalog: {{version}}",
-    "readOnly": "Permission được định nghĩa trong mã nguồn — chỉ xem, không thêm/sửa/xóa ở đây."
+    "readOnly": "Permission được định nghĩa trong mã nguồn — chỉ xem, không thêm/sửa/xóa ở đây.",
+    "toolbar": "Lọc quyền"
   },
   "roles": {
     "code": "Mã role",
@@ -378,7 +388,9 @@
     "permissionsRequired": "Chọn ít nhất một permission.",
     "scopeNotAllowed": "Permission không hợp lệ với phạm vi của role: {{codes}}",
     "appliesWithin": "Đã lưu. Thay đổi áp dụng trong ≤ {{seconds}} giây cho {{users}} người đang có role.",
-    "gone": "Role không còn tồn tại (đã bị xóa). Quay về danh sách."
+    "gone": "Role không còn tồn tại (đã bị xóa). Quay về danh sách.",
+    "toolbar": "Lọc role",
+    "emptyTitle": "Không có role phù hợp bộ lọc"
   },
   "userRoles": {
     "memberTenantsHelp": "Chỉ các tenant mà tài khoản đang thuộc.",
@@ -419,7 +431,9 @@
     "revoke": "Thu hồi",
     "revokeTitle": "Thu hồi role {{role}}",
     "revokeConsequence": "Người dùng mất quyền của role này trong ≤ {{seconds}} giây.",
-    "revoked": "Đã thu hồi. Thay đổi áp dụng trong ≤ {{seconds}} giây."
+    "revoked": "Đã thu hồi. Thay đổi áp dụng trong ≤ {{seconds}} giây.",
+    "toolbar": "Lọc gán role",
+    "emptyTitle": "Không có gán role phù hợp"
   },
   "users": {
     "platformOnlyHint": "Chưa chọn tenant: danh sách chỉ gồm nhân sự platform. Chọn tenant ở bộ lọc tenant để xem tài khoản thuộc các tenant đó.",
@@ -508,7 +522,9 @@
     "evidenceParentEmail": "Email phụ huynh (đã che)",
     "evidenceNoEmail": "Không có",
     "evidenceConfirmedAt": "Phụ huynh xác nhận email",
-    "evidenceNotConfirmed": "Chưa xác nhận"
+    "evidenceNotConfirmed": "Chưa xác nhận",
+    "toolbar": "Lọc người dùng",
+    "emptyTitle": "Không có người dùng phù hợp bộ lọc"
   },
   "audit": {
     "tabSystem": "Toàn hệ thống",
@@ -544,7 +560,10 @@
     "apply": "Lọc",
     "tenantHint": "Không chọn tenant: chỉ bản ghi platform.",
     "permissionsHint": "Mọi hành động role.* và user_role.* trong một danh sách; chọn Hành động để xem riêng một loại.",
-    "allPermissionActions": "Mọi hành động role.*, user_role.*"
+    "allPermissionActions": "Mọi hành động role.*, user_role.*",
+    "toolbar": "Lọc nhật ký",
+    "emptyTitle": "Không có nhật ký trong khoảng này",
+    "emptyHint": "Đổi khoảng thời gian hoặc bộ lọc rồi bấm Lọc."
   },
   "loginEvents": {
     "student": "Học sinh",
@@ -573,7 +592,10 @@
       "cleanup": "Dọn tài khoản",
       "client_crash": "Ứng dụng bị lỗi",
       "curfew": "Giờ giới nghiêm"
-    }
+    },
+    "toolbar": "Lọc lượt đăng nhập",
+    "emptyTitle": "Không có lượt đăng nhập trong khoảng này",
+    "emptyHint": "Đổi khoảng thời gian hoặc bộ lọc tenant rồi bấm Lọc."
   },
   "featureFlags": {
     "key": "Mã",
@@ -613,7 +635,9 @@
     },
     "protectedHelp": "Mục được bảo vệ: không tắt được.",
     "saved": "Đã lưu. Thay đổi áp dụng sau vài chục giây.",
-    "stale": "Đã có người sửa. Giá trị mới (phiên bản {{version}}) đã được tải lại — kiểm tra rồi lưu lại."
+    "stale": "Đã có người sửa. Giá trị mới (phiên bản {{version}}) đã được tải lại — kiểm tra rồi lưu lại.",
+    "toolbar": "Lọc menu & action",
+    "emptyTitle": "Không có menu/action phù hợp bộ lọc"
   },
   "integrations": {
     "readOnly": "Chỉ xem, để đối chiếu khi hỗ trợ trường. Không hiển thị secret, credential hay token.",
@@ -685,6 +709,11 @@
     "runKind": "Kiểu",
     "startedAt": "Bắt đầu",
     "finishedAt": "Kết thúc",
-    "rejectedRows": "Bản ghi lỗi"
+    "rejectedRows": "Bản ghi lỗi",
+    "sisToolbar": "Lọc kết nối SIS",
+    "sisEmpty": "Không có kết nối SIS phù hợp"
+  },
+  "reports": {
+    "toolbar": "Chọn tenant và khoảng thời gian"
   }
 }

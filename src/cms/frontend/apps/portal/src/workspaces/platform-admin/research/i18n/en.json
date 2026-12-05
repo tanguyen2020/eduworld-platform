@@ -104,7 +104,9 @@
     "activatedAt": "Activated",
     "completedAt": "Completed",
     "cohorts": "Cohorts / pairs",
-    "cohortCount": "{{cohorts}} cohorts · {{pairs}} pairs"
+    "cohortCount": "{{cohorts}} cohorts · {{pairs}} pairs",
+    "toolbar": "Filter the studies",
+    "emptyTitle": "No study yet"
   },
   "agreements": {
     "tab": "Participation agreements",
@@ -123,7 +125,8 @@
     "revoke": "Revoke",
     "revokeTitle": "Revoke agreement {{ref}}",
     "revokeHelp": "Revoking withdraws every student of the tenant from the running studies and moves them back to the control arm of every experiment.",
-    "revoked": "Agreement revoked."
+    "revoked": "Agreement revoked.",
+    "emptyTitle": "No data agreement for the chosen tenants"
   },
   "waves": {
     "tab": "Test waves",
@@ -256,7 +259,9 @@
     "students": "Students",
     "primary": "Primary metric",
     "logLoss": "Prediction log-loss",
-    "minutes": "Avg. study minutes"
+    "minutes": "Avg. study minutes",
+    "toolbar": "Filter the experiments",
+    "emptyTitle": "No experiment yet"
   },
   "cohorts": {
     "tab": "Cohorts (school, grade) and pairs",

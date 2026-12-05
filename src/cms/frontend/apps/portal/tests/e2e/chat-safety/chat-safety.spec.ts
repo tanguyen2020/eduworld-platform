@@ -44,7 +44,7 @@ test.describe('@F122 An toàn chat trên portal', () => {
     await spaGoto(page, '/live-ops/moderation-cases');
     const nav = page.getByRole('navigation', { name: NAV });
     await expect(nav.getByText('Hàng đợi case kiểm duyệt')).toBeVisible();
-    for (const m of ['Live dashboard', 'Game Analytics', 'Công tắc kiểm duyệt']) await expect(nav.getByText(m)).toHaveCount(0);
+    for (const m of ['Giám sát trực tiếp', 'Phân tích game', 'Công tắc kiểm duyệt']) await expect(nav.getByText(m)).toHaveCount(0);
     await a11yBothThemes(page);
     await openSelect(page, 'Lọc tenant');
     expect(tenantCalls.every((p) => p.endsWith('/case-tenants'))).toBe(true);

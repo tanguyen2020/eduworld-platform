@@ -1,7 +1,7 @@
 // Activities screen (F058 T001, T024; ADR-0090: menu `menu.content_studio.activities` of the generated catalog): the
 // list of learning activities (listCmsActivities, filter by type and status), step 1 "chọn loại" from the registry of
 // the backend ∩ the editors of this portal (F058-AC-01), the editor of a new or existing activity.
-import { Alert, Button, Card, Flex, List, Space, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Flex, List, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -14,7 +14,7 @@ import { ActivityEditorPage } from './ActivityEditorPage';
 import type { ActivityType } from './activityModel';
 import { activityEditor, offeredTypes } from './editorRegistry';
 import { useActivityList, useActivityTypes, type ActivityListFilter } from './useActivity';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, PageHeader, SearchSelect } from '@eduworld/ops-ui';
 import './editors';
 
 const label = (v: { vi?: string; en?: string } | undefined, en: boolean) => (en ? (v?.en ?? v?.vi) : (v?.vi ?? v?.en)) ?? '';
@@ -53,7 +53,7 @@ export function ActivityTypeStep() {
   );
 }
 
-function ActivityList({ title }: { title: string }) {
+function ActivityList({ title, description }: { title: string; description?: string }) {
   const { t, i18n } = useTranslation();
   const access = useContentAccess();
   const [type, setType] = useState<ActivityType | undefined>();
@@ -61,22 +61,21 @@ function ActivityList({ title }: { title: string }) {
   const list = useActivityList({ activity_type: type, status });
   const types = useActivityTypes();
   const en = i18n.language.startsWith('en');
+  const createAction = (primary: boolean) =>
+    access.activity.write ? (
+      <ActionGate actionKey="action.content_studio.activities.edit">
+        <Link to="new">
+          <Button type={primary ? 'primary' : 'default'}>{t('content_studio.activity.create')}</Button>
+        </Link>
+      </ActionGate>
+    ) : null;
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center">
-        <Typography.Title level={1}>{title}</Typography.Title>
-        {access.activity.write && (
-          <ActionGate actionKey="action.content_studio.activities.edit">
-            <Link to="new">
-              <Button type="primary">{t('content_studio.activity.create')}</Button>
-            </Link>
-          </ActionGate>
-        )}
-      </Flex>
-      <Space>
+      <PageHeader title={title} description={description} extra={createAction(true)} />
+      <ListToolbar label={t('content_studio.activity.toolbar')}>
         <SearchSelect allowClear aria-label={t('content_studio.activity.filterType')} placeholder={t('content_studio.activity.filterType')} style={{ minWidth: 200 }} value={type} options={(types.data?.data ?? []).map((x) => ({ value: x.activity_type, label: activityEditor(x.activity_type) ? t(activityEditor(x.activity_type)!.labelKey) : x.activity_type }))} onChange={(v?: ActivityType) => setType(v)} />
         <SearchSelect allowClear aria-label={t('content_studio.activity.filterStatus')} placeholder={t('content_studio.activity.filterStatus')} style={{ minWidth: 160 }} value={status} options={CONTENT_STATUSES.map((s) => ({ value: s, label: t(`content_studio.status.${s}`) }))} onChange={(v?: ActivityListFilter['status']) => setStatus(v)} />
-      </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
       <Table
         rowKey="activity_id"
@@ -84,6 +83,14 @@ function ActivityList({ title }: { title: string }) {
         data-testid="activity-list"
         dataSource={list.rows}
         pagination={false}
+        locale={{
+          emptyText:
+            type || status ? (
+              <EmptyState compact title={t('content_studio.activity.emptyFiltered')} description={t('content_studio.activity.emptyFilteredHint')} />
+            ) : (
+              <EmptyState compact title={t('content_studio.activity.emptyTitle')} description={t('content_studio.activity.emptyHint')} action={createAction(false)} />
+            ),
+        }}
         columns={[
           { title: t('content_studio.builder.title'), render: (_, a) => <Link to={a.activity_id}>{label(a.title as never, en) || a.activity_id}</Link> },
           { title: t('content_studio.activity.type'), render: (_, a) => (activityEditor(a.activity_type) ? t(activityEditor(a.activity_type)!.labelKey) : a.activity_type) },
@@ -113,10 +120,10 @@ function EditActivity() {
   return <ActivityEditorPage id={id} />;
 }
 
-export function ActivitiesScreen({ title }: { title: string }) {
+export function ActivitiesScreen({ title, description }: { title: string; description?: string }) {
   return (
     <Routes>
-      <Route index element={<ActivityList title={title} />} />
+      <Route index element={<ActivityList title={title} description={description} />} />
       <Route path="new" element={<NewActivity />} />
       <Route path=":id" element={<EditActivity />} />
     </Routes>

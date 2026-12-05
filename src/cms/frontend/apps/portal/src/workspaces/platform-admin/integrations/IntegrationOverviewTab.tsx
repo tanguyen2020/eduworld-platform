@@ -3,6 +3,7 @@
 // gateway URLs ("Chưa cấu hình" when null) and the route groups prefix → gateway → service generated at build time from
 // the route-as-code file (OQ F059-12; "Chưa có dữ liệu" when the list is empty); SIS connections by status. Only named schema fields are rendered (no secret, no field
 // outside the schema); configuration changes go through realm-as-code / route-as-code (F004).
+import { EmptyState } from '@eduworld/ops-ui';
 import { Card, Descriptions, Space, Table, Tag, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
@@ -21,12 +22,12 @@ function RouteGroups({ groups }: { groups: RouteGroup[] }) {
   return (
     <section aria-label={t('platform.integrations.routeGroups')} data-testid="route-groups">
       <Typography.Text strong>{t('platform.integrations.routeGroups')}</Typography.Text>
-      <Table<RouteGroup>
+      <Table<RouteGroup> scroll={{ x: true }}
         size="small"
         rowKey={(g) => `${g.gateway} ${g.prefix}`}
         dataSource={groups}
         pagination={false}
-        locale={{ emptyText: t('platform.integrations.noData') }}
+        locale={{ emptyText: <EmptyState compact title={t('platform.integrations.noData')} /> }}
         columns={[
           { key: 'prefix', title: t('platform.integrations.routePrefix'), render: (_, g) => <Typography.Text code>{g.prefix}</Typography.Text> },
           { key: 'gateway', title: t('platform.integrations.routeGateway'), render: (_, g) => <Tag>{t(`platform.integrations.gatewayKind.${g.gateway}`)}</Tag> },

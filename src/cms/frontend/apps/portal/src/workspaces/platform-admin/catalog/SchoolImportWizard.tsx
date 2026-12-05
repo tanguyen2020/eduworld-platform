@@ -23,7 +23,7 @@ function ImportResult({ job, title }: { job: SchoolImportJob; title: string }) {
         </Typography.Text>
       </Space>
       {job.errors?.length ? (
-        <Table<ImportError>
+        <Table<ImportError> scroll={{ x: true }}
           rowKey={(r) => `${r.row}:${r.field ?? ''}:${r.code}`}
           size="small"
           pagination={false}

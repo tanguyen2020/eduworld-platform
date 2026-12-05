@@ -104,7 +104,9 @@
     "activatedAt": "Kích hoạt lúc",
     "completedAt": "Kết thúc lúc",
     "cohorts": "Cụm / cặp",
-    "cohortCount": "{{cohorts}} cụm · {{pairs}} cặp"
+    "cohortCount": "{{cohorts}} cụm · {{pairs}} cặp",
+    "toolbar": "Lọc nghiên cứu",
+    "emptyTitle": "Chưa có nghiên cứu nào"
   },
   "agreements": {
     "tab": "Thỏa thuận tham gia",
@@ -123,7 +125,8 @@
     "revoke": "Thu hồi",
     "revokeTitle": "Thu hồi thỏa thuận {{ref}}",
     "revokeHelp": "Thu hồi sẽ rút toàn bộ học sinh của tenant khỏi mọi nghiên cứu đang chạy và đưa các em về nhánh control của mọi thử nghiệm.",
-    "revoked": "Đã thu hồi thỏa thuận."
+    "revoked": "Đã thu hồi thỏa thuận.",
+    "emptyTitle": "Chưa có thỏa thuận dữ liệu cho tenant đã chọn"
   },
   "waves": {
     "tab": "Đợt kiểm tra",
@@ -256,7 +259,9 @@
     "students": "Học sinh",
     "primary": "Chỉ số chính",
     "logLoss": "Log-loss dự đoán",
-    "minutes": "Phút học TB"
+    "minutes": "Phút học TB",
+    "toolbar": "Lọc thử nghiệm",
+    "emptyTitle": "Chưa có thử nghiệm nào"
   },
   "cohorts": {
     "tab": "Cụm (trường, khối) và cặp",

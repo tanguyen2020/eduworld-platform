@@ -5,7 +5,7 @@
 // schema); F059 screens are platform-only (403 page, chunk D not loaded for ad.truong.a / cm.noidung / sm.antoan);
 // 403 PERMISSION_DENIED shows its trace id (no MFA step-up, ADR-0094); a turned-off menu is hidden and its
 // `403 FEATURE_DISABLED` reloads permissions; protected menus stay. Backend = MOCK.
-import { cleanup, configure, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
 import { ACCOUNTS, MockPortalBackend, permissionsOf, problem, renderPortal, stopPortals } from '../../../test/portal-harness';
@@ -19,6 +19,12 @@ afterEach(() => {
   stopPortals();
   tenantFilterStore.reset();
 });
+
+/** F143 accordion sidebar: only the group of the current page is open — open the menu's group, then find its link. */
+async function expectNavLink(name: string, group: string) {
+  if (!screen.queryByRole('link', { name })) fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(group) }));
+  expect(await screen.findByRole('link', { name })).toBeInTheDocument();
+}
 
 const F059_URLS = ['/platform-admin/access-control', '/platform-admin/audit-logs', '/platform-admin/student-activity', '/platform-admin/feature-toggles', '/platform-admin/integrations'];
 
@@ -90,7 +96,7 @@ describe('Bảo vệ màn F059 (F059-AC-24)', () => {
     await renderPortal({ url: '/platform-admin/audit-logs', backend });
     expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Nhật ký toàn hệ thống' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Người dùng & phân quyền' })).toBeInTheDocument();
+    await expectNavLink('Người dùng & phân quyền', 'Tenant & người dùng');
   });
 });
 
@@ -110,7 +116,7 @@ describe('Menu/action tắt (F059-AC-28)', () => {
     await renderAccess('/platform-admin/student-activity', { disabledMenus: ['menu.platform_admin.student_activity'] });
     expect((await screen.findAllByText('Tính năng đang tắt')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: 'Hoạt động đăng nhập game' })).toBeNull();
-    for (const name of ['Người dùng & phân quyền', 'Nhật ký toàn hệ thống', 'Bật/tắt menu & action']) expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    for (const [name, group] of [['Người dùng & phân quyền', 'Tenant & người dùng'], ['Nhật ký toàn hệ thống', 'Lưu trữ & nhật ký'], ['Bật/tắt menu & action', 'Cấu hình']] as const) await expectNavLink(name, group);
   });
 
   it('turned-off assign action hides "Gán role" / "Thu hồi"; 403 FEATURE_DISABLED on login events reloads permissions', async () => {

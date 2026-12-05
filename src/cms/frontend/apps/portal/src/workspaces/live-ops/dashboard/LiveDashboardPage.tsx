@@ -36,7 +36,7 @@ function OverviewTab() {
   );
 }
 
-export function LiveDashboardScreen({ title }: { title: string }) {
+export function LiveDashboardScreen({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const canView = useActionEnabled('action.live_ops.live_dashboard.view');
   const canStats = useActionEnabled('action.game_ops.events.stats');
@@ -46,7 +46,7 @@ export function LiveDashboardScreen({ title }: { title: string }) {
   ];
   return (
     <section aria-labelledby="ew-menu-title">
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       {items.length ? <Tabs items={items} destroyOnHidden /> : <Alert type="info" showIcon message={t('shell.featureDisabled.title')} />}
     </section>
   );

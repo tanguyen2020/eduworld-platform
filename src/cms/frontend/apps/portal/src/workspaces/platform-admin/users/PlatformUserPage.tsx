@@ -23,7 +23,7 @@ import { GrantUserRoleDialog, type GrantPreset } from '../user-roles/GrantUserRo
 import { accountKindOf, memberTenantsOf } from '../user-roles/grantableRoles';
 import { CreateUserDialog, type CreateKind } from './CreateUserDialog';
 import { UserDetailDrawer } from './UserDetailDrawer';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 const grantPreset = (u: User): GrantPreset => {
   const members = memberTenantsOf(u);
@@ -106,7 +106,7 @@ export function PlatformUserPage() {
 
   return (
     <section aria-label={t('platform.access.tabUsers')}>
-      <Space wrap>
+      <ListToolbar label={t('platform.users.toolbar')}>
         <TenantFilter />
         <SearchSelect
           aria-label={t('platform.users.userType')}
@@ -142,13 +142,13 @@ export function PlatformUserPage() {
         ) : (
           <Alert type="info" showIcon message={t('platform.common.largeScreenReadOnly')} />
         )}
-      </Space>
+      </ListToolbar>
       <Typography.Paragraph type="secondary">{t(accounts.platformOnly ? 'platform.users.platformOnlyHint' : 'platform.users.membersHint')}</Typography.Paragraph>
       {search && search.trim().length < (LIMITS.platformUserSearch.minLength ?? 0) ? (
         <Typography.Text type="secondary">{t('platform.users.searchMin', { min: LIMITS.platformUserSearch.minLength })}</Typography.Text>
       ) : null}
       {accounts.error ? <ProblemMessage error={accounts.error} /> : null}
-      <Table rowKey="user_id" columns={columns} dataSource={accounts.rows} loading={accounts.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="user_id" columns={columns} dataSource={accounts.rows} loading={accounts.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.users.emptyTitle')} /> }} />
       {accounts.hasNextPage ? (
         <Button onClick={() => accounts.fetchNextPage()} loading={accounts.isFetchingNextPage}>
           {t('platform.common.loadMore')}

@@ -18,11 +18,11 @@ import { BulkApproveDialog } from './BulkApproveDialog';
 import { dueAt, isOverdue, taskKey, type ReviewTask } from './reviewRules';
 import { ReviewTaskPage } from './ReviewTaskPage';
 import { useReviewTasks, type ReviewFilters } from './useReviewTasks';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, PageHeader, SearchSelect } from '@eduworld/ops-ui';
 
 type Row = ReviewTask & { key: string };
 
-function ReviewQueue({ title }: { title: string }) {
+function ReviewQueue({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { platform } = useContentAccess();
@@ -64,10 +64,17 @@ function ReviewQueue({ title }: { title: string }) {
   return (
     <section aria-labelledby="ew-cs-reviews">
       <Flex vertical gap="middle">
-        <Typography.Title level={1} id="ew-cs-reviews">
-          {title}
-        </Typography.Title>
-        <Flex gap="small" wrap align="center">
+        <PageHeader title={title} titleId="ew-cs-reviews" description={description} />
+        <ListToolbar
+          label={t('content_studio.review.toolbar')}
+          actions={
+            <ActionGate actionKey="action.content_studio.reviews.view">
+              <Button disabled={selected.length === 0} onClick={() => setBulk(rows.filter((x) => selected.includes(taskKey(x))))}>
+                {t('content_studio.review.bulk', { count: selected.length })}
+              </Button>
+            </ActionGate>
+          }
+        >
           <SearchSelect
             allowClear
             aria-label={t('content_studio.review.col.lane')}
@@ -88,12 +95,7 @@ function ReviewQueue({ title }: { title: string }) {
             <Switch aria-label={t('content_studio.review.mine')} checked={!!f.mine} onChange={(mine) => setF({ ...f, mine })} />
             <Typography.Text>{t('content_studio.review.mine')}</Typography.Text>
           </Flex>
-          <ActionGate actionKey="action.content_studio.reviews.view">
-            <Button disabled={selected.length === 0} onClick={() => setBulk(rows.filter((x) => selected.includes(taskKey(x))))}>
-              {t('content_studio.review.bulk', { count: selected.length })}
-            </Button>
-          </ActionGate>
-        </Flex>
+        </ListToolbar>
         {q.error ? <ProblemMessage error={q.error} /> : null}
         <ResponsiveTable<Row>
           rowKey="key"
@@ -109,6 +111,7 @@ function ReviewQueue({ title }: { title: string }) {
           onLoadMore={() => void q.fetchNextPage()}
           rowSelection={{ selectedRowKeys: selected, onChange: (k) => setSelected(k as string[]) }}
           loadMoreLabel={t('content_studio.loadMore')}
+          empty={<EmptyState compact title={t('content_studio.review.emptyTitle')} description={t('content_studio.review.emptyHint')} />}
         />
       </Flex>
       <BulkApproveDialog
@@ -134,10 +137,10 @@ function TaskRoute() {
   return <ReviewTaskPage item={item} version={Number(version)} />;
 }
 
-export function ReviewsScreen({ title }: { title: string }) {
+export function ReviewsScreen({ title, description }: { title: string; description?: string }) {
   return (
     <Routes>
-      <Route index element={<ReviewQueue title={title} />} />
+      <Route index element={<ReviewQueue title={title} description={description} />} />
       <Route path=":contentType/:contentId/:version" element={<TaskRoute />} />
     </Routes>
   );

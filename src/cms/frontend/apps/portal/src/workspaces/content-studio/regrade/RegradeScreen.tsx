@@ -1,7 +1,8 @@
 // RegradeScreen (F058 T049, F058-AC-23; menu `menu.content_studio.regrade` of the catalog): the requests of system
 // re-evaluation of one question or activity version (listRegradeRequests) and the status of a request, opened from the
 // version page or by version id. Read only; requests are created from the version page (RegradeEntryButton).
-import { Button, Descriptions, Flex, Input, Segmented, Table, Tag, Typography } from 'antd';
+import { EmptyState, ListToolbar, PageHeader } from '@eduworld/ops-ui';
+import { Button, Descriptions, Flex, Input, Segmented, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
@@ -10,7 +11,7 @@ import { useRegradeHistory, useRegradeStatus, type RegradeScope } from '../../..
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function RegradeScreen({ title }: { title: string }) {
+export function RegradeScreen({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const access = useContentAccess();
   const [scope, setScope] = useState<RegradeScope>('question_version');
@@ -21,18 +22,18 @@ export function RegradeScreen({ title }: { title: string }) {
   const status = useRegradeStatus(open);
   return (
     <Flex vertical gap="middle">
-      <Typography.Title level={1}>{title}</Typography.Title>
-      <Typography.Paragraph type="secondary">{t('content_studio.regrade.screenHelp')}</Typography.Paragraph>
-      <Flex gap="small">
+      <PageHeader title={title} description={description} />
+      <ListToolbar label={t('content_studio.regrade.toolbar')}>
         <Segmented value={scope} onChange={(v) => setScope(v as RegradeScope)} options={(['question_version', 'activity_version'] as const).map((s) => ({ value: s, label: t(`content_studio.regrade.scopes.${s}`) }))} />
         <Input aria-label={t('content_studio.regrade.versionId')} placeholder={t('content_studio.regrade.versionId')} maxLength={36} value={versionId} onChange={(e) => setVersionId(e.target.value)} style={{ maxWidth: 360 }} />
-      </Flex>
+      </ListToolbar>
       {history.error ? <ProblemMessage error={history.error} /> : null}
       <Table
         rowKey="regrade_request_id"
         loading={history.isFetching}
         pagination={false}
         data-testid="regrade-screen-history"
+        locale={{ emptyText: <EmptyState compact title={t('content_studio.regrade.emptyTitle')} description={t(valid ? 'content_studio.regrade.emptyHint' : 'content_studio.regrade.emptyPickHint')} /> }}
         dataSource={history.rows}
         footer={
           history.hasNextPage

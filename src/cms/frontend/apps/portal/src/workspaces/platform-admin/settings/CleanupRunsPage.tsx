@@ -4,6 +4,7 @@
 // (reason 3..500) → cancelStudentCleanupRun (OQ F057-2). Both send Idempotency-Key (kept when the same request is
 // retried) and X-Tenant-Id = tenant of the run. The backend decides whether the run can still be approved/cancelled (409).
 import { App as AntApp, Button, Card, Space, Table, Tag } from 'antd';
+import { EmptyState, ListToolbar } from '@eduworld/ops-ui';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -74,12 +75,12 @@ export function CleanupRunsCard() {
 
   return (
     <Card title={t('platform.settings.runsTitle')}>
-      <Space wrap>
+      <ListToolbar label={t('platform.settings.runsToolbar')}>
         <TenantFilter />
-      </Space>
+      </ListToolbar>
       {runs.error ? <ProblemMessage error={runs.error} /> : null}
       {approve.error ? <ProblemMessage error={approve.error} /> : null}
-      <Table rowKey="run_id" columns={columns} dataSource={runs.rows} loading={runs.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="run_id" columns={columns} dataSource={runs.rows} loading={runs.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.settings.runsEmpty')} /> }} />
       {runs.hasNextPage ? (
         <Button onClick={() => runs.fetchNextPage()} loading={runs.isFetchingNextPage}>
           {t('platform.common.loadMore')}

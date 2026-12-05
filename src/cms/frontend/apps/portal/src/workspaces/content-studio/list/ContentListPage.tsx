@@ -22,7 +22,7 @@ import { ContentFilters } from './ContentFilters';
 import { DeleteContentDialog } from './DeleteContentDialog';
 import { filtersStorageKey, loadFilters, saveFilters, useContentList, type ContentFiltersValue, type ContentRow, type ListType } from './useContentList';
 
-export function ContentListPage({ type, title }: { type: ListType; title: string }) {
+export function ContentListPage({ type, title, description }: { type: ListType; title: string; description?: string }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { userKey } = useSession();
@@ -88,7 +88,7 @@ export function ContentListPage({ type, title }: { type: ListType; title: string
         <PageHeader
           title={title}
           titleId={`ew-cs-list-${type}`}
-          description={t(`content_studio.list.description.${type}`, { defaultValue: '' }) || undefined}
+          description={description}
           extra={
             <>
             {type === 'question' && (

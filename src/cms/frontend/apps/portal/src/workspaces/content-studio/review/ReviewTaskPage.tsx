@@ -4,7 +4,7 @@
 // required + per-field comments sent as `field_comments[]` — JSON pointer path, ≤ 50, OQ F054-1). Comments of an
 // earlier rejection of the same version are shown above. The author of the version gets no decision buttons (the
 // server refuses anyway: reviewer ≠ author). Deciding works on every breakpoint; the diff needs ≥ 1024 px.
-import { DomainTag } from '@eduworld/ops-ui';
+import { DomainTag, PageHeader } from '@eduworld/ops-ui';
 import { Alert, AutoComplete, App as AntApp, Button, Card, Checkbox, Flex, Form, Input, Modal, Result, Skeleton, Space, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -68,10 +68,7 @@ export function ReviewTaskPage({ item, version }: { item: ItemRef; version: numb
 
   return (
     <Flex vertical gap="middle" data-testid="review-task">
-      <Flex align="center" gap="small" wrap>
-        <Typography.Title level={1}>{t('content_studio.review.taskTitle', { type: t(`content_studio.contentType.${item.contentType}`), version })}</Typography.Title>
-        <DomainTag kind="content_status" value={v.status} />
-      </Flex>
+      <PageHeader title={t('content_studio.review.taskTitle', { type: t(`content_studio.contentType.${item.contentType}`), version })} extra={<DomainTag kind="content_status" value={v.status} />} />
       {isAuthor && <Alert type="info" showIcon message={t('content_studio.review.ownContent')} />}
       <ReviewFieldComments item={item} version={version} />
       {decision.error ? <ProblemMessage error={decision.error} /> : null}

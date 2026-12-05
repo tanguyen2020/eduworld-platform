@@ -182,14 +182,14 @@ test.describe('@F122-live Safety Team ghi trong tenant của case', () => {
     const created = page.waitForResponse((r) => r.request().method() === 'POST' && /\/admin\/chat\/tenant-terms$/.test(new URL(r.url()).pathname));
     await add.getByRole('button', { name: 'Lưu', exact: true }).click();
     expect((await created).status()).toBeLessThan(300);
-    await page.getByRole('button', { name: 'Publish', exact: true }).click();
-    const pub = page.getByRole('dialog', { name: 'Publish danh mục' });
+    await page.getByRole('button', { name: 'Xuất bản', exact: true }).click();
+    const pub = page.getByRole('dialog', { name: 'Xuất bản danh mục' });
     await pub.getByLabel('Tóm tắt thay đổi', { exact: true }).fill('E2E F122 bước 15: thêm từ bổ sung');
-    await pub.getByRole('button', { name: 'Publish', exact: true }).click();
+    await pub.getByRole('button', { name: 'Xuất bản', exact: true }).click();
     await expect(pub.getByText('Tóm tắt phải có mã yêu cầu của tenant (YC-…).')).toBeVisible();
     await pub.getByLabel('Tóm tắt thay đổi', { exact: true }).fill('E2E F122 bước 15: thêm từ bổ sung YC-E2E-015');
     const published = page.waitForResponse((r) => r.request().method() === 'POST' && /tenant-terms:publish$/.test(new URL(r.url()).pathname));
-    await pub.getByRole('button', { name: 'Publish', exact: true }).click();
+    await pub.getByRole('button', { name: 'Xuất bản', exact: true }).click();
     expect((await published).status()).toBeLessThan(300);
     // step 16: allow_tenant_toggle = true → off then back on (restored); false → the switch is locked
     await page.getByRole('tab', { name: 'Nhóm từ', exact: true }).click();
@@ -268,7 +268,7 @@ test.describe('@F122-live quickstart T050 (các bước còn lại)', () => {
         await expect(page.getByRole('columnheader', { name: 'Hạn xử lý', exact: true })).toBeVisible();
         // only the Kiểm duyệt menus (F122-AC-24) — no Live dashboard / Game Analytics; F143 sidebar: "Trang chủ" then the
         // "Kiểm duyệt" group title (both menuitems), then its menus
-        await expect(nav.getByRole('menuitem')).toHaveText(['Trang chủ', 'Kiểm duyệt', 'Hàng đợi case kiểm duyệt', 'Sanction', 'Từ bổ sung của tenant']);
+        await expect(nav.getByRole('menuitem')).toHaveText(['Trang chủ', 'Kiểm duyệt', 'Hàng đợi case kiểm duyệt', 'Biện pháp xử lý', 'Từ bổ sung của tenant']);
         // step 1: tenant filter from listModerationCaseTenants (never listTenants), p1 of two tenants
         await openSelect(page, 'Lọc tenant');
         await expect(openOptions(page).first()).toBeVisible();
@@ -305,7 +305,7 @@ test.describe('@F122-live quickstart T050 (các bước còn lại)', () => {
         await page.getByRole('tab', { name: 'Từ', exact: true }).click({ timeout: 60_000 });
         const termsPane = page.locator('.ant-tabs-tabpane-active');
         await expect(termsPane.locator('.ant-table-tbody tr:not(.ant-table-measure-row)').first()).toBeVisible({ timeout: 30_000 });
-        for (const b of ['Thêm từ', 'Thêm nhóm từ', 'Publish', 'Xóa', 'Sửa']) await expect(page.getByRole('button', { name: b, exact: true })).toHaveCount(0);
+        for (const b of ['Thêm từ', 'Thêm nhóm từ', 'Xuất bản', 'Xóa', 'Sửa']) await expect(page.getByRole('button', { name: b, exact: true })).toHaveCount(0);
         const terms = (await termsPane.locator('.ant-table-tbody tr.ant-table-row td:first-child').allTextContents()).map((x) => x.trim()).filter(Boolean);
         const stored = await page.evaluate(() => JSON.stringify({ ...window.localStorage }) + JSON.stringify({ ...window.sessionStorage }));
         for (const term of terms) {
@@ -522,13 +522,13 @@ test.describe('@F122-live quickstart T050 (các bước còn lại)', () => {
         return;
       }
       const before = await versions.locator('.ant-table-tbody tr.ant-table-row').count();
-      await versions.getByRole('button', { name: 'Publish', exact: true }).click();
-      const dlg = page.getByRole('dialog', { name: 'Publish danh mục' });
-      await dlg.getByRole('button', { name: 'Publish', exact: true }).click();
+      await versions.getByRole('button', { name: 'Xuất bản', exact: true }).click();
+      const dlg = page.getByRole('dialog', { name: 'Xuất bản danh mục' });
+      await dlg.getByRole('button', { name: 'Xuất bản', exact: true }).click();
       await expect(dlg.locator('.ant-form-item-explain-error').first()).toBeVisible();
       await dlg.getByLabel('Tóm tắt thay đổi', { exact: true }).fill('E2E F122 bước 8: publish kiểm thử, nội dung không đổi');
       const published = apiResponse(page, /:publish$/, 'POST');
-      await dlg.getByRole('button', { name: 'Publish', exact: true }).click();
+      await dlg.getByRole('button', { name: 'Xuất bản', exact: true }).click();
       expect((await published).status()).toBeLessThan(300);
       await expect.poll(() => versions.locator('.ant-table-tbody tr.ant-table-row').count(), { timeout: 30_000 }).toBeGreaterThan(before);
     });

@@ -85,7 +85,7 @@ function AnalyticsExport({ filters }: { filters: AnalyticsFilters }) {
   );
 }
 
-export function GameAnalyticsScreen({ title }: { title: string }) {
+export function GameAnalyticsScreen({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const canView = useActionEnabled('action.live_ops.game_analytics.view');
@@ -98,6 +98,7 @@ export function GameAnalyticsScreen({ title }: { title: string }) {
       <Flex vertical gap="middle">
         <PageTitle
           title={title}
+          description={description}
           extra={
             desktop && canView ? (
               <ActionGate actionKey="action.live_ops.game_analytics.export">

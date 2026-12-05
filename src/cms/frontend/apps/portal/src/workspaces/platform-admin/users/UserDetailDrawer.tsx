@@ -100,7 +100,7 @@ export function UserDetailDrawer({ userId, user, onClose }: { userId: string; us
       {groupByTenant(roles.data ?? []).map(([tenantId, rows]) => (
         <section key={tenantId ?? 'platform'}>
           <TenantCell tenantId={tenantId} directory={directory} />
-          <Table
+          <Table scroll={{ x: true }}
             rowKey="user_role_id"
             size="small"
             pagination={false}

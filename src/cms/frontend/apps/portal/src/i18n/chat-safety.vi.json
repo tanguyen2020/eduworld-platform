@@ -70,7 +70,10 @@
       "severity": "Mức",
       "sla": "Hạn xử lý",
       "status": "Trạng thái",
-      "unassigned": "Chưa nhận"
+      "unassigned": "Chưa nhận",
+      "toolbar": "Lọc case",
+      "emptyTitle": "Không có case nào phù hợp",
+      "emptyHint": "Case mới xuất hiện ở đây khi tin nhắn bị báo cáo hoặc bị hệ thống gắn cờ."
     },
     "case": {
       "act": "Xử lý case",
@@ -185,7 +188,10 @@
       "periodOption": {
         "last30": "30 ngày gần đây",
         "all": "Mọi thời gian"
-      }
+      },
+      "toolbar": "Lọc thông báo",
+      "emptyTitle": "Chưa có thông báo nào gửi nhà trường",
+      "emptyHint": "Thông báo được gửi khi một case cần nhà trường liên hệ học sinh."
     },
     "outcome": {
       "parent_contacted": "Đã liên hệ phụ huynh",
@@ -225,7 +231,7 @@
         "system": "Hệ thống",
         "moderator": "Safety Team"
       },
-      "create": "Áp sanction",
+      "create": "Áp biện pháp",
       "from": "Từ",
       "issuedBy": "Người áp",
       "reason": "Lý do nội bộ (không gửi học sinh)",
@@ -234,7 +240,10 @@
       "state": "Trạng thái",
       "student": "Mã học sinh",
       "studentRequired": "Nhập mã học sinh.",
-      "to": "Đến"
+      "to": "Đến",
+      "toolbar": "Lọc biện pháp",
+      "emptyTitle": "Chưa có biện pháp nào",
+      "emptyHint": "Biện pháp áp cho học sinh (từ case hoặc áp trực tiếp) sẽ hiện ở đây."
     },
     "terms": {
       "add": "Thêm từ",
@@ -256,7 +265,14 @@
       "variantsMax": "Tối đa {{max}} biến thể.",
       "allLocales": "Mọi ngôn ngữ",
       "allMatchTypes": "Mọi kiểu khớp",
-      "allStatuses": "Mọi trạng thái"
+      "allStatuses": "Mọi trạng thái",
+      "toolbar": "Thao tác với từ bổ sung",
+      "targetToolbar": "Chọn tenant",
+      "emptyTitle": "Chưa có từ nào",
+      "emptyHint": "Thêm từ rồi xuất bản để bộ lọc chat dùng.",
+      "filterToolbar": "Lọc từ nhạy cảm",
+      "emptyFiltered": "Không có từ phù hợp bộ lọc",
+      "emptyFilteredHint": "Bỏ bớt bộ lọc, hoặc thêm từ mới rồi xuất bản."
     },
     "matchType": {
       "word": "Từ",
@@ -306,21 +322,23 @@
       "add": "Thêm cụm từ cho phép",
       "phrase": "Cụm từ",
       "reason": "Lý do",
-      "tab": "Danh sách cho phép"
+      "tab": "Danh sách cho phép",
+      "emptyTitle": "Chưa có cụm từ cho phép nào",
+      "emptyHint": "Cụm từ cho phép không bị chặn dù trùng với danh mục."
     },
     "tester": {
       "title": "Thử chuỗi"
     },
     "publish": {
-      "button": "Publish",
+      "button": "Xuất bản",
       "requestCodeHelp": "Ghi mã yêu cầu của tenant, ví dụ YC-2026-012.",
       "requestCodeRequired": "Tóm tắt phải có mã yêu cầu của tenant (YC-…).",
       "summary": "Tóm tắt thay đổi",
-      "title": "Publish danh mục"
+      "title": "Xuất bản danh mục"
     },
     "versions": {
       "falsePositive": "Tỉ lệ chặn nhầm",
-      "publishedAt": "Publish lúc",
+      "publishedAt": "Xuất bản lúc",
       "recall": "Recall",
       "tab": "Phiên bản",
       "version": "Phiên bản"
@@ -368,7 +386,8 @@
       "until": "Tự bật lại lúc",
       "reject": "Từ chối",
       "rejectTitle": "Từ chối yêu cầu tắt kiểm duyệt",
-      "rejectReason": "Lý do từ chối"
+      "rejectReason": "Lý do từ chối",
+      "emptyHistory": "Chưa có thay đổi công tắc nào"
     },
     "switchSource": {
       "manual": "Thủ công",

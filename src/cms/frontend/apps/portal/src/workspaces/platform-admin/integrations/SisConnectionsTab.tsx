@@ -12,7 +12,7 @@ import { TenantFilter } from '../../../shell/TenantControls';
 import { useSisConnections, useSisConnectionSchools, useSisSyncRuns, type SisConnection, type SisConnectionStatus, type SyncRun } from '../api/integrations';
 import { useTenantDirectory } from '../api/tenants';
 import { formatTime, TenantCell } from '../ui';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 const STATUSES: readonly SisConnectionStatus[] = ['active', 'auth_error', 'contract_error', 'paused'];
 /** `SyncRun.stats` key of the rejected rows (module identity SIS import). */
@@ -46,7 +46,7 @@ export function SisConnectionsTab() {
 
   return (
     <section aria-label={t('platform.integrations.tabSis')}>
-      <Space wrap>
+      <ListToolbar label={t('platform.integrations.sisToolbar')}>
         <SearchSelect
           aria-label={t('platform.common.status')}
           allowClear
@@ -56,15 +56,15 @@ export function SisConnectionsTab() {
           options={STATUSES.map((x) => ({ value: x, label: t(`platform.integrations.status.${x}`) }))}
         />
         <TenantFilter />
-      </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table
+      <Table scroll={{ x: true }}
         rowKey="sis_connection_id"
         columns={columns}
         dataSource={list.rows}
         loading={list.isFetching}
         pagination={false}
-        locale={{ emptyText: t('platform.common.empty') }}
+        locale={{ emptyText: <EmptyState compact title={t('platform.integrations.sisEmpty')} /> }}
         expandable={{ expandedRowRender: (c) => <ConnectionDetail connectionId={c.sis_connection_id} /> }}
       />
       {list.hasNextPage ? (
@@ -84,7 +84,7 @@ function ConnectionDetail({ connectionId }: { connectionId: string }) {
     <Space direction="vertical">
       <Typography.Text strong>{t('platform.integrations.schools')}</Typography.Text>
       {schools.error ? <ProblemMessage error={schools.error} /> : null}
-      <Table
+      <Table scroll={{ x: true }}
         rowKey="school_id"
         size="small"
         pagination={false}
@@ -103,7 +103,7 @@ function ConnectionDetail({ connectionId }: { connectionId: string }) {
       )}
       <Typography.Text strong>{t('platform.integrations.runs')}</Typography.Text>
       {runs.error ? <ProblemMessage error={runs.error} /> : null}
-      <Table
+      <Table scroll={{ x: true }}
         rowKey="sync_run_id"
         size="small"
         pagination={false}

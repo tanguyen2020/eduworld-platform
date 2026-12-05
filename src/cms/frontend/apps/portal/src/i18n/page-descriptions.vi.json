@@ -1,0 +1,65 @@
+{
+  "pageDescription": {
+    "game_ops": {
+      "dashboard": "Số cấu hình game theo loại và trạng thái duyệt, để biết việc nào đang chờ.",
+      "world": "Soạn vùng, khu vực và cảnh của thế giới game; gửi duyệt rồi xuất bản theo phiên bản.",
+      "npcs": "Soạn NPC và hội thoại; mỗi thay đổi là một phiên bản mới cần duyệt.",
+      "quests": "Soạn quest và chương truyện: các bước, điều kiện và phần thưởng.",
+      "minigames": "Cấu hình mini-game dùng trong thế giới game.",
+      "challenges": "Soạn thử thách có luật chơi và mức độ khó.",
+      "bosses": "Cấu hình boss nhiều hiệp và phần thưởng khi thắng.",
+      "progression": "Ngưỡng level, nguồn XP và mùa; mô phỏng do server tính.",
+      "achievements": "Soạn thành tựu với điều kiện mở khóa và cấp bậc.",
+      "items": "Soạn vật phẩm và bộ sưu tập học sinh nhận được trong game.",
+      "shop": "Mặt hàng cửa hàng và tiền tệ trong game (không mua bằng tiền thật).",
+      "rewards": "Quy tắc phần thưởng XP, vật phẩm và giới hạn nhận mỗi ngày.",
+      "events": "Soạn sự kiện, template sự kiện và mùa; xem lịch sự kiện.",
+      "competition": "Cấu hình ghép trận, xếp hạng, mùa, giải đấu, bảng xếp hạng và phần thưởng thi đấu.",
+      "integrity": "Xem xét trận có dấu hiệu gian lận và duyệt đề xuất vô hiệu trận (hai người duyệt).",
+      "chat_assets": "Bộ sticker và thư viện GIF học sinh dùng trong chat.",
+      "media": "Tải lên và tra cứu media của nội dung game.",
+      "translations": "Xuất, nhập tệp dịch và tìm nội dung game còn thiếu bản dịch.",
+      "players": "Chưa có màn riêng: tra cứu tài khoản học sinh ở Quản trị nền tảng › Người dùng & phân quyền, vi phạm ở Kiểm duyệt.",
+      "parties": "Chưa có màn riêng: xem trạng thái party ở Giám sát trực tiếp của Game Live Operations.",
+      "review": "Các phiên bản cấu hình game đang chờ duyệt; mở một bản để duyệt hoặc từ chối."
+    },
+    "content_studio": {
+      "curriculum": "Chương trình học theo môn và khối: chủ đề, mục tiêu học tập và phiên bản.",
+      "lessons": "Bài học ghép nội dung và hoạt động theo mục tiêu học tập.",
+      "activities": "Soạn hoạt động học tập theo loại (quiz, video, audio, mô phỏng…) và gửi duyệt.",
+      "simulations": "Template mô phỏng đóng gói sẵn trong hệ thống (chỉ xem); dùng khi soạn hoạt động mô phỏng.",
+      "question_bank": "Soạn, tìm và gửi duyệt câu hỏi dùng cho bài học, đề và hoạt động.",
+      "question_sets": "Bộ câu hỏi chọn sẵn hoặc theo quy tắc, dùng cho hoạt động và đề.",
+      "assessments": "Ma trận đề: số câu theo mục tiêu học tập và mức độ để tạo đề.",
+      "regrade": "Nhập mã phiên bản câu hỏi/hoạt động để xem các yêu cầu chấm lại; tạo yêu cầu từ trang phiên bản.",
+      "media": "Video, audio và hình ảnh dùng trong bài học: tải lên, kiểm tra và theo dõi trạng thái xử lý.",
+      "reviews": "Nội dung đang chờ duyệt: mở để xem trước rồi quyết định, hoặc duyệt nhiều mục cùng lúc."
+    },
+    "platform_admin": {
+      "tenants": "Trường, đơn vị nhiều trường và tenant chung dùng EduWorld; tạo, sửa, kết nối SIS và tạm dừng.",
+      "access_control": "Tài khoản nhân sự platform, role và quyền; gán role cho người dùng.",
+      "tenant_data": "Gán dữ liệu platform cho tenant hoặc clone dữ liệu giữa tenant (không sao chép dữ liệu học sinh).",
+      "catalog": "Danh mục quốc gia, tỉnh/thành và trường dùng chung cho mọi tenant.",
+      "chat_safety": "Danh mục từ nhạy cảm dùng để kiểm duyệt chat: thử chuỗi, soạn và xuất bản phiên bản.",
+      "moderation_switches": "Bật hoặc tắt từng bước kiểm duyệt chat theo tenant; mọi thay đổi cần lý do và được ghi lại.",
+      "system_settings": "Cấu hình chung của platform: dọn học sinh không đăng nhập, lưu trữ chat, khung giờ truy cập, tự đăng ký.",
+      "feature_toggles": "Bật/tắt menu và action của portal cho toàn platform hoặc một tenant.",
+      "student_activity": "Lượt đăng nhập game của học sinh theo thời gian, tenant và thiết bị.",
+      "reports": "Tổng hợp học tập của mọi tenant; nhóm dưới 5 học sinh được ẩn số.",
+      "efficacy_studies": "Nghiên cứu hiệu quả học tập với trường tham gia và thỏa thuận dữ liệu.",
+      "learning_experiments": "Thử nghiệm A/B trên nội dung học tập: nhóm, phân bổ và kết quả.",
+      "integrations": "Trạng thái kết nối SIS và tích hợp ngoài (chỉ xem; cảnh báo nằm ở hệ thống giám sát).",
+      "trash": "Bản ghi đã xóa (xóa mềm) của mọi tenant; khôi phục kèm lý do.",
+      "audit_logs": "Nhật ký thao tác của mọi tenant theo thời gian, người làm và đối tượng."
+    },
+    "live_ops": {
+      "live_dashboard": "Người chơi trực tuyến, trận, hàng chờ và sự kiện đang diễn ra; tự làm mới.",
+      "game_analytics": "Báo cáo chơi game theo khoảng thời gian, tenant và khối; tải báo cáo khi cần.",
+      "moderation_cases": "Case kiểm duyệt chat của mọi tenant theo mức và hạn xử lý; thông báo đã gửi nhà trường.",
+      "sanctions": "Biện pháp đang áp cho học sinh (cảnh báo, tắt tiếng, chặn, khóa); áp mới hoặc thu hồi kèm lý do.",
+      "tenant_terms": "Từ bổ sung và nhóm từ bật/tắt theo yêu cầu của một tenant.",
+      "oncall": "Chưa có màn riêng: lịch trực nằm ở hệ thống cảnh báo và runbook vận hành.",
+      "incidents": "Chưa có màn riêng: sự cố xử lý qua cảnh báo và runbook vận hành."
+    }
+  }
+}

@@ -12,7 +12,7 @@ import { useCountryOptions, useCreateProvince, useProvinceOptions, useProvinces,
 import { LIMITS } from '../limits';
 import { LimitedField, ReasonField } from '../ui';
 import { ProvinceSuccessionDialog } from './ProvinceSuccessionDialog';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 const PROVINCE_TYPES: readonly Province['province_type'][] = ['province', 'municipality'];
 
@@ -148,7 +148,7 @@ export function ProvincesPage() {
 
   return (
     <section aria-label={t('platform.catalog.provinces')}>
-      <Space wrap>
+      <ListToolbar label={t('platform.catalog.provinceToolbar')}>
         <Segmented<ProvinceStatusFilter>
           value={status}
           onChange={setStatus}
@@ -165,9 +165,9 @@ export function ProvincesPage() {
             <Button onClick={() => setSuccession(true)}>{t('platform.catalog.succession')}</Button>
           </Space>
         </ActionGate>
-      </Space>
+      </ListToolbar>
       {provinces.error ? <ProblemMessage error={provinces.error} /> : null}
-      <Table rowKey="province_id" columns={columns} dataSource={rows} loading={provinces.isFetching} pagination={false} />
+      <Table scroll={{ x: true }} rowKey="province_id" columns={columns} dataSource={rows} loading={provinces.isFetching} pagination={false} />
       {provinces.hasNextPage ? (
         <Button onClick={() => provinces.fetchNextPage()} loading={provinces.isFetchingNextPage}>
           {t('platform.common.loadMore')}

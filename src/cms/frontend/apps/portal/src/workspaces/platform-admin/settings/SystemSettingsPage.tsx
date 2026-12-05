@@ -15,7 +15,7 @@ import { SchoolAssignmentsInGameCard } from './SchoolAssignmentsInGameCard';
 import { SelfRegistrationSettingsCard } from './SelfRegistrationSettingsCard';
 import { StudentCleanupSettingsCard } from './StudentCleanupSettingsPage';
 
-export function SystemSettingsPage({ title }: { title: string }) {
+export function SystemSettingsPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const { view } = usePermissions();
   const can = (k: Parameters<typeof actionStatus>[0]) => !!view && actionStatus(k, view) === 'enabled';
@@ -24,7 +24,7 @@ export function SystemSettingsPage({ title }: { title: string }) {
   const canSeeFlags = can('action.platform_admin.feature_toggles.view');
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       {canEdit ? null : <Alert type="info" showIcon message={t('platform.settings.readOnly')} />}
       <Space direction="vertical" style={{ width: '100%' }}>
         <StudentCleanupSettingsCard canEdit={canEdit} />

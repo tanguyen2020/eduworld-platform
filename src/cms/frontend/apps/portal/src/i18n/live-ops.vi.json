@@ -127,7 +127,7 @@
         "retention": "Retention",
         "onboarding": "Onboarding",
         "quests": "Quest & cốt truyện",
-        "challenges": "Challenge & boss",
+        "challenges": "Thử thách & boss",
         "progression": "Tiến trình & khám phá",
         "economy": "Kinh tế Xu",
         "social": "Xã hội & thi đấu",
@@ -204,7 +204,7 @@
         "openFailed": "Không mở được nội dung.",
         "kind": {
           "quest": "Quest",
-          "challenge": "Challenge",
+          "challenge": "Thử thách",
           "boss": "Boss"
         }
       },

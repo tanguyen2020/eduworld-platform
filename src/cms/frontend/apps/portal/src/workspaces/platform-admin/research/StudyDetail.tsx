@@ -156,7 +156,7 @@ function CohortsTab({ study }: { study: EfficacyStudy }) {
       )}
       {list.error ? <ProblemMessage error={list.error} /> : null}
       {remove.error ? <ProblemMessage error={remove.error} /> : null}
-      <Table rowKey={(c) => `${c.tenant_id}/${c.school_id}`} columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.research.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey={(c) => `${c.tenant_id}/${c.school_id}`} columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.research.common.empty') }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.research.common.loadMore')}
@@ -238,7 +238,7 @@ function WavesTab({ study }: { study: EfficacyStudy }) {
         </Button>
       </ActionGate>
       {waves.error ? <ProblemMessage error={waves.error} /> : null}
-      <Table rowKey="wave_id" columns={columns} dataSource={waves.rows} loading={waves.isFetching} pagination={false} locale={{ emptyText: t('platform.research.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="wave_id" columns={columns} dataSource={waves.rows} loading={waves.isFetching} pagination={false} locale={{ emptyText: t('platform.research.common.empty') }} />
       {waves.hasNextPage ? (
         <Button onClick={() => waves.fetchNextPage()} loading={waves.isFetchingNextPage}>
           {t('platform.research.common.loadMore')}

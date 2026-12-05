@@ -10,7 +10,7 @@ import { ProvincesPage } from './ProvincesPage';
 import { SchoolCatalogPage } from './SchoolCatalogPage';
 import { SchoolImportWizard } from './SchoolImportWizard';
 
-export function CatalogPage({ title }: { title: string }) {
+export function CatalogPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const { view } = usePermissions();
   const canImport = !!view && actionStatus('action.platform_admin.catalog.import_schools', view) === 'enabled';
@@ -22,7 +22,7 @@ export function CatalogPage({ title }: { title: string }) {
   ];
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       <Tabs items={items} destroyOnHidden />
     </section>
   );

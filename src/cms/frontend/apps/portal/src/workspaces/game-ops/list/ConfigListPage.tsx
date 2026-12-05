@@ -5,7 +5,7 @@
 // "Tạo mới" is inside ActionGate. A type module game does not serve yet says so (no API call).
 // F082: module game types show the server `translation_status` (Đủ / Thiếu / Lỗi thời) and filter on it ("Cần dịch",
 // "Bản dịch lỗi thời" — sent to the server); sticker packs show their sticker count, cover and unlock kind.
-import { DomainTag, SearchSelect } from '@eduworld/ops-ui';
+import { DomainTag, EmptyState, ListToolbar, PageHeader, SearchSelect } from '@eduworld/ops-ui';
 import { ThumbnailImage, TranslationStatusBadge } from '@eduworld/ops-ui/game-console';
 import { Alert, Button, Flex, Image, Segmented, Table, Tabs, Tag, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -22,7 +22,7 @@ import { GameOpsError } from '../../../shared/errors/gameOpsErrors';
 const STATUSES: ContentStatus[] = ['draft', 'in_review', 'approved', 'published', 'archived', 'rejected'];
 const TRANSLATION_FILTERS: TranslationStatus[] = ['partial', 'outdated', 'complete'];
 
-export function ConfigListPage({ title, menu, extraTabs = [] }: { title: string; menu: GameOpsMenu; extraTabs?: { key: string; label: string }[] }) {
+export function ConfigListPage({ title, description, menu, extraTabs = [] }: { title: string; description?: string; menu: GameOpsMenu; extraTabs?: { key: string; label: string }[] }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { configType } = useParams();
@@ -71,9 +71,19 @@ export function ConfigListPage({ title, menu, extraTabs = [] }: { title: string;
     { key: 'updated', title: t('gameOps.list.updatedAt'), render: (_, v) => formatIct(v.updated_at) },
   ];
 
+  const typeLabel = t(`gameOps.type.${def.type}`);
+  const createButton = (primary: boolean) => (
+    <ActionGate actionKey={actionOf(def, 'edit')}>
+      <Button type={primary ? 'primary' : 'default'} onClick={() => navigate('new')}>
+        {t('gameOps.list.create', { type: typeLabel })}
+      </Button>
+    </ActionGate>
+  );
+  const filtered = !!status || !!translationStatus;
+
   return (
     <Flex vertical gap="middle" data-testid="config-list">
-      <Typography.Title level={1}>{title}</Typography.Title>
+      <PageHeader title={title} description={description} extra={def.served ? createButton(true) : null} />
       {def.group && (
         <Segmented
           aria-label={t('gameOps.competition.groups')}
@@ -94,7 +104,7 @@ export function ConfigListPage({ title, menu, extraTabs = [] }: { title: string;
         <Alert type="info" showIcon message={t('gameOps.list.notServed', { type: t(`gameOps.type.${def.type}`) })} data-testid="type-not-served" />
       ) : (
         <>
-          <Flex gap="small" wrap align="center" justify="space-between">
+          <ListToolbar label={t('gameOps.list.toolbar')}>
             <SearchSelect
               allowClear
               aria-label={t('gameOps.list.status')}
@@ -113,12 +123,7 @@ export function ConfigListPage({ title, menu, extraTabs = [] }: { title: string;
                 options={TRANSLATION_FILTERS.map((s) => ({ value: s, label: t(`gameOps.translations.filters.${s}`) }))}
               />
             )}
-            <ActionGate actionKey={actionOf(def, 'edit')}>
-              <Button type="primary" onClick={() => navigate('new')}>
-                {t('gameOps.list.create', { type: t(`gameOps.type.${def.type}`) })}
-              </Button>
-            </ActionGate>
-          </Flex>
+          </ListToolbar>
           {q.error ? (
             <GameOpsError error={q.error} />
           ) : (
@@ -129,6 +134,13 @@ export function ConfigListPage({ title, menu, extraTabs = [] }: { title: string;
               dataSource={q.rows}
               pagination={false}
               scroll={{ x: true }}
+              locale={{
+                emptyText: filtered ? (
+                  <EmptyState compact title={t('gameOps.list.emptyFiltered', { type: typeLabel })} description={t('gameOps.list.emptyFilteredHint')} />
+                ) : (
+                  <EmptyState compact title={t('gameOps.list.emptyTitle', { type: typeLabel })} description={t('gameOps.list.emptyHint')} action={createButton(false)} />
+                ),
+              }}
               onRow={(v) => ({ onClick: () => navigate(`${v.config_id}/v/${v.version}`), style: { cursor: 'pointer' } })}
               footer={
                 q.hasNextPage

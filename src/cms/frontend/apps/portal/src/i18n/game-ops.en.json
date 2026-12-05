@@ -60,7 +60,12 @@
       "author": "Author",
       "updatedAt": "Updated (ICT)",
       "create": "New {{type}}",
-      "notServed": "{{type}}: module game has no type module for this config yet, so it cannot be edited (the backend answers 404 — F078). The screen is used once the type module exists."
+      "notServed": "{{type}}: module game has no type module for this config yet, so it cannot be edited (the backend answers 404 — F078). The screen is used once the type module exists.",
+      "toolbar": "Filter the configs",
+      "emptyTitle": "No {{type}} yet",
+      "emptyHint": "Every new one is a draft: send it for review, publish it once approved.",
+      "emptyFiltered": "No {{type}} matches the filters",
+      "emptyFilteredHint": "Clear some filters to see more."
     },
     "create": {
       "title": "New — {{type}}",
@@ -293,10 +298,14 @@
     },
     "dashboard": {
       "type": "Config type",
-      "translationsPending": "The number of items to translate comes with F082 (translation_status)."
+      "translationsPending": "The number of items to translate comes with F082 (translation_status).",
+      "emptyTitle": "No game config yet",
+      "emptyHint": "Figures show up once configs exist under World, Quests, Challenges…"
     },
     "review": {
-      "open": "Open to review"
+      "open": "Open to review",
+      "emptyTitle": "Nothing waiting for review",
+      "emptyHint": "{{type}} versions sent for review show up here."
     },
     "media": {
       "upload": "Upload game content media",
@@ -547,7 +556,13 @@
         "none": "No effects yet (not approved)."
       },
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "toolbar": "Filter the matches to review",
+      "toolbarVoids": "Filter the void requests",
+      "emptyReviews": "No match to review",
+      "emptyReviewsHint": "Matches with cheating signals land here for a reviewer to decide.",
+      "emptyVoids": "No void request yet",
+      "emptyVoidsHint": "Requests are made while reviewing a match and need a second approver."
     }
   }
 }

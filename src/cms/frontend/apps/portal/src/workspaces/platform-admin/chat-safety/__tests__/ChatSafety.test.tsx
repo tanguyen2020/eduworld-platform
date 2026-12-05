@@ -97,14 +97,14 @@ describe('Danh mục từ nhạy cảm (F122-AC-07, AC-08)', () => {
     // publish: change summary required (5–1000)
     await user.click(screen.getByRole('tab', { name: 'Phiên bản' }));
     expect(await screen.findByText('97.0%')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Publish danh mục' });
+    await user.click(screen.getByRole('button', { name: 'Xuất bản' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Xuất bản danh mục' });
     const summary = within(dialog).getByLabelText('Tóm tắt thay đổi');
     expect(summary).toHaveAttribute('maxlength', '1000');
-    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Xuất bản' }));
     expect(backend.calls('POST', '/admin/chat/sensitive-catalog:publish')).toHaveLength(0);
     fireEvent.change(summary, { target: { value: 'Thêm nhóm thử' } });
-    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Xuất bản' }));
     await waitFor(() => expect(backend.calls('POST', '/admin/chat/sensitive-catalog:publish')).toHaveLength(1));
     expect(backend.calls('POST', '/admin/chat/sensitive-catalog:publish')[0]!.body).toEqual({ change_summary: 'Thêm nhóm thử' });
     expect(await screen.findByText('98.0%')).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe('Danh mục từ nhạy cảm (F122-AC-07, AC-08)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Thử chuỗi' }));
     expect(screen.queryByLabelText('Chuỗi cần thử')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Phiên bản' }));
-    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Xuất bản' })).toBeNull();
     const stored = JSON.stringify({ ...window.localStorage }) + JSON.stringify({ ...window.sessionStorage });
     expect(stored).not.toMatch(/zqplaceholder|zqp1aceholder/);
     const logged = JSON.stringify([...log.mock.calls, ...info.mock.calls]);
@@ -191,7 +191,7 @@ describe('Danh mục — bộ lọc và Safety Moderator (F122-AC-07, AC-09; T06
     fireEvent.click(screen.getByRole('tab', { name: 'Thử chuỗi' }));
     expect(screen.queryByLabelText('Chuỗi cần thử')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Phiên bản' }));
-    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Xuất bản' })).toBeNull();
     expect(backend.calls('GET', '/admin/chat/sensitive-terms').every((r) => r.headers['x-tenant-id'] === undefined)).toBe(true);
     for (const m of ['POST', 'PATCH', 'DELETE']) expect(backend.requests.filter((r) => r.method === m && r.path.startsWith('/admin/chat/'))).toHaveLength(0);
     const stored = JSON.stringify({ ...window.localStorage }) + JSON.stringify({ ...window.sessionStorage });

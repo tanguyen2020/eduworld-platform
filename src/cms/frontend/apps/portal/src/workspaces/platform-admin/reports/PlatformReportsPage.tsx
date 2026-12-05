@@ -14,7 +14,8 @@ import {
   type DashboardRange,
 } from '@eduworld/ops-ui/dashboard';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Col, Flex, Row, Space, Table } from 'antd';
+import { Alert, Col, Flex, Row, Table } from 'antd';
+import { ListToolbar } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -91,10 +92,10 @@ function PlatformSummary() {
   const request: ReportRequest = { report_type: 'learning_summary', format: 'xlsx', from: range.from, to: range.to, ...(scope.filter.length ? { tenant_ids: [...scope.filter] } : {}) };
   return (
     <Flex vertical gap="middle" data-testid="platform-summary">
-      <Space wrap>
+      <ListToolbar label={t('platform.reports.toolbar')}>
         <TenantFilter />
         <DashboardRangePicker value={range} limits={RANGE_LIMITS} onChange={setRange} />
-      </Space>
+      </ListToolbar>
       <ActionGate actionKey="action.platform_admin.reports.export">
         <ExportButton onExport={() => exp.create(request)} pending={exp.pending} job={exp.job} errorMessage={exportError} />
       </ActionGate>
@@ -116,7 +117,7 @@ function PlatformSummary() {
                 <DashboardMetric label={t('dashboard.summary.attempts')} value={d.attempts_completed} partial={d.is_partial} />
               </Col>
             </Row>
-            <Table<ByTenant>
+            <Table<ByTenant> scroll={{ x: true }}
               size="small"
               pagination={false}
               rowKey={(r) => r.tenant_id ?? ''}
@@ -150,10 +151,10 @@ function PlatformSummary() {
   );
 }
 
-export function PlatformReportsPage({ title }: { title: string }) {
+export function PlatformReportsPage({ title, description }: { title: string; description?: string }) {
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       <DashboardQueueProvider limit={DASHBOARD_CONFIG.dashboard_max_concurrent_per_user}>
         <PlatformSummary />
       </DashboardQueueProvider>

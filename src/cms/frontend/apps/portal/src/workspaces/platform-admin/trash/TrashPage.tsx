@@ -2,7 +2,7 @@
 // `resource_type` and the tenant filter (`tenant_ids[]`), columns Tenant / deleted by / deleted at / reason; "Khôi phục"
 // asks for a reason (3–1000) then restoreTrashItem (Idempotency-Key, X-Tenant-Id = tenant of the item). A row with
 // `restorable = false` or a `409 CONFLICT` answer shows "Đã có bản ghi mới cùng mã". There is no "Xóa vĩnh viễn".
-import { Alert, App as AntApp, Button, Space, Table, Tooltip, Typography } from 'antd';
+import { Alert, App as AntApp, Button, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,9 +16,10 @@ import { useTenantDirectory } from '../api/tenants';
 import { TRASH_TYPES, useRestore, useTrash, type TrashItem } from '../api/trash';
 import { LIMITS } from '../limits';
 import { formatTime, PageTitle, TenantCell } from '../ui';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { IdLabel } from '../../../shared/ui/IdLabel';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
-export function TrashPage({ title }: { title: string }) {
+export function TrashPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const { message } = AntApp.useApp();
   const [resourceType, setResourceType] = useState<ResourceType>('question');
@@ -32,7 +33,7 @@ export function TrashPage({ title }: { title: string }) {
     { key: 'title', title: t('platform.trash.title'), dataIndex: 'title' },
     { key: 'type', title: t('platform.trash.resourceType'), render: (_, r) => t(`platform.resourceType.${r.resource_type}`) },
     { key: 'tenant', title: t('platform.common.tenant'), render: (_, r) => <TenantCell tenantId={r.tenant_id} directory={directory} /> },
-    { key: 'deleted_by', title: t('platform.trash.deletedBy'), render: (_, r) => <Typography.Text code>{r.deleted_by}</Typography.Text> },
+    { key: 'deleted_by', title: t('platform.trash.deletedBy'), render: (_, r) => <IdLabel kind="user" id={r.deleted_by} /> },
     { key: 'deleted_at', title: t('platform.trash.deletedAt'), render: (_, r) => formatTime(r.deleted_at) },
     { key: 'reason', title: t('platform.trash.deleteReason'), dataIndex: 'delete_reason' },
     {
@@ -65,8 +66,8 @@ export function TrashPage({ title }: { title: string }) {
 
   return (
     <section>
-      <PageTitle title={title} />
-      <Space wrap>
+      <PageTitle title={title} description={description} />
+      <ListToolbar label={t('platform.trash.toolbar')}>
         <SearchSelect
           aria-label={t('platform.trash.resourceType')}
           value={resourceType}
@@ -74,9 +75,9 @@ export function TrashPage({ title }: { title: string }) {
           options={TRASH_TYPES.map((x) => ({ value: x, label: t(`platform.resourceType.${x}`) }))}
         />
         <TenantFilter />
-      </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="resource_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="resource_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.trash.emptyTitle')} description={t('platform.trash.emptyHint')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

@@ -2,9 +2,9 @@
 // active only), cursor pages; apply a sanction (X-Tenant-Id = tenant of the student, reason 3–1000 with a counter,
 // `account_lock` needs a second confirmation) and revoke one (reason). Idempotency-Key per user intent; the server
 // decides durations and every rule (AGENTS R1, R10).
-import { Alert, Button, Checkbox, Flex, Form, Input, InputNumber, Modal, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -14,6 +14,7 @@ import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { useCreateSanction, useRevokeSanction, useSanctions, type Sanction, type SanctionCreate } from './api';
 import { formatTime, ModerationTargetTenant, ModerationTenantFilter, useModerationTenantNames } from './CasesScreen';
+import { PageTitle } from '../shared/ui';
 
 const TYPES: SanctionCreate['sanction_type'][] = ['warning', 'mute', 'restrict_text', 'restrict_dm', 'restrict_multiplayer', 'restrict_competition', 'account_lock'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -98,7 +99,7 @@ export function ModerationTenantFilterSingle({ value, onChange }: { value?: stri
   return <ModerationTargetTenant value={value} onChange={onChange} />;
 }
 
-export function SanctionsScreen({ title }: { title: string }) {
+export function SanctionsScreen({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const [tenantIds, setTenantIds] = useState<string[]>([]);
   const [userId, setUserId] = useState<string | undefined>();
@@ -130,15 +131,19 @@ export function SanctionsScreen({ title }: { title: string }) {
     },
   ];
   return (
-    <section>
-      <Flex justify="space-between" align="center" wrap gap="small">
-        <Typography.Title level={1}>{title}</Typography.Title>
-        <ActionGate actionKey="action.live_ops.sanctions.write">
-          <Button type="primary" onClick={() => setCreating(true)}>
-            {t('chatSafety.sanctions.create')}
-          </Button>
-        </ActionGate>
-      </Flex>
+    <section aria-labelledby="ew-menu-title">
+      <PageTitle
+        title={title}
+        description={description}
+        extra={
+          <ActionGate actionKey="action.live_ops.sanctions.write">
+            <Button type="primary" onClick={() => setCreating(true)}>
+              {t('chatSafety.sanctions.create')}
+            </Button>
+          </ActionGate>
+        }
+      />
+      <ListToolbar label={t('chatSafety.sanctions.toolbar')}>
       <Form layout="inline" name="sanction_filters">
         <Form.Item label={t('chatSafety.common.tenantFilter')}>
           <ModerationTenantFilter value={tenantIds} onChange={setTenantIds} />
@@ -152,9 +157,31 @@ export function SanctionsScreen({ title }: { title: string }) {
           </Checkbox>
         </Form.Item>
       </Form>
+      </ListToolbar>
       {list.error ? <SafetyError error={list.error} /> : null}
       {revoke.error ? <Alert type="error" showIcon message={<ProblemMessage error={revoke.error} />} /> : null}
-      <Table rowKey="sanction_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: t('chatSafety.common.empty') }} />
+      <Table
+        rowKey="sanction_id"
+        columns={columns}
+        dataSource={list.rows}
+        loading={list.isFetching}
+        pagination={false}
+        scroll={{ x: true }}
+        locale={{
+          emptyText: (
+            <EmptyState
+              compact
+              title={t('chatSafety.sanctions.emptyTitle')}
+              description={t('chatSafety.sanctions.emptyHint')}
+              action={
+                <ActionGate actionKey="action.live_ops.sanctions.write">
+                  <Button onClick={() => setCreating(true)}>{t('chatSafety.sanctions.create')}</Button>
+                </ActionGate>
+              }
+            />
+          ),
+        }}
+      />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('chatSafety.common.loadMore')}

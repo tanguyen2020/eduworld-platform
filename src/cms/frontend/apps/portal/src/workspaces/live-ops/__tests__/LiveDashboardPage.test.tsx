@@ -101,7 +101,7 @@ describe('Guards (F080-AC-24, AC-25, AC-33)', () => {
     const r = await renderLiveOps(URL, { account: 'lo.vanhanh', disabledMenus: ['menu.live_ops.live_dashboard'] });
     expect(await screen.findByTestId('feature-disabled')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Menu điều hướng' });
-    expect(within(nav).queryByText('Live dashboard')).toBeNull();
+    expect(within(nav).queryByText('Giám sát trực tiếp')).toBeNull();
     expect(r.backend.calls('GET', '/admin/liveops/overview')).toHaveLength(0);
     stopPortals();
     const r2 = await renderLiveOps(URL, { account: 'lo.vanhanh' });

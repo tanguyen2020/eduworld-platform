@@ -4,6 +4,7 @@
 // checkbox "Bỏ luôn quy tắc gán mặc định" sends `remove_default: true` (OQ F045-9, F057 T054).
 // Exported for the record pages of workspaces A/B.
 import { App as AntApp, Button, Checkbox, Space, Table, Typography } from 'antd';
+import { EmptyState, ListToolbar } from '@eduworld/ops-ui';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,7 +47,7 @@ export function AssignedTenantsTab({ resourceType, resourceId }: { resourceType:
 
   return (
     <section aria-label={t('platform.assign.assignedTab')}>
-      <Space wrap>
+      <ListToolbar label={t('platform.assign.toolbar')}>
         {large ? (
           <ActionGate actionKey="action.platform_admin.tenant_data.assign">
             <Button type="primary" onClick={() => setAssignOpen(true)}>
@@ -54,9 +55,9 @@ export function AssignedTenantsTab({ resourceType, resourceId }: { resourceType:
             </Button>
           </ActionGate>
         ) : null}
-      </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="tenant_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="tenant_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.assign.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

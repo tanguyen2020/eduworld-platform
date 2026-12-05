@@ -15,7 +15,7 @@ const NAV = 'Menu điều hướng';
 const VPN = 'Cần kết nối mạng quản trị (VPN)';
 /** TH Demo A of the seed, shown as "Trường Tiểu học Demo A". */
 const SCHOOL_A = /Demo A$/;
-const PLACEHOLDER = 'Màn hình này được bổ sung ở tính năng sau.';
+const PLACEHOLDER = 'Màn hình này chưa có trong bản phát hành';
 
 /** Student of TH Demo A seen by ad.truong.a, reused for the isolation check of ad.truong.b. */
 let studentOfSchoolA: string | undefined;

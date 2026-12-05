@@ -1,7 +1,7 @@
 // MediaLibraryPage (F054-AC-16, AC-17, AC-18, AC-30, CONTENT_MODEL §7): "Video · Audio · Media" — listMediaAssets
 // filtered by kind / status / `q` (cursor), status with the rejection reason, variants count, license, alt text,
 // the System Admin Tenant column; detail drawer with "used in"; the multi-file upload zone (`media.upload`).
-import { Button, Flex, Input, Tag, Typography } from 'antd';
+import { Button, Flex, Input, Tag, theme, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -18,7 +18,7 @@ import { LIMITS } from '../shared/config';
 import { MediaDetailDrawer } from './MediaDetailDrawer';
 import { MediaUploadDropzone } from './MediaUploadDropzone';
 import type { MediaAsset, MediaKind, MediaStatus } from './useMediaUpload';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, PageHeader, SearchSelect } from '@eduworld/ops-ui';
 
 const KINDS: MediaKind[] = ['image', 'audio', 'video', 'model3d', 'document'];
 const STATUSES: MediaStatus[] = ['quarantined', 'processing', 'ready', 'rejected'];
@@ -39,8 +39,9 @@ export function useMediaLibrary(filters: { kind?: MediaKind; status?: MediaStatu
   });
 }
 
-export function MediaLibraryPage({ title }: { title: string }) {
+export function MediaLibraryPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
   const scope = useCrossTenantScope();
   const [kind, setKind] = useState<MediaKind | undefined>();
   const [status, setStatus] = useState<MediaStatus | undefined>();
@@ -85,22 +86,24 @@ export function MediaLibraryPage({ title }: { title: string }) {
   return (
     <section aria-labelledby="ew-cs-media">
       <Flex vertical gap="middle">
-        <Flex justify="space-between" align="center" wrap gap="small">
-          <Typography.Title level={1} id="ew-cs-media">
-            {title}
-          </Typography.Title>
-          <ActionGate actionKey="action.content_studio.media.upload">
-            <Button type="primary" onClick={() => setUploading((x) => !x)}>
-              {t('content_studio.media.upload')}
-            </Button>
-          </ActionGate>
-        </Flex>
+        <PageHeader
+          title={title}
+          titleId="ew-cs-media"
+          description={description}
+          extra={
+            <ActionGate actionKey="action.content_studio.media.upload">
+              <Button type="primary" onClick={() => setUploading((x) => !x)}>
+                {t('content_studio.media.upload')}
+              </Button>
+            </ActionGate>
+          }
+        />
         {uploading && <MediaUploadDropzone onUploaded={() => void list.refetch()} />}
-        <Flex gap="small" wrap align="center">
+        <ListToolbar label={t('content_studio.media.toolbar')}>
           <SearchSelect allowClear aria-label={t('content_studio.media.col.kind')} placeholder={t('content_studio.media.col.kind')} value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k, label: t(`content_studio.media.kind.${k}`) }))} />
           <SearchSelect allowClear aria-label={t('content_studio.media.col.status')} placeholder={t('content_studio.media.col.status')} value={status} onChange={setStatus} options={STATUSES.map((s) => ({ value: s, label: t(`content_studio.media.status.${s}`) }))} />
-          <Input.Search aria-label={t('content_studio.media.search')} placeholder={t('content_studio.media.search')} maxLength={LIMITS.search} value={q} onChange={(e) => setQ(e.target.value)} onSearch={(v) => setSearch(v.trim())} allowClear />
-        </Flex>
+          <Input.Search style={{ width: token.controlHeightLG * 8, maxWidth: '100%' }} aria-label={t('content_studio.media.search')} placeholder={t('content_studio.media.search')} maxLength={LIMITS.search} value={q} onChange={(e) => setQ(e.target.value)} onSearch={(v) => setSearch(v.trim())} allowClear />
+        </ListToolbar>
         {list.error ? <ProblemMessage error={list.error} /> : null}
         <ResponsiveTable<MediaAsset>
           rowKey="asset_id"
@@ -111,6 +114,22 @@ export function MediaLibraryPage({ title }: { title: string }) {
           hasMore={list.hasNextPage}
           onLoadMore={() => void list.fetchNextPage()}
           loadMoreLabel={t('content_studio.loadMore')}
+          empty={
+            kind || status || search ? (
+              <EmptyState compact title={t('content_studio.media.emptyFiltered')} description={t('content_studio.media.emptyFilteredHint')} />
+            ) : (
+              <EmptyState
+                compact
+                title={t('content_studio.media.emptyTitle')}
+                description={t('content_studio.media.emptyHint')}
+                action={
+                  <ActionGate actionKey="action.content_studio.media.upload">
+                    <Button onClick={() => setUploading(true)}>{t('content_studio.media.upload')}</Button>
+                  </ActionGate>
+                }
+              />
+            )
+          }
         />
       </Flex>
       <MediaDetailDrawer assetId={open} onClose={() => setOpen(null)} />

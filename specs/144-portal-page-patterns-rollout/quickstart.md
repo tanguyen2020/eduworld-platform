@@ -50,4 +50,4 @@ cd ../../.. && node scripts/specs/check-features.mjs && node scripts/specs/check
 
 ## 5. Bằng chứng
 
-(điền khi chạy)
+2026-12-06 (MOCK, R17): kịch bản 1–9 chạy bằng Vitest `PageTemplates` của bốn workspace (74 test xanh), ảnh `@shots` F144 43/43 (kịch bản 1–7: điều phối viên xem tờ ghép sáng/tối 1280/390 px; Giám sát trực tiếp, Phân tích game, Tích hợp chỉ kiểm bằng Vitest vì MOCK trình duyệt không có dữ liệu đối tượng của chúng), kịch bản 8 bằng `PageTemplates` A "Tải thêm" + `ConfigListPage.test.tsx`, kịch bản 9 `@a11y` 30/30. Chi tiết số liệu ở [tasks.md](tasks.md#bằng-chứng-2026-12-06).

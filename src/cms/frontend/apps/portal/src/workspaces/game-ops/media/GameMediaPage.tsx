@@ -2,8 +2,8 @@
 // presignGameMediaUpload (Idempotency-Key; license required, alt text for images) → PUT to the presigned URL → the
 // pipeline checks it (size, magic bytes, scan) and the asset is polled with getGameMediaAsset until `ready` / `rejected`.
 // Payloads reference it by `*_asset_id` / `asset:<uuid>`. Look up an asset by id. No media list exists in the contract.
-import { SearchSelect } from '@eduworld/ops-ui';
-import { Alert, Button, Card, Descriptions, Flex, Form, Input, Typography } from 'antd';
+import { PageHeader, SearchSelect } from '@eduworld/ops-ui';
+import { Alert, Button, Card, Descriptions, Flex, Form, Input } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -16,7 +16,7 @@ const LIMITS = { license: 255, altText: 500, filename: 255, mime: 127, assetId: 
 const KINDS: MediaPresignRequest['kind'][] = ['image', 'audio', 'video', 'model3d'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function GameMediaPage({ title }: { title: string }) {
+export function GameMediaPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const presign = useMediaPresign();
   const [file, setFile] = useState<File | null>(null);
@@ -58,7 +58,7 @@ export function GameMediaPage({ title }: { title: string }) {
 
   return (
     <Flex vertical gap="middle" data-testid="game-media">
-      <Typography.Title level={1}>{title}</Typography.Title>
+      <PageHeader title={title} description={description} />
       <ActionGate actionKey="action.game_ops.media.upload">
         <Card size="small" title={t('gameOps.media.upload')}>
           <Form layout="vertical" component="div">

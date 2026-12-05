@@ -16,7 +16,7 @@ import { PageTitle, useLargeScreen } from '../ui';
 import { TenantForm } from './TenantForm';
 import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
-export function TenantListPage({ title }: { title: string }) {
+export function TenantListPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const large = useLargeScreen();
   const [q, setQ] = useState('');
@@ -69,7 +69,7 @@ export function TenantListPage({ title }: { title: string }) {
     <section>
       <PageTitle
         title={title}
-        description={t('platform.tenants.description')}
+        description={description}
         extra={
           large ? (
             <ActionGate actionKey="action.platform_admin.tenants.edit">
@@ -100,7 +100,7 @@ export function TenantListPage({ title }: { title: string }) {
         />
       </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="tenant_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{
+      <Table scroll={{ x: true }} rowKey="tenant_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{
           emptyText: (
             <EmptyState
               compact

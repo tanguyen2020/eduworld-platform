@@ -1,7 +1,8 @@
 // Shell status pages (F051 T021, T032, T034, T036, T061): 403 of the portal (AC-11), "Tính năng đang tắt" (AC-35,
 // distinct from 403), no admin access / student account (AC-03, AC-04), VPN required (AC-14), large screen required
 // (ADMIN_PORTAL §1.5), and the placeholder of a menu whose screen arrives with a later feature. Strings from i18n.
-import { Alert, Button, Empty, Result, Typography } from 'antd';
+import { EmptyState, PageHeader } from '@eduworld/ops-ui';
+import { Alert, Button, Result } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -70,14 +71,13 @@ export function LargeScreenRequired({ children }: { children?: ReactNode }) {
   );
 }
 
-export function MenuPlaceholder({ title }: { title: string }) {
+/** A catalog menu without a screen in this release (F144-AC-09): the page header + an empty state without action. */
+export function MenuPlaceholder({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   return (
     <section aria-labelledby="ew-menu-title">
-      <Typography.Title level={1} id="ew-menu-title">
-        {title}
-      </Typography.Title>
-      <Empty description={t('shell.menuPlaceholder')} />
+      <PageHeader title={title} titleId="ew-menu-title" description={description} />
+      <EmptyState title={t('shell.menuPlaceholder')} description={t('shell.menuPlaceholderHint')} />
     </section>
   );
 }

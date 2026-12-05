@@ -60,7 +60,12 @@
       "author": "Người soạn",
       "updatedAt": "Cập nhật (ICT)",
       "create": "Tạo {{type}}",
-      "notServed": "{{type}}: module game chưa có module loại cấu hình này nên chưa soạn được (backend trả 404 — F078). Màn hình sẽ dùng khi có module loại."
+      "notServed": "{{type}}: module game chưa có module loại cấu hình này nên chưa soạn được (backend trả 404 — F078). Màn hình sẽ dùng khi có module loại.",
+      "toolbar": "Lọc danh sách cấu hình",
+      "emptyTitle": "Chưa có {{type}} nào",
+      "emptyHint": "Mỗi bản mới là bản nháp: soạn xong thì gửi duyệt, được duyệt rồi mới xuất bản.",
+      "emptyFiltered": "Không có {{type}} phù hợp bộ lọc",
+      "emptyFilteredHint": "Bỏ bớt bộ lọc để xem thêm."
     },
     "create": {
       "title": "Tạo mới — {{type}}",
@@ -140,7 +145,7 @@
     "preview": {
       "title": "Xem trước (Godot Web)",
       "open": "Xem trước v{{version}}",
-      "frameTitle": "Preview Godot Web v{{version}}",
+      "frameTitle": "Xem trước Godot Web v{{version}}",
       "notConfigured": "Môi trường này chưa cấu hình bản Godot Web cho preview (gamePreviewUrl)."
     },
     "field": {
@@ -256,7 +261,7 @@
       "allowedParamsHint": "allowed_params: các tham số nhà trường được điền khi dùng template; tham số khác server trả 422. Số ngày tối đa không vượt school_event_max_duration_days."
     },
     "event": {
-      "createTitle": "Event Builder — sự kiện mới",
+      "createTitle": "Tạo sự kiện mới",
       "step": {
         "info": "Thông tin (vi/en)",
         "audience": "Đối tượng",
@@ -293,10 +298,14 @@
     },
     "dashboard": {
       "type": "Loại cấu hình",
-      "translationsPending": "Số mục cần dịch sẽ có khi F082 bổ sung trạng thái bản dịch (translation_status)."
+      "translationsPending": "Số mục cần dịch sẽ có khi F082 bổ sung trạng thái bản dịch (translation_status).",
+      "emptyTitle": "Chưa có cấu hình game nào",
+      "emptyHint": "Số liệu hiện khi có cấu hình ở các menu Thế giới, Quest, Thử thách…"
     },
     "review": {
-      "open": "Mở để duyệt"
+      "open": "Mở để duyệt",
+      "emptyTitle": "Không có bản nào chờ duyệt",
+      "emptyHint": "Bản {{type}} được gửi duyệt sẽ hiện ở đây."
     },
     "media": {
       "upload": "Tải media nội dung game",
@@ -547,7 +556,13 @@
         "none": "Chưa có hệ quả (chưa duyệt)."
       },
       "yes": "Có",
-      "no": "Không"
+      "no": "Không",
+      "toolbar": "Lọc trận cần xem xét",
+      "toolbarVoids": "Lọc đề xuất vô hiệu",
+      "emptyReviews": "Không có trận nào cần xem xét",
+      "emptyReviewsHint": "Trận có tín hiệu gian lận sẽ vào đây để người xem xét quyết định.",
+      "emptyVoids": "Chưa có đề xuất vô hiệu nào",
+      "emptyVoidsHint": "Đề xuất được tạo khi xem xét một trận và cần người thứ hai duyệt."
     }
   }
 }

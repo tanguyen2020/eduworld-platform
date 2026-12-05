@@ -3,7 +3,7 @@
 // add topics and LOs, edit an LO, run the version workflow. Platform curricula assigned to a tenant are read only for
 // tenant users ("Từ EduWorld"); only `curriculum.write` in a tenant scope (Academic Manager) creates the tenant's own
 // curriculum. Editing needs a draft version. Display only: the backend authorizes (AGENTS R20).
-import { Button, Card, Col, Empty, Flex, Form, Input, Modal, Row, Space, theme, Typography } from 'antd';
+import { Button, Card, Col, Empty, Flex, Form, Input, Modal, Row, theme, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,11 +20,11 @@ import { ObjectiveForm } from './ObjectiveForm';
 import { TopicTree } from './TopicTree';
 import type { TreeNode } from './treeModel';
 import { useCurricula, useCurriculumApi, useCurriculumVersions, useObjectives, useSubjects, useTopics, type Curriculum, type CurriculumVersion } from './useCurriculum';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { ListToolbar, PageHeader, SearchSelect } from '@eduworld/ops-ui';
 
 const nameOf = (n: { vi?: string; en?: string } | undefined, lang: string) => (lang.startsWith('en') ? (n?.en ?? n?.vi) : (n?.vi ?? n?.en)) ?? '';
 
-export function CurriculumTreePage({ title }: { title: string }) {
+export function CurriculumTreePage({ title, description }: { title: string; description?: string }) {
   const { t, i18n } = useTranslation();
   const { token } = theme.useToken();
   const access = useContentAccess();
@@ -92,21 +92,24 @@ export function CurriculumTreePage({ title }: { title: string }) {
   return (
     <section aria-labelledby="ew-cs-curriculum">
       <Flex vertical gap="middle">
-        <Flex justify="space-between" align="center" wrap gap="small">
-          <Typography.Title level={1} id="ew-cs-curriculum">
-            {title}
-          </Typography.Title>
-          {access.curriculum.write && (inTenant || access.crossTenant) && (
-            <ActionGate actionKey="action.content_studio.curriculum.edit">
-              <Button onClick={() => setCreating('curriculum')}>{t('content_studio.curriculum.createOwn')}</Button>
-            </ActionGate>
-          )}
-        </Flex>
+        <PageHeader
+          title={title}
+          titleId="ew-cs-curriculum"
+          description={description}
+          extra={
+            access.curriculum.write && (inTenant || access.crossTenant) ? (
+              <ActionGate actionKey="action.content_studio.curriculum.edit">
+                <Button onClick={() => setCreating('curriculum')}>{t('content_studio.curriculum.createOwn')}</Button>
+              </ActionGate>
+            ) : null
+          }
+        />
         {curricula.error ? <ProblemMessage error={curricula.error} /> : null}
-        <Space wrap>
+        <ListToolbar label={t('content_studio.curriculum.toolbar')}>
           <SearchSelect
             aria-label={t('content_studio.curriculum.pick')}
-            style={{ minWidth: token.controlHeightLG * 8 }}
+            placeholder={t('content_studio.curriculum.pick')}
+            style={{ minWidth: token.controlHeightLG * 8, maxWidth: '100%' }}
             loading={curricula.isFetching}
             value={curriculumId}
             onChange={(v) => {
@@ -121,12 +124,14 @@ export function CurriculumTreePage({ title }: { title: string }) {
           />
           <SearchSelect
             aria-label={t('content_studio.curriculum.pickVersion')}
+            placeholder={t('content_studio.curriculum.pickVersion')}
+            style={{ minWidth: token.controlHeightLG * 4 }}
             value={versionNo}
             onChange={setVersionNo}
             options={(versions.data?.data ?? []).map((v) => ({ value: v.version, label: `${v.version_label} · ${t(`content_studio.status.${v.status}`)}` }))}
           />
           {assigned && <AssignedBadge />}
-        </Space>
+        </ListToolbar>
         {loadError ? <ProblemMessage error={loadError} /> : null}
         {version && (
           <CurriculumVersionPanel

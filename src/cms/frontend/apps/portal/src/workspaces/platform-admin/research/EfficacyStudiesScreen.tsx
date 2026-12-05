@@ -25,22 +25,22 @@ import {
 import { RESEARCH_LIMITS as L } from './limits';
 import { BoundedNumberField, StatusTag, UuidField, UuidListField } from './ResearchForms';
 import { StudyDetail } from './StudyDetail';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
-export function EfficacyStudiesScreen({ title }: { title: string }) {
+export function EfficacyStudiesScreen({ title, description }: { title: string; description?: string }) {
   return (
     <Routes>
-      <Route index element={<StudiesHome title={title} />} />
+      <Route index element={<StudiesHome title={title} description={description} />} />
       <Route path=":studyId" element={<StudyDetail />} />
     </Routes>
   );
 }
 
-function StudiesHome({ title }: { title: string }) {
+function StudiesHome({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       <Typography.Paragraph type="secondary">{t('platform.research.studies.intro')}</Typography.Paragraph>
       <Tabs
         items={[
@@ -68,7 +68,7 @@ function StudyList() {
   ];
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
-      <Space wrap>
+      <ListToolbar label={t('platform.research.studies.toolbar')}>
         <SearchSelect
           aria-label={t('platform.research.common.status')}
           allowClear
@@ -82,9 +82,9 @@ function StudyList() {
             {t('platform.research.studies.create')}
           </Button>
         </ActionGate>
-      </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="study_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.research.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="study_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.research.studies.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.research.common.loadMore')}
@@ -184,7 +184,7 @@ function AgreementsPanel() {
       </Space>
       {tenantIds.length === 0 ? <Typography.Paragraph type="secondary">{t('platform.research.agreements.pickTenants')}</Typography.Paragraph> : null}
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="agreement_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.research.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="agreement_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.research.agreements.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.research.common.loadMore')}

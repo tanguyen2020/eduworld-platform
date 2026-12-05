@@ -175,7 +175,7 @@ describe('Danh mục trường (F057-AC-13)', () => {
 
 describe('Import trường CSV (F057-AC-13, F057-AC-03)', () => {
   it('target tenant mandatory; dry-run → errors per row → apply only after confirmation', async () => {
-    const { backend, user } = await openTab('Import trường (CSV)');
+    const { backend, user } = await openTab('Nhập trường từ CSV');
     await user.click(await screen.findByRole('button', { name: 'Kiểm tra (dry-run)' }));
     expect(await screen.findByText('Chọn một tenant đích.')).toBeInTheDocument();
     expect(await screen.findByText('Chọn một tệp CSV.')).toBeInTheDocument();

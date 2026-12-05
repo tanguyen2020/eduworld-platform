@@ -28,7 +28,7 @@ describe('Thùng rác mọi tenant (F057-AC-09)', () => {
     expect(within(row).getByText('TH Demo A')).toBeInTheDocument();
     expect(within(row).getByText('Trường')).toBeInTheDocument();
     expect(within(row).getByText('Xóa nhầm')).toBeInTheDocument();
-    expect(within(row).getByText(IDS.deletedBy)).toBeInTheDocument();
+    expect(within(row).getByText(`Người dùng #${IDS.deletedBy.replace(/-/g, '').slice(-6)}`)).toBeInTheDocument(); // F143-AC-23 IdLabel, full id in the tooltip
     const platformRow = screen.getByText('Câu hỏi platform').closest('tr')!;
     expect(within(platformRow).getByText('Platform')).toBeInTheDocument();
     const calls = backend.calls('GET', '/admin/trash');

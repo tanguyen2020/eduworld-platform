@@ -27,7 +27,7 @@ describe('Preview Godot Web (F079-AC-17)', () => {
     expect(session.headers['idempotency-key']).toBeTruthy();
     expect(session.body).toEqual({ config_type: 'quests', config_id: id, version: 1 });
     expect(r.backend.calls('GET', '/game-admin/preview/snapshot')[0]!.headers['x-preview-token']).toBe('preview-token-MOCK-0123456789');
-    const frame = (await screen.findByTitle('Preview Godot Web v1')) as HTMLIFrameElement;
+    const frame = (await screen.findByTitle('Xem trước Godot Web v1')) as HTMLIFrameElement;
     expect(frame.src).toBe(TEST_CONFIG.gamePreviewUrl);
     expect(frame.src).not.toContain('preview-token');
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');

@@ -19,7 +19,7 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const NAV = 'Menu điều hướng';
 /** Text of MenuPlaceholder (shell.menuPlaceholder): a menu whose screen comes with a later feature. */
-const PLACEHOLDER = 'Màn hình này được bổ sung ở tính năng sau.';
+const PLACEHOLDER = 'Màn hình này chưa có trong bản phát hành';
 /** Title of the VPN notice (shell.vpn.title): only for a network error of the internal gateway (F051-AC-14). */
 const VPN = 'Cần kết nối mạng quản trị (VPN)';
 

@@ -3,7 +3,7 @@
 // uploader: everyone / me), cursor pages ("Tải thêm" — paged in the database, never sliced here), "Tải GIF lên" (the
 // upload dialog) inside ActionGate, each GIF opens in the shared editor (review / publish workflow). No external URL field,
 // no third-party GIF search.
-import { DomainTag, SearchSelect } from '@eduworld/ops-ui';
+import { DomainTag, PageHeader, SearchSelect } from '@eduworld/ops-ui';
 import { Button, Card, Empty, Flex, Input, Radio, Skeleton, Tabs, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,7 @@ import { GifUploadDialog } from './GifUploadDialog';
 
 const STATUSES: ContentStatus[] = ['draft', 'in_review', 'approved', 'published', 'archived', 'rejected'];
 
-export function GifLibraryPage({ title }: { title: string }) {
+export function GifLibraryPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const me = useMe();
@@ -39,7 +39,7 @@ export function GifLibraryPage({ title }: { title: string }) {
 
   return (
     <Flex vertical gap="middle" data-testid="gif-library">
-      <Typography.Title level={1}>{title}</Typography.Title>
+      <PageHeader title={title} description={description} />
       <Tabs activeKey="gifs" onChange={(k) => navigate(`../${k}`, { relative: 'path' })} items={typesOfMenu('chat_assets').map((d) => ({ key: d.type, label: t(`gameOps.type.${d.type}`) }))} />
       <Flex gap="small" wrap align="center" justify="space-between">
         <Flex gap="small" wrap align="center">

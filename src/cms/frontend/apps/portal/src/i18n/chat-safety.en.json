@@ -70,7 +70,10 @@
       "severity": "Severity",
       "sla": "SLA deadline",
       "status": "Status",
-      "unassigned": "Unassigned"
+      "unassigned": "Unassigned",
+      "toolbar": "Filter the cases",
+      "emptyTitle": "No matching case",
+      "emptyHint": "New cases show up here when a message is reported or flagged by the system."
     },
     "case": {
       "act": "Act on the case",
@@ -185,7 +188,10 @@
       "periodOption": {
         "last30": "Last 30 days",
         "all": "All time"
-      }
+      },
+      "toolbar": "Filter the notices",
+      "emptyTitle": "No notice sent to schools",
+      "emptyHint": "A notice is sent when a case needs the school to contact the student."
     },
     "outcome": {
       "parent_contacted": "Parent contacted",
@@ -234,7 +240,10 @@
       "state": "State",
       "student": "Student id",
       "studentRequired": "Enter the student id.",
-      "to": "Until"
+      "to": "Until",
+      "toolbar": "Filter the sanctions",
+      "emptyTitle": "No sanction yet",
+      "emptyHint": "Sanctions applied to students (from a case or directly) show up here."
     },
     "terms": {
       "add": "Add a term",
@@ -256,7 +265,14 @@
       "variantsMax": "At most {{max}} variants.",
       "allLocales": "All languages",
       "allMatchTypes": "All match types",
-      "allStatuses": "All statuses"
+      "allStatuses": "All statuses",
+      "toolbar": "Extra term actions",
+      "targetToolbar": "Pick a tenant",
+      "emptyTitle": "No term yet",
+      "emptyHint": "Add terms, then publish them for the chat filter.",
+      "filterToolbar": "Filter the terms",
+      "emptyFiltered": "No term matches the filters",
+      "emptyFilteredHint": "Clear some filters, or add a term and publish."
     },
     "matchType": {
       "word": "Word",
@@ -306,7 +322,9 @@
       "add": "Add an allowed phrase",
       "phrase": "Phrase",
       "reason": "Reason",
-      "tab": "Allowlist"
+      "tab": "Allowlist",
+      "emptyTitle": "No allowed phrase yet",
+      "emptyHint": "Allowed phrases are never blocked even when they match the catalogue."
     },
     "tester": {
       "title": "Test text"
@@ -368,7 +386,8 @@
       "until": "Back on at",
       "reject": "Reject",
       "rejectTitle": "Reject the request to turn moderation off",
-      "rejectReason": "Reason for rejecting"
+      "rejectReason": "Reason for rejecting",
+      "emptyHistory": "No switch change yet"
     },
     "switchSource": {
       "manual": "Manual",

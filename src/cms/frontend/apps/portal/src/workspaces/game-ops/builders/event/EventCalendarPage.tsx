@@ -2,7 +2,7 @@
 // the window from listGameConfigs (`events`, `from`/`to` filtered by the server, every page of the window), one bar per
 // event colored by its kind (Admin theme tokens), status Tag, and the overlap warnings THE SERVER returns
 // (`calendar_warnings`: two decorations in the same area at the same time…) — the portal infers nothing.
-import { DomainTag } from '@eduworld/ops-ui';
+import { DomainTag, PageHeader } from '@eduworld/ops-ui';
 import { Alert, Button, Calendar, Flex, Segmented, Skeleton, Tag, theme, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
@@ -48,7 +48,7 @@ export function windowOf(d: Dayjs, mode: 'month' | 'week'): { from: string; to: 
   return { from: isoDay(monday), to: isoDay(monday.add(6, 'day')) };
 }
 
-export function EventCalendarPage({ title }: { title: string }) {
+export function EventCalendarPage({ title, description }: { title: string; description?: string }) {
   const { t, i18n } = useTranslation();
   const { token } = theme.useToken();
   const navigate = useNavigate();
@@ -84,7 +84,7 @@ export function EventCalendarPage({ title }: { title: string }) {
 
   return (
     <Flex vertical gap="middle" data-testid="event-calendar">
-      <Typography.Title level={1}>{title}</Typography.Title>
+      <PageHeader title={title} description={description} />
       <Flex gap="small" align="center" wrap>
         <Segmented
           aria-label={t('gameOps.calendar.view')}

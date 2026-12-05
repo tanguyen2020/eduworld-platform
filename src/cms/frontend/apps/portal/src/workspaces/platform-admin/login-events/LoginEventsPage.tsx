@@ -3,6 +3,7 @@
 // tenant, student, platform, device label, client version, in/out, `end_reason` (Vietnamese label). Cursor paging
 // ("Tải thêm"); no IP anywhere (not in the contract either).
 import { Button, DatePicker, Form, Input, Space, Table, Tag, Typography } from 'antd';
+import { EmptyState, ListToolbar } from '@eduworld/ops-ui';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
@@ -12,15 +13,16 @@ import { TenantFilter } from '../../../shell/TenantControls';
 import { endReasonKey, useLoginEvents, type LoginEvent } from '../api/loginEvents';
 import { useTenantDirectory } from '../api/tenants';
 import { isUuid, LOGIN_EVENTS_DEFAULT_DAYS } from '../limits';
-import { formatTime, PageTitle, TenantCell } from '../ui';
+import { formatTime, PageTitle, TenantCell, useLargeScreen } from '../ui';
 
 interface FormValues {
   range: [Dayjs, Dayjs];
   student_id?: string;
 }
 
-export function LoginEventsPage({ title }: { title: string }) {
+export function LoginEventsPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
+  const large = useLargeScreen();
   const [form] = Form.useForm<FormValues>();
   const [filter, setFilter] = useState(() => {
     const now = dayjs();
@@ -42,11 +44,12 @@ export function LoginEventsPage({ title }: { title: string }) {
 
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
+      <ListToolbar label={t('platform.loginEvents.toolbar')}>
       <Form
         form={form}
         name="login_events"
-        layout="inline"
+        layout={large ? 'inline' : 'vertical'}
         initialValues={{ range: [dayjs(filter.from), dayjs(filter.to)] }}
         onFinish={(v) => setFilter({ from: v.range[0].toISOString(), to: v.range[1].toISOString(), studentId: v.student_id?.trim() || undefined })}
       >
@@ -69,8 +72,9 @@ export function LoginEventsPage({ title }: { title: string }) {
       <Space wrap>
         <TenantFilter />
       </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="login_event_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="login_event_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.loginEvents.emptyTitle')} description={t('platform.loginEvents.emptyHint')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

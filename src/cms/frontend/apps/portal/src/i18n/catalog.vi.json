@@ -41,15 +41,15 @@
       "reviews": "Duyệt và xem trước"
     },
     "game_ops": {
-      "dashboard": "Game Dashboard",
+      "dashboard": "Tổng quan game",
       "world": "Thế giới",
       "npcs": "NPC & hội thoại",
       "quests": "Quest, chương truyện",
       "minigames": "Mini-game",
-      "challenges": "Challenge Builder",
+      "challenges": "Thử thách",
       "bosses": "Boss",
       "progression": "Level & XP",
-      "achievements": "Achievement",
+      "achievements": "Thành tựu",
       "items": "Item, bộ sưu tập",
       "shop": "Shop, tiền tệ",
       "rewards": "Phần thưởng",
@@ -64,12 +64,12 @@
       "review": "Duyệt & publish"
     },
     "live_ops": {
-      "live_dashboard": "Live dashboard",
-      "game_analytics": "Game Analytics",
+      "live_dashboard": "Giám sát trực tiếp",
+      "game_analytics": "Phân tích game",
       "moderation_cases": "Hàng đợi case kiểm duyệt",
-      "sanctions": "Sanction",
+      "sanctions": "Biện pháp xử lý",
       "tenant_terms": "Từ bổ sung của tenant",
-      "oncall": "Lịch trực on-call",
+      "oncall": "Lịch trực vận hành",
       "incidents": "Sự cố"
     },
     "platform_admin": {

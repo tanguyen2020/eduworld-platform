@@ -151,7 +151,8 @@
       "compact": "Compact density",
       "logout": "Sign out"
     },
-    "menuPlaceholder": "This screen arrives with a later feature.",
+    "menuPlaceholder": "This screen is not in this release yet",
+    "menuPlaceholderHint": "The description above points to where this work is done meanwhile.",
     "problem": {
       "traceId": "Trace ID: {{traceId}}"
     },

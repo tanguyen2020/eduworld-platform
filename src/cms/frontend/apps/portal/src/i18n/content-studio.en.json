@@ -9,7 +9,8 @@
       }
     },
     "simulationTemplates": {
-      "screenHelp": "Simulation templates packaged with the system (no script upload). Use them when authoring a simulation activity in the Learning Activity Builder.",
+      "emptyHint": "Simulation templates ship with the system release.",
+      "emptyTitle": "No simulation template",
       "code": "Template code",
       "titleCol": "Name",
       "kind": "Kind",
@@ -22,6 +23,11 @@
       "metrics": "Metrics"
     },
     "activity": {
+      "emptyFilteredHint": "Clear some filters to see more.",
+      "emptyFiltered": "No activity matches the filters",
+      "emptyHint": "Pick an activity type, build it, then send it for review.",
+      "emptyTitle": "No activity yet",
+      "toolbar": "Filter the activities",
       "instructionsAudio": "Instructions voice-over",
       "instructionsAudioHelp": "Required for grades 1–3: a human recording of the instructions (original language).",
       "audioExempt": "Audio exemption reason",
@@ -285,6 +291,10 @@
       }
     },
     "regrade": {
+      "emptyPickHint": "Enter a question or activity version id in the bar above.",
+      "emptyHint": "This version has not been re-evaluated.",
+      "emptyTitle": "No re-evaluation yet",
+      "toolbar": "Pick a version",
       "title": "System re-evaluation",
       "open": "Re-evaluate…",
       "keeps": "Original answers and old evaluations are kept (marked superseded); the new score is computed by the system and audited. There is no manual grading.",
@@ -315,7 +325,6 @@
       "question": "Question of the exam to re-evaluate",
       "counts": "{{done}}/{{total}} attempts",
       "createdAt": "Created",
-      "screenHelp": "Enter a question or activity version id to see its re-evaluations; create one from the version page.",
       "versionId": "Version id",
       "scopes": {
         "question_version": "Question",
@@ -372,6 +381,11 @@
       "VALIDATION_FAILED": "Invalid value."
     },
     "media": {
+      "emptyFilteredHint": "Clear some filters or change the search.",
+      "emptyFiltered": "No media matches the filters",
+      "emptyHint": "Upload videos, audio or images to use in lessons.",
+      "emptyTitle": "No media yet",
+      "toolbar": "Filter the media",
       "loading": "Loading file…",
       "status": { "quarantined": "Being checked", "processing": "Processing", "ready": "Ready", "rejected": "Rejected" },
       "none": "No file chosen",
@@ -475,6 +489,7 @@
       "none": "No published curriculum covers this subject and grade yet, so there are no topics to pick. Publish one under Curriculum."
     },
     "curriculum": {
+      "toolbar": "Pick a curriculum and version",
       "grade": "Grade {{grade}}",
       "empty": "The curriculum has no topic yet.",
       "tree": "Curriculum tree",
@@ -631,6 +646,9 @@
       }
     },
     "review": {
+      "emptyHint": "Content sent for review shows up here.",
+      "emptyTitle": "Nothing waiting for review",
+      "toolbar": "Filter the content to review",
       "col": { "title": "Content", "type": "Type", "lane": "Review lane", "submitted": "Submitted", "due": "Due" },
       "lane": { "tenant": "School / unit", "platform_learning": "EduWorld content" },
       "mine": "Assigned to me",
@@ -803,10 +821,6 @@
       "deleted": "Moved to the Trash.",
       "toolbar": "Filter the list",
       "emptyHint": "Change the filters or create new content.",
-      "description": {
-        "question": "Write, find and send for review the questions used by lessons, tests and activities.",
-        "lesson": "Lessons put content and activities together by learning objective."
-      },
       "empty": "No content matches the filters."
     },
     "import": {

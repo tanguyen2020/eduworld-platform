@@ -8,7 +8,7 @@
 // `MODERATION_SWITCH_REASON_REQUIRED` marks the reason field. History tab: before/after, reason, expiry, actor, source.
 import { Alert, Button, Flex, Form, Input, Modal, Switch, Table, Tabs, Tag, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { AlwaysOnLock, openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect } from '@eduworld/ops-ui';
+import { AlwaysOnLock, EmptyState, openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -18,7 +18,8 @@ import { LIMITS, SafetyError } from '../../../shared/chatSafety/ui';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { TenantFilter } from '../../../shell/TenantControls';
 import { useMediaQuery } from '../../../shell/useMediaQuery';
-import { formatTime } from '../ui';
+import { formatTime, PageTitle } from '../ui';
+import { IdLabel } from '../../../shared/ui/IdLabel';
 import { useApproveSwitch, useRejectSwitch, useSetSwitches, useSwitches, useSwitchHistory, type Steps, type SwitchChange, type SwitchRequest, type SwitchState } from './api';
 
 export const STEPS: (keyof Steps)[] = ['sensitive_terms', 'spam', 'bullying', 'async_analysis'];
@@ -256,15 +257,15 @@ function History() {
     { key: 'after', title: t('chatSafety.switches.after'), render: (_, r) => names(stepsOff(r.after, r.enabled_all_after)) },
     { key: 'reason', title: t('chatSafety.common.reason'), render: (_, r) => r.reason },
     { key: 'expires', title: t('chatSafety.switches.until'), render: (_, r) => formatTime(r.expires_at ?? null) },
-    { key: 'actor', title: t('chatSafety.switches.actor'), render: (_, r) => (r.actor_id ? <Typography.Text code>{r.actor_id.slice(-8)}</Typography.Text> : t('chatSafety.switches.system')) },
-    { key: 'approver', title: t('chatSafety.switches.approver'), render: (_, r) => (r.approved_by ? <Typography.Text code>{r.approved_by.slice(-8)}</Typography.Text> : '') },
+    { key: 'actor', title: t('chatSafety.switches.actor'), render: (_, r) => (r.actor_id ? <IdLabel kind="user" id={r.actor_id} /> : t('chatSafety.switches.system')) },
+    { key: 'approver', title: t('chatSafety.switches.approver'), render: (_, r) => (r.approved_by ? <IdLabel kind="user" id={r.approved_by} /> : '') },
     { key: 'source', title: t('chatSafety.switches.source'), render: (_, r) => <Tag>{t(`chatSafety.switchSource.${r.source ?? 'manual'}`)}</Tag> },
   ];
   return (
     <Flex vertical gap="middle">
       <TenantFilter />
       {list.error ? <SafetyError error={list.error} /> : null}
-      <Table rowKey="change_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: t('chatSafety.common.empty') }} />
+      <Table rowKey="change_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: <EmptyState compact title={t('chatSafety.switches.emptyHistory')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('chatSafety.common.loadMore')}
@@ -274,13 +275,13 @@ function History() {
   );
 }
 
-export function SwitchesScreen({ title }: { title: string }) {
+export function SwitchesScreen({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const { token } = theme.useToken();
   const large = useMediaQuery(`(min-width: ${token.screenMD}px)`);
   return (
     <section>
-      <Typography.Title level={1}>{title}</Typography.Title>
+      <PageTitle title={title} description={description} />
       {!large ? <Alert type="info" showIcon message={t('chatSafety.common.largeScreen')} /> : null}
       <Tabs
         items={[

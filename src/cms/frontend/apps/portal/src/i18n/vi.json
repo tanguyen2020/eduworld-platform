@@ -151,7 +151,8 @@
       "compact": "Mật độ gọn",
       "logout": "Đăng xuất"
     },
-    "menuPlaceholder": "Màn hình này được bổ sung ở tính năng sau.",
+    "menuPlaceholder": "Màn hình này chưa có trong bản phát hành",
+    "menuPlaceholderHint": "Trong lúc chờ, làm việc ở nơi ghi trong câu mô tả phía trên.",
     "problem": {
       "traceId": "Mã truy vết: {{traceId}}"
     },

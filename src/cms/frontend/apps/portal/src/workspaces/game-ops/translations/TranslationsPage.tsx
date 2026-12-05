@@ -3,6 +3,7 @@
 // dialog (game types only, items ≤ maxItems loaded from every page, target language, XLIFF 2.1 / CSV, only missing by
 // default) followed until its signed link (with its expiry, ICT), and the import dialog (file checked by the server → dry
 // run → report → confirm). Buttons inside ActionGate (`action.game_ops.translations.translate`). No machine translation.
+import { PageHeader } from '@eduworld/ops-ui';
 import { TranslationExportDialog, TranslationImportDialog, TranslationJobProgress, type TranslationJobView } from '@eduworld/ops-ui/game-console';
 import { Alert, Button, Card, Flex, List, Typography } from 'antd';
 import { useState } from 'react';
@@ -21,7 +22,7 @@ import { EXPORT_LIMITS, formatOf, useDocumentUpload, useTranslationJob, useTrans
 
 const ACTION = 'action.game_ops.translations.translate' as const;
 
-export function TranslationsPage({ title }: { title: string }) {
+export function TranslationsPage({ title, description }: { title: string; description?: string }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const lang = i18n.language.startsWith('en') ? 'en' : 'vi';
@@ -32,18 +33,23 @@ export function TranslationsPage({ title }: { title: string }) {
 
   return (
     <Flex vertical gap="middle" data-testid="translations-page">
-      <Typography.Title level={1}>{title}</Typography.Title>
+      <PageHeader
+        title={title}
+        description={description}
+        extra={
+          <>
+            <ActionGate actionKey={ACTION}>
+              <Button onClick={() => setImportOpen(true)}>{t('gameOps.translations.importButton')}</Button>
+            </ActionGate>
+            <ActionGate actionKey={ACTION}>
+              <Button type="primary" onClick={() => setExportOpen(true)}>
+                {t('gameOps.translations.exportButton')}
+              </Button>
+            </ActionGate>
+          </>
+        }
+      />
       <Alert type="info" showIcon message={t('gameOps.translations.pageHint')} />
-      <Flex gap="small" wrap>
-        <ActionGate actionKey={ACTION}>
-          <Button type="primary" onClick={() => setExportOpen(true)}>
-            {t('gameOps.translations.exportButton')}
-          </Button>
-        </ActionGate>
-        <ActionGate actionKey={ACTION}>
-          <Button onClick={() => setImportOpen(true)}>{t('gameOps.translations.importButton')}</Button>
-        </ActionGate>
-      </Flex>
       {exportJobId && <ExportJob jobId={exportJobId} />}
       <Card size="small" title={t('gameOps.translations.shortcuts')}>
         <List

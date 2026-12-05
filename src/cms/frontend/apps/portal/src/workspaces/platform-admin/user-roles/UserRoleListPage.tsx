@@ -17,7 +17,7 @@ import { isUuid, LIMITS, PRINCIPAL_CACHE_TTL_SECONDS } from '../limits';
 import { formatTime, TenantCell, useLargeScreen } from '../ui';
 import { UserDetailDrawer } from '../users/UserDetailDrawer';
 import { GrantUserRoleDialog } from './GrantUserRoleDialog';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 export function validityText(r: Pick<UserRole, 'valid_from' | 'valid_to'>, t: (k: string, o?: Record<string, unknown>) => string): string {
   return r.valid_to ? t('platform.userRoles.validRange', { from: formatTime(r.valid_from), to: formatTime(r.valid_to) }) : t('platform.userRoles.validFrom', { from: formatTime(r.valid_from) });
@@ -82,7 +82,8 @@ export function UserRoleListPage() {
 
   return (
     <section aria-label={t('platform.access.tabUserRoles')}>
-      <Form form={filterForm} name="user_role_filter" layout="inline" onFinish={apply}>
+      <ListToolbar label={t('platform.userRoles.toolbar')}>
+      <Form form={filterForm} name="user_role_filter" layout={large ? 'inline' : 'vertical'} onFinish={apply}>
         <Form.Item name="user_id" label={t('platform.userRoles.userId')} rules={[{ validator: (_, v?: string) => (!v?.trim() || isUuid(v.trim()) ? Promise.resolve() : Promise.reject(new Error(t('platform.common.uuidInvalid')))) }]}>
           <Input allowClear maxLength={36} />
         </Form.Item>
@@ -105,8 +106,9 @@ export function UserRoleListPage() {
           <Alert type="info" showIcon message={t('platform.common.largeScreenReadOnly')} />
         )}
       </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="user_role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="user_role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.userRoles.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

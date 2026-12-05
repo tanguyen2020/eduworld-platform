@@ -20,7 +20,7 @@ const TABS: { key: string; action: ActionKey; label: string; Screen: () => JSX.E
   { key: 'user-roles', action: 'action.platform_admin.access_control.view_user_roles', label: 'platform.access.tabUserRoles', Screen: UserRoleListPage },
 ];
 
-export function AccessControlPage({ title }: { title: string }) {
+export function AccessControlPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const { view } = usePermissions();
   const [params, setParams] = useSearchParams();
@@ -29,7 +29,7 @@ export function AccessControlPage({ title }: { title: string }) {
   const active = items.some((x) => x.key === requested) ? requested! : items[0]?.key;
   return (
     <section>
-      <PageTitle title={title} />
+      <PageTitle title={title} description={description} />
       <Tabs items={items} activeKey={active} onChange={(k) => setParams({ tab: k }, { replace: true })} destroyOnHidden />
     </section>
   );

@@ -2,7 +2,8 @@
 // the packaged simulation templates of module learning (listSimulationTemplates) — code, version, kind, status, server
 // checker, parameters and metrics. Read only: templates ship with the code (ADR-0052, no script upload); activities use
 // them from the Activity Builder (SimulationEditor).
-import { Flex, Table, Tag, Typography } from 'antd';
+import { EmptyState, PageHeader } from '@eduworld/ops-ui';
+import { Flex, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
@@ -18,7 +19,9 @@ function TemplateTable() {
         rowKey={(x) => `${x.template_code}@${x.template_version}`}
         loading={templates.isFetching}
         pagination={false}
+        scroll={{ x: true }}
         data-testid="simulation-templates"
+        locale={{ emptyText: <EmptyState compact title={t('content_studio.simulationTemplates.emptyTitle')} description={t('content_studio.simulationTemplates.emptyHint')} /> }}
         dataSource={templates.data?.data ?? []}
         columns={[
           { title: t('content_studio.simulationTemplates.code'), render: (_, x) => `${x.template_code} v${x.template_version}` },
@@ -34,12 +37,10 @@ function TemplateTable() {
   );
 }
 
-export function SimulationTemplatesScreen({ title }: { title: string }) {
-  const { t } = useTranslation();
+export function SimulationTemplatesScreen({ title, description }: { title: string; description?: string }) {
   return (
     <Flex vertical gap="middle">
-      <Typography.Title level={1}>{title}</Typography.Title>
-      <Typography.Paragraph type="secondary">{t('content_studio.simulationTemplates.screenHelp')}</Typography.Paragraph>
+      <PageHeader title={title} description={description} />
       <ActionGate actionKey="action.content_studio.simulations.view">
         <TemplateTable />
       </ActionGate>

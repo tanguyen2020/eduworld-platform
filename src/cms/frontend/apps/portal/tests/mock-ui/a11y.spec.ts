@@ -1,6 +1,8 @@
 // @a11y F143-AC-22 (T025): axe WCAG 2.0/2.1 A + AA on the SaaS shell — the home of the 5 workspaces, a list screen on
 // the page template and the "Tìm nhanh" dialog — light and dark, against the in-browser MOCK backend (AGENTS R17).
 // A serious/critical violation fails; findings carry rule ids and CSS targets only (AGENTS R14). Needs EW_MOCK_UI_URL.
+// F144-AC-12 (T019): one screen per workspace A, B, D, E on the page template (header, toolbar, empty state) + a menu
+// without a screen.
 import { expect, test, type Page } from '@playwright/test';
 import { axeViolations, describeFindings } from '../e2e/support/a11y';
 import { openMockPortal, type MockView } from './support/mockPortal';
@@ -20,6 +22,14 @@ const SCREENS: Screen[] = [
   { name: 'platform-home', path: '/platform-admin', as: 'sa.admin' },
   { name: 'gameops-home', path: '/game-ops', as: 'sa.admin' },
   { name: 'liveops-home', path: '/live-ops', as: 'sa.admin' },
+  { name: 'f144-a-quests', path: '/game-ops/quests', as: 'sa.admin' },
+  { name: 'f144-a-players', path: '/game-ops/players', as: 'sa.admin' },
+  { name: 'f144-b-activities', path: '/content-studio/activities', as: 'cm.noidung' },
+  { name: 'f144-b-media', path: '/content-studio/media', as: 'cm.noidung' },
+  { name: 'f144-d-audit-logs', path: '/platform-admin/audit-logs', as: 'sa.admin' },
+  { name: 'f144-d-trash', path: '/platform-admin/trash', as: 'sa.admin' },
+  { name: 'f144-e-sanctions', path: '/live-ops/sanctions', as: 'sa.admin' },
+  { name: 'f144-e-cases', path: '/live-ops/moderation-cases', as: 'sa.admin' },
   {
     name: 'quick-search',
     path: '/school-lms',

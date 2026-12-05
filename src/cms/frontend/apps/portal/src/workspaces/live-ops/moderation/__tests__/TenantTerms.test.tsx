@@ -52,14 +52,14 @@ describe('Từ bổ sung của tenant (F122-AC-15)', () => {
     await waitFor(() => expect(backend.calls('POST', '/admin/chat/sensitive-terms:test')).toHaveLength(1));
     expect(backend.calls('POST', '/admin/chat/sensitive-terms:test')[0]!.body).toEqual({ text: 'zqmoi o day', tenant_id: T_A, include_drafts: true });
     // publish: the summary must carry the request code
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
-    const pub = await screen.findByRole('dialog', { name: 'Publish danh mục' });
+    await user.click(screen.getByRole('button', { name: 'Xuất bản' }));
+    const pub = await screen.findByRole('dialog', { name: 'Xuất bản danh mục' });
     fireEvent.change(within(pub).getByLabelText('Tóm tắt thay đổi'), { target: { value: 'Thêm từ theo đề nghị' } });
-    await user.click(within(pub).getByRole('button', { name: 'Publish' }));
+    await user.click(within(pub).getByRole('button', { name: 'Xuất bản' }));
     expect(await within(pub).findByText(/mã yêu cầu của tenant/)).toBeInTheDocument();
     expect(backend.calls('POST', '/admin/chat/tenant-terms:publish')).toHaveLength(0);
     fireEvent.change(within(pub).getByLabelText('Tóm tắt thay đổi'), { target: { value: 'Thêm từ theo YC-2026-012 của Phòng GD' } });
-    await user.click(within(pub).getByRole('button', { name: 'Publish' }));
+    await user.click(within(pub).getByRole('button', { name: 'Xuất bản' }));
     await waitFor(() => expect(backend.calls('POST', '/admin/chat/tenant-terms:publish')).toHaveLength(1));
     const publish = backend.calls('POST', '/admin/chat/tenant-terms:publish')[0]!;
     expect(publish.headers['x-tenant-id']).toBe(T_A);

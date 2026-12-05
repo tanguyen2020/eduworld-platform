@@ -33,10 +33,10 @@ describe('Công tắc Tenant QA (F134-AC-11)', () => {
     const dialog = await openEdit(user, 'pgd-demo');
     const qa = within(dialog).getByRole('switch', { name: 'Tenant QA' });
     expect(qa).not.toBeChecked();
-    expect(within(dialog).getByTestId('tenant-qa-help')).toHaveTextContent('không tính vào Game Analytics');
+    expect(within(dialog).getByTestId('tenant-qa-help')).toHaveTextContent('không tính vào Phân tích game');
     await user.click(qa);
     const confirm = await screen.findByTestId('tenant-qa-confirm');
-    expect(confirm).toHaveTextContent('loại khỏi Game Analytics và tổng hợp học tập platform');
+    expect(confirm).toHaveTextContent('loại khỏi Phân tích game và tổng hợp học tập platform');
     expect(confirm).toHaveTextContent('không backfill');
     expect(within(confirm.closest('[role="dialog"]') as HTMLElement).getAllByText('Đánh dấu Phòng GD Demo là tenant QA?').length).toBeGreaterThan(0);
     await user.click(within(confirm.closest('[role="dialog"]') as HTMLElement).getByRole('button', { name: 'Xác nhận' }));

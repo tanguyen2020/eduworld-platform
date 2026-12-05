@@ -15,10 +15,10 @@ import { TranslationsPage } from './translations/TranslationsPage';
 // F142-AC-28: "Vi phạm thi đấu" is a lazy chunk of its own — MenuGate shows the 403 page before it is ever loaded.
 const LazyIntegrityPage = lazy(() => import('./integrity/IntegrityPage').then((m) => ({ default: m.IntegrityPage })));
 
-function IntegrityScreen({ title }: { title: string }) {
+function IntegrityScreen({ title, description }: { title: string; description?: string }) {
   return (
     <Suspense fallback={<Loading />}>
-      <LazyIntegrityPage title={title} />
+      <LazyIntegrityPage title={title} description={description} />
     </Suspense>
   );
 }

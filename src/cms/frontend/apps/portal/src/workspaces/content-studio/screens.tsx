@@ -15,10 +15,10 @@ function Edit({ page: Page }: { page: EditorPage }) {
 }
 
 function docScreen(type: 'question_set' | 'lesson' | 'assessment_blueprint', Page: EditorPage) {
-  return function DocScreen({ title }: { title: string }) {
+  return function DocScreen({ title, description }: { title: string; description?: string }) {
     return (
       <Routes>
-        <Route index element={<ContentListPage type={type} title={title} />} />
+        <Route index element={<ContentListPage type={type} title={title} description={description} />} />
         <Route path="new" element={<Page />} />
         <Route path=":id" element={<Edit page={Page} />} />
       </Routes>

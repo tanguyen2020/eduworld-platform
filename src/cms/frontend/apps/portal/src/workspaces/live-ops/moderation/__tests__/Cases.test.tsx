@@ -33,8 +33,8 @@ describe('Hàng đợi case (F122-AC-01, AC-06, AC-24)', () => {
     const { backend, user, loaders } = await renderSafety('/live-ops/moderation-cases', { account: 'sm.antoan' });
     expect(await screen.findByText('TH Demo A')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Menu điều hướng' });
-    for (const m of ['Hàng đợi case kiểm duyệt', 'Sanction', 'Từ bổ sung của tenant']) expect(within(nav).getByText(m)).toBeInTheDocument();
-    for (const m of ['Live dashboard', 'Game Analytics', 'Lịch trực on-call', 'Sự cố']) expect(within(nav).queryByText(m)).toBeNull();
+    for (const m of ['Hàng đợi case kiểm duyệt', 'Biện pháp xử lý', 'Từ bổ sung của tenant']) expect(within(nav).getByText(m)).toBeInTheDocument();
+    for (const m of ['Giám sát trực tiếp', 'Phân tích game', 'Lịch trực vận hành', 'Sự cố']) expect(within(nav).queryByText(m)).toBeNull();
     // SLA overdue of the p1 case: error token AND text
     const overdue = screen.getAllByText(/^Quá hạn/)[0]!;
     expect(overdue.closest('[data-sla]')).toHaveAttribute('data-sla', 'overdue');
@@ -285,7 +285,7 @@ describe('Lỗi quyền và mạng quản trị (F122-AC-25)', () => {
     backend.overrides.unshift((r) => (r.path === '/admin/moderation/sanctions' ? problem(403, 'PERMISSION_DENIED') : undefined));
     // first load may already be done: reload by switching screens
     fireEvent.click(await screen.findByRole('link', { name: 'Hàng đợi case kiểm duyệt' }));
-    fireEvent.click(await screen.findByRole('link', { name: 'Sanction' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Biện pháp xử lý' }));
     expect(await screen.findByText(/trace-permission_denied/)).toBeInTheDocument();
     expect(screen.getByText('Không có quyền truy cập')).toBeInTheDocument();
     expect(screen.queryByText(/MFA/)).toBeNull();

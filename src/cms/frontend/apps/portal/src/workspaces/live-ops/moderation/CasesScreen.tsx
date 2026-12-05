@@ -6,13 +6,13 @@
 // (acknowledged / overdue filters). `:caseId` opens the case (CaseDetail). No chat search anywhere (F122-AC-02).
 // An unassigned case is taken from its row ("Nhận case", assignModerationCase with the case tenant): its content is
 // readable by the assignee or a lead only (F121-AC-07), so the detail cannot offer it first (F122-AC-03, T050 2026-11-29).
-import { Button, Flex, Form, Input, Space, Table, Tabs, Tag, Tooltip, Typography } from 'antd';
+import { Button, Flex, Form, Input, Space, Table, Tabs, Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Route, Routes, useNavigate } from 'react-router-dom';
-import { SearchSelect, SlaBadge } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect, SlaBadge } from '@eduworld/ops-ui';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { useMe } from '../../../shared/api/hooks/useMe';
 import { clampTenantSearch, useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
@@ -22,6 +22,7 @@ import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { tenantLabel } from '../../../shell/TenantControls';
 import { useAssignCase, useCases, useCaseTenants, usePlatformNotifications, type CaseFilters, type ModerationCase, type SchoolNotification } from './api';
 import { CaseDetail } from './CaseDetail';
+import { PageTitle } from '../shared/ui';
 
 const EMPTY_NAMES: ReadonlyMap<string, { name: string; code: string }> = new Map();
 
@@ -160,6 +161,7 @@ function CaseQueue() {
   ];
   return (
     <Flex vertical gap="middle">
+      <ListToolbar label={t('chatSafety.cases.toolbar')}>
       <Form layout="inline" name="case_filters">
         <Form.Item label={t('chatSafety.common.tenantFilter')}>
           <ModerationTenantFilter value={filters.tenantIds} onChange={(ids) => set({ tenantIds: ids })} />
@@ -197,8 +199,9 @@ function CaseQueue() {
           <Input.Search aria-label={t('chatSafety.cases.category')} allowClear maxLength={LIMITS.category.maxLength} onSearch={(v) => set({ category: v.trim() || undefined })} />
         </Form.Item>
       </Form>
+      </ListToolbar>
       {list.error ? <SafetyError error={list.error} /> : null}
-      <Table rowKey="case_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: t('chatSafety.common.empty') }} />
+      <Table rowKey="case_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: <EmptyState compact title={t('chatSafety.cases.emptyTitle')} description={t('chatSafety.cases.emptyHint')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('chatSafety.common.loadMore')}
@@ -228,6 +231,7 @@ function PlatformNotifications() {
   ];
   return (
     <Flex vertical gap="middle">
+      <ListToolbar label={t('chatSafety.notifications.toolbar')}>
       <Form layout="inline" name="notification_filters">
         <Form.Item label={t('chatSafety.common.tenantFilter')}>
           <ModerationTenantFilter value={tenantIds} onChange={setTenantIds} />
@@ -242,8 +246,9 @@ function PlatformNotifications() {
           />
         </Form.Item>
       </Form>
+      </ListToolbar>
       {list.error ? <SafetyError error={list.error} /> : null}
-      <Table rowKey="notification_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: t('chatSafety.common.empty') }} />
+      <Table rowKey="notification_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: <EmptyState compact title={t('chatSafety.notifications.emptyTitle')} description={t('chatSafety.notifications.emptyHint')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('chatSafety.common.loadMore')}
@@ -253,24 +258,34 @@ function PlatformNotifications() {
   );
 }
 
-export function CasesScreen({ title }: { title: string }) {
+export function CasesScreen({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   return (
-    <section>
-      <Typography.Title level={1}>{title}</Typography.Title>
+    <section aria-labelledby="ew-menu-title">
       <Routes>
         <Route
           index
           element={
-            <Tabs
-              items={[
-                { key: 'queue', label: t('chatSafety.cases.queue'), children: <CaseQueue /> },
-                { key: 'notifications', label: t('chatSafety.notifications.platformTitle'), children: <PlatformNotifications /> },
-              ]}
-            />
+            <>
+              <PageTitle title={title} description={description} />
+              <Tabs
+                items={[
+                  { key: 'queue', label: t('chatSafety.cases.queue'), children: <CaseQueue /> },
+                  { key: 'notifications', label: t('chatSafety.notifications.platformTitle'), children: <PlatformNotifications /> },
+                ]}
+              />
+            </>
           }
         />
-        <Route path=":caseId" element={<CaseDetail />} />
+        <Route
+          path=":caseId"
+          element={
+            <>
+              <PageTitle title={title} />
+              <CaseDetail />
+            </>
+          }
+        />
       </Routes>
     </section>
   );

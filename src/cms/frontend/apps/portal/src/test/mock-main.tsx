@@ -3,6 +3,8 @@
 // or a Keycloak login (F143 T002). Never imported by application code and not part of the production build (Vite builds
 // index.html → src/main.tsx only): the Playwright suite tests/mock-ui swaps the entry script of the dev server page for
 // this file. The demo account comes from sessionStorage `ew.mock.as` (set by the suite), default `ad.truong.a`.
+// F144: a platform account also gets the MOCK of workspaces A (game-ops-mock), D (platform-backend) and the moderation
+// screens of D/E (chat-safety-mock), so their screens show tables, filters and empty states instead of errors.
 import { Result } from 'antd';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -11,9 +13,12 @@ import { readPreferences } from '../app/preferences';
 import { createPortalRuntime } from '../app/runtime';
 import { createI18n } from '../i18n';
 import { TEST_CONFIG } from '../shared/api/test-utils';
+import { installChatSafetyMock } from './chat-safety-mock';
 import { installDashboardMock } from './dashboard-mock';
+import { GameOpsMock } from './game-ops-mock';
 import { installLmsMock } from './lms-mock';
 import { ACCOUNTS, MockPortalBackend } from './mock-backend';
+import { withFeatureFlagMock, withPlatformMock } from './platform-backend';
 import { installSchoolLmsMock } from './school-lms-mock';
 import '../app/tailwind.css';
 
@@ -36,6 +41,11 @@ async function start() {
   installSchoolLmsMock(backend);
   installLmsMock(backend);
   installDashboardMock(backend);
+  if (ACCOUNTS[as]!.platform) {
+    withFeatureFlagMock(backend, withPlatformMock(backend));
+    installChatSafetyMock(backend);
+    new GameOpsMock(backend);
+  }
   const fallback = async (input: RequestInfo | URL, init?: RequestInit) => {
     const res = await backend.fetch(input, init);
     const method = (input instanceof Request ? input.method : init?.method) ?? 'GET';

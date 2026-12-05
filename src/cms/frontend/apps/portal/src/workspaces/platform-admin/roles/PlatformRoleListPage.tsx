@@ -17,7 +17,7 @@ import { useTenantDirectory } from '../api/tenants';
 import { LIMITS, PRINCIPAL_CACHE_TTL_SECONDS } from '../limits';
 import { formatTime, useLargeScreen } from '../ui';
 import { PlatformRoleEditor, type EditorTarget } from './PlatformRoleEditor';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 
 export function PlatformRoleListPage() {
   const { t, i18n } = useTranslation();
@@ -74,7 +74,7 @@ export function PlatformRoleListPage() {
 
   return (
     <section aria-label={t('platform.access.tabRoles')}>
-      <Space wrap>
+      <ListToolbar label={t('platform.roles.toolbar')}>
         <SearchSelect
           aria-label={t('platform.roles.scopeKind')}
           allowClear
@@ -93,9 +93,9 @@ export function PlatformRoleListPage() {
         ) : (
           <Alert type="info" showIcon message={t('platform.common.largeScreenReadOnly')} />
         )}
-      </Space>
+      </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table rowKey="role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: t('platform.common.empty') }} />
+      <Table scroll={{ x: true }} rowKey="role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.roles.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

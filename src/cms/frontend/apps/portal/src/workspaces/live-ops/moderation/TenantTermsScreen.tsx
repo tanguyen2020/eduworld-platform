@@ -6,7 +6,7 @@
 // stored in the browser (R14, R15).
 import { Alert, Button, Flex, Form, Input, Modal, Switch, Table, Tabs, Tag, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect, SensitiveTermTester } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect, SensitiveTermTester } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -17,6 +17,7 @@ import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { useCatalogCategories, useTenantCategories, useTenantTerms, useTenantTermWrite, useTestTerms, useToggleTenantCategory, type SensitiveTerm, type TenantCategory } from './api';
 import { formatTime } from './CasesScreen';
 import { ModerationTenantFilterSingle } from './SanctionsScreen';
+import { PageTitle } from '../shared/ui';
 
 interface TermForm {
   category_id: string;
@@ -70,19 +71,45 @@ function Terms({ tenantId }: { tenantId: string }) {
   ];
   return (
     <Flex vertical gap="middle">
-      <Flex gap="small" wrap>
-        <ActionGate actionKey="action.live_ops.tenant_terms.edit">
-          <Button type="primary" onClick={() => setAdding(true)}>
-            {t('chatSafety.terms.add')}
-          </Button>
-        </ActionGate>
-        <ActionGate actionKey="action.live_ops.tenant_terms.edit">
-          <Button onClick={() => setPublishing(true)}>{t('chatSafety.publish.button')}</Button>
-        </ActionGate>
-      </Flex>
+      <ListToolbar
+        label={t('chatSafety.terms.toolbar')}
+        actions={
+          <>
+            <ActionGate actionKey="action.live_ops.tenant_terms.edit">
+              <Button onClick={() => setPublishing(true)}>{t('chatSafety.publish.button')}</Button>
+            </ActionGate>
+            <ActionGate actionKey="action.live_ops.tenant_terms.edit">
+              <Button type="primary" onClick={() => setAdding(true)}>
+                {t('chatSafety.terms.add')}
+              </Button>
+            </ActionGate>
+          </>
+        }
+      />
       {list.error ? <SafetyError error={list.error} /> : null}
       {write.remove.error ? <ProblemMessage error={write.remove.error} /> : null}
-      <Table rowKey="term_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: t('chatSafety.common.empty') }} />
+      <Table
+        rowKey="term_id"
+        columns={columns}
+        dataSource={list.rows}
+        loading={list.isFetching}
+        pagination={false}
+        scroll={{ x: true }}
+        locale={{
+          emptyText: (
+            <EmptyState
+              compact
+              title={t('chatSafety.terms.emptyTitle')}
+              description={t('chatSafety.terms.emptyHint')}
+              action={
+                <ActionGate actionKey="action.live_ops.tenant_terms.edit">
+                  <Button onClick={() => setAdding(true)}>{t('chatSafety.terms.add')}</Button>
+                </ActionGate>
+              }
+            />
+          ),
+        }}
+      />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('chatSafety.common.loadMore')}
@@ -191,18 +218,20 @@ function Categories({ tenantId, list }: { tenantId: string; list: ReturnType<typ
   );
 }
 
-export function TenantTermsScreen({ title }: { title: string }) {
+export function TenantTermsScreen({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const [tenantId, setTenantId] = useState<string | undefined>();
   const categories = useTenantCategories(tenantId);
   return (
-    <section>
-      <Typography.Title level={1}>{title}</Typography.Title>
-      <Form layout="inline" name="tenant_terms_target">
-        <Form.Item label={t('chatSafety.common.targetTenant')}>
-          <ModerationTenantFilterSingle value={tenantId} onChange={setTenantId} />
-        </Form.Item>
-      </Form>
+    <section aria-labelledby="ew-menu-title">
+      <PageTitle title={title} description={description} />
+      <ListToolbar label={t('chatSafety.terms.targetToolbar')}>
+        <Form layout="inline" name="tenant_terms_target">
+          <Form.Item label={t('chatSafety.common.targetTenant')}>
+            <ModerationTenantFilterSingle value={tenantId} onChange={setTenantId} />
+          </Form.Item>
+        </Form>
+      </ListToolbar>
       {!tenantId ? (
         <Alert type="info" showIcon message={t('chatSafety.terms.pickTenant')} />
       ) : (

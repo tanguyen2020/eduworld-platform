@@ -14,21 +14,21 @@ import { ConfigListPage } from './list/ConfigListPage';
 import { typesOfMenu, type GameOpsMenu } from './registry/configTypes';
 
 /** List of a type: the GIF library is a grid of previews (F082-AC-05), every other type the shared table. */
-function TypeList({ title, menu, extraTabs }: { title: string; menu: GameOpsMenu; extraTabs: { key: string; label: string }[] }) {
+function TypeList({ title, description, menu, extraTabs }: { title: string; description?: string; menu: GameOpsMenu; extraTabs: { key: string; label: string }[] }) {
   const { configType } = useParams();
-  if (configType === 'gifs') return <GifLibraryPage title={title} />;
-  return <ConfigListPage title={title} menu={menu} extraTabs={extraTabs} />;
+  if (configType === 'gifs') return <GifLibraryPage title={title} description={description} />;
+  return <ConfigListPage title={title} description={description} menu={menu} extraTabs={extraTabs} />;
 }
 
-function MenuRoutes({ title, menu }: { title: string; menu: GameOpsMenu }) {
+function MenuRoutes({ title, description, menu }: { title: string; description?: string; menu: GameOpsMenu }) {
   const { t } = useTranslation();
   const types = typesOfMenu(menu);
   const calendar = menu === 'events' ? [{ key: 'calendar', label: t('gameOps.calendar.tab') }] : [];
   return (
     <Routes>
       <Route index element={<Navigate to={types[0]!.type} replace />} />
-      {menu === 'events' && <Route path="calendar" element={<EventCalendarPage title={title} />} />}
-      <Route path=":configType" element={<TypeList title={title} menu={menu} extraTabs={calendar} />} />
+      {menu === 'events' && <Route path="calendar" element={<EventCalendarPage title={title} description={description} />} />}
+      <Route path=":configType" element={<TypeList title={title} description={description} menu={menu} extraTabs={calendar} />} />
       {/* a GIF is created by its upload (library dialog), never from an empty form */}
       {menu === 'chat_assets' && <Route path="gifs/new" element={<Navigate to="../gifs" replace />} />}
       <Route path=":configType/new" element={<CreateConfigPage />} />
@@ -38,13 +38,13 @@ function MenuRoutes({ title, menu }: { title: string; menu: GameOpsMenu }) {
   );
 }
 
-const cache = new Map<GameOpsMenu, ComponentType<{ title: string }>>();
+const cache = new Map<GameOpsMenu, ComponentType<{ title: string; description?: string }>>();
 
 /** Screen component of a menu (stable identity per menu). */
-export function configMenuScreen(menu: GameOpsMenu): ComponentType<{ title: string }> {
+export function configMenuScreen(menu: GameOpsMenu): ComponentType<{ title: string; description?: string }> {
   let c = cache.get(menu);
   if (!c) {
-    const Screen = ({ title }: { title: string }) => <MenuRoutes title={title} menu={menu} />;
+    const Screen = ({ title, description }: { title: string; description?: string }) => <MenuRoutes title={title} description={description} menu={menu} />;
     Screen.displayName = `ConfigMenuScreen(${menu})`;
     c = Screen;
     cache.set(menu, c);
