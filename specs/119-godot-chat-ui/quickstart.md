@@ -154,3 +154,19 @@ Stack compose local từ `main` (`EW_REALTIME_PUBLIC_URL = ws://localhost:9080/r
 | Dọn dẹp: `disbandParty` `204`, hai `endGameSession` `204` (test sửa: dừng sạch khi thiếu channel; cuối lượt gỡ chặn và kết bạn lại vì chặn kết thúc tình bạn — SOCIAL_SYSTEM §4) | ✓ |
 
 Kết quả: 1 case, 1 failure ("party snapshot without chat_channel_id"), 0 lỗi. F119-AC-01/04/05/08/10/13/15 phần chạy thật còn chờ F101 T040.
+
+### 5.5. Chạy lại hai client (T032, 2026-12-05)
+
+Stack compose local (core-api `be510a68`, `EW_REALTIME_PUBLIC_URL = ws://localhost:9080/realtime/v1`), Godot 4.7.2 headless, `tests/integration/test_chat_flow_headless.gd` với `EDUWORLD_IT_CHAT_A = hs.chi.3b`, `EDUWORLD_IT_CHAT_B = hs.binh.3a` (không dùng `hs.an.3a`); test tự kết bạn A–B nếu chưa là bạn (`_ensure_friends`, party chỉ mời bạn bè). Cả hai tài khoản dùng lại phiên đã lưu (`LiveBackend`), **0 lần đăng nhập mật khẩu** trong lượt chạy này.
+
+| Kịch bản §2 | Bước chạy thật | Kết quả |
+|---|---|---|
+| #1 (một phần — không UI) | Hai socket `ONLINE`; A tạo party, mời B, B chấp nhận (party `01a243b1-c2d3-7f1d-981a-e5045e7ea9ab`, trace tạo `db64b99aaab948b84f88b62307761799`, mời `c5ed97638208aadcc174e3f6e204107a`, chấp nhận `413d0db974ef3c8d889372569ca8c62c`); snapshot có `chat_channel_id` `8c99eb57-d429-573e-9c91-d98ed010ba8e`; cả hai join channel `party` | ✓ |
+| #4 (một phần — không ngắt mạng) | Tin nhanh của A chỉ thành "đã gửi" sau `chat.message.acked` | ✓ |
+| #6 (một phần — không đổi locale B) | B nhận tin nhanh theo `message_id` qua `chat.message.created` | ✓ |
+| #7 (phần PII) | Tin placeholder có mẫu số điện thoại → `ui.chat.feedback.pii_blocked`, không echo | ✓ |
+| #9 (một phần — qua service, ngữ cảnh party) | B báo cáo tin nhanh của A (`spam`, `channel_id` + `party_id`) → `201` sau 168 ms (trace `336bee22c050b08cdfe7e2d6f94d5960`) | ✓ |
+| #10 (một phần — qua service) | B chặn A (trace `a46f77bc7de274a1ee7815ad3d73f511`); tin sau đó của A không tới B | ✓ |
+| Dọn dẹp | `disbandParty` (trace `2198e44f29af4a285278773a6de5ed48`), gỡ chặn + kết bạn lại, hai `endGameSession` | ✓ |
+
+Kết quả: 1 case, 0 failure, 0 lỗi (3 s 557 ms). **Ghi chú race:** lượt đầu báo cáo nhận `404` vì tin được `chat-persister` lưu bất đồng bộ sau fan-out (R25) — báo cáo gửi cùng khoảnh khắc có thể tới trước; test thử lại tối đa 10 s (20 × 0,5 s) khi `404` và in thời gian chờ. Còn lại của T032: phần giao diện (#1 panel/badge, #2, #3, #5, #8, #11–#14 trên thiết bị), ngắt mạng thật (#4), locale `en-US` (#6), gửi dồn (#7), `match_id` + case `sm.antoan` (#9), đo FPS (AC-17, AC-21).

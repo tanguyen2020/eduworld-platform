@@ -8,11 +8,16 @@ extends GdUnitTestSuite
 ## again (a block ends a friendship), so the run can be repeated. Skipped
 ## unless EDUWORLD_IT_API_BASE_URL is set (LiveBackend) like the other live tests — the F119 ACs that need it stay
 ## "pending live run" until it passes in the owner's environment (F092 note: EW_REALTIME_PUBLIC_URL set).
+## EDUWORLD_IT_CHAT_A / EDUWORLD_IT_CHAT_B (optional) pick two other seeded students of one school (e.g. `hs.chi.3b` +
+## `hs.binh.3a`, so `hs.an.3a` keeps its login budget); the test makes them friends first when they are not (a party
+## invites friends only — PARTY_SYSTEM §2) and leaves them friends.
 
 const SKIP_REASON: String = "needs the backend compose with the chat + party seed and EW_REALTIME_PUBLIC_URL (EDUWORLD_IT_API_BASE_URL)"
 const LEADER: String = "hs.an.3a"
 const FRIEND: String = "hs.binh.3a"
 const WAIT_FRAMES: int = 900
+const ENV_A: String = "EDUWORLD_IT_CHAT_A"
+const ENV_B: String = "EDUWORLD_IT_CHAT_B"
 
 
 class Player:
@@ -71,10 +76,11 @@ func _has_text(p: Player, channel: String, text: String) -> bool:
 
 func test_two_students_chat_in_their_party_and_report_and_block(
 		do_skip: bool = LiveBackend.skip(), skip_reason: String = SKIP_REASON) -> void:
-	var a: Player = await _join(LEADER)
-	var b: Player = await _join(FRIEND)
+	var a: Player = await _join(OS.get_environment(ENV_A) if not OS.get_environment(ENV_A).is_empty() else LEADER)
+	var b: Player = await _join(OS.get_environment(ENV_B) if not OS.get_environment(ENV_B).is_empty() else FRIEND)
 	assert_bool(await _wait(func() -> bool: return a.realtime.is_online() and b.realtime.is_online())) \
 			.override_failure_message("sockets offline (EW_REALTIME_PUBLIC_URL?)").is_true()
+	await _ensure_friends(a, b)
 	await a.party.load_my_party()
 	if a.party.store.has_party() and a.party.store.is_leader():
 		await a.party.disband()
@@ -120,8 +126,19 @@ func test_two_students_chat_in_their_party_and_report_and_block(
 	assert_bool(await _wait(func() -> bool: return notices.has("ui.chat.feedback.pii_blocked"))).is_true()
 
 	# F119-AC-13: B reports A's quick message with the party context.
-	var report: ApiResult = await b.reports.create_report("message", quick.message_id, "spam",
-			{"channel_id": channel, "party_id": a.party.store.party.party_id})
+	# The message is stored by the `chat-persister` consumer after the fan-out (R25): a report sent the same instant
+	# can precede it (`404`); a student reports seconds later — the test retries for up to 10 s and logs the wait.
+	var report: ApiResult = null
+	var waited_ms: int = 0
+	var started: int = Time.get_ticks_msec()
+	for i: int in 20:
+		report = await b.reports.create_report("message", quick.message_id, "spam",
+				{"channel_id": channel, "party_id": a.party.store.party.party_id})
+		if report.status != 404:
+			break
+		await get_tree().create_timer(0.5).timeout
+	waited_ms = Time.get_ticks_msec() - started
+	print("chat-live: report of the quick message → %d %s after %d ms" % [report.status, report.code, waited_ms])
 	assert_int(report.status).is_equal(201)
 
 	# F119-AC-15: B blocks A — A's next text never reaches B.
@@ -136,6 +153,29 @@ func test_two_students_chat_in_their_party_and_report_and_block(
 	await _restore_friendship(a, b)
 	await _dispose(b)
 	await _dispose(a)
+
+
+## A party invites friends only: lift a block left by an interrupted run and make A and B friends when they are not.
+func _ensure_friends(a: Player, b: Player) -> void:
+	await b.social.load_relations()
+	for r: RelationModel in b.social.store.blocks:
+		if r.user_id == a.student_id:
+			await b.social.unblock_user(a.student_id)
+	await a.social.load_friends()
+	if a.social.store.friend(b.student_id) != null:
+		return
+	await a.social.load_requests()
+	var pending: bool = false
+	for r: FriendRequestModel in a.social.store.outgoing:
+		pending = pending or (r.other != null and r.other.user_id == b.student_id)
+	if not pending:
+		assert_bool((await a.social.send_friend_request(b.student_id)).ok).override_failure_message("sendFriendRequest").is_true()
+	await b.social.load_requests()
+	for r: FriendRequestModel in b.social.store.incoming:
+		if r.other != null and r.other.user_id == a.student_id:
+			assert_bool((await b.social.accept(r)).ok).override_failure_message("acceptFriendRequest").is_true()
+	await a.social.load_friends()
+	assert_object(a.social.store.friend(b.student_id)).override_failure_message("A and B friends").is_not_null()
 
 
 ## The block ended the friendship (SOCIAL_SYSTEM §4: block = unfriend): unblock and make the two friends again, so the
