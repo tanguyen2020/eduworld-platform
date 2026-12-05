@@ -39,3 +39,15 @@ make godot-export-check
 ## 4. Bằng chứng cần nộp
 
 - Kết quả GdUnit4 (pass/fail), video/ảnh kịch bản 4–5, báo cáo FPS p10 và băng thông từ lab (kịch bản 13), log state machine kịch bản 3 và 10.
+
+## 5. Chạy thật hai client (T020, 2026-12-05)
+
+Stack compose local (core-api `be510a68`, `EW_REALTIME_PUBLIC_URL = ws://localhost:9080/realtime/v1`), Godot 4.7.2 headless, `tests/integration/test_hub_multiplayer.gd` với A `hs.chi.3b`, B `hs.binh.3a` (TH Demo A), D `hs.dung.7a` (tenant `pgd-demo`); `LiveBackend` dùng lại phiên đã lưu (không `hs.an.3a`). **Pass** 1/1 (9 s 503 ms).
+
+| Kịch bản §2 | Bước chạy thật | Kết quả |
+|---|---|---|
+| #4 | A và B `hub.instance.join main_hub` → cùng room `01a243ce-f2c7-7bc3-8e63-698b90fcff33` (eid 4, 5), thấy nhau; payload người chơi khác chỉ nickname + avatar (R16) | ✓ |
+| #5 (một phần — không đo băng thông) | A di chuyển, B nhận vị trí của A qua snapshot | ✓ |
+| #11 | D vào Hub cùng lúc → room riêng của tenant D (`01a243d0-cf52-7b6f-84f7-e95770bab7f3`), không bao giờ xuất hiện trong room của A/B trong thời gian theo dõi (TC-TEN-012) | ✓ |
+
+Còn lại của T029: kịch bản cần toxiproxy (`make up-chaos` tạo lại `core-api` — không làm trên stack dùng chung trong lượt này) và đo lab (băng thông, FPS, soak 60 phút — T025).
