@@ -125,3 +125,19 @@ Còn lại cho Done: ~~chạy lại kịch bản 5 sau khi dựng lại `core-ap
 |---|---|---|
 | 5 | ✅ start `201` attempt mới (`saved_responses` 0, `plays_used` 0) → `play_started` `200` (`plays_used` 1) → heartbeat thời gian thực 5000 ms `200` → trả lời `fill_in_blank` vị trí 2 `200` (`is_correct = true`) → **start lại** `201` cùng attempt, `in_progress`, `saved_responses = [{position 2, blanks.b_1 "  da  nang ", hints_revealed 0}]`, `plays_used` 1, `resume_position_ms` 5000; GET attempt trả cùng `saved_responses` (F066-AC-07) | attempt `01a243a4-072b-734b-8c86-294b2455d1f0` (để mở), req `71840cad-20f9-45c9-b237-5e66ca199c62` |
 
+
+**2026-12-05 — phần Godot (T051), stack compose, `hs.binh.3a`** (resume phiên lưu, không thêm đăng nhập mật khẩu ngoài 2 lần của F065). Suite `src/game/tests/integration/media/test_media_live_screens.gd` (TEST-ONLY, cần renderer), PNG 1280×720 ngoài repo. Chạy cuối trên `core-api` `be510a68` (đã có bản sửa `saved_responses` 235754f0): `test_audio_lesson_screens` 1/1 PASSED, `test_simulation_screens` 1/1 PASSED (lượt 2026-12-05 sáng), `test_audio_simulation_flow.gd` (headless, lệnh trên) 1/1 PASSED.
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 2 | ✅ trước khi nghe "Lượt nghe: 0/2", chưa có transcript; bấm "Nghe" → phát thật, "Tạm dừng", thẻ đoạn "Đếm 1–5" | `f066-02-audio_before_play`, `f066-02-audio_playing` |
+| 3 | ✅ dùng hết lượt (`play_started` lượt 3 → `422 AUDIO_PLAY_LIMIT_REACHED`) → "Lượt nghe: 2/2", nút "Nghe lại" mờ + "Em đã nghe đủ số lượt. Em vẫn trả lời được câu hỏi.", câu chưa trả lời **mở ngay** (sau bản sửa); bấm nút mờ → toast cùng câu | trace `e6c6a154c49478829463e1584cbf702d`, `f066-03-audio_plays_used`, `f066-03-audio_plays_used_press` |
+| 5 | ✅ trên `be510a68`: trả lời 1 câu, thoát như học sinh, mở lại → cùng attempt, `saved_responses` 1, `plays_used` 1, vị trí giữ (00:42). Trên `1cbe1ca6` (sáng cùng ngày) vẫn `saved = 0` — đúng lỗi đã sửa ở 235754f0 | attempt `01a243a7-efa6-7e60-8cf4-9d4e463601e8` (nộp `200`, trace `3bacc6a1bb21b025121d18411db3e231`), `f066-05-audio_reopened_saved` |
+| 6 (hình) | ✅ "Hoàn thành!" + "Đúng n/3 câu · Cần ôn thêm: 1 mục tiêu" | `f066-audio_finished` |
+| 9 | ✅ mở mô phỏng đòn bẩy: "Mục tiêu: Cân bằng đòn bẩy", "Các bước", "Lượt thử: 0/3" | `f066-09-simulation_open` |
+| 10 | ✅ 2,0 kg ở nấc 2 trái, 1,0 kg ở nấc 4 phải → "Thả" → run `verified` → ô mục tiêu tích + "Đạt mục tiêu!" | attempt `01a2437b-8061-7eb3-a223-cb41b77719d5`, trace `84b32c80eb15c70e87503877ec0d4b04`, `f066-10-simulation_goal_reached` |
+| 12 | ✅ log có `t_ms` giảm → `422 SIMULATION_LOG_INVALID` → "Thí nghiệm chưa ghi đúng, em làm lại nhé.", lượt vẫn tính (2/3) | trace `a8f3b5b3c8515a64dcab7e7d5a0ce4c8`, `f066-12-simulation_log_invalid` |
+
+**Lỗi tìm thấy và đã sửa (client, đỏ → xanh):** mở lại bài nghe khi đã hết lượt (đóng sau lượt cuối hoặc dùng lượt ở thiết bị khác) — nút mờ, câu chưa trả lời không mở, học sinh chỉ còn "Thoát" (trái F066-AC-19 "vẫn cho trả lời"); `AudioLessonRenderer.setup` mở câu chưa trả lời như sau lượt cuối (đang giữa lượt cuối thì nghe tiếp); `test_audio_lesson_player.gd` 5/6 → 6/6.
+
+Còn lại cho Done: chốt mã lỗi kịch bản 7, portal (19, 20), T048 (Web/thiết bị).

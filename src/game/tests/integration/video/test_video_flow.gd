@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## new start resumes the same attempt at the saved position (F065-AC-12); after watching to the end a submit without
 ## the required cue at 01:30 is refused (`CUE_ANSWER_REQUIRED`, F065-AC-10); the cue is answered (`cue_answer`,
 ## F065-AC-08) and the attempt submitted: the same Idempotency-Key replays the result, another key is
-## `409 ATTEMPT_ALREADY_SUBMITTED` (F065-AC-11). One login. Skipped unless EDUWORLD_IT_API_BASE_URL is set
+## `409 ATTEMPT_ALREADY_SUBMITTED` (F065-AC-11). One login (with EDUWORLD_IT_SESSION_DIR the stored session is resumed: no password). Skipped unless EDUWORLD_IT_API_BASE_URL is set
 ## (LiveBackend). The seed needs a published `video_lesson` with a ready Theora variant (F027) — set
 ## EDUWORLD_IT_VIDEO_ACTIVITY_ID to its id.
 
@@ -20,8 +20,7 @@ static func _skip() -> bool:
 
 
 func test_student_watches_answers_the_cue_and_completes(do_skip: bool = _skip(), skip_reason: String = SKIP_REASON) -> void:
-	var live: LiveBackend = LiveBackend.create(self, Uuid.v4())
-	await live.auth.login(LiveBackend.student_username(), LiveBackend.student_password())
+	var live: LiveBackend = await LiveBackend.sign_in(self, LiveBackend.student_username())
 	var service: LearningService = LearningService.new(live.api)
 	var args: Dictionary = {"activity_id": OS.get_environment(ENV_ACTIVITY), "mode": "practice"}
 	var attempt: AttemptModel = await service.start(args)
@@ -75,8 +74,7 @@ func test_student_watches_answers_the_cue_and_completes(do_skip: bool = _skip(),
 	var other: ApiResult = await live.api.send(_submit(path, Uuid.v7()))
 	assert_int(other.status).is_equal(409)
 	assert_str(other.code).is_equal(LearningService.CODE_ALREADY_SUBMITTED)
-	await live.auth.logout()
-	live.dispose()
+	await live.sign_out()
 
 
 static func _submit(path: String, key: String) -> ApiRequest:

@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## yet, F066-AC-02), uses its plays (`play_started`) until `AUDIO_PLAY_LIMIT_REACHED` (F066-AC-04), answers and
 ## submits: the same Idempotency-Key replays the result, another key is `409 ATTEMPT_ALREADY_SUBMITTED` (F066-AC-06);
 ## then starts the seeded lever simulation (payload: template, seed, goals without their check — F066-AC-10), sends a
-## balanced run (verified, goal met — F066-AC-11) and submits (F066-AC-16). One login. Skipped unless EDUWORLD_IT_API_BASE_URL is set
+## balanced run (verified, goal met — F066-AC-11) and submits (F066-AC-16). One login (with EDUWORLD_IT_SESSION_DIR the stored session is resumed: no password). Skipped unless EDUWORLD_IT_API_BASE_URL is set
 ## (LiveBackend) and the seed ids are given (EDUWORLD_IT_AUDIO_ACTIVITY_ID, EDUWORLD_IT_SIMULATION_ACTIVITY_ID).
 
 const SKIP_REASON: String = "needs the backend compose with a seeded audio lesson and lever simulation (EDUWORLD_IT_API_BASE_URL, EDUWORLD_IT_AUDIO_ACTIVITY_ID, EDUWORLD_IT_SIMULATION_ACTIVITY_ID)"
@@ -19,8 +19,7 @@ static func _skip() -> bool:
 
 
 func test_student_listens_and_balances_the_lever(do_skip: bool = _skip(), skip_reason: String = SKIP_REASON) -> void:
-	var live: LiveBackend = LiveBackend.create(self, Uuid.v4())
-	await live.auth.login(LiveBackend.student_username(), LiveBackend.student_password())
+	var live: LiveBackend = await LiveBackend.sign_in(self, LiveBackend.student_username())
 	var service: LearningService = LearningService.new(live.api)
 	var audio: AttemptModel = await service.start({"activity_id": OS.get_environment(ENV_AUDIO), "mode": "practice"})
 	assert_str(audio.activity_type).is_equal("audio_lesson")
@@ -69,7 +68,7 @@ func test_student_listens_and_balances_the_lever(do_skip: bool = _skip(), skip_r
 		await _pace()
 		await service.respond(item.position, ActivityFlow.any_answer(item), 1000, {"kind": "simulation_question"})
 	assert_object(await service.submit()).is_not_null()
-	await live.auth.logout()
+	await live.sign_out()
 
 
 static func _submit(path: String, key: String) -> ApiRequest:

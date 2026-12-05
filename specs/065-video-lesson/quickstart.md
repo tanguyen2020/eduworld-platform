@@ -83,3 +83,18 @@ EDUWORLD_IT_API_BASE_URL=http://localhost:9080/api/v1 EDUWORLD_IT_STUDENT_PASSWO
 ```
 
 Kịch bản 4, 5 (phụ đề vi/en, thanh tua + toast), hình của 3/7/8/10/13 và đo 720p@30 trên DEV-AND-MID1 (T038) cần người xem/thiết bị.
+
+**2026-12-05 — phần Godot (T041), stack compose (`http://localhost:9080/api/v1`), `hs.binh.3a`** (2 lần đăng nhập mật khẩu cả ngày, còn lại resume phiên lưu ngoài repo — `EDUWORLD_IT_SESSION_DIR`). Suite mới `src/game/tests/integration/media/test_media_live_screens.gd` (TEST-ONLY, cần renderer): ActivityHost + renderer thật trên ServiceLocator thật (start, file Theora thật từ signed URL, heartbeat, server chấm), lưu PNG 1280×720 cho người duyệt (ngoài repo). Chạy cuối (`core-api` `be510a68`): `test_video_lesson_screens` + `test_branch_video_screens` 2/2 PASSED; `test_video_flow.gd` (headless, lệnh trên) 1/1 PASSED (3 phút 24 s).
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 3 | ✅ video thật phát, thanh có dấu "?" ở 01:30, "Phụ đề · VI"; phụ đề hiện trong khung (đoạn nhánh: "[DEV] Phụ đề mẫu — video tự sinh, không có lời.") | `f065-03-video_playing_caption`, `f065-13-branch_segment_playing` |
+| 5 | ✅ tua quá phần đã xem → đứng lại + toast "Em xem tới đây rồi mới tua tiếp được nhé!" và dòng "Em xem hết phần này trước nhé." | `f065-05-seek_locked_toast` |
+| 8 | ✅ thoát như học sinh ("Thoát" → tạm dừng, heartbeat cuối) ở 12 050 ms → mở lại hỏi "Xem tiếp từ 00:12?", `resume_position_ms` 12 050 (trước đó test đóng thẳng host không gửi heartbeat cuối → hỏi 00:07: lỗi của test, đã sửa) | `f065-08-resume_prompt` |
+| 7 | ✅ video dừng ở câu 01:30, chọn đáp án → server chấm "Đúng rồi! Em giỏi quá!" + giải thích | `f065-07-cue_open`, `f065-07-cue_feedback` |
+| 10 | ✅ hết video → nộp `200` → "Hoàn thành! · Đúng 1/1 câu" | attempt `01a24392-906a-7d30-a70d-c0a919fb9bc0`, trace `743448fa7c10ca398b46f2b5d8d46161`, `f065-10-finished` |
+| 13 | ✅ dừng ở 00:10 "Bạn nhỏ nên đi đường nào?" (Vào nước / Lên bờ) → chọn → đoạn `vao-nuoc` **phát ngay** (sau bản sửa) | attempt `01a24398-5798-753d-86ef-d3f572413952`, trace `cb891e8003d256d9d4978a45b92b5513`, `f065-13-branch_prompt`, `f065-13-branch_segment_playing`; attempt cũ đã chọn nhánh resume vào đúng đoạn rồi nộp `200` (`01a2437a-…`, trace `f8246cf402d94a968b96f99bb220aa9c`, `f065-13-branch_segment_resumed`) |
+
+**Lỗi tìm thấy và đã sửa (client, đỏ → xanh):** (a) sau khi chọn nhánh, đoạn mới đứng ở 00:00 sau nút "Phát" — `VideoPlayback.play()` không bỏ `paused` khi nạp stream mới lúc đang dừng ở lời nhắc; `tests/scene/learning/test_video_playback_real.gd` (VideoStreamPlayer thật, clip Theora tổng hợp 4 s do Movie Maker của Godot sinh) 1/3 → 3/3; (b) heartbeat cuối khi hết video chạy song song với `:submit` → server trả `409 ATTEMPT_ALREADY_SUBMITTED` cho attempt còn `in_progress` (trace `c9708d672d87c4bc874fe2eaed4ad201`) và player hiện "Bài đã nộp! Kết quả sẽ có khi nhà trường công bố." — `LearningService.submit` chờ heartbeat đang bay, `409` mà attempt còn mở thì nộp lại một lần với key mới; `test_learning_service.gd` 10/12 → 12/12. **Còn mở (server, module learning):** `attempt_commands.go` ánh xạ `VersionMismatch` của `UpdateAttempt` thành `ATTEMPT_ALREADY_SUBMITTED` dù attempt chưa nộp — cần đọc lại trạng thái (báo coordinator).
+
+Còn lại cho Done: kịch bản 2 (`ui.video.not_ready` — cần activity có media chưa sẵn sàng), 4 (seed chỉ có phụ đề `vi`), đo 720p@30 trên DEV-AND-MID1 (T038).
