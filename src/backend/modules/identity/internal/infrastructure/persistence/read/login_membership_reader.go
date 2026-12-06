@@ -16,7 +16,7 @@ import (
 // TenantScope exists, the login path calls identity.memberships_for_user (SECURITY DEFINER, owner
 // identity_membership_reader) as identity_app inside tenancy.Bypass(ctx, auth_login), which records
 // cross_tenant.accessed and eduworld_tenant_filter_bypass_total{reason="auth_login"}. platform.tenants is
-// global. Only the login use cases (/auth/game/*, /auth/session, login-credentials:verify) use this type.
+// global. Only the login use cases (/auth/game/*, login-credentials:verify) use this type.
 type LoginMembershipReader struct {
 	Session *entx.ReadSession
 }

@@ -39,3 +39,4 @@ Stakeholder yêu cầu: khi đăng nhập, nếu học sinh thuộc SIS thì **p
 | 2026-11-15 | Một phần superseded by ADR-0072 (bỏ vai trò giáo viên) | Technical Architect |
 | 2026-11-21 | Một phần superseded by ADR-0095 (bỏ khái niệm lớp — học sinh theo khối) | Owner |
 | 2026-12-06 | Một phần hoãn by ADR-0110 (hoãn tích hợp SIS khỏi phiên bản này, giữ nhập CSV) | Owner |
+| 2026-12-07 | Điểm kiểm tra khi đăng nhập là `POST /auth/game/login` (ADR-0068); `POST /api/v1/auth/session` đã gỡ khỏi contract ([ADR-0112](ADR-0112-go-auth-session-logout-revoke-all-khoi-contract.md)) | Technical Architect |

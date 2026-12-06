@@ -48,3 +48,4 @@ Realm riêng cho mỗi tenant (vận hành nặng, khó SSO cho nhân sự nhi�
 | 2026-11-15 | Học sinh không phải chọn trường khi đăng nhập; trường SSO riêng nhận diện theo tên miền email; nhập mã trường chỉ là lối dự phòng | Stakeholder (người duyệt) |
 | 2026-11-15 | Cập nhật tham chiếu theo ADR-0072 (bỏ vai trò giáo viên), không đổi ý nghĩa quyết định | Technical Architect |
 | 2026-11-21 | Một phần superseded by ADR-0095 (bỏ khái niệm lớp — học sinh theo khối) | Owner |
+| 2026-12-07 | Mục 4: `POST /api/v1/auth/session` đã gỡ khỏi contract ([ADR-0112](ADR-0112-go-auth-session-logout-revoke-all-khoi-contract.md)); kiểm tra chéo khi tạo phiên diễn ra ở `/auth/game/login`, `/auth/game/tenant:select`, `/auth/game/token:refresh` (game) và `/auth/portal/login` + `GET /me/tenants` (portal). Không đổi ý nghĩa quyết định | Technical Architect |

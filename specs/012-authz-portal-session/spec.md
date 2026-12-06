@@ -306,7 +306,7 @@ Khi System Admin tắt một menu hoặc action (F015), mọi request của Admi
 | `portal_login_rate` | Giới hạn `/auth/portal/*` theo username, `device_id`, toàn cục (không theo IP) |
 | `brute_force_lockout` | Khóa tạm của Keycloak (không đổi, lỗi vẫn là `INVALID_CREDENTIALS`) |
 | `feature_toggle_cache_ttl` | Độ trễ áp trạng thái bật/tắt menu/action vào `featuregate` và `getMyPermissions` |
-| `tenant_header_required` | Route miễn `X-Tenant-Id` (`/auth/session`, `/me/tenants`, `/auth/portal/*`) |
+| `tenant_header_required` | Route miễn `X-Tenant-Id` (`/me/tenants`, `/auth/portal/*`; `/auth/session` đã gỡ — ADR-0112) |
 | `identifier_uniqueness` | Trùng username/email khi tạo nhân sự |
 | `api_rate_default` | Rate limit `auth/session` |
 

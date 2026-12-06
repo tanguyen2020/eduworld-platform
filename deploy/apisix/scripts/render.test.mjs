@@ -78,7 +78,7 @@ test('api_rate_default: every OIDC route counts per user in Valkey; login and pu
   }
   const d = doc('local.env', 'public');
   assert.deepEqual([byId(d, 'public-player').plugins['ew-api-rate'].read_count, byId(d, 'public-player').plugins['ew-api-rate'].write_count], [300, 60]);
-  assert.equal(byId(d, 'public-auth-session').plugins['ew-api-rate'].read_count, 10);
+  assert.equal(byId(d, 'public-me-tenants').plugins['ew-api-rate'].read_count, 10);
 });
 
 test('internal gateway never serves player or login routes', () => {
@@ -105,7 +105,7 @@ test('F133 (Web build on play.<domain>): game routes allow the play origin; port
     for (const id of ['auth-game-login', 'auth-game-token', 'auth-game-logout', 'game-client-config', 'player', 'realtime']) {
       assert.deepEqual(origins(`public-${id}`), [portalOrigin, play], `${envFile} ${id}`);
     }
-    for (const id of ['auth-portal', 'auth-session', 'tenant-optional', 'portal-tenant']) {
+    for (const id of ['auth-portal', 'me-tenants', 'tenant-optional', 'portal-tenant']) {
       assert.deepEqual(origins(`public-${id}`), [portalOrigin], `${envFile} ${id} must not accept the play origin`);
     }
     for (const r of d.routes) {

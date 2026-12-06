@@ -54,8 +54,8 @@
 
 ### Implementation cho User Story 2
 
-- [ ] T015 [US2] Command `CreateAuthSession` (resolve `(iss, sub)` → User, membership, Principal; không JIT; không gọi module khác); query `ListMyTenants`, `GetMyPermissions` (workspace), `GetMe` — file: `src/backend/modules/identity/internal/application/command/auth_session.go`
-- [ ] T016 [US2] Handler `createAuthSession`, `getMe`, `logout`, `listMyTenants`, `getMyPermissions` — file: `src/backend/modules/identity/internal/presentation/http/public/auth_portal.go`
+- [x] T015 [US2] Command `CreateAuthSession` (resolve `(iss, sub)` → User, membership, Principal; không JIT; không gọi module khác); query `ListMyTenants`, `GetMyPermissions` (workspace), `GetMe` — file: `src/backend/modules/identity/internal/application/command/auth_session.go` — **xong 2026-12-07:** `ListMyTenants`, `GetMyPermissions`, `GetMe` đã có (`internal/application/query/me.go`); `CreateAuthSession` **không làm — gỡ khỏi contract (ADR-0112)**
+- [x] T016 [US2] Handler `createAuthSession`, `getMe`, `logout`, `listMyTenants`, `getMyPermissions` — file: `src/backend/modules/identity/internal/presentation/http/public/auth_portal.go` — **xong 2026-12-07:** `getMe`, `listMyTenants`, `getMyPermissions` đã có (`internal/presentation/http/me.go`); `createAuthSession`, `logout` **không làm — gỡ khỏi contract (ADR-0112)**
 
 ## Phase 5: User Story 3 — Principal cho mọi module (`principals:resolve`) (Priority: P1)
 

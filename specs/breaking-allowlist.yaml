@@ -1731,3 +1731,30 @@ exceptions:
     operation: POST
     path: /lms/challenges
     text: api path removed without deprecation
+  - adr: ADR-0112
+    reason: 'Gỡ operation chưa từng có handler, không client gọi: createAuthSession, logout, revokeAllSessions (đăng nhập game/portal theo ADR-0068, ADR-0083, ADR-0091)'
+    file:
+      - specs/openapi/eduworld-api.v1.yaml
+      - specs/openapi/modules/identity.v1.yaml
+    id: api-path-removed-without-deprecation
+    operation: POST
+    path: /auth/session
+    text: api path removed without deprecation
+  - adr: ADR-0112
+    reason: 'Gỡ operation chưa từng có handler, không client gọi: createAuthSession, logout, revokeAllSessions (đăng nhập game/portal theo ADR-0068, ADR-0083, ADR-0091)'
+    file:
+      - specs/openapi/eduworld-api.v1.yaml
+      - specs/openapi/modules/identity.v1.yaml
+    id: api-path-removed-without-deprecation
+    operation: POST
+    path: /auth/logout
+    text: api path removed without deprecation
+  - adr: ADR-0112
+    reason: 'Gỡ operation chưa từng có handler, không client gọi: createAuthSession, logout, revokeAllSessions (đăng nhập game/portal theo ADR-0068, ADR-0083, ADR-0091)'
+    file:
+      - specs/openapi/eduworld-api.v1.yaml
+      - specs/openapi/modules/identity.v1.yaml
+    id: api-path-removed-without-deprecation
+    operation: POST
+    path: /auth/sessions:revoke-all
+    text: api path removed without deprecation

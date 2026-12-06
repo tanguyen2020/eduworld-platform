@@ -51,9 +51,9 @@ describe('retry policy', () => {
   });
 
   it('POST with Idempotency-Key is retried on 503', async () => {
-    always('post', '/auth/sessions\\:revoke-all', () => new HttpResponse(null, { status: 503 }));
+    always('post', '/social/friend-codes', () => new HttpResponse(null, { status: 503 }));
     const { api } = testClient();
-    await api.client.POST('/auth/sessions:revoke-all', {});
+    await api.client.POST('/social/friend-codes', {});
     expect(calls).toBe(3);
   });
 

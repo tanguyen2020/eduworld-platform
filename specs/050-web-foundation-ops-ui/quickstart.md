@@ -60,7 +60,7 @@ pnpm test:visual                  # Playwright trên Storybook tĩnh
 | F050-AC-07 | `eslint-rules/no-game-imports.test.js` (TC-UI-010) + build thử có `import '../../../../game/scripts/core/ui_tokens.gd'` → `error during build … forbidden in the Admin Portal` | pass; build fail như yêu cầu |
 | F050-AC-08 | `DomainTag.test.tsx` (TC-UI-008: màu `domainColors` theo mode, nhãn vi/en, mã lạ không chấm màu) | 4/4 pass |
 | F050-AC-09 | `forms/openapiRules.test.tsx` (TC-TEN-024 phía client: rule, gõ quá `maxLength` bị chặn, bộ đếm `5/5`, lỗi tại trường) | 3/3 pass |
-| F050-AC-10 | `scripts/gen-op-meta.test.mjs` (484 operation, `getMyPermissions` optional, `listMyTenants` none, `revokeAllSessions` idempotency, `updateCountry` If-Match, drift); `pnpm gen:check` | 6/6 pass; "2 file(s) match" |
+| F050-AC-10 | `scripts/gen-op-meta.test.mjs` (484 operation, `getMyPermissions` optional, `listMyTenants` none, `createFriendCode` idempotency (trước đây `revokeAllSessions`, gỡ theo ADR-0112), `updateCountry` If-Match, drift); `pnpm gen:check` | 6/6 pass; "2 file(s) match" |
 | F050-AC-11 | `middleware/tenant.test.ts` (TC-TEN-011a, MSW) | 8/8 pass |
 | F050-AC-12 | `middleware/idempotency.test.ts` (UUIDv7 version/variant, cùng key qua 503→503→204 và khi người dùng thử lại cùng ý định, If-Match từ ETag) | 6/6 pass |
 | F050-AC-13 | `middleware/gateway.test.ts` (TC-CMS-WS-03: prefix, mọi operation sinh khớp quy tắc, gateway nội bộ chết → `vpn_required` + `VPN_REQUIRED`) | 5/5 pass |

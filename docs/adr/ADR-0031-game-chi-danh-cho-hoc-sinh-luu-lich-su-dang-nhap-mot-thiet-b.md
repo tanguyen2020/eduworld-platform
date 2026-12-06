@@ -36,3 +36,4 @@ Stakeholder yêu cầu: lưu thời gian login khi vào game; chỉ học sinh l
 | 2026-11-15 | Accepted | Stakeholder |
 | 2026-11-15 | Ghi `sis_connection_id` vào login events | ADR-0046 |
 | 2026-11-15 | Cập nhật tham chiếu theo ADR-0072 (bỏ vai trò giáo viên), không đổi ý nghĩa quyết định | Technical Architect |
+| 2026-12-07 | Mục 1: `POST /api/v1/auth/session` đã gỡ khỏi contract ([ADR-0112](ADR-0112-go-auth-session-logout-revoke-all-khoi-contract.md)); kiểm tra `game_player` ở đường đăng nhập game là `POST /auth/game/login` (ADR-0068) và `POST /game/sessions`. Không đổi ý nghĩa quyết định | Technical Architect |

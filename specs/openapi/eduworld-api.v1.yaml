@@ -14,7 +14,7 @@ info:
       access token chỉ trong bộ nhớ, refresh token trong cookie HttpOnly `SameSite=Strict` + CSRF double-submit `X-EW-CSRF`; học sinh bị chặn
       `PORTAL_ACCESS_STAFF_ONLY` — ADR-0066, ADR-0091). Không chọn tenant trước đăng nhập.
     - Tenant: header `X-Tenant-Id` (UUID) **bắt buộc** ở mọi operation tenant-scoped (tham số `TenantIdHeader`), luôn kiểm tra chéo với
-      token + membership (ADR-0065). Không gửi: `/auth/game/login`, `/auth/game/tenant:select`, `/auth/portal/*`, `/auth/session`, `/me/tenants`,
+      token + membership (ADR-0065). Không gửi: `/auth/game/login`, `/auth/game/tenant:select`, `/auth/portal/*`, `/me/tenants`,
       `/game/client-config`, health. `/admin/*`: bắt buộc ở thao tác ghi dữ liệu của một tenant (tenant đích), vắng mặt ở thao tác đọc
       liên tenant (dùng `tenant_ids`); `/cms/*`, `/me/permissions`, `/catalog/countries|provinces`: tùy chọn với role platform
       (`TenantIdHeaderOptional`). `/game-admin/*`, `/game-media*` là dữ liệu platform, không gửi header.
@@ -745,31 +745,6 @@ paths:
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
-  /auth/session:
-    post:
-      x-service: identity
-      tags: [auth]
-      operationId: createAuthSession
-      summary: Bootstrap phiên cho client có hồ sơ người chơi (trả PlayerBootstrap) — map (iss, sub) → User, không JIT; Admin Portal không gọi
-      parameters:
-        - $ref: '#/components/parameters/AcceptLanguage'
-      responses:
-        '200':
-          description: Bootstrap thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlayerBootstrap'
-          headers:
-            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
-        '401': { $ref: '#/components/responses/Unauthenticated' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        default: { $ref: '#/components/responses/Problem' }
-      description: |
-        Bootstrap cho client dùng luồng trình duyệt có hồ sơ người chơi (trả `PlayerBootstrap`); game dùng `/auth/game/login` (ADR-0068). Không cần `X-Tenant-Id`.
-        **Admin Portal không gọi endpoint này** (RB-115): sau `portalLogin` portal gọi `listMyTenants` → `getMyPermissions` (header `X-Tenant-Id`) → `getMe` (ADR-0091).
-        Không có JIT provisioning (ADR-0063): tài khoản không có membership tenant chung/SIS hoặc không còn UserRole portal → `403 ACCOUNT_NOT_PROVISIONED`
-        / `403 PORTAL_ACCESS_STAFF_ONLY`. Nhân sự thuộc nhiều tenant chọn tenant sau đăng nhập qua `GET /me/tenants` (ADR-0067, ADR-0069).
   /auth/me:
     get:
       x-service: identity
@@ -791,32 +766,6 @@ paths:
                 $ref: '#/components/schemas/Principal'
           headers:
             Content-Language: { $ref: '#/components/headers/ContentLanguage' }
-        '401': { $ref: '#/components/responses/Unauthenticated' }
-  /auth/logout:
-    post:
-      x-service: identity
-      tags: [auth]
-      operationId: logout
-      summary: Đóng game session, thu hồi realtime ticket (client tự gọi Keycloak end-session)
-      parameters:
-        - { $ref: '#/components/parameters/TenantIdHeader' }
-      responses:
-        '204': { description: Đã đăng xuất }
-        '401': { $ref: '#/components/responses/Unauthenticated' }
-  /auth/sessions:revoke-all:
-    post:
-      x-service: identity
-      tags: [auth]
-      operationId: revokeAllSessions
-      summary: Đăng xuất trên mọi thiết bị (thu hồi Keycloak session + kết thúc game session, ADR-0031)
-      parameters:
-        - { $ref: '#/components/parameters/TenantIdHeader' }
-        - $ref: '#/components/parameters/IdempotencyKey'
-      responses:
-        '204':
-          description: Đã thu hồi
-          headers:
-            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
   # ---------------------------------------------------------------- me
@@ -22575,7 +22524,7 @@ components:
     PlayerBootstrap:
       type: object
       description: |
-        Bootstrap phiên người chơi do module identity trả (`gameLogin`, `selectGameLoginTenant`, `refreshGameToken` `mode = resume`, `createAuthSession`).
+        Bootstrap phiên người chơi do module identity trả (`gameLogin`, `selectGameLoginTenant`, `refreshGameToken` `mode = resume`).
         Khi `is_common_tenant = false`, server luôn trả `student`, `school`, `grade_band`: học sinh thuộc đúng một trường với một khối
         (`student.grade_level`, ADR-0095 — không có lớp).
         `game_profile` tùy chọn: module identity không đọc dữ liệu của module game (ADR-0074); game lấy hồ sơ người chơi từ API của module game.

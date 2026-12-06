@@ -6,7 +6,7 @@
 
 | operationId | Method + path | Dùng cho | Trạng thái |
 |---|---|---|---|
-| `gameLogin`, `selectGameLoginTenant`, `refreshGameToken` (`mode = resume`), `createAuthSession` | (có sẵn) → `PlayerBootstrap` | `PlayerBootstrap.feature_flags` **luôn có** `learning.school_assignments_in_game` (mặc định `false`) cùng `social.friends_enabled` | Có sẵn (F013/F015) — **Sửa mô tả** (không đổi schema) |
+| `gameLogin`, `selectGameLoginTenant`, `refreshGameToken` (`mode = resume`) (`createAuthSession` đã gỡ — ADR-0112) | (có sẵn) → `PlayerBootstrap` | `PlayerBootstrap.feature_flags` **luôn có** `learning.school_assignments_in_game` (mặc định `false`) cùng `social.friends_enabled` | Có sẵn (F013/F015) — **Sửa mô tả** (không đổi schema) |
 | `getMyPermissions` | `GET /api/v1/me/permissions` → `PermissionSet` | Thêm thuộc tính tùy chọn `feature_flags`: object, `additionalProperties: boolean`, `maxProperties: 200`, `propertyNames` `maxLength: 128` + `pattern: ^[a-z0-9_.]{3,128}$`; giá trị hiệu lực của mọi flag `feature` cho phạm vi phiên, luôn có hai khóa có mặc định code | Có sẵn (F012/F015) — **Sửa** (additive) |
 | `listFeatureFlags` | `GET /api/v1/admin/feature-flags` (gateway nội bộ) | Thẻ "Nhà trường giao trong game" đọc dòng `learning.school_assignments_in_game` (`flag_kind = feature`, `tenant_id` của tenant đã chọn) | Có sẵn (F015) — **Sửa mô tả** (flag có dòng seed `default_enabled = false`) |
 | `putFeatureFlag` | `PUT /api/v1/admin/feature-flags/{flag_key}` (gateway nội bộ, `If-Match`, `reason`) | Bật/tắt mặc định platform hoặc ghi đè cho tenant đích (`X-Tenant-Id`) — chỉ System Admin; audit `feature_flag.updated` | Có sẵn (F015) — không đổi |

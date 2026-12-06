@@ -358,10 +358,9 @@ Dùng khi DB Keycloak phải dựng lại từ đầu ([BACKUP_RECOVERY](../11-o
 | Method | Path | Mô tả | Quyền |
 |---|---|---|---|
 | POST | `/api/v1/auth/game/login`, `/auth/game/tenant:select`, `/auth/game/token:refresh`, `/auth/game/logout` | Đăng nhập game bằng form trong game qua backend (ADR-0068); chi tiết [API_DESIGN §9.1](../07-backend/API_DESIGN.md#91-auth--profile--apiv1auth-apiv1students) | Public (login, tenant:select) / học sinh |
-| GET | `/api/v1/me/permissions` | Permission hiệu lực của Principal trong tenant của header `X-Tenant-Id` (System Admin bỏ header = phạm vi platform), dùng dựng menu portal. Portal **không** gọi `POST /api/v1/auth/session` (endpoint trả `PlayerBootstrap` của game); luồng sau đăng nhập: `GET /me/tenants` → chọn tenant → `GET /me/permissions` ([KEYCLOAK_SSO](KEYCLOAK_SSO.md)) | Đã xác thực qua `eduworld-portal` |
+| GET | `/api/v1/me/permissions` | Permission hiệu lực của Principal trong tenant của header `X-Tenant-Id` (System Admin bỏ header = phạm vi platform), dùng dựng menu portal. Luồng sau đăng nhập portal: `GET /me/tenants` → chọn tenant → `GET /me/permissions` ([KEYCLOAK_SSO](KEYCLOAK_SSO.md)) | Đã xác thực qua `eduworld-portal` |
 | GET | `/api/v1/me/tenants` | Tenant có membership + UserRole portal hiệu lực; portal dùng để vào thẳng/chọn tenant sau đăng nhập (ADR-0067) | Đã xác thực (không cần `X-Tenant-Id`) |
 | GET | `/api/v1/auth/me` | Thông tin Principal hiện tại (không PII thừa) | Đã xác thực |
-| POST | `/api/v1/auth/logout` | Đóng game session, thu hồi ticket | Đã xác thực |
 | GET | `/api/v1/students/{student_id}` | Hồ sơ học sinh (theo quyền) | school_admin/academic_manager cùng scope, chính học sinh |
 | POST | `/api/v1/admin/users/{user_id}:lock` / `:unlock` | Khóa/mở khóa | school_admin (scope) — chỉ APISIX internal (ADR-0009) |
 | POST | `/api/v1/admin/users:merge` | Hợp nhất tài khoản (dùng khi xử lý `duplicate_identifier`: một người có hai tài khoản, ADR-0067) | school_admin + platform review |

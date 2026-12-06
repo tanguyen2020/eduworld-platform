@@ -461,9 +461,7 @@ func (c *apiClient) do(method, path, tok string, idem bool, body any, device uui
 	}
 	if tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
-		if path != "/auth/session" {
-			req.Header.Set("X-Tenant-Id", c.common.String())
-		}
+		req.Header.Set("X-Tenant-Id", c.common.String())
 	}
 	if device != uuid.Nil {
 		req.Header.Set("X-Device-Id", device.String())

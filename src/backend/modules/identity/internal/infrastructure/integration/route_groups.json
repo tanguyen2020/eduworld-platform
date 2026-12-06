@@ -55,7 +55,12 @@
     "service": "core-api"
   },
   {
-    "prefix": "/api/v1/auth/session",
+    "prefix": "/api/v1/auth/portal/password:forgot",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
+    "prefix": "/api/v1/auth/portal/token:refresh",
     "gateway": "public",
     "service": "core-api"
   },
@@ -81,6 +86,11 @@
   },
   {
     "prefix": "/api/v1/chat/",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
+    "prefix": "/api/v1/chat/reports",
     "gateway": "public",
     "service": "core-api"
   },

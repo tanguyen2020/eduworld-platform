@@ -52,7 +52,7 @@ type GameLoginRepository interface {
 
 // LoginMembershipReader reads the tenants of a user before any TenantScope exists (ADR-0089 §3): it calls
 // identity.memberships_for_user inside tenancy.Bypass(ctx, auth_login) with identity_app and joins the
-// tenant rows. Only the login paths (/auth/game/*, /auth/session, login-credentials:verify) may use it.
+// tenant rows. Only the login paths (/auth/game/*, login-credentials:verify) may use it.
 type LoginMembershipReader interface {
 	LoginMemberships(ctx context.Context, userID uuid.UUID) ([]gamelogin.Membership, error)
 }

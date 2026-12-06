@@ -23,7 +23,7 @@ describe('operation metadata', () => {
   it('reference operations', () => {
     expect(byId('getMyPermissions')).toMatchObject({ method: 'GET', path: '/me/permissions', tenantHeader: 'optional', gateway: 'public' });
     expect(byId('listMyTenants')).toMatchObject({ tenantHeader: 'none', idempotency: false });
-    expect(byId('revokeAllSessions')).toMatchObject({ idempotency: true, tenantHeader: 'required' });
+    expect(byId('createFriendCode')).toMatchObject({ idempotency: true, tenantHeader: 'required' });
     expect(byId('updateCountry')).toMatchObject({ ifMatch: true, gateway: 'internal' });
   });
 

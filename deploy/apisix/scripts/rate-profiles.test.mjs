@@ -16,8 +16,6 @@ const src = loadRoutes(env);
 // API_DESIGN §8 rows enforced at the gateway → [method, path of a real operation, profile, gateways].
 const ROWS = [
   ['GET', '/api/v1/auth/me', 'auth', ['public', 'internal']],
-  ['POST', '/api/v1/auth/logout', 'auth', ['public']],
-  ['POST', '/api/v1/auth/sessions:revoke-all', 'auth', ['public']],
   ['POST', '/api/v1/auth/game/logout', 'auth', ['public']],
   ['POST', '/api/v1/learning/activity-attempts/x/responses', 'answer', ['public']],
   ['POST', '/api/v1/cms/media:presign-upload', 'media_presign', ['public', 'internal']],
@@ -30,7 +28,7 @@ const ROWS = [
   ['GET', '/api/v1/learning/activity-attempts/x/review', 'api', ['public']],
   ['GET', '/api/v1/schools/x/sis-imports/y', 'api', ['public', 'internal']],
   ['GET', '/api/v1/cms/media', 'api', ['public', 'internal']],
-  ['GET', '/api/v1/auth/session', 'session', ['public']],
+  ['GET', '/api/v1/me/tenants', 'session', ['public']],
   ['GET', '/api/v1/chat/channels', 'api', ['public']],
   ['POST', '/api/v1/chat/channels/x/messages', 'api', ['public']],
 ];

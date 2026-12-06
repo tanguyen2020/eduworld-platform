@@ -14,9 +14,9 @@ Spec nguồn: `specs/openapi/modules/identity.v1.yaml`.
 | `setupPortalPassword` | `POST /api/v1/auth/portal/setup:password` | identity.v1.yaml | `setup_ticket` | Có trong spec gộp (kiểm 2026-11-17) — Mới — `PortalSetupResult`; `401 SETUP_TICKET_INVALID`, `422 VALIDATION_FAILED` (`PASSWORD_POLICY_VIOLATION`) |
 | `forgotPortalPassword` | `POST /api/v1/auth/portal/password:forgot` | identity.v1.yaml | công khai | Có trong spec gộp (kiểm 2026-11-17) — Mới — luôn `202` |
 | `resetPortalPassword` | `POST /api/v1/auth/portal/password:reset` | identity.v1.yaml | token đặt lại | Có trong spec gộp (kiểm 2026-11-17) — Mới — `204`; `401 PASSWORD_RESET_TOKEN_INVALID`, `422 VALIDATION_FAILED` |
-| `createAuthSession` | `POST /api/v1/auth/session` (không `X-Tenant-Id`) | identity.v1.yaml | nhân sự `eduworld-portal` (`portal_staff`) | Có sẵn — **không** thuộc luồng đăng nhập portal (trả `PlayerBootstrap`); portal dùng `listMyTenants` → `getMyPermissions` → `getMe` (RB-115) |
+| `createAuthSession` | `POST /api/v1/auth/session` (không `X-Tenant-Id`) | identity.v1.yaml | nhân sự `eduworld-portal` (`portal_staff`) | **Đã gỡ khỏi contract (ADR-0112, 2026-12-07)** — không thuộc luồng đăng nhập portal; portal dùng `listMyTenants` → `getMyPermissions` → `getMe` (RB-115) |
 | `getMe` | `GET /api/v1/auth/me` | identity.v1.yaml | đã xác thực | Có sẵn |
-| `logout` | `POST /api/v1/auth/logout` | identity.v1.yaml | đã xác thực | Có sẵn |
+| `logout` | `POST /api/v1/auth/logout` | identity.v1.yaml | đã xác thực | **Đã gỡ khỏi contract (ADR-0112, 2026-12-07)** — portal dùng `portalLogout`, game dùng `endGameSession` → `gameLogout` |
 | `listMyTenants` | `GET /api/v1/me/tenants` (không `X-Tenant-Id`) | identity.v1.yaml | đã xác thực | Có sẵn |
 | `getMyPermissions` | `GET /api/v1/me/permissions` | identity.v1.yaml | nhân sự portal | Có sẵn (kiểm 2026-11-17, ADR-0090) — `PermissionSet` có `disabled_menus[]`, `disabled_actions[]` (chuỗi ≤ 128) |
 | `listTenantPermissions` | `GET /api/v1/tenant/permissions` | identity.v1.yaml | `tenant.role.read` | Có sẵn |

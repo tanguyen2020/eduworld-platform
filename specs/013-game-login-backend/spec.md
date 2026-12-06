@@ -158,7 +158,7 @@ Sau đăng nhập, mọi request tenant-scoped mang `X-Tenant-Id`; backend đố
 |---|---|---|---|
 | F013-AC-22 | NẾU request tenant-scoped thiếu `X-Tenant-Id`, THÌ `core-api` PHẢI trả `400 TENANT_HEADER_REQUIRED` (cả khi gọi thẳng bỏ qua gateway); header sai định dạng UUID PHẢI trả `400 BAD_REQUEST` | FR-AUTH-018 · AC-AUTH-024 | TC-TEN-011 |
 | F013-AC-23 | NẾU `X-Tenant-Id` không khớp tenant của phiên (membership DB, claim nếu có, game session), THÌ `core-api` PHẢI trả `403 TENANT_MISMATCH`, ghi audit + security event, tăng `eduworld_auth_tenant_mismatch_total` | FR-AUTH-018 · AC-AUTH-010 | TC-TEN-006 |
-| F013-AC-24 | HỆ THỐNG PHẢI miễn header cho đúng các route theo `tenant_header_required` (`/auth/game/login`, `/auth/game/tenant:select`, `/auth/session`, `/me/tenants`, `/game/client-config`, health) | FR-AUTH-018 · ADR-0065 | TC-TEN-011 |
+| F013-AC-24 | HỆ THỐNG PHẢI miễn header cho đúng các route theo `tenant_header_required` (`/auth/game/login`, `/auth/game/tenant:select`, `/me/tenants`, `/game/client-config`, health; `/auth/session` đã gỡ — ADR-0112) | FR-AUTH-018 · ADR-0065 | TC-TEN-011 |
 | F013-AC-25 | NẾU token có claim `organization` nhiều tenant hoặc alias/id không khớp tenant đang hoạt động, THÌ `core-api` PHẢI trả `403 TENANT_NOT_SELECTED` / `403 TENANT_ACCESS_DISABLED` | FR-AUTH-018 · ADR-0026 | TC-TEN-007 |
 | F013-AC-26 | NẾU token có chữ ký sai, `aud` khác `eduworld-api`, `iss` ngoài allowlist hoặc `azp` không được phép, THÌ backend PHẢI trả `401 UNAUTHENTICATED` độc lập với APISIX | FR-AUTH-018 · AC-AUTH-009 | TC-AUTH-009 |
 

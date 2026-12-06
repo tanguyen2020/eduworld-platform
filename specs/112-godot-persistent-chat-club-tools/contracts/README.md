@@ -19,7 +19,7 @@ Client gọi qua `ApiClient` (token game, `X-Tenant-Id` của phiên, `Accept-La
 | `updateClubMemberRole` | `PATCH /api/v1/social/clubs/{club_id}/members/{user_id}` `{role: officer\|member}` → `ClubMember` | Phó nhóm | Có sẵn (F120) |
 | `createClubGoal` | `POST /api/v1/social/clubs/{club_id}/goals` (`Idempotency-Key`, `ClubGoalCreate`) → `201 ClubGoal` | Mục tiêu tuần | Có sẵn (F120) |
 | `createClubEvent` | `POST /api/v1/social/clubs/{club_id}/events` (`Idempotency-Key`, `ClubEventCreate`) → `201 ClubEvent` | Sự kiện club | Có sẵn (F120) |
-| `PlayerBootstrap` (`feature_flags`, `policies.chat`, `policies.play_time.curfew`) — trả ở `createAuthSession` (đăng nhập game, F013/F061), client giữ trong `AppState` | — | Ẩn/hiện "Nhắn tin", giờ kết thúc giới nghiêm | Có sẵn (F013/F015) |
+| `PlayerBootstrap` (`feature_flags`, `policies.chat`, `policies.play_time.curfew`) — trả ở `gameLogin`/`selectGameLoginTenant`/`refreshGameToken` `mode = resume` (đăng nhập game, F013/F061; `createAuthSession` đã gỡ — ADR-0112), client giữ trong `AppState` | — | Ẩn/hiện "Nhắn tin", giờ kết thúc giới nghiêm | Có sẵn (F013/F015) |
 
 Không dùng trong F112 (dù có trong contract): `removeClubMember`, `archiveClub` (Clarifications — câu hỏi mở F112-2).
 

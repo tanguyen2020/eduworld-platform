@@ -14,9 +14,9 @@ Nguồn contract: [`specs/openapi/eduworld-api.v1.yaml`](../../openapi/eduworld-
 | `getMyPermissions` | `GET /api/v1/me/permissions` (`X-Tenant-Id` tùy chọn) | như trên | đã đăng nhập | Có trong spec gộp: thêm `disabled_menus[]`, `disabled_actions[]` (ADR-0090) |
 | — (danh mục) | `specs/portal/menu-catalog.yaml` → `make portal-catalog` → `src/generated/menu-catalog.ts` | `specs/schemas/portal-menu-catalog.schema.json` | — | Có (ADR-0090); kiểm `node scripts/specs/check-portal-catalog.mjs` |
 | `getMe` | `GET /api/v1/auth/me` | như trên | đã đăng nhập | Có sẵn |
-| `logout` | `POST /api/v1/auth/logout` | như trên | đã đăng nhập | Không dùng cho portal (thay bằng `portalLogout` — ADR-0091) |
+| `logout` | `POST /api/v1/auth/logout` | như trên | đã đăng nhập | Không dùng cho portal (thay bằng `portalLogout` — ADR-0091); **đã gỡ khỏi contract (ADR-0112)** |
 | `listTenants` | `GET /api/v1/admin/tenants` (gateway nội bộ) | như trên | `platform.cross_tenant.read` | Có sẵn |
-| `createAuthSession` | `POST /api/v1/auth/session` | như trên | — | Không dùng (trả `PlayerBootstrap` của game) |
+| `createAuthSession` | `POST /api/v1/auth/session` | như trên | — | Không dùng; **đã gỡ khỏi contract (ADR-0112)** |
 | OIDC | `/realms/{realm}/protocol/openid-connect/*` | Keycloak | — | **Không dùng** từ trình duyệt (ADR-0091); chỉ trang action-token `UPDATE_PASSWORD` mở từ email (đăng ký OTP bỏ — ADR-0094) |
 
 Mã lỗi Problem Details shell xử lý (enum `ProblemCode`, có sẵn): `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `PORTAL_ACCESS_STAFF_ONLY`, `PERMISSION_DENIED`, `TENANT_HEADER_REQUIRED`, `TENANT_MISMATCH`, `TENANT_NOT_SELECTED`, `TENANT_ACCESS_DISABLED`, `ACCOUNT_NOT_PROVISIONED`, `ACCOUNT_LOCKED`, `ACCOUNT_DEACTIVATED`, `RATE_LIMITED`, `UNAVAILABLE`, `MAINTENANCE`; thêm theo ADR-0090/0091: `INVALID_CREDENTIALS`, `ACCOUNT_SETUP_REQUIRED`, `SETUP_TICKET_INVALID`, `PASSWORD_RESET_TOKEN_INVALID`, `CSRF_TOKEN_INVALID`, `REFRESH_TOKEN_INVALID`, `FEATURE_DISABLED`.

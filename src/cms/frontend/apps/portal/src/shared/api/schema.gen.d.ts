@@ -2419,23 +2419,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Đóng game session, thu hồi realtime ticket (client tự gọi Keycloak end-session) */
-        post: operations["logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -2653,46 +2636,6 @@ export interface paths {
          *     (single-flight) khi tải lại trang và khi nhận `401 TOKEN_EXPIRED`. Không dùng `Idempotency-Key`.
          */
         post: operations["refreshPortalToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/session": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Bootstrap phiên cho client có hồ sơ người chơi (trả PlayerBootstrap) — map (iss, sub) → User, không JIT; Admin Portal không gọi
-         * @description Bootstrap cho client dùng luồng trình duyệt có hồ sơ người chơi (trả `PlayerBootstrap`); game dùng `/auth/game/login` (ADR-0068). Không cần `X-Tenant-Id`.
-         *     **Admin Portal không gọi endpoint này** (RB-115): sau `portalLogin` portal gọi `listMyTenants` → `getMyPermissions` (header `X-Tenant-Id`) → `getMe` (ADR-0091).
-         *     Không có JIT provisioning (ADR-0063): tài khoản không có membership tenant chung/SIS hoặc không còn UserRole portal → `403 ACCOUNT_NOT_PROVISIONED`
-         *     / `403 PORTAL_ACCESS_STAFF_ONLY`. Nhân sự thuộc nhiều tenant chọn tenant sau đăng nhập qua `GET /me/tenants` (ADR-0067, ADR-0069).
-         */
-        post: operations["createAuthSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/sessions:revoke-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Đăng xuất trên mọi thiết bị (thu hồi Keycloak session + kết thúc game session, ADR-0031) */
-        post: operations["revokeAllSessions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16536,7 +16479,7 @@ export interface components {
             username: string;
         };
         /**
-         * @description Bootstrap phiên người chơi do module identity trả (`gameLogin`, `selectGameLoginTenant`, `refreshGameToken` `mode = resume`, `createAuthSession`).
+         * @description Bootstrap phiên người chơi do module identity trả (`gameLogin`, `selectGameLoginTenant`, `refreshGameToken` `mode = resume`).
          *     Khi `is_common_tenant = false`, server luôn trả `student`, `school`, `grade_band`: học sinh thuộc đúng một trường với một khối
          *     (`student.grade_level`, ADR-0095 — không có lớp).
          *     `game_profile` tùy chọn: module identity không đọc dữ liệu của module game (ADR-0074); game lấy hồ sơ người chơi từ API của module game.
@@ -25774,32 +25717,6 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
-    logout: {
-        parameters: {
-            query?: never;
-            header?: {
-                /**
-                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
-                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
-                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
-                 */
-                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Đã đăng xuất */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthenticated"];
-        };
-    };
     getMe: {
         parameters: {
             query?: never;
@@ -26181,66 +26098,6 @@ export interface operations {
             };
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
-        };
-    };
-    createAuthSession: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Ngôn ngữ hiển thị mong muốn (`vi-VN` mặc định, `en-US`). Server chọn ngôn ngữ trả về và đặt `Content-Language` (ADR-0056). Dữ liệu cache dài (manifest, snapshot) luôn trả đủ vi+en. */
-                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Bootstrap thành công */
-            200: {
-                headers: {
-                    "Content-Language": components["headers"]["ContentLanguage"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerBootstrap"];
-                };
-            };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    revokeAllSessions: {
-        parameters: {
-            query?: never;
-            header?: {
-                /**
-                 * @description UUIDv7 do client sinh cho mỗi thao tác (ADR-0010, ADR-0089 §4); timestamp trong key lệch quá `idempotency_record_ttl`
-                 *     (24 h) so với giờ server hoặc key không phải UUIDv7 → `400 BAD_REQUEST`. Bản ghi giữ trong `idempotency_record_ttl`;
-                 *     gửi lại cùng key + cùng body → response đã lưu kèm `Idempotent-Replayed: true`; khác body → `409 IDEMPOTENCY_KEY_REUSED`.
-                 */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-                /**
-                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
-                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
-                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
-                 */
-                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Đã thu hồi */
-            204: {
-                headers: {
-                    "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthenticated"];
         };
     };
     listCountries: {

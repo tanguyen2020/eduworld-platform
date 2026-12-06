@@ -12,10 +12,10 @@ const keys: (string | null)[] = [];
 const ifMatch: (string | null)[] = [];
 let failuresLeft = 0;
 const server = setupServer(
-  http.post(`${PUBLIC}/auth/sessions\\:revoke-all`, ({ request }) => {
+  http.post(`${PUBLIC}/social/friend-codes`, ({ request }) => {
     keys.push(request.headers.get('Idempotency-Key'));
     if (failuresLeft-- > 0) return new HttpResponse(null, { status: 503 });
-    return new HttpResponse(null, { status: 204 });
+    return HttpResponse.json({}, { status: 201 });
   }),
   http.get(`${INTERNAL}/admin/catalog/countries/:code`, () => HttpResponse.json({ code: 'VN' }, { headers: { ETag: '"v7"' } })),
   http.patch(`${INTERNAL}/admin/catalog/countries/:code`, ({ request }) => {
@@ -47,37 +47,37 @@ describe('UUIDv7', () => {
 describe('Idempotency-Key', () => {
   it('is generated as UUIDv7 for an operation that requires it', async () => {
     const { api } = testClient();
-    const { response } = await api.client.POST('/auth/sessions:revoke-all', {});
-    expect(response.status).toBe(204);
+    const { response } = await api.client.POST('/social/friend-codes', {});
+    expect(response.status).toBe(201);
     expect(keys[0]).toMatch(UUIDV7);
   });
 
-  it('stays the same across automatic retries (503 → 503 → 204)', async () => {
+  it('stays the same across automatic retries (503 → 503 → 201)', async () => {
     failuresLeft = 2;
     const { api } = testClient();
-    const { response } = await api.client.POST('/auth/sessions:revoke-all', {});
-    expect(response.status).toBe(204);
+    const { response } = await api.client.POST('/social/friend-codes', {});
+    expect(response.status).toBe(201);
     expect(keys).toHaveLength(3);
     expect(new Set(keys).size).toBe(1);
   });
 
   it('a user retry of the same intent after a network error reuses the key', async () => {
     const { api } = testClient();
-    server.use(http.post(`${PUBLIC}/auth/sessions\\:revoke-all`, ({ request }) => {
+    server.use(http.post(`${PUBLIC}/social/friend-codes`, ({ request }) => {
       keys.push(request.headers.get('Idempotency-Key'));
       return HttpResponse.error();
-    }, { once: true }), http.post(`${PUBLIC}/auth/sessions\\:revoke-all`, ({ request }) => {
+    }, { once: true }), http.post(`${PUBLIC}/social/friend-codes`, ({ request }) => {
       keys.push(request.headers.get('Idempotency-Key'));
       return HttpResponse.error();
-    }, { once: true }), http.post(`${PUBLIC}/auth/sessions\\:revoke-all`, ({ request }) => {
+    }, { once: true }), http.post(`${PUBLIC}/social/friend-codes`, ({ request }) => {
       keys.push(request.headers.get('Idempotency-Key'));
       return HttpResponse.error();
     }, { once: true }));
-    await expect(api.client.POST('/auth/sessions:revoke-all', { headers: { 'x-ew-intent': 'revoke-all-1' } })).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    await expect(api.client.POST('/social/friend-codes', { headers: { 'x-ew-intent': 'friend-code-1' } })).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
     const firstKey = keys[0];
     keys.length = 0;
-    const { response } = await api.client.POST('/auth/sessions:revoke-all', { headers: { 'x-ew-intent': 'revoke-all-1' } });
-    expect(response.status).toBe(204);
+    const { response } = await api.client.POST('/social/friend-codes', { headers: { 'x-ew-intent': 'friend-code-1' } });
+    expect(response.status).toBe(201);
     expect(keys[0]).toBe(firstKey);
   });
 

@@ -578,15 +578,6 @@
     ]
   },
   {
-    "operation_id": "createAuthSession",
-    "module": "identity",
-    "method": "POST",
-    "path": "/auth/session",
-    "required": [
-      "role_denied"
-    ]
-  },
-  {
     "operation_id": "createBossEncounter",
     "module": "game",
     "method": "POST",
@@ -5063,17 +5054,6 @@
     ]
   },
   {
-    "operation_id": "logout",
-    "module": "identity",
-    "method": "POST",
-    "path": "/auth/logout",
-    "tenant_scoped": true,
-    "required": [
-      "cross_tenant",
-      "role_denied"
-    ]
-  },
-  {
     "operation_id": "markAllNotificationsRead",
     "module": "chat",
     "method": "POST",
@@ -5904,17 +5884,6 @@
     "path": "/learning/activity-attempts/{attempt_id}/items/{position}/hints:next",
     "tenant_scoped": true,
     "has_id_param": true,
-    "required": [
-      "cross_tenant",
-      "role_denied"
-    ]
-  },
-  {
-    "operation_id": "revokeAllSessions",
-    "module": "identity",
-    "method": "POST",
-    "path": "/auth/sessions:revoke-all",
-    "tenant_scoped": true,
     "required": [
       "cross_tenant",
       "role_denied"

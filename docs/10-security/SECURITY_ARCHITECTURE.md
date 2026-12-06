@@ -592,8 +592,8 @@ Rate limit tại APISIX (route đăng nhập: plugin Lua `ew-login-key` theo thi
 | Refresh token (`/auth/game/token:refresh` cả `renew` và `resume`) | user / thiết bị | 30/phút | 429 |
 | `POST /api/v1/lms/classes/{class_id}/login-codes` (ngoài Release 1.0) | school_admin | 30/giờ | 429 |
 | `POST /internal/v1/login-credentials:verify` (ngoài Release 1.0) | `svc-keycloak-authn` | 100/giây toàn cục | 429 |
-| `/api/v1/auth/session` — profile `session` | `sub` | 10/phút (`EW_RATE_SESSION_PER_MIN`) | 429 |
-| `/api/v1/auth/*` còn lại (`/auth/me`, `/auth/logout`, `/auth/sessions:revoke-all`, `/auth/game/logout`) — profile `auth` | `sub` | 20/phút (`EW_RATE_AUTH_PER_MIN`) | `429 RATE_LIMITED` |
+| `GET /api/v1/me/tenants` — profile `session` | `sub` | 10/phút (`EW_RATE_SESSION_PER_MIN`) | 429 |
+| `/api/v1/auth/*` còn lại (`/auth/me`, `/auth/game/logout`) — profile `auth` | `sub` | 20/phút (`EW_RATE_AUTH_PER_MIN`) | `429 RATE_LIMITED` |
 | `/api/v1/*` GET mặc định — profile `api` | `sub` | 300/phút (`EW_RATE_API_READ_PER_MIN`) | 429 |
 | `/api/v1/*` POST/PUT/PATCH/DELETE mặc định — profile `api` | `sub` | 60/phút (`EW_RATE_API_WRITE_PER_MIN`) | 429 |
 | `POST /api/v1/learning/activity-attempts/{id}/responses` — profile `answer` (`answer_rate`) | `sub` | 60/phút (`EW_RATE_ANSWER_PER_MIN`); tối thiểu 1 giây/câu (Go) | 429 / flag anti-cheat |

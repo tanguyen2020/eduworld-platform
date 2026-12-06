@@ -581,10 +581,10 @@ Cửa sổ giữa màn trên lớp phủ mực 50%, chừa ít nhất khoảng c
 | Điều khiển | PC: gán phím, độ nhạy chuột, đảo trục; Mobile: vị trí/kích thước joystick và nút, rung | Đặt lại mặc định |
 | Trợ năng | Cỡ chữ (+0/+1/+2 bậc theo density), tương phản cao, giảm chuyển động, phụ đề hội thoại NPC (luôn bật mặc định), chế độ màu cho người mù màu | Áp dụng toàn bộ UI game |
 | Riêng tư | Ẩn nickname khỏi bảng xếp hạng ngoài trường (bảng toàn platform) [Proposed — ADR-0095 bỏ bảng lớp]; ai được gửi lời mời kết bạn (theo phạm vi cho phép, chỉ siết chặt hơn); hiển thị "đã xem" ở tin nhắn riêng; danh sách đã chặn | Không cho nới quá chính sách trường |
-| Tài khoản | Nickname (chỉ xem), trường (chỉ xem), thời gian chơi hôm nay (thông tin, kèm nhắc nghỉ), **Đăng xuất**, Đăng xuất trên mọi thiết bị | Đăng xuất hỏi xác nhận; trên máy dùng chung luôn hiện nút Đăng xuất to |
+| Tài khoản | Nickname (chỉ xem), trường (chỉ xem), thời gian chơi hôm nay (thông tin, kèm nhắc nghỉ), **Đăng xuất** (không có "Đăng xuất trên mọi thiết bị": một thiết bị mỗi tài khoản, ADR-0031; ADR-0112) | Đăng xuất hỏi xác nhận; trên máy dùng chung luôn hiện nút Đăng xuất to |
 | Thông tin (F096) | **Xem lại hướng dẫn của Mây** (mở lại hướng dẫn lần đầu của S03); **Giấy phép**: trang cuộn trong panel Cài đặt — phiên bản game, câu giới thiệu, giấy phép của EduWorld (hình ảnh/mô hình/icon MIT; font Baloo 2, Be Vietnam Pro OFL-1.1), văn bản giấy phép MIT của Godot Engine và danh sách thành phần bên thứ ba kèm văn bản giấy phép, đọc từ engine (`Engine.get_license_text()`, `get_copyright_info()`, `get_license_info()`); nút "Quay lại Cài đặt" | Văn bản pháp lý giữ nguyên tiếng Anh (không dịch), tiêu đề/nút qua `.po` (`ui.settings.about`, `ui.settings.licenses*`, `ui.settings.replay_guide`, `ui.settings.back`); có ở mọi khối; [Confirmed — F096 Clarifications Session 2026-11-26: cách nhỏ nhất để giữ thông báo MIT của Godot] |
 
-**Dữ liệu & API.** `getGameProfile`, `updateGameProfile` (ngôn ngữ, cài đặt đồng bộ như trợ năng/riêng tư), `logout`, `endGameSession`, `postTelemetry` (kết quả tự phát hiện preset, FPS trung bình — không chứa PII). Đăng xuất mọi thiết bị: **đề xuất** `POST /api/v1/auth/sessions:revoke-all` nếu chưa có (cần fork spec xác nhận).
+**Dữ liệu & API.** `getGameProfile`, `updateGameProfile` (ngôn ngữ, cài đặt đồng bộ như trợ năng/riêng tư), `endGameSession` rồi `gameLogout`, `postTelemetry` (kết quả tự phát hiện preset, FPS trung bình — không chứa PII). Đăng xuất mọi thiết bị: **không làm** trong phiên bản này — `revokeAllSessions` đã gỡ khỏi contract (ADR-0112); mở lại cần FR và feature spec mới.
 
 **Trạng thái.** Lưu thất bại (mất mạng) → giữ thay đổi cục bộ, đồng bộ lại khi có mạng; thiết lập bị trường khóa (ví dụ không nới phạm vi kết bạn) → hiển thị khóa + "Do nhà trường cài đặt".
 
@@ -623,7 +623,7 @@ Mở lần đầu trong phiên ở tab Ngôn ngữ (tiêu đề song ngữ giúp
 | WS `hub.instance.join {area_id, follow_user_id}` (module competition, room host hub) — **đã có trong AsyncAPI, client dùng từ F111** | Bạn bè | "Tham gia bạn" dịch chuyển tới instance của bạn; server kiểm tra phạm vi và chỗ trống, `ROOM_FULL` → vào instance thường và báo "Khu vực của bạn đã đầy". Không có REST `joinFriendInWorld` |
 | `GET /api/v1/game/events`, `GET /api/v1/game/events/{event_id}`, `GET /api/v1/game/season-track` — **đã có (F077), client dùng từ F111** | Event center | Theo EVENT_SEASON_SYSTEM |
 | WS `event.progress.updated` (+ `event.status.changed`, `event.community_goal.updated`, `season.track.updated`) — **đã có, client dùng từ F111** | Event center | Cập nhật mục tiêu cộng đồng/tiến độ sự kiện |
-| `POST /api/v1/auth/sessions:revoke-all` | Cài đặt | Đăng xuất mọi thiết bị |
+| ~~`POST /api/v1/auth/sessions:revoke-all`~~ — **không làm** (ADR-0112) | Cài đặt | Đăng xuất mọi thiết bị: không có FR; một thiết bị mỗi tài khoản (ADR-0031), đổi mật khẩu/khóa đã thu hồi mọi phiên |
 
 ## 12. Acceptance criteria
 

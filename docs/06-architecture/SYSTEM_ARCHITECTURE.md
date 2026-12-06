@@ -318,7 +318,7 @@ Mọi môi trường: 5 database của module chung **một cụm** PostgreSQL q
 | NFR-SCAL-002 | **Mục tiêu năng lực Release 1.0** | **10.000 người chơi đồng thời (CCU)** trên game | **[Confirmed]** ADR-0045 |
 | NFR-SCAL-005 | Bão đăng nhập | 5.000 lượt đăng nhập trong 10 phút; đỉnh 100 đăng nhập mật khẩu/giây (giả định thận trọng của ADR-0064 mục 6, giữ dù ADR-0086 cho vào lại bằng refresh token); 500 refresh token/giây (gồm `resume` khi mở game) | [Confirmed] ADR-0045, ADR-0064, ADR-0086 |
 | NFR-PERF-013 | Đăng nhập mật khẩu → vào hub | p95 ≤ 3 s (Keycloak xác thực p95 ≤ 800 ms) | [Confirmed] ADR-0045 |
-| NFR-PERF-014 | Refresh token; `auth/session` + `game/sessions` | p95 ≤ 200 ms; p95 ≤ 300 ms | [Confirmed] ADR-0045 |
+| NFR-PERF-014 | Refresh token (`auth/game/token:refresh`); phần backend của `auth/game/login` (không tính Keycloak) + `game/sessions` | p95 ≤ 200 ms; p95 ≤ 300 ms | [Confirmed] ADR-0045, ADR-0112 |
 | NFR-PERF-015 | Publish → học sinh nhận bản mới ở lượt chơi kế tiếp | ≤ 30 s | [Confirmed] ADR-0043 |
 | NFR-PERF-016 | Tải nội dung một màn (snapshot + media đã cache CDN) | p95 ≤ 2 s trên Wi-Fi trường học/4G | [Confirmed] |
 | NFR-AVAIL-001 | Availability trong giờ học (6:30–22:00 ICT); bảo trì theo `maintenance_window` | 99.5%/tháng | [Confirmed — owner 2026-11-20, OQ-11] |

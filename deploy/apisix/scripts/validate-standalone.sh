@@ -59,7 +59,7 @@ expect public 19080 POST /api/v1/auth/game/login "!= 404" "login route"
 # F004 T046: routes of the rate profiles load (uri_regex rendered as route vars, ew-api-rate key_uri_segment).
 expect_route public 19080 POST /api/v1/learning/activity-attempts/x/responses "answer profile route (uri_regex)"
 expect_route public 19080 POST /api/v1/schools/x/sis-imports "CSV import profile route (uri_regex)"
-expect_route public 19080 POST /api/v1/auth/logout "auth profile route"
+expect_route public 19080 POST /api/v1/auth/game/logout "auth profile route"
 # SECURITY_ARCHITECTURE §14: POST /chat/reports has its own route (profile chat_report), OIDC before the counter.
 expect_route public 19080 POST /api/v1/chat/reports "chat_report profile route"
 expect public 19080 POST /api/v1/chat/reports "= 401" "chat report without bearer → 401 (counted per sub)"

@@ -182,9 +182,9 @@ routes:
     sensitive: true
     priority: 300
 
-  - id: auth-session
+  - id: me-tenants
     gateway: public
-    uris: [/api/v1/auth/session, /api/v1/me/tenants]
+    uris: [/api/v1/me/tenants]
     upstream: core-api
     modules: [identity]
     auth: oidc
@@ -194,7 +194,8 @@ routes:
     priority: 250
 
   # API_DESIGN §8 "/api/v1/auth/* (còn lại)": rate profile auth. getMe takes X-Tenant-Id optionally (portal on both
-  # gateways); logout and revoke-all of the bearer session require it (route auth-other).
+  # gateways); any other /auth/* operation of the bearer session requires it (route auth-other; ADR-0112 removed
+  # /auth/logout and /auth/sessions:revoke-all).
   - id: principal
     gateway: both
     uris: [/api/v1/auth/me]

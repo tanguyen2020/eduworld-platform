@@ -331,9 +331,8 @@ routes:
     methods:
       - POST
     host: localhost
-  - id: public-auth-session
+  - id: public-me-tenants
     uris:
-      - /api/v1/auth/session
       - /api/v1/me/tenants
     priority: 250
     upstream_id: core-api

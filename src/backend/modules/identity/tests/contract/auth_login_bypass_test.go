@@ -9,7 +9,7 @@ import (
 )
 
 // F013-AC-30 (architecture part): the bypass reason auth_login and the function identity.memberships_for_user
-// are used only by the login membership reader of module identity (routes /auth/game/*, /auth/session,
+// are used only by the login membership reader of module identity (routes /auth/game/* and
 // login-credentials:verify go through it). Any other Go file of the backend that names them fails here.
 func TestAuthLoginBypassOnlyOnLoginPath(t *testing.T) {
 	backend := filepath.Join("..", "..", "..", "..")
