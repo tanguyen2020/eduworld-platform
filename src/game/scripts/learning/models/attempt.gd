@@ -175,6 +175,25 @@ func seconds_left(now_unix: float) -> int:
 	return maxi(0, int(ceil(deadline - (server_now + (now_unix - received_unix)))))
 
 
+## Milliseconds left before `deadline_at` on the server clock (-1 without a deadline): the sand glass of grades 1–3.
+func remaining_ms(now_unix: float) -> int:
+	if deadline_at.is_empty():
+		return -1
+	var deadline: float = Time.get_unix_time_from_datetime_string(deadline_at)
+	var server_now: float = Time.get_unix_time_from_datetime_string(server_time) if not server_time.is_empty() 			else received_unix
+	return maxi(0, int(round((deadline - (server_now + (now_unix - received_unix))) * 1000.0)))
+
+
+## Whole time of the attempt on the server clock (`deadline_at` − `started_at`, else − `server_time`); -1 without a
+## deadline. Display only: the server decides when time is up (AGENTS R5).
+func total_ms() -> int:
+	var start: String = started_at if not started_at.is_empty() else server_time
+	if deadline_at.is_empty() or start.is_empty():
+		return -1
+	var deadline: float = Time.get_unix_time_from_datetime_string(deadline_at)
+	return maxi(0, int(round((deadline - Time.get_unix_time_from_datetime_string(start)) * 1000.0)))
+
+
 static func _text(data: Dictionary, key: String) -> String:
 	var v: Variant = data.get(key)
 	return v as String if v is String else ""

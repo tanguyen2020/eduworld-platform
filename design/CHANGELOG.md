@@ -4,6 +4,7 @@ Phiên bản token theo semver (`design/package.json`, DESIGN_SYSTEM §3, §8). 
 
 ## tokens@0.25.0
 
+- 2026-12-06 — Mini-game trên điện thoại (F073 phone fix; DESIGN_SYSTEM §5, STUDENT_GAME_UX_LEARNING §3.3a): Theme sinh thêm biến thể `HudBox` (HBoxContainer, `separation` = `density.<band>.spacing.base`), `QuestionCardCompact` (StyleBox `question_card_compact`: như thẻ đề, lề dọc nửa khoảng cách khối), `AnswerBoxCompact` (VBoxContainer, khoảng cách nửa khối), `BarePanel` (PanelContainer không nền, lề 0). Không thêm/đổi token nên giữ phiên bản.
 - 2026-12-05 — Portal kiểu SaaS (F143, DESIGN_SYSTEM §4.1–§4.3, ADMIN_PORTAL §1.3): semantic mới `ops.color.bg.brand-subtle` (sáng `#EEF3FE`, tối `#1A2E58`) và `ops.color.text.on-brand-subtle` (sáng `#163A7A`, tối `#DCE6FA`, `contrastWith` nền brand-subtle mức AA) cho vòng icon của trạng thái trống và thẻ "Bắt đầu"; kích thước `layout.sider.expanded` = 264 px (nhãn nhóm menu không bị cắt), `layout.sider.collapsed` = 64 px (thanh icon) và component `Menu.collapsedWidth` cùng giá trị. Primitive mới `ops.palette.blue.50`, `ops.size.layout.{64,264}`; mode `ops.mode.bg.brand-subtle`, `ops.mode.text.on-brand-subtle`. Bóng đổ dùng `boxShadow*` dẫn xuất của Ant Design (pipeline không sinh token `shadow`). Các file game sinh chỉ đổi chuỗi phiên bản. MINOR vì chỉ thêm token.
 
 ## tokens@0.24.0

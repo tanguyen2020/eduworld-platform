@@ -3717,6 +3717,9 @@ msgstr ""
 msgid "ui.minigame.mark_saved"
 msgstr ""
 
+msgid "ui.minigame.more_below"
+msgstr ""
+
 msgid "ui.minigame.not_available"
 msgstr ""
 

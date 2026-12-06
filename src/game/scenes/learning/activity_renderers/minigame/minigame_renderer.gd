@@ -60,6 +60,10 @@ func wants_action_bar() -> bool:
 	return false
 
 
+func wants_coach() -> bool:
+	return false
+
+
 func is_last() -> bool:
 	return host == null or host.is_last()
 

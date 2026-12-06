@@ -44,6 +44,9 @@ var locked: bool = false
 var read_aloud_enabled: bool = false
 ## The question card (stem + read-aloud) built by `_add_stem`.
 var card: PanelContainer = null
+## Phone fix (F073): set by a mini-game on the compact phone canvas — the card is `QuestionCardCompact` (half the band
+## spacing around the stem) and the rows of the question (card, instruction, answers) `AnswerBoxCompact`.
+var compact: bool = false
 var read_aloud: Button = null
 ## F098: a tap sends the answer (set by the host through the renderer); `double_tap` asks for a second tap first.
 var instant_answer: bool = false
@@ -224,7 +227,7 @@ func _on_answer_changed() -> void:
 func _add_stem(parent: Control) -> Control:
 	card = PanelContainer.new()
 	card.name = "QuestionCard"
-	card.theme_type_variation = &"QuestionCard"
+	card.theme_type_variation = _card_type()
 	parent.add_child(card)
 	var row: HBoxContainer = HBoxContainer.new()
 	card.add_child(row)
@@ -244,6 +247,19 @@ func _add_stem(parent: Control) -> Control:
 		read_aloud.pressed.connect(func() -> void: read_aloud_requested.emit())
 		row.add_child(read_aloud)
 	return view
+
+
+## Compact question on / off (before or after `setup`).
+func set_compact(on: bool) -> void:
+	compact = on
+	if card != null:
+		card.theme_type_variation = _card_type()
+	if theme_type_variation in [&"AnswerBox", &"AnswerBoxCompact"]:
+		theme_type_variation = &"AnswerBoxCompact" if on else &"AnswerBox"
+
+
+func _card_type() -> StringName:
+	return &"QuestionCardCompact" if compact else &"QuestionCard"
 
 
 ## Styles `b` as answer tile `index` (F097): a big rounded tile in one of six colour sets (Theme `AnswerTile1…6`,

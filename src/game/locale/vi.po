@@ -1062,6 +1062,9 @@ msgstr "chưa đúng"
 msgid "ui.minigame.mark_saved"
 msgstr "đã lưu"
 
+msgid "ui.minigame.more_below"
+msgstr "Xem thêm"
+
 msgid "ui.minigame.not_available"
 msgstr "Trò chơi này chưa mở cho em. Em quay lại sau nhé!"
 

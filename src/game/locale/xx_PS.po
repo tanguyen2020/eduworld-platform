@@ -3866,6 +3866,9 @@ msgstr "[!! ñöţ ýëţ ~~~ !!]"
 msgid "ui.minigame.mark_saved"
 msgstr "[!! šávëđ ~~ !!]"
 
+msgid "ui.minigame.more_below"
+msgstr "[!! Möŕë ƀëĺöŵ ~~~~ !!]"
+
 msgid "ui.minigame.not_available"
 msgstr "[!! Ţĥïš ğáɱë ïšñ'ţ öþëñ ƒöŕ ýöü ýëţ. Çöɱë ƀáçķ ĺáţëŕ! ~~~~~~~~~~~~~~~~~~~~ !!]"
 

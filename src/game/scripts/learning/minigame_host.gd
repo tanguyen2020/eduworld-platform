@@ -87,6 +87,13 @@ var _submit_waiting: bool = false
 func _ready() -> void:
 	if not embedded:
 		visible = false
+	else:
+		# Phone fix (F073): inside the ActivityHost board the mini-game draws no second frame (its margins were the
+		# height of a card row on a 740×360 phone).
+		(get_node("Frame") as PanelContainer).theme_type_variation = &"BarePanel"
+		# The ActivityHost header already shows the title: the HUD keeps only progress and points, on the right.
+		_title.visible = false
+		(_title.get_parent() as BoxContainer).alignment = BoxContainer.ALIGNMENT_END
 	_exit.pressed.connect(ask_exit)
 	_next.pressed.connect(next_item)
 	_continue.pressed.connect(_on_continue)

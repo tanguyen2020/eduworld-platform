@@ -1062,6 +1062,9 @@ msgstr "not yet"
 msgid "ui.minigame.mark_saved"
 msgstr "saved"
 
+msgid "ui.minigame.more_below"
+msgstr "More below"
+
 msgid "ui.minigame.not_available"
 msgstr "This game isn't open for you yet. Come back later!"
 

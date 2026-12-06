@@ -61,7 +61,7 @@ layout_mode = 2
 autowrap_mode = 3
 auto_translate_mode = 2
 
-[node name="Actions" type="HBoxContainer" parent="."]
+[node name="Actions" type="BoxContainer" parent="."]
 layout_mode = 2
 alignment = 2
 

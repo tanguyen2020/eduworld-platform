@@ -31,7 +31,7 @@ theme_type_variation = &"HudPanel"
 
 [node name="HudRow" type="HBoxContainer" parent="Frame/Layout/Hud"]
 layout_mode = 2
-theme_type_variation = &"ToolbarBox"
+theme_type_variation = &"HudBox"
 
 [node name="Exit" type="Button" parent="Frame/Layout/Hud/HudRow"]
 unique_name_in_owner = true

@@ -76,6 +76,10 @@ const SCREENS: PackedStringArray = [
 	# F073 fix (live run 2026-12-06): one clock in the mini-game HUD — "Có tính giờ" + sand glass for g1_3, mm:ss for the
 	# other bands; nothing on the stage. A matching play 3 min long, then 90 s later (sand half down).
 	"minigame_timed", "minigame_timed_half",
+	# F073 phone fix: the same timed matching game inside the activity player (quest step / assignment) — the header
+	# holds the clock (sand glass for g1_3), Mây gives his row to the cards; and a question longer than the phone
+	# ("Xem thêm" above "Xong").
+	"minigame_timed_embedded", "minigame_long",
 	# F148 (F148-AC-11): the third-person camera at the Hub south edge (lake opening, back to the invisible boundary wall)
 	# and against the north wall of the south-west house zoomed in to 4 m.
 	"hub_edge_south", "hub_edge_house",
@@ -1007,6 +1011,46 @@ func _screen_minigame_timed() -> Node:
 
 func _screen_minigame_timed_half() -> Node:
 	return await _minigame_timed(90.0)
+
+
+func _screen_minigame_timed_embedded() -> Node:
+	await _sign_in()
+	var host: Control = (load("res://scenes/learning/ActivityHost.tscn") as PackedScene).instantiate() as Control
+	host.set("services", AppState.services)
+	host.set("client_version", AuthHarness.VERSION)
+	host.set("grade_band", _band)
+	get_tree().root.add_child(host)
+	_harness.http.reply(LearningFixtures.ROUTE_START, 201, MiniGameFixtures.attempt("matching"))
+	await host.call("open", {"activity_id": LearningFixtures.ACTIVITY_ID, "mode": "assignment"})
+	_harness.clock.advance(45.0)
+	host.call("tick_clock")
+	for i: int in 20:
+		await get_tree().process_frame
+	return host
+
+
+## Six pairs: more cards than a phone shows — "Xem thêm" stands above "Xong".
+func _screen_minigame_long() -> Node:
+	await _sign_in()
+	var data: Dictionary = MiniGameFixtures.session("matching")
+	var payload: Dictionary = ((data["attempt"] as Dictionary)["items"] as Array)[0]["render_payload"] as Dictionary
+	for side: String in ["left", "right"]:
+		var list: Array = payload[side] as Array
+		var base: int = list.size()
+		for i: int in range(base, 6):
+			var e: Dictionary = (list[i % base] as Dictionary).duplicate(true)
+			e["id"] = "%s_%d" % [side.left(1), i + 1]
+			list.append(e)
+	var host: Control = (load("res://scenes/minigames/MiniGameHost.tscn") as PackedScene).instantiate() as Control
+	host.set("services", AppState.services)
+	host.set("grade_band", _band)
+	get_tree().root.add_child(host)
+	_harness.http.reply(MiniGameFixtures.ROUTE_START, 201, data)
+	await host.call("open", {"minigame_config_id": MiniGameFixtures.CONFIG_ID})
+	host.call("tick_clock")
+	for i: int in 20:
+		await get_tree().process_frame
+	return host
 
 
 func _screen_exam_results_pending() -> Node:

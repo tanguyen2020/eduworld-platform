@@ -247,6 +247,11 @@ export function formatTheme(map, band, version, label) {
     styleBox('picture_hover', { ...pictureRest, bg: v('component.button.secondary.bg_hover') }),
     styleBox('picture_selected', { ...picturePressed, bg: v('component.choice_chip.selected_bg') }),
     styleBox('question_card', { bg: v('component.question_card.bg'), border: v('component.question_card.border'), borderWidth: border, radius: tileR, padH: space, padV: space, ...shadow }),
+    // F073 phone fix: the question card of a mini-game on the compact phone canvas — half the band spacing above and
+    // below the stem, so two full rows of cards stay in view on a 740×360 phone.
+    styleBox('question_card_compact', { bg: v('component.question_card.bg'), border: v('component.question_card.border'), borderWidth: border, radius: tileR, padH: space, padV: halfSpace, ...shadow }),
+    // F073 phone fix: no frame, no margin (a MiniGameHost inside the ActivityHost board does not draw a second frame).
+    styleBox('bare', {}),
     styleBox('drop_zone', { ...zone, bg: v('component.drop_zone.bg'), border: v('component.drop_zone.border') }),
     styleBox('drop_zone_hover', { ...zone, bg: v('component.drop_zone.bg_hover'), border: v('component.drop_zone.border') }),
     styleBox('drop_zone_pressed', { ...zone, bg: v('component.drop_zone.bg_hover'), border: v('color.accent.primary') }),
@@ -525,6 +530,9 @@ export function formatTheme(map, band, version, label) {
     ['ActivityBoard/base_type', '&"PanelContainer"'],
     ['AnswerBox/base_type', '&"VBoxContainer"'],
     ['AnswerBox/constants/separation', String(space)],
+    // F073 phone fix: the rows of a mini-game question on the compact phone canvas (card, instruction, answers).
+    ['AnswerBoxCompact/base_type', '&"VBoxContainer"'],
+    ['AnswerBoxCompact/constants/separation', String(halfSpace)],
     ['AnswerFlow/base_type', '&"HFlowContainer"'],
     ['AnswerFlow/constants/h_separation', String(space)],
     ['AnswerFlow/constants/v_separation', String(space)],
@@ -568,6 +576,8 @@ export function formatTheme(map, band, version, label) {
     ['PictureTile/styles/pressed', sub('picture_selected')],
     ['QuestionCard/base_type', '&"PanelContainer"'],
     ['QuestionCard/styles/panel', sub('question_card')],
+    ['QuestionCardCompact/base_type', '&"PanelContainer"'],
+    ['QuestionCardCompact/styles/panel', sub('question_card_compact')],
     ['StemLabel/base_type', '&"Label"'],
     ['StemLabel/colors/font_color', c('component.question_card.text')],
     ['StemLabel/font_sizes/font_size', String(stem)],
@@ -594,6 +604,9 @@ export function formatTheme(map, band, version, label) {
     ['HudLabel/colors/font_color', c('component.hud.text')],
     ['HudPanel/base_type', '&"PanelContainer"'],
     ['HudPanel/styles/panel', sub('hud')],
+    // F073 phone fix: the items of a HUD bar (progress, points, clock) keep the full band spacing between them.
+    ['HudBox/base_type', '&"HBoxContainer"'],
+    ['HudBox/constants/separation', String(space)],
     ['IconButton/base_type', '&"Button"'],
     ['IconButton/colors/font_color', c('component.button.secondary.text')],
     ['IconButton/colors/font_hover_color', c('component.button.secondary.text')],
@@ -643,6 +656,8 @@ export function formatTheme(map, band, version, label) {
     ['MutedLabel/base_type', '&"Label"'],
     ['MutedLabel/colors/font_color', c('color.text.muted')],
     ['Panel/styles/panel', sub('panel')],
+    ['BarePanel/base_type', '&"PanelContainer"'],
+    ['BarePanel/styles/panel', sub('bare')],
     ['PanelContainer/styles/panel', sub('panel')],
     ['ProgressBar/styles/background', sub('progress_bg')],
     ['ProgressBar/styles/fill', sub('progress_fill')],

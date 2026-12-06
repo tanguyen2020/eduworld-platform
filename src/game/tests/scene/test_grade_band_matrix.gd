@@ -235,6 +235,43 @@ func test_activity_numeric_fits_every_band() -> void:
 		return await _activity(vp, band, PackedStringArray(["numeric"]))))
 
 
+## F073 phone fix: a timed matching mini-game, alone (MiniGameHost) and inside the activity player — touch targets,
+## fonts, nothing cut or outside the view (two full card rows on the phones: test_minigame_phone_layout).
+func _minigame(vp: SubViewport, band: String, embedded: bool) -> Node:
+	var root: Control = null
+	if embedded:
+		root = _mount(vp, _scene(HOST)) as Control
+		root.set("services", s.services)
+		root.set("client_version", "1.2.3")
+		root.set("grade_band", band)
+		s.h.http.clear(LearningFixtures.ROUTE_START)
+		s.h.http.reply(LearningFixtures.ROUTE_START, 201, MiniGameFixtures.attempt("matching"))
+		await root.call("open", {"activity_id": LearningFixtures.ACTIVITY_ID, "mode": "assignment"})
+	else:
+		root = _mount(vp, _scene("res://scenes/minigames/MiniGameHost.tscn")) as Control
+		root.set("services", s.services)
+		root.set("grade_band", band)
+		s.h.http.clear(MiniGameFixtures.ROUTE_START)
+		s.h.http.reply(MiniGameFixtures.ROUTE_START, 201, MiniGameFixtures.session("matching"))
+		await root.call("open", {"minigame_config_id": MiniGameFixtures.CONFIG_ID})
+	root.call("tick_clock")
+	for i: int in 3:
+		await await_idle_frame()
+	return root
+
+
+func test_minigame_fits_every_band() -> void:
+	_assert_none(await _matrix("minigame", func(vp: SubViewport, band: String) -> Node:
+		return await _minigame(vp, band, false)))
+	QualityManager.suspend_reasons.clear()
+
+
+func test_embedded_minigame_fits_every_band() -> void:
+	_assert_none(await _matrix("minigame_embedded", func(vp: SubViewport, band: String) -> Node:
+		return await _minigame(vp, band, true)))
+	QualityManager.suspend_reasons.clear()
+
+
 ## F063: the balance_scale widget of an interactive item (scale, plates, tray, moves and status words).
 func test_activity_balance_scale_fits_every_band() -> void:
 	_assert_none(await _matrix("balance_scale", func(vp: SubViewport, band: String) -> Node:

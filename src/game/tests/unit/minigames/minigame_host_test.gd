@@ -345,6 +345,62 @@ func test_minigame_activity_runs_inside_the_activity_player_to_its_result() -> v
 	assert_int(h.http.count(MiniGameFixtures.ROUTE_SUBMIT)).is_equal(1)
 
 
+## F073 phone fix: a timed mini-game inside the activity player (quest step, assignment). The ActivityHost header is the
+## only clock (the embedded HUD draws none) and it is the same server-driven display as MiniGameHost: for g1_3 "Có tính
+## giờ" + the sand glass draining from `started_at` to `deadline_at` on the LearningService clock, no digits.
+func _open_embedded(band: String, data: Dictionary = {}) -> Control:
+	var activity_host: Control = auto_free((load(ACTIVITY_HOST_SCENE) as PackedScene).instantiate()) as Control
+	activity_host.set("services", services)
+	activity_host.set("client_version", "1.2.3")
+	activity_host.set("grade_band", band)
+	add_child(activity_host)
+	h.http.reply(LearningFixtures.ROUTE_START, 201, data if not data.is_empty() else MiniGameFixtures.attempt("matching"))
+	await activity_host.call("open", {"activity_id": LearningFixtures.ACTIVITY_ID, "mode": "assignment"})
+	host = (activity_host.get("renderer") as MinigameActivityRenderer).host
+	return activity_host
+
+
+func test_activity_host_header_shows_the_sand_countdown_of_an_embedded_minigame() -> void:
+	var activity_host: Control = await _open_embedded("g1_3")
+	activity_host.call("tick_clock")
+	host.tick_clock()
+	var header: Control = activity_host.find_child("Header", true, false) as Control
+	var sand: ProgressBar = header.find_child("Sand", true, false) as ProgressBar
+	assert_object(sand).is_not_null()
+	assert_bool(sand.is_visible_in_tree()).is_true()
+	assert_float(sand.value).is_equal_approx(1.0, 0.01)
+	assert_float(sand.custom_minimum_size.y).is_equal(float(UiTokens.COMPONENT_PROGRESS_HEIGHT))
+	# One clock on the whole screen: the header words + sand, nothing in the mini-game HUD, no digits.
+	assert_int(_visible_labels(activity_host, tr(MiniGameHost.TIMED_KEY))).is_equal(1)
+	assert_int(_visible_labels(activity_host, "03:00")).is_equal(0)
+	assert_bool((host.find_child("Sand", true, false) as Control).is_visible_in_tree()).is_false()
+	h.clock.advance(90.0)
+	activity_host.call("tick_clock")
+	assert_float(sand.value).is_equal_approx(0.5, 0.01)
+
+
+func test_activity_host_sand_counts_from_the_attempt_start_on_resume() -> void:
+	# Resumed 1 min after `started_at` (02:05) of a 3 min play: the header sand is already one third down.
+	var data: Dictionary = MiniGameFixtures.attempt("matching")
+	data["server_time"] = "2026-11-20T02:06:00Z"
+	var activity_host: Control = await _open_embedded("g1_3", data)
+	activity_host.call("tick_clock")
+	var sand: ProgressBar = (activity_host.find_child("Header", true, false) as Control).find_child("Sand", true,
+			false) as ProgressBar
+	assert_float(sand.value).is_equal_approx(2.0 / 3.0, 0.01)
+
+
+func test_activity_host_header_shows_mm_ss_and_no_sand_for_older_bands() -> void:
+	var activity_host: Control = await _open_embedded("g8_9")
+	activity_host.call("tick_clock")
+	host.tick_clock()
+	assert_int(_visible_labels(activity_host, "03:00")).is_equal(1)
+	assert_int(_visible_labels(activity_host, tr(MiniGameHost.TIMED_KEY))).is_equal(0)
+	var sand: Control = (activity_host.find_child("Header", true, false) as Control).find_child("Sand", true, false) 			as Control
+	assert_object(sand).is_not_null()
+	assert_bool(sand.is_visible_in_tree()).is_false()
+
+
 # ---------- Live run 2026-12-06 (batch 3): a mini-game that does not exist for the student ----------
 
 ## `startMiniGame` → `404 NOT_FOUND` (not given to the tenant, another grade, removed — MINIGAME_ENGINE §5): calling it

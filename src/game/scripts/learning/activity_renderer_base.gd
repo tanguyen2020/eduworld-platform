@@ -151,6 +151,12 @@ func wants_action_bar() -> bool:
 	return true
 
 
+## Whether Mây sits under the board while nothing is said (F073 phone fix: a mini-game has its own HUD and verdicts,
+## so the coach row shows only when the bubble holds a real line — time up, offline re-send, details).
+func wants_coach() -> bool:
+	return true
+
+
 ## The server's `ActivityProgressState` after a heartbeat (media renderers mirror the accepted ranges and pending cues).
 func apply_progress(_state: Dictionary) -> void:
 	pass

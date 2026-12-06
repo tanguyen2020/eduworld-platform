@@ -93,6 +93,7 @@ var _worked_loading: bool = false
 @onready var _coach_line: Label = %CoachLine
 @onready var _action_row: HBoxContainer = %ActionRow
 @onready var _clock: Label = %Clock
+@onready var _sand: ProgressBar = %Sand
 @onready var _offline: Label = %Offline
 @onready var _voice: PanelContainer = %VoiceOver
 @onready var _body: VBoxContainer = %Body
@@ -128,6 +129,8 @@ func _ready() -> void:
 	_primary.pressed.connect(press_primary)
 	_retry.pressed.connect(_on_retry_pressed)
 	_back.pressed.connect(close)
+	# F073 phone fix: the sand glass of grades 1–3 — same bar as the mini-game HUD and the exam clock (token size).
+	_sand.custom_minimum_size = Vector2(float(UiTokens.SIZE_LAYOUT_120), float(UiTokens.COMPONENT_PROGRESS_HEIGHT))
 	_details.pressed.connect(func() -> void: _details_label.visible = not _details_label.visible)
 	_action_details.pressed.connect(_on_action_details_pressed)
 	_continue.pressed.connect(func() -> void: _exit_confirm.hide())
@@ -674,7 +677,7 @@ func _render_action_bar() -> void:
 func _refresh_coach() -> void:
 	var answering: bool = state in [State.PRESENTING, State.AWAITING_RESULT, State.FEEDBACK, State.SUBMITTING,
 			State.TIME_UP]
-	(_coach.get_parent() as Control).visible = answering
+	var quiet: bool = renderer != null and is_instance_valid(renderer) and not renderer.wants_coach()
 	_action_row.visible = _status.visible or _action_details.visible
 	var busy: bool = _feedback.visible or _action_row.visible or bool(_hints.call("is_showing_hint"))
 	_coach_line.visible = not busy
@@ -686,8 +689,9 @@ func _refresh_coach() -> void:
 	else:
 		_coach_line.text = CHEER_HINT_KEY if _hints.visible else CHEER_KEY
 		# F125: on the compact phone canvas (540 tall) the plain cheer gives its line to the answers; Mây and "Gợi ý"
-		# stay, and every verdict, hint or "chạm lần nữa" line still shows.
-		if AppState.compact:
+		# stay, and every verdict, hint or "chạm lần nữa" line still shows. F073 phone fix: a renderer that does not
+		# want the coach (a mini-game) never gets the plain cheer.
+		if AppState.compact or quiet:
 			_coach_line.visible = false
 	var bubble_box: Control = _coach_line.get_parent() as Control
 	var shown: bool = false
@@ -695,6 +699,8 @@ func _refresh_coach() -> void:
 		shown = shown or (child as Control).visible
 	var bubble: Control = bubble_box.get_parent() as Control
 	bubble.visible = shown
+	# F073 phone fix: without a line to say, Mây gives the mini-game his row (a card row on a phone).
+	(_coach.get_parent() as Control).visible = answering and (shown or _primary.visible or not quiet)
 	# F125: on the compact phone canvas Mây is as tall as the bubble with the "Gợi ý" button (the answers keep their row)
 	# and a bubble holding only that button hugs it instead of spanning the board.
 	var t: float = UiBuild.target()
@@ -715,6 +721,7 @@ func _set_header(title: String, translation_missing: bool) -> void:
 	_no_translation.visible = translation_missing
 	_progress.text = ""
 	_clock.visible = false
+	_sand.visible = false
 
 
 func _clear_body() -> void:
@@ -783,7 +790,7 @@ func _process(delta: float) -> void:
 	_clock_accum += delta
 	if _clock_accum >= 1.0:
 		_clock_accum = 0.0
-		_tick_clock()
+		tick_clock()
 
 
 ## Re-sends queued answers; the grading of the current item continues the flow (F063-AC-06).
@@ -799,16 +806,25 @@ func _flush() -> void:
 	_render_action_bar()
 
 
-## Countdown on the server clock, once per second (P-6); time up locks input and loads the result.
-func _tick_clock() -> void:
+## Countdown on the server clock, once per second (P-6); time up locks input and loads the result. `mm:ss` left, or
+## for `g1_3` the words "Có tính giờ" and a sand glass bar draining from the attempt's `started_at` to `deadline_at`
+## without digits (LEARNING_EXPERIENCE §8) — the same display as the MiniGameHost HUD, so a mini-game played inside
+## this player (quest step, assignment) keeps it. The local time is the LearningService clock the attempt was received
+## on. Display only: the server decides when time is up (AGENTS R5).
+func tick_clock() -> void:
 	var attempt: AttemptModel = service.attempt if service != null else null
 	if attempt == null or not state in [State.PRESENTING, State.AWAITING_RESULT, State.FEEDBACK]:
 		return
-	var left: int = attempt.seconds_left(Time.get_unix_time_from_system())
+	var now: float = service.clock.unix_time() if service.clock != null else Time.get_unix_time_from_system()
+	var left: int = attempt.seconds_left(now)
+	var sand: bool = not ExamCountdown.shows_seconds(grade_band)
 	_clock.visible = left >= 0
+	_sand.visible = _clock.visible and sand
 	if left < 0:
 		return
-	_clock.text = tr(TIMED_KEY) if grade_band == BAND_NO_CLOCK else "%02d:%02d" % [left / 60, left % 60]
+	_clock.text = tr(TIMED_KEY) if sand else "%02d:%02d" % [left / 60, left % 60]
+	if sand:
+		_sand.value = ExamCountdown.sand_fraction(attempt.remaining_ms(now), attempt.total_ms())
 	if left == 0:
 		_time_up()
 
