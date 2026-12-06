@@ -25,6 +25,21 @@ export const HOME_KEY = 'home';
  */
 const GROUP_TITLE: CSSProperties = { color: 'var(--ew-ops-color-sider-text-default)' };
 
+/**
+ * Label of a group title: antd lays it out as a flex item that never shrinks, so a long label ("Tiến trình & phần
+ * thưởng" at 1280 px) ran into the expand arrow. It shrinks instead, ends in "…" (full name in the native tooltip) and
+ * keeps a gap (token) before the arrow (F144 review fix).
+ */
+const GROUP_LABEL: CSSProperties = {
+  ...GROUP_TITLE,
+  flex: '1 1 auto',
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  marginInlineEnd: 'var(--ew-ops-size-space-4)',
+};
+
 export function SideNav({ workspace, collapsed = false, onNavigate }: { workspace: WorkspaceDef; collapsed?: boolean; onNavigate?: () => void }) {
   const { t } = useTranslation();
   const { view } = usePermissions();
@@ -49,7 +64,11 @@ export function SideNav({ workspace, collapsed = false, onNavigate }: { workspac
     ...tree.map((g) => ({
       key: g.key,
       icon: <g.icon aria-hidden style={GROUP_TITLE} />,
-      label: <span style={GROUP_TITLE}>{t(g.labelKey)}</span>,
+      label: (
+        <span title={t(g.labelKey)} style={GROUP_LABEL}>
+          {t(g.labelKey)}
+        </span>
+      ),
       children: g.menus.map((m) => ({
         key: m.key,
         label: (

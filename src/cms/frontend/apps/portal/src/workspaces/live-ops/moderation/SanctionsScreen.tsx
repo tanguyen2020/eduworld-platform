@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { LIMITS, SafetyError, TenantName } from '../../../shared/chatSafety/ui';
 import { IdLabel } from '../../../shared/ui/IdLabel';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { useCreateSanction, useRevokeSanction, useSanctions, type Sanction, type SanctionCreate } from './api';
@@ -105,6 +106,8 @@ export function SanctionsScreen({ title, description }: { title: string; descrip
   const [userId, setUserId] = useState<string | undefined>();
   const [active, setActive] = useState(true);
   const list = useSanctions({ tenantIds, userId, active: active || undefined });
+  // "Chỉ đang hiệu lực" is the default view, not a filter (unticked it shows more)
+  const filtered = hasActiveFilters({ tenantIds, userId });
   const names = useModerationTenantNames();
   const revoke = useRevokeSanction();
   const [creating, setCreating] = useState(false);
@@ -168,7 +171,9 @@ export function SanctionsScreen({ title, description }: { title: string; descrip
         pagination={false}
         scroll={{ x: true }}
         locale={{
-          emptyText: (
+          emptyText: filtered ? (
+            <EmptyState compact title={t('chatSafety.sanctions.emptyFiltered')} description={t('chatSafety.sanctions.emptyFilteredHint')} />
+          ) : (
             <EmptyState
               compact
               title={t('chatSafety.sanctions.emptyTitle')}

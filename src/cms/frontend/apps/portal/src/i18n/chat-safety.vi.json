@@ -72,7 +72,8 @@
       "status": "Trạng thái",
       "unassigned": "Chưa nhận",
       "toolbar": "Lọc case",
-      "emptyTitle": "Không có case nào phù hợp",
+      "emptyTitle": "Chưa có case nào",
+      "emptyFiltered": "Không có case phù hợp bộ lọc",
       "emptyHint": "Case mới xuất hiện ở đây khi tin nhắn bị báo cáo hoặc bị hệ thống gắn cờ."
     },
     "case": {
@@ -243,6 +244,8 @@
       "to": "Đến",
       "toolbar": "Lọc biện pháp",
       "emptyTitle": "Chưa có biện pháp nào",
+      "emptyFiltered": "Không có biện pháp phù hợp bộ lọc",
+      "emptyFilteredHint": "Bỏ bớt bộ lọc hoặc bỏ chọn \"Chỉ đang hiệu lực\" để xem thêm.",
       "emptyHint": "Biện pháp áp cho học sinh (từ case hoặc áp trực tiếp) sẽ hiện ở đây."
     },
     "terms": {

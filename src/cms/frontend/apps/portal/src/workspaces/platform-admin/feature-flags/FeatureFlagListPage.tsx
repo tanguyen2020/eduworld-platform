@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { MenuKey } from '../../../generated/menu-catalog';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { menuByKey } from '../../../permissions/menuRegistry';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { FLAG_KINDS, useFeatureFlags, type FeatureFlag, type FeatureFlagKind } from '../api/featureFlags';
 import { formatTime, PageTitle, TenantSelect, useLargeScreen } from '../ui';
@@ -24,6 +25,7 @@ export function FeatureFlagListPage({ title, description }: { title: string; des
   const [kind, setKind] = useState<FeatureFlagKind | undefined>();
   const [tenantId, setTenantId] = useState<string | undefined>();
   const list = useFeatureFlags(kind, tenantId);
+  const filtered = hasActiveFilters({ kind, tenantId });
   const [editing, setEditing] = useState<string | null>(null);
   const current = list.rows.find((f) => f.flag_key === editing) ?? null;
 
@@ -82,7 +84,7 @@ export function FeatureFlagListPage({ title, description }: { title: string; des
       </ListToolbar>
       <Typography.Paragraph type="secondary">{t('platform.featureFlags.fromCode')}</Typography.Paragraph>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table scroll={{ x: true }} rowKey="flag_key" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.featureFlags.emptyTitle')} /> }} />
+      <Table scroll={{ x: true }} rowKey="flag_key" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t(filtered ? 'platform.featureFlags.emptyFiltered' : 'platform.featureFlags.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

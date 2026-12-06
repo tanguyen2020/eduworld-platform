@@ -7,6 +7,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { QaTenantTag } from '../../../shell/TenantControls';
@@ -22,6 +23,7 @@ export function TenantListPage({ title, description }: { title: string; descript
   const [q, setQ] = useState('');
   const [tenantType, setTenantType] = useState<TenantType | undefined>();
   const list = useTenantList(q, tenantType);
+  const filtered = hasActiveFilters({ q, tenantType });
   const [form, setForm] = useState<TenantSummary | 'new' | null>(null);
   const [toggling, setToggling] = useState<TenantSummary | null>(null);
   const update = useUpdateTenant();
@@ -101,7 +103,10 @@ export function TenantListPage({ title, description }: { title: string; descript
       </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
       <Table scroll={{ x: true }} rowKey="tenant_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{
-          emptyText: (
+          // a filter chosen: "no match" without the create action (F144-AC-07/08)
+          emptyText: filtered ? (
+            <EmptyState compact title={t('platform.tenants.emptyFiltered')} description={t('platform.tenants.emptyFilteredHint')} />
+          ) : (
             <EmptyState
               compact
               title={t('platform.tenants.emptyTitle')}

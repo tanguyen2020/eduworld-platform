@@ -12,6 +12,7 @@ import { ActionGate } from '../../../permissions/ActionGate';
 import { useSession } from '../../../session/SessionProvider';
 import { useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ResponsiveTable } from '../../../shell/ResponsiveTable';
 import { useTenantColumn } from '../../../shell/TenantControls';
 import { formatIct } from '../release/releaseOptions';
@@ -20,7 +21,7 @@ import { AssignedBadge } from '../shared/AssignedBadge';
 import { CONTENT_TYPES } from '../shared/contentTypes';
 import { ContentFilters } from './ContentFilters';
 import { DeleteContentDialog } from './DeleteContentDialog';
-import { filtersStorageKey, loadFilters, saveFilters, useContentList, type ContentFiltersValue, type ContentRow, type ListType } from './useContentList';
+import { filtersStorageKey, filtersToQuery, loadFilters, saveFilters, useContentList, type ContentFiltersValue, type ContentRow, type ListType } from './useContentList';
 
 export function ContentListPage({ type, title, description }: { type: ListType; title: string; description?: string }) {
   const { t, i18n } = useTranslation();
@@ -36,6 +37,10 @@ export function ContentListPage({ type, title, description }: { type: ListType; 
   const [deleting, setDeleting] = useState<ContentRow | null>(null);
   const actions = CONTENT_TYPES[type].actions;
   const rows = list.rows;
+  // only filters that reach the query count (a question-only filter remembered on another list is ignored): with one,
+  // the empty list says "no match" without a create action (F144-AC-07/08)
+  const filtered = hasActiveFilters(filtersToQuery(type, filters));
+  const typeName = t(`content_studio.contentTypeInline.${type}`);
   const name = (r: ContentRow) => {
     const title = r.title ? ((i18n.language.startsWith('en') ? (r.title.en ?? r.title.vi) : (r.title.vi ?? r.title.en)) ?? '') : '';
     return title || t('content_studio.list.untitled', { id: r.content_id.slice(-8), type: r.type ? t(`ops-ui:question.types.${r.type}`) : '' });
@@ -124,19 +129,23 @@ export function ContentListPage({ type, title, description }: { type: ListType; 
           onLoadMore={() => void list.fetchNextPage()}
           loadMoreLabel={t('content_studio.loadMore')}
           empty={
-            <EmptyState
-              title={t('content_studio.list.empty')}
-              description={t('content_studio.list.emptyHint')}
-              action={
-                actions.edit ? (
-                  <ActionGate actionKey={actions.edit}>
-                    <Button type="primary" onClick={() => navigate('new')}>
-                      {t('content_studio.list.create')}
-                    </Button>
-                  </ActionGate>
-                ) : undefined
-              }
-            />
+            filtered ? (
+              <EmptyState title={t('content_studio.list.emptyFiltered', { type: typeName })} description={t('content_studio.list.emptyFilteredHint')} />
+            ) : (
+              <EmptyState
+                title={t('content_studio.list.empty', { type: typeName })}
+                description={t('content_studio.list.emptyHint')}
+                action={
+                  actions.edit ? (
+                    <ActionGate actionKey={actions.edit}>
+                      <Button onClick={() => navigate('new')}>
+                        {t('content_studio.list.create')}
+                      </Button>
+                    </ActionGate>
+                  ) : undefined
+                }
+              />
+            )
           }
         />
       </Flex>

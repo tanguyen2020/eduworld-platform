@@ -42,6 +42,35 @@
       "sticker-packs": "Sticker pack",
       "gifs": "GIF library"
     },
+    "typeInline": {
+      "quests": "quest",
+      "minigame-configs": "mini-game",
+      "npc-dialogues": "NPC dialogue",
+      "world-areas": "world area",
+      "story-chapters": "story chapter",
+      "items": "item",
+      "reward-rules": "reward rule",
+      "progression-levels": "level table",
+      "progression-curves": "XP curve",
+      "challenges": "challenge",
+      "bosses": "boss",
+      "achievements": "achievement",
+      "collections": "collection",
+      "shop-items": "shop item",
+      "currencies": "currency",
+      "events": "event",
+      "event-templates": "event template",
+      "season-tracks": "season track",
+      "matchmaking-configs": "matchmaking configuration",
+      "ranking-rules": "ranking rule",
+      "seasons": "season",
+      "tournament-templates": "school tournament template",
+      "challenge-templates": "grade challenge template",
+      "leaderboard-definitions": "leaderboard definition",
+      "competition-rewards": "competition reward",
+      "sticker-packs": "sticker pack",
+      "gifs": "GIF"
+    },
     "status": {
       "draft": "Draft",
       "in_review": "In review",
@@ -305,7 +334,7 @@
     "review": {
       "open": "Open to review",
       "emptyTitle": "Nothing waiting for review",
-      "emptyHint": "{{type}} versions sent for review show up here."
+      "emptyHint": "Every {{type}} sent for review shows up here."
     },
     "media": {
       "upload": "Upload game content media",
@@ -402,7 +431,11 @@
         "upload": "Upload GIFs",
         "uploadHint": "Internal GIFs only. The static preview is drawn from the first frame; the server checks both files again before review.",
         "files": "Choose GIF files",
-        "empty": "No GIF matches the filters.",
+        "toolbar": "Filter the GIF library",
+        "emptyTitle": "No GIF yet",
+        "emptyHint": "Upload internal GIFs; a GIF is used in chat once reviewed and published.",
+        "emptyFiltered": "No GIF matches the filters",
+        "emptyFilteredHint": "Clear some filters to see more.",
         "tagsVi": "Vietnamese tags",
         "tagsEn": "English tags",
         "addTagVi": "Add Vietnamese tag",

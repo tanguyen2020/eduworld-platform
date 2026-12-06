@@ -18,6 +18,7 @@ import { useMe } from '../../../shared/api/hooks/useMe';
 import { clampTenantSearch, useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
 import { usePermissions } from '../../../permissions/usePermissions';
 import { categoryLabel, LIMITS, SafetyError, SeverityTag, TenantName } from '../../../shared/chatSafety/ui';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { tenantLabel } from '../../../shell/TenantControls';
 import { useAssignCase, useCases, useCaseTenants, usePlatformNotifications, type CaseFilters, type ModerationCase, type SchoolNotification } from './api';
@@ -117,6 +118,8 @@ function CaseQueue() {
   const me = useMe().data?.user_id;
   const [filters, setFilters] = useState<CaseFilters>({ tenantIds: [], assignee: 'any' });
   const list = useCases(filters);
+  // "every tenant" and "any assignee" are the defaults, not filters
+  const filtered = hasActiveFilters(filters, { assignee: 'any' });
   const set = (patch: Partial<CaseFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const columns: ColumnsType<ModerationCase> = [
     { key: 'tenant', title: t('chatSafety.common.tenant'), render: (_, r) => r.tenant_name ?? <TenantName id={r.tenant_id} names={EMPTY_NAMES} />, ...NOWRAP },
@@ -201,7 +204,7 @@ function CaseQueue() {
       </Form>
       </ListToolbar>
       {list.error ? <SafetyError error={list.error} /> : null}
-      <Table rowKey="case_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: <EmptyState compact title={t('chatSafety.cases.emptyTitle')} description={t('chatSafety.cases.emptyHint')} /> }} />
+      <Table rowKey="case_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: <EmptyState compact title={t(filtered ? 'chatSafety.cases.emptyFiltered' : 'chatSafety.cases.emptyTitle')} description={t('chatSafety.cases.emptyHint')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('chatSafety.common.loadMore')}

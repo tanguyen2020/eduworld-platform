@@ -19,6 +19,7 @@
 ### Session 2026-12-06 (điều phối viên duyệt ảnh sau — [Confirmed — owner "chốt hết"])
 
 - Q: Ảnh 390 px cho thấy bảng của workspace D làm cả trang cuộn ngang, form lọc nhiều trường (Nhật ký, Hoạt động đăng nhập, gán role) tràn ra ngoài, màn con cần màn hình lớn mất tiêu đề, chip id thô ở Thùng rác và lịch sử công tắc? → A: **Sửa trong F144** (thuộc F144-AC-04, F144-AC-05): mọi bảng của D cuộn ngang trong khung bảng (`scroll.x`), form lọc xếp dọc dưới 768 px, màn "Cần màn hình lớn hơn" vẫn có đầu trang một `h1`, người xóa/người đổi công tắc hiện nhãn ngắn `IdLabel` (F143-AC-23). Màn Giám sát trực tiếp, Phân tích game, Tích hợp không chụp được trên MOCK trình duyệt (MOCK chung trả trang rỗng cho API dạng đối tượng) — đầu trang của chúng kiểm bằng Vitest với MOCK riêng (R17).
+- Q: Lượt duyệt ảnh thứ hai thấy: Ngân hàng câu hỏi chưa lọc gì đã hiện "Không có nội dung phù hợp bộ lọc." kèm nút "Tạo mới"; "Chưa có Chương truyện nào"/"Tạo Chương truyện" viết hoa tên loại giữa câu; nhãn nhóm sidebar "Tiến trình & phần thưởng" chạm mũi tên ở 1280 px? → A: **Sửa trong F144** (F144-AC-07, F144-AC-08): danh sách trống khi **chưa lọc** có tiêu đề "Chưa có … nào" + đúng một hành động (khi action bật); khi **đang lọc** có tiêu đề "Không có … phù hợp bộ lọc" và không nút (không thêm link "Xóa bộ lọc" — spec không có). "Đang lọc" = có bộ lọc người dùng chọn khác mặc định; giá trị mặc định ("Mọi tenant", "Mọi người xử lý", "Chỉ đang hiệu lực", danh sách chọn rỗng) không tính. Áp cho mọi danh sách A, B, D, E có bộ lọc (Ngân hàng câu hỏi/Bộ câu hỏi/Bài học/Ma trận đề, Tenant, Role, Người dùng, Gán role, Bật/tắt menu & action, Danh mục trường, Kết nối SIS, Hàng đợi case, Biện pháp xử lý, Thư viện GIF — thư viện GIF cũng chuyển bộ lọc vào `ListToolbar`, nút "Tải GIF lên" lên đầu trang). Tên loại đặt giữa câu dùng dạng trong câu của file dịch (`gameOps.typeInline`, `content_studio.activity.typesInline`, `content_studio.contentTypeInline`): viết thường chữ đầu trừ từ viết tắt (NPC, XP, GIF), tiếng Anh số ít — "Tạo chương truyện", "Chưa có hội thoại NPC nào", "Tạo bài trắc nghiệm"; nhãn tab/cột giữ dạng viết hoa. Nhãn nhóm sidebar co lại, cắt "…" + tooltip, cách mũi tên một khoảng token. [Confirmed — owner "chốt hết"]
 
 ## User Scenarios & Testing *(bắt buộc)*
 
@@ -60,7 +61,7 @@ Trên "Video, audio, media", "Duyệt và xem trước", "Nhật ký toàn hệ 
 
 ### User Story 3 — Danh sách trống nói rõ điều gì chưa có và việc tiếp theo (Priority: P2)
 
-Lần đầu mở "Quest, chương truyện" chưa có quest nào, chị Hà thấy "Chưa có Quest nào" và nút "Tạo Quest" (vì chị có quyền soạn); người chỉ có quyền xem thấy cùng câu nhưng không có nút. "Duyệt & publish" trống thì thấy "Không có bản nào chờ duyệt". Menu chưa có màn ("Người chơi") nói rõ chưa có trong bản phát hành và chỉ nơi làm thay.
+Lần đầu mở "Quest, chương truyện" chưa có quest nào, chị Hà thấy "Chưa có quest nào" và nút "Tạo quest" (vì chị có quyền soạn); người chỉ có quyền xem thấy cùng câu nhưng không có nút. "Duyệt & publish" trống thì thấy "Không có bản nào chờ duyệt". Menu chưa có màn ("Người chơi") nói rõ chưa có trong bản phát hành và chỉ nơi làm thay.
 
 **Why this priority**: Màn trống là nơi người mới bỏ cuộc (F143 US3); chữ chung "Không có dữ liệu" không chỉ việc tiếp theo.
 
@@ -97,7 +98,7 @@ Nhãn menu và nút trên các màn platform là tiếng Việt thông dụng ("
 - NẾU màn có nhiều tab (Người dùng & phân quyền, Danh mục, Tích hợp, Gán và clone), THÌ chỉ trang có một `h1` + mô tả; bảng trong tab dùng `ListToolbar`/`EmptyState` như danh sách thường (F144-AC-01, F144-AC-05, F144-AC-07).
 - NẾU loại cấu hình game chưa được module game phục vụ, THÌ màn vẫn hiện đầu trang + thông báo như cũ, không hiện bảng hay nút tạo (F144-AC-01).
 - NẾU người dùng ở màn hình nhỏ chỉ đọc (Tenant, bảng D < 768 px), THÌ nút chính và hành động trong `EmptyState` không hiện (F144-AC-03, F144-AC-08).
-- NẾU danh sách trống vì bộ lọc, THÌ tiêu đề `EmptyState` nói "không có … phù hợp" (không gợi ý tạo mới khi màn không có thao tác tạo) (F144-AC-07).
+- NẾU danh sách trống vì bộ lọc người dùng chọn (khác giá trị mặc định), THÌ tiêu đề `EmptyState` nói "Không có … phù hợp bộ lọc" và không có nút tạo; NẾU chưa lọc gì, THÌ tiêu đề "Chưa có … nào" + đúng một hành động khi action bật (F144-AC-07, F144-AC-08).
 - NẾU feature khác thêm menu mới vào A, B, D, E, THÌ test mô tả (F144-AC-02) báo thiếu cho tới khi có mô tả vi/en.
 
 ## Requirements *(bắt buộc)*

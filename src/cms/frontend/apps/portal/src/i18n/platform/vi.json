@@ -49,8 +49,10 @@
   },
   "tenants": {
     "toolbar": "Lọc danh sách tenant",
-    "emptyTitle": "Không có tenant phù hợp",
-    "emptyHint": "Đổi từ khóa hoặc loại tenant, hoặc tạo tenant mới.",
+    "emptyTitle": "Chưa có tenant nào",
+    "emptyHint": "Tạo tenant cho một trường, một đơn vị nhiều trường hoặc tenant chung.",
+    "emptyFiltered": "Không có tenant phù hợp bộ lọc",
+    "emptyFilteredHint": "Đổi từ khóa hoặc loại tenant.",
     "searchPlaceholder": "Tìm theo mã hoặc tên",
     "type": "Loại",
     "allTypes": "Mọi loại",
@@ -236,7 +238,8 @@
     "selectTenants": "Chọn ít nhất một tenant ở bộ lọc tenant để xem danh mục trường.",
     "sameProvince": "Đơn vị mới phải khác đơn vị cũ.",
     "schoolToolbar": "Lọc danh mục trường",
-    "schoolEmpty": "Không có trường phù hợp bộ lọc",
+    "schoolEmpty": "Chưa có trường nào trong danh mục",
+    "schoolEmptyFiltered": "Không có trường phù hợp bộ lọc",
     "provinceToolbar": "Lọc tỉnh/thành"
   },
   "import": {
@@ -391,7 +394,8 @@
     "appliesWithin": "Đã lưu. Thay đổi áp dụng trong ≤ {{seconds}} giây cho {{users}} người đang có role.",
     "gone": "Role không còn tồn tại (đã bị xóa). Quay về danh sách.",
     "toolbar": "Lọc role",
-    "emptyTitle": "Không có role phù hợp bộ lọc"
+    "emptyTitle": "Chưa có role nào",
+    "emptyFiltered": "Không có role phù hợp bộ lọc"
   },
   "userRoles": {
     "memberTenantsHelp": "Chỉ các tenant mà tài khoản đang thuộc.",
@@ -434,7 +438,8 @@
     "revokeConsequence": "Người dùng mất quyền của role này trong ≤ {{seconds}} giây.",
     "revoked": "Đã thu hồi. Thay đổi áp dụng trong ≤ {{seconds}} giây.",
     "toolbar": "Lọc gán role",
-    "emptyTitle": "Không có gán role phù hợp"
+    "emptyTitle": "Chưa có gán role nào",
+    "emptyFiltered": "Không có gán role phù hợp bộ lọc"
   },
   "users": {
     "platformOnlyHint": "Chưa chọn tenant: danh sách chỉ gồm nhân sự platform. Chọn tenant ở bộ lọc tenant để xem tài khoản thuộc các tenant đó.",
@@ -525,7 +530,8 @@
     "evidenceConfirmedAt": "Phụ huynh xác nhận email",
     "evidenceNotConfirmed": "Chưa xác nhận",
     "toolbar": "Lọc người dùng",
-    "emptyTitle": "Không có người dùng phù hợp bộ lọc"
+    "emptyTitle": "Chưa có người dùng nào",
+    "emptyFiltered": "Không có người dùng phù hợp bộ lọc"
   },
   "audit": {
     "tabSystem": "Toàn hệ thống",
@@ -638,7 +644,8 @@
     "saved": "Đã lưu. Thay đổi áp dụng sau vài chục giây.",
     "stale": "Đã có người sửa. Giá trị mới (phiên bản {{version}}) đã được tải lại — kiểm tra rồi lưu lại.",
     "toolbar": "Lọc menu & action",
-    "emptyTitle": "Không có menu/action phù hợp bộ lọc"
+    "emptyTitle": "Chưa có menu/action nào",
+    "emptyFiltered": "Không có menu/action phù hợp bộ lọc"
   },
   "integrations": {
     "readOnly": "Chỉ xem, để đối chiếu khi hỗ trợ trường. Không hiển thị secret, credential hay token.",
@@ -712,7 +719,8 @@
     "finishedAt": "Kết thúc",
     "rejectedRows": "Bản ghi lỗi",
     "sisToolbar": "Lọc kết nối SIS",
-    "sisEmpty": "Không có kết nối SIS phù hợp"
+    "sisEmpty": "Chưa có kết nối SIS nào",
+    "sisEmptyFiltered": "Không có kết nối SIS phù hợp bộ lọc"
   },
   "reports": {
     "toolbar": "Chọn tenant và khoảng thời gian"

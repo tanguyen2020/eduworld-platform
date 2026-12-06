@@ -92,7 +92,7 @@ describe('Bảo vệ workspace A (F079-AC-18, AC-21)', () => {
   it('the create button is inside ActionGate: hidden when action.game_ops.items.edit is off', async () => {
     await renderGameOps('/game-ops/items/items', { disabledActions: ['action.game_ops.items.edit'] });
     await screen.findByTestId('config-list');
-    expect(screen.queryByRole('button', { name: /Tạo Vật phẩm/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Tạo vật phẩm/i })).toBeNull();
     fireEvent.keyDown(document.body, { key: 'Escape' });
   });
 });

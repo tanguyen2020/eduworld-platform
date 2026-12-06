@@ -72,7 +72,8 @@
       "status": "Status",
       "unassigned": "Unassigned",
       "toolbar": "Filter the cases",
-      "emptyTitle": "No matching case",
+      "emptyTitle": "No case yet",
+      "emptyFiltered": "No case matches the filters",
       "emptyHint": "New cases show up here when a message is reported or flagged by the system."
     },
     "case": {
@@ -243,6 +244,8 @@
       "to": "Until",
       "toolbar": "Filter the sanctions",
       "emptyTitle": "No sanction yet",
+      "emptyFiltered": "No sanction matches the filters",
+      "emptyFilteredHint": "Clear some filters or untick \"Active only\" to see more.",
       "emptyHint": "Sanctions applied to students (from a case or directly) show up here."
     },
     "terms": {

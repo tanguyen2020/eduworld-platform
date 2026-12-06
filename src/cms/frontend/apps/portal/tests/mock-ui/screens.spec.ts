@@ -41,6 +41,7 @@ const F144: { name: string; path: string; as: string }[] = [
   ...['dashboard', 'world', 'quests', 'challenges', 'competition', 'chat-assets', 'integrity', 'media', 'translations', 'players', 'review'].map((m) => ({ name: `a-${m}`, path: `/game-ops/${m}`, as: 'sa.admin' })),
   { name: 'a-events-calendar', path: '/game-ops/events/calendar', as: 'sa.admin' },
   { name: 'a-quest-new', path: '/game-ops/quests/quests/new', as: 'sa.admin' },
+  { name: 'a-gifs', path: '/game-ops/chat-assets/gifs', as: 'sa.admin' },
   ...['curriculum', 'lessons', 'activities', 'simulations', 'question-bank', 'regrade', 'media', 'reviews'].map((m) => ({ name: `b-${m}`, path: `/content-studio/${m}`, as: 'cm.noidung' })),
   { name: 'b-question-import', path: '/content-studio/question-bank/import', as: 'cm.noidung' },
   ...['tenants', 'access-control', 'tenant-data', 'catalog', 'chat-safety', 'moderation-switches', 'system-settings', 'feature-toggles', 'student-activity', 'reports', 'efficacy-studies', 'learning-experiments', 'integrations', 'trash', 'audit-logs'].map((m) => ({ name: `d-${m}`, path: `/platform-admin/${m}`, as: 'sa.admin' })),

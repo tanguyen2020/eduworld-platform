@@ -72,6 +72,24 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 - Gate: `tsc -p apps/portal/tsconfig.json` 0 lỗi; ESLint `--max-warnings=0` mọi file chạm 0; stylelint 0; `pnpm --filter @eduworld/portal build` + `check-chunks` xanh; `check-features` 0 lỗi; `check-cross-features` 0 lỗi; `check-portal-catalog` 0 lỗi; `check-links` 0 hỏng; RTM khớp.
 - Ảnh trước/sau (MOCK, sáng/tối, 1280 px + 390 px, 43 màn, tờ ghép `*.sheet.png`) ở thư mục tạm của điều phối viên, điều phối viên xem từng tờ thay owner. Sửa sau khi xem: bảng D cuộn ngang trong khung, form lọc dọc dưới 768 px, đầu trang trên màn "Cần màn hình lớn hơn", ô chọn chương trình/phiên bản có placeholder, ô tìm media không chiếm cả hàng, `IdLabel` ở Thùng rác/lịch sử công tắc, tab "Danh mục quyền". Giám sát trực tiếp, Phân tích game, Tích hợp không dựng được trên MOCK trình duyệt (MOCK chung trả trang rỗng cho API dạng đối tượng) — kiểm bằng Vitest.
 
+## Phase 8: Sửa sau lượt duyệt ảnh thứ hai (2026-12-06)
+
+Điều phối viên xem tờ ghép `after/` thấy ba lỗi thuộc F144 (Clarifications 2026-12-06, câu 2) và yêu cầu chạy lại toàn bộ Vitest một lượt.
+
+- [x] T022 [US3] Test trước: `shell/listFilters.test.ts` (giá trị mặc định không tính là lọc); `PageTemplates` A/B/D/E + `shell/pageTemplates.test.tsx`: chưa lọc → "Chưa có … nào" + đúng một hành động, đang lọc → "Không có … phù hợp bộ lọc" không nút (Ngân hàng câu hỏi, Bài học, Tenant, Bật/tắt menu & action, Hàng đợi case, Biện pháp xử lý, Thư viện GIF, cấu hình game) — 17 test FAIL trước khi sửa (F144-AC-07, F144-AC-08)
+- [x] T023 [US3] Helper `hasActiveFilters` (`shell/listFilters.ts`) và tiêu đề trống theo chưa lọc/đang lọc ở `ContentListPage` (4 danh sách của B), `TenantListPage`, `PlatformRoleListPage`, `PlatformUserPage`, `UserRoleListPage`, `FeatureFlagListPage`, `SchoolCatalogPage`, `SisConnectionsTab`, `CasesScreen`, `SanctionsScreen`, `GifLibraryPage` (thêm `ListToolbar`, nút "Tải GIF lên" lên `PageHeader`); chuỗi vi/en
+- [x] T024 [US4] Tên loại giữa câu: `gameOps.typeInline`, `content_studio.activity.typesInline`, `content_studio.contentTypeInline` (vi/en, viết thường trừ từ viết tắt, tiếng Anh số ít) dùng ở "Tạo …", "Chưa có … nào", "Không có … phù hợp bộ lọc", "Bản … được gửi duyệt", tiêu đề trình soạn hoạt động và nhiệm vụ duyệt; test `i18n/inlineLabels.test.ts` (đủ khóa, đúng kiểu chữ) (F144-AC-07, F144-AC-10)
+- [x] T025 Sidebar: nhãn nhóm co lại, cắt "…" + `title`, cách mũi tên `--ew-ops-size-space-4` — `shell/SideNav.tsx`, test `shell/layout.test.tsx`; đo trên MOCK 1280 px mọi workspace: chỉ "Tiến trình & phần thưởng" bị cắt, nhãn kết thúc cách mũi tên 8 px
+- [x] T026 Chạy lại toàn bộ Vitest portal + ops-ui một lượt (tối đa 2 worker), ảnh `@shots` F144 các màn đổi, `@a11y`, `@F122-mock`; ghi bằng chứng
+
+### Bằng chứng lượt sửa (2026-12-06)
+
+- Test trước (đỏ): 8 file chạm — 17 fail / 89 pass trước khi sửa (inlineLabels 4, layout 1, pageTemplates F143 2, PageTemplates A 5, B 2, D 1, E 2); sau khi sửa: 11 file / 131 test xanh (hai test lọc ở A chuyển sang chọn bộ lọc trên giao diện vì đường dẫn `/game-ops/quests` chuyển hướng bỏ query).
+- Toàn bộ Vitest portal + ops-ui một lượt (`vitest run --project portal --project ops-ui --maxWorkers=2`): 194 file / 1488 test — 1480 pass, 8 fail. Sửa: `content-studio/media/media.test.tsx` (2 test, hồi quy của F144 — thư viện trống nay có "Tải lên" ở cả đầu trang và trạng thái trống; test bấm nút của `PageHeader`) → chạy lại 3/3 xanh. 6 test còn lại là lỗi chờ quá giờ khi máy chia sẻ tải nặng, **có sẵn trên commit gốc 12fa2214** (chạy riêng từng file, 1 worker, trên worktree tạm của commit gốc: `sessionLifecycle` 4 fail, `activityRelease` 1, `mathAudio` 2, `schools` 1 fail ở cả hai lượt, mỗi lượt một test khác); trên nhánh này `schools.test.tsx` chạy lại 8/8 hai lượt; các file này không dùng chuỗi hay màn F144 đổi — để nguyên, ghi nhận là test chập chờn theo tải [TBD: tăng ổn định ở feature sở hữu F051/F058].
+- axe `@a11y` (`tests/mock-ui/a11y.spec.ts`, 1 worker): 30/30. Visual MOCK `@F122-mock`: 11/11, không baseline nào đổi.
+- Ảnh `@shots` F144 (MOCK, sáng/tối, 1280 + 390 px, tờ ghép `*.sheet.png`) 13 màn chạm (thêm màn `a-gifs`) chụp lại và điều phối viên xem: Quest chương truyện ("Chưa có chương truyện nào"/"Tạo chương truyện"), Thư viện GIF (thanh lọc, ô tag không chiếm cả hàng, nút ở đầu trang), Duyệt & publish ("Bản vùng thế giới…"), Ngân hàng câu hỏi ("Chưa có câu hỏi nào" + "Tạo mới" nút thường — một nút chính mỗi trang), Người dùng ("Chưa có người dùng nào"), sidebar 1280 px "Tiến trình & phần thư…" cách mũi tên.
+- Gate: `tsc` portal 0 lỗi; ESLint `--max-warnings=0` 28 file chạm 0; stylelint 0; `check-features` 0 lỗi; `check-portal-catalog` 0 lỗi; `check-links` 0 hỏng.
+
 ## Dependencies & Execution Order
 
 - Setup → Foundational (T003–T005) → US1 (T006–T013) → US2 + US3 (cùng file màn, làm cùng lượt sửa từng màn) → US4 → Polish.

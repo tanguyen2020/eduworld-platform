@@ -33,7 +33,7 @@ export function ReviewQueuePage({ title, description }: { title: string; descrip
           pagination={false}
           dataSource={q.rows}
           scroll={{ x: true }}
-          locale={{ emptyText: <EmptyState compact title={t('gameOps.review.emptyTitle')} description={t('gameOps.review.emptyHint', { type: t(`gameOps.type.${type}`) })} /> }}
+          locale={{ emptyText: <EmptyState compact title={t('gameOps.review.emptyTitle')} description={t('gameOps.review.emptyHint', { type: t(`gameOps.typeInline.${type}`) })} /> }}
           columns={[
             { key: 'code', title: t('gameOps.list.code'), render: (_, v) => <Typography.Text code>{codeOf(def, v.payload) || v.config_id.slice(-8)}</Typography.Text> },
             { key: 'title', title: t('gameOps.list.title'), render: (_, v) => v.title || nameOf(def, v.payload, lang) || '—' },

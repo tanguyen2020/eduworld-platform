@@ -49,8 +49,10 @@
   },
   "tenants": {
     "toolbar": "Filter the tenant list",
-    "emptyTitle": "No matching tenant",
-    "emptyHint": "Change the keyword or tenant type, or create a new tenant.",
+    "emptyTitle": "No tenant yet",
+    "emptyHint": "Create a tenant for a school, a multi-school unit or a shared tenant.",
+    "emptyFiltered": "No tenant matches the filters",
+    "emptyFilteredHint": "Change the keyword or tenant type.",
     "searchPlaceholder": "Search by code or name",
     "type": "Type",
     "allTypes": "All types",
@@ -236,7 +238,8 @@
     "selectTenants": "Pick at least one tenant in the tenant filter to see the school catalog.",
     "sameProvince": "The new unit must differ from the old unit.",
     "schoolToolbar": "Filter the school catalogue",
-    "schoolEmpty": "No school matches the filters",
+    "schoolEmpty": "No school in the catalog yet",
+    "schoolEmptyFiltered": "No school matches the filters",
     "provinceToolbar": "Filter the provinces"
   },
   "import": {
@@ -391,7 +394,8 @@
     "appliesWithin": "Saved. The change applies within {{seconds}} seconds to the {{users}} users holding the role.",
     "gone": "The role no longer exists (deleted). Back to the list.",
     "toolbar": "Filter the roles",
-    "emptyTitle": "No role matches the filters"
+    "emptyTitle": "No role yet",
+    "emptyFiltered": "No role matches the filters"
   },
   "userRoles": {
     "memberTenantsHelp": "Only the tenants the account belongs to.",
@@ -434,7 +438,8 @@
     "revokeConsequence": "The user loses the permissions of this role within {{seconds}} seconds.",
     "revoked": "Revoked. The change applies within {{seconds}} seconds.",
     "toolbar": "Filter the role assignments",
-    "emptyTitle": "No matching role assignment"
+    "emptyTitle": "No role assignment yet",
+    "emptyFiltered": "No role assignment matches the filters"
   },
   "users": {
     "platformOnlyHint": "No tenant selected: the list holds platform staff only. Pick tenants in the tenant filter to see their accounts.",
@@ -525,7 +530,8 @@
     "evidenceConfirmedAt": "Parent confirmed the email",
     "evidenceNotConfirmed": "Not confirmed",
     "toolbar": "Filter the users",
-    "emptyTitle": "No user matches the filters"
+    "emptyTitle": "No user yet",
+    "emptyFiltered": "No user matches the filters"
   },
   "audit": {
     "tabSystem": "System-wide",
@@ -638,7 +644,8 @@
     "saved": "Saved. The change applies within a few tens of seconds.",
     "stale": "Someone else changed it. The new value (version {{version}}) was reloaded — check and save again.",
     "toolbar": "Filter menus & actions",
-    "emptyTitle": "No menu or action matches the filters"
+    "emptyTitle": "No menu or action yet",
+    "emptyFiltered": "No menu or action matches the filters"
   },
   "integrations": {
     "readOnly": "View only, to check settings while supporting schools. No secret, credential or token is shown.",
@@ -712,7 +719,8 @@
     "finishedAt": "Finished",
     "rejectedRows": "Rejected rows",
     "sisToolbar": "Filter the SIS connections",
-    "sisEmpty": "No SIS connection matches"
+    "sisEmpty": "No SIS connection yet",
+    "sisEmptyFiltered": "No SIS connection matches the filters"
   },
   "reports": {
     "toolbar": "Pick tenants and a period"

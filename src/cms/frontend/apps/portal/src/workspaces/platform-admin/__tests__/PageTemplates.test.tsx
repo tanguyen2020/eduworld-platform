@@ -40,6 +40,14 @@ describe('workspace D lists (F144-AC-05, AC-07)', () => {
     expect(screen.getByRole('toolbar', { name: 'Lọc menu & action' })).toBeInTheDocument();
   });
 
+  it('Bật/tắt menu & action, empty with no filter chosen: says nothing exists yet, not "no match" (F144 review fix)', async () => {
+    const state = platformState();
+    state.featureFlags.length = 0;
+    await renderPlatform('/platform-admin/feature-toggles', { state });
+    const empty = await expectEmptyState('Chưa có menu/action nào', 0);
+    expect(empty).not.toHaveTextContent('phù hợp bộ lọc');
+  });
+
   it('Nhật ký toàn hệ thống: the search form is the toolbar', async () => {
     await renderPlatform('/platform-admin/audit-logs');
     await expectPageHeader('Nhật ký toàn hệ thống');

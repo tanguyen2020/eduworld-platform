@@ -152,6 +152,16 @@ describe('SaaS shell (F143)', () => {
     expect(await within(nav).findByRole('link', { name: 'Học sinh theo khối' })).toBeInTheDocument();
   });
 
+  it('F144 review fix: a long group label shrinks and ends in "…" (full name in a tooltip) before the expand arrow', async () => {
+    await qlcmInThDemoA();
+    const nav = screen.getByRole('navigation', { name: 'Menu điều hướng' });
+    const label = within(nav).getByText('Giao bài & hoạt động');
+    expect(label).toHaveAttribute('title', 'Giao bài & hoạt động');
+    expect(label).toHaveStyle({ flex: '1 1 auto', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
+    // a gap (token) between the label and the arrow
+    expect(label.style.marginInlineEnd).toBe('var(--ew-ops-size-space-4)');
+  });
+
   it('F143-AC-01 accordion: only the group of the current page is open; a group opened by hand stays open after a reload', async () => {
     const { user } = await qlcmInThDemoA();
     const nav = screen.getByRole('navigation', { name: 'Menu điều hướng' });

@@ -287,7 +287,8 @@ function ActivityForm({ id, type, server, etag, reload }: { id?: string; type: A
         />
       )}
       <ContentEditorShell
-        title={id ? t('content_studio.activity.editTitle', { type: t(def.labelKey) }) : t('content_studio.activity.createTitle', { type: t(def.labelKey) })}
+        // the type inside the title ("Tạo bài trắc nghiệm"): sentence-case form
+        title={t(id ? 'content_studio.activity.editTitle' : 'content_studio.activity.createTitle', { type: t(`content_studio.activity.typesInline.${def.type}`) })}
         badges={
           <>
             {assigned ? <AssignedBadge /> : null}

@@ -71,7 +71,8 @@ export function ConfigListPage({ title, description, menu, extraTabs = [] }: { t
     { key: 'updated', title: t('gameOps.list.updatedAt'), render: (_, v) => formatIct(v.updated_at) },
   ];
 
-  const typeLabel = t(`gameOps.type.${def.type}`);
+  // the type inside a sentence ("Tạo chương truyện", "Chưa có chương truyện nào"): sentence-case, singular form
+  const typeLabel = t(`gameOps.typeInline.${def.type}`);
   const createButton = (primary: boolean) => (
     <ActionGate actionKey={actionOf(def, 'edit')}>
       <Button type={primary ? 'primary' : 'default'} onClick={() => navigate('new')}>

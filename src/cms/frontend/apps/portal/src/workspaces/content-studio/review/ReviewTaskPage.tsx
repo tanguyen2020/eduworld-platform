@@ -68,7 +68,7 @@ export function ReviewTaskPage({ item, version }: { item: ItemRef; version: numb
 
   return (
     <Flex vertical gap="middle" data-testid="review-task">
-      <PageHeader title={t('content_studio.review.taskTitle', { type: t(`content_studio.contentType.${item.contentType}`), version })} extra={<DomainTag kind="content_status" value={v.status} />} />
+      <PageHeader title={t('content_studio.review.taskTitle', { type: t(`content_studio.contentTypeInline.${item.contentType}`), version })} extra={<DomainTag kind="content_status" value={v.status} />} />
       {isAuthor && <Alert type="info" showIcon message={t('content_studio.review.ownContent')} />}
       <ReviewFieldComments item={item} version={version} />
       {decision.error ? <ProblemMessage error={decision.error} /> : null}

@@ -64,7 +64,7 @@ export function SisConnectionsTab() {
         dataSource={list.rows}
         loading={list.isFetching}
         pagination={false}
-        locale={{ emptyText: <EmptyState compact title={t('platform.integrations.sisEmpty')} /> }}
+        locale={{ emptyText: <EmptyState compact title={t(status ? 'platform.integrations.sisEmptyFiltered' : 'platform.integrations.sisEmpty')} /> }}
         expandable={{ expandedRowRender: (c) => <ConnectionDetail connectionId={c.sis_connection_id} /> }}
       />
       {list.hasNextPage ? (

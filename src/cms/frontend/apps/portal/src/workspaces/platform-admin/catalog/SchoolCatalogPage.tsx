@@ -6,6 +6,7 @@ import { Alert, Button, Input, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useCrossTenantScope } from '../../../shared/tenancy/useCrossTenantScope';
 import { TenantFilter } from '../../../shell/TenantControls';
@@ -20,6 +21,7 @@ export function SchoolCatalogPage() {
   const [filter, setFilter] = useState<SchoolFilter>({});
   const provinces = useProvinceOptions('active');
   const list = useCatalogSchools(filter);
+  const filtered = hasActiveFilters(filter);
   const scope = useCrossTenantScope();
   const directory = useTenantDirectory(scope.crossTenant);
   const en = i18n.language.startsWith('en');
@@ -78,7 +80,7 @@ export function SchoolCatalogPage() {
       {list.error ? <ProblemMessage error={list.error} /> : null}
       {list.ready ? (
         <>
-          <Table scroll={{ x: true }} rowKey="school_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.catalog.schoolEmpty')} /> }} />
+          <Table scroll={{ x: true }} rowKey="school_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t(filtered ? 'platform.catalog.schoolEmptyFiltered' : 'platform.catalog.schoolEmpty')} /> }} />
           {list.hasNextPage ? (
             <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
               {t('platform.common.loadMore')}

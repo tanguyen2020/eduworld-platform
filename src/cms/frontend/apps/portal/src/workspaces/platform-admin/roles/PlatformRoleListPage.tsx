@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { ApiError } from '../../../shared/api/middleware/problem';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { TenantFilter } from '../../../shell/TenantControls';
@@ -25,6 +26,7 @@ export function PlatformRoleListPage() {
   const large = useLargeScreen();
   const [scopeKind, setScopeKind] = useState<PermissionScopeKind | undefined>();
   const list = useRoleList(scopeKind);
+  const filtered = hasActiveFilters({ scopeKind });
   const directory = useTenantDirectory();
   const remove = useDeleteRole();
   const [editing, setEditing] = useState<EditorTarget | null>(null);
@@ -95,7 +97,7 @@ export function PlatformRoleListPage() {
         )}
       </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table scroll={{ x: true }} rowKey="role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.roles.emptyTitle')} /> }} />
+      <Table scroll={{ x: true }} rowKey="role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t(filtered ? 'platform.roles.emptyFiltered' : 'platform.roles.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

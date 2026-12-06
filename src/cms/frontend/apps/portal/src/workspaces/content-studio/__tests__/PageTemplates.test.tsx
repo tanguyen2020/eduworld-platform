@@ -2,7 +2,7 @@
 // description (F144-AC-01), the main action sits in the header (AC-03), the filters in a labelled toolbar with the list
 // actions at its end (AC-05), an empty list shows an EmptyState with one action only when the action is enabled
 // (AC-07, AC-08), sub-pages one h1 (AC-04). Backend = MOCK (mock-publishing.ts + empty pages, test only, AGENTS R17).
-import { configure, screen, within } from '@testing-library/react';
+import { configure, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MockPublishing } from '../../../test/mock-publishing';
 import { expectEmptyState, expectPageHeader, menuCases, withEmptyLists } from '../../../test/page-template';
@@ -36,6 +36,23 @@ describe('workspace B lists (F144-AC-03, AC-05, AC-07, AC-08)', () => {
     expect(within(bar).getByRole('combobox', { name: 'Loại' })).toBeInTheDocument();
     const empty = await expectEmptyState('Chưa có hoạt động nào', 1);
     expect(within(empty).getByRole('button', { name: 'Tạo hoạt động' })).toBeInTheDocument();
+  });
+
+  it('Ngân hàng câu hỏi, no filter chosen: "Chưa có câu hỏi nào" + one "Tạo mới"; a filter chosen: "no match", no action', async () => {
+    const { user } = await open('/content-studio/question-bank');
+    await expectPageHeader('Ngân hàng câu hỏi');
+    const empty = await expectEmptyState('Chưa có câu hỏi nào', 1);
+    expect(empty).not.toHaveTextContent('phù hợp bộ lọc');
+    expect(within(empty).getByRole('button', { name: 'Tạo mới' })).toBeInTheDocument();
+    const bar = screen.getByRole('toolbar', { name: 'Lọc danh sách' });
+    await user.type(within(bar).getByRole('searchbox', { name: 'Tìm theo từ khóa (không cần dấu)' }), 'zzz{Enter}');
+    await waitFor(() => expect(screen.getByTestId('empty-state')).toHaveTextContent('Không có câu hỏi phù hợp bộ lọc'));
+    expect(within(screen.getByTestId('empty-state')).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('Bài học, no filter chosen: the empty state names the type in lower case', async () => {
+    await open('/content-studio/lessons');
+    await expectEmptyState('Chưa có bài học nào', 1);
   });
 
   it('Video, audio, media: "Tải lên" in the header and in the empty state; none when upload is off', async () => {

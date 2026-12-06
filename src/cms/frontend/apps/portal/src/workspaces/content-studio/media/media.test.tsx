@@ -48,7 +48,8 @@ describe('Thư viện media (F054 US3)', () => {
   it('AC-17: several files — pre-check refuses type/size before presign, license + alt required, statuses to ready / rejected', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 200 }))); // MOCK object storage PUT
     const { backend } = await renderPublishing('/content-studio/media', { setup: seed });
-    fireEvent.click(await screen.findByRole('button', { name: 'Tải lên' }));
+    // the empty library offers the same upload in its empty state (F144): use the one of the page header
+    fireEvent.click(within(await screen.findByTestId('page-header')).getByRole('button', { name: 'Tải lên' }));
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file('ok.png'), file('renamed-exe.png'), file('tool.exe', 10, 'application/octet-stream'), file('huge.png', 11 * 1024 * 1024)] } });
     const rows = await screen.findByTestId('upload-rows');
@@ -72,7 +73,8 @@ describe('Thư viện media (F054 US3)', () => {
   it('AC-17: server refusal MEDIA_TYPE_NOT_ALLOWED is shown on the file', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 200 })));
     await renderPublishing('/content-studio/media', { setup: seed });
-    fireEvent.click(await screen.findByRole('button', { name: 'Tải lên' }));
+    // the empty library offers the same upload in its empty state (F144): use the one of the page header
+    fireEvent.click(within(await screen.findByTestId('page-header')).getByRole('button', { name: 'Tải lên' }));
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([new Uint8Array(10)], 'clip.mp4.bat.mp3', { type: 'audio/mpeg' })] } });
     await screen.findByTestId('upload-rows');

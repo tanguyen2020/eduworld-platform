@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { actionStatus } from '../../../permissions/menuRegistry';
 import { usePermissions } from '../../../permissions/usePermissions';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { TenantFilter } from '../../../shell/TenantControls';
 import { useTenantDirectory } from '../api/tenants';
@@ -38,6 +39,7 @@ export function PlatformUserPage() {
   const [filter, setFilter] = useState<PlatformUserFilter>({});
   const [search, setSearch] = useState('');
   const accounts = usePlatformUsers(filter);
+  const filtered = hasActiveFilters(filter);
   const [detail, setDetail] = useState<{ userId: string; user?: User } | null>(null);
   const [granting, setGranting] = useState<User | null>(null);
   const [creating, setCreating] = useState(false);
@@ -148,7 +150,7 @@ export function PlatformUserPage() {
         <Typography.Text type="secondary">{t('platform.users.searchMin', { min: LIMITS.platformUserSearch.minLength })}</Typography.Text>
       ) : null}
       {accounts.error ? <ProblemMessage error={accounts.error} /> : null}
-      <Table scroll={{ x: true }} rowKey="user_id" columns={columns} dataSource={accounts.rows} loading={accounts.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.users.emptyTitle')} /> }} />
+      <Table scroll={{ x: true }} rowKey="user_id" columns={columns} dataSource={accounts.rows} loading={accounts.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t(filtered ? 'platform.users.emptyFiltered' : 'platform.users.emptyTitle')} /> }} />
       {accounts.hasNextPage ? (
         <Button onClick={() => accounts.fetchNextPage()} loading={accounts.isFetchingNextPage}>
           {t('platform.common.loadMore')}

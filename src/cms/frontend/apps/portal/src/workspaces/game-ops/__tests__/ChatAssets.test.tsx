@@ -211,7 +211,8 @@ describe('Thư viện GIF (F082-AC-05, AC-06, AC-19)', () => {
   it('F082-AC-05 upload GIFs: create the draft, presign + PUT the GIF and its static preview, then save keys and tags', async () => {
     setGifFrameExtractor(async (file) => ({ preview: new File(['png'], `${file.name}.png`, { type: 'image/png' }), width: 120, height: 90 }));
     const r = await renderGameOps('/game-ops/chat-assets/gifs');
-    await r.user.click(await screen.findByRole('button', { name: 'Tải GIF lên' }));
+    // the empty library offers the same upload in its empty state (F144): use the one of the page header
+    await r.user.click(within(await screen.findByTestId('page-header')).getByRole('button', { name: 'Tải GIF lên' }));
     const dialog = await screen.findByRole('dialog', { name: 'Tải GIF lên' });
     fireEvent.change(within(dialog).getByLabelText('Tag tiếng Việt'), { target: { value: 'hoc tap' } });
     await r.user.click(within(dialog).getByRole('button', { name: 'Thêm tag tiếng Việt' }));

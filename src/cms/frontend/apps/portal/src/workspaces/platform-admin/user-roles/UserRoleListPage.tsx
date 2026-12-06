@@ -7,6 +7,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
+import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
 import { TenantFilter } from '../../../shell/TenantControls';
@@ -31,6 +32,7 @@ export function UserRoleListPage() {
   const [filterForm] = Form.useForm<{ user_id?: string; role_id?: string }>();
   const [filter, setFilter] = useState<{ userId?: string; roleId?: string }>({});
   const list = useUserRoleList(filter);
+  const filtered = hasActiveFilters(filter);
   const roles = useRoleOptions(undefined);
   const directory = useTenantDirectory();
   const revoke = useRevokeUserRole();
@@ -108,7 +110,7 @@ export function UserRoleListPage() {
       </Space>
       </ListToolbar>
       {list.error ? <ProblemMessage error={list.error} /> : null}
-      <Table scroll={{ x: true }} rowKey="user_role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t('platform.userRoles.emptyTitle')} /> }} />
+      <Table scroll={{ x: true }} rowKey="user_role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t(filtered ? 'platform.userRoles.emptyFiltered' : 'platform.userRoles.emptyTitle')} /> }} />
       {list.hasNextPage ? (
         <Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>
           {t('platform.common.loadMore')}

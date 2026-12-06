@@ -103,6 +103,13 @@
         "audio_lesson": "Listening lesson",
         "simulation": "Simulation"
       },
+      "typesInline": {
+        "quiz": "quiz",
+        "interactive_exercise": "interactive exercise",
+        "video_lesson": "video lesson",
+        "audio_lesson": "listening lesson",
+        "simulation": "simulation"
+      },
       "chooseType": "Choose the activity type",
       "create": "New activity",
       "createTitle": "New {{type}}",
@@ -531,6 +538,14 @@
       "learning_material": "Learning material",
       "activity": "Learning activity"
     },
+    "contentTypeInline": {
+      "question": "question",
+      "question_set": "question set",
+      "assessment_blueprint": "assessment blueprint",
+      "lesson": "lesson",
+      "learning_material": "learning material",
+      "activity": "learning activity"
+    },
     "translation": { "complete": "Translated", "partial": "Translation missing", "outdated": "Translation outdated" },
     "builder": {
       "title": "Title"
@@ -820,8 +835,10 @@
       "deleteDraft": "The record moves to the Trash and can be restored.",
       "deleted": "Moved to the Trash.",
       "toolbar": "Filter the list",
-      "emptyHint": "Change the filters or create new content.",
-      "empty": "No content matches the filters."
+      "emptyHint": "Write the first one, then send it for review; only published content is used in lessons and the game.",
+      "empty": "No {{type}} yet",
+      "emptyFiltered": "No {{type}} matches the filters",
+      "emptyFilteredHint": "Clear some filters or change the search."
     },
     "import": {
       "source": "Import source",
