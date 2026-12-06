@@ -463,7 +463,14 @@ export function installChatSafetyMock(backend: MockPortalBackend, state: ChatSaf
       }
       return problem(404, 'NOT_FOUND');
     }
-    if (key === 'GET /admin/chat/moderation-switches/history') return json(200, paged(state.history, q, 50));
+    if (key === 'GET /admin/chat/moderation-switches/history') {
+      // like module chat (listModerationSwitchHistory): without tenant_ids only the platform-level changes
+      // (tenant_id IS NULL, ADMIN_PORTAL §2.5 (a)); with tenant_ids only the changes of those tenants, and the parameter
+      // is ignored without platform.cross_tenant.read
+      const ids = (backend.user?.perms.platform?.permissions ?? []).includes('platform.cross_tenant.read') ? q.getAll('tenant_ids') : [];
+      const rows = state.history.filter((r) => (ids.length ? ids.includes(String(r.tenant_id)) : r.tenant_id === null));
+      return json(200, paged(rows, q, 50));
+    }
     if (key === 'GET /tenant/chat/moderation-status') {
       const s = state.status[tenantHeader ?? ''];
       return s ? json(200, s) : problem(403, 'PERMISSION_DENIED');

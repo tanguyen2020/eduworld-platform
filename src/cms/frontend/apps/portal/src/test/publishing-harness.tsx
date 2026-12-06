@@ -41,4 +41,4 @@ export async function renderPublishing(url: string, opts: RenderPublishingOption
 export const tenantUser = (permissions: string[] = TENANT_CONTENT_PERMS, sub?: string) => contentAccount('gv.noidung.a', TENANTS.thDemoA, permissions, sub);
 
 export { P, contentAccount, MockPublishing } from './mock-publishing';
-export { findDialog, findInPage, pageContent, preloadWorkspaces, problem, stopPortals, TENANTS } from './portal-harness';
+export { findDialog, findInPage, findTextInPage, noOpenDialog, pageContent, preloadWorkspaces, problem, stopPortals, TENANTS } from './portal-harness';

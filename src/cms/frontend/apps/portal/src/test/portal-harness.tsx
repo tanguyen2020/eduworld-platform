@@ -92,6 +92,20 @@ export function findDialog(name?: string | RegExp, waitOptions?: waitForOptions)
   }, waitOptions);
 }
 
+/**
+ * findByText inside the page content (no ByRole). The first render of a test file also generates the Ant Design styles
+ * of every component on the page (cold style cache): give that first wait of the file its own longer `timeout` rather
+ * than raising the timeout of the whole file.
+ */
+export function findTextInPage(text: string | RegExp, waitOptions?: waitForOptions): Promise<HTMLElement> {
+  return waitFor(() => pageContent().getByText(text), waitOptions);
+}
+
+/** True when no Ant Design dialog is open (closed ones are hidden or gone); scoped to the modal roots like findDialog. */
+export function noOpenDialog(): boolean {
+  return [...document.querySelectorAll<HTMLElement>('.ant-modal-root')].every((root) => within(root).queryByRole('dialog') === null);
+}
+
 const mounted: PortalRuntime[] = [];
 
 /** Renders the whole portal (router + session) against the MOCK backend. */

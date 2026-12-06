@@ -11,13 +11,17 @@
 // F122 T062: a real Safety Moderator (role permissions, workspaces as identity derives them from the catalog) opens the
 // catalogue read only; F122 T063: term filters locale / match type / status are query parameters (applied in SQL).
 import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { chatSafetyState, CS, renderSafety, T_A, T_B } from '../../../../test/chat-safety-mock';
-import { problem, stopPortals } from '../../../../test/portal-harness';
+import { findDialog, findInPage, pageContent, preloadWorkspaces, problem, stopPortals } from '../../../../test/portal-harness';
 import { tenantFilterStore } from '../../../../shell/tenantFilterStore';
 
 vi.setConfig({ testTimeout: 900_000 }); // whole-portal screens on a shared, throttled CPU (other agents run tests too)
 configure({ asyncUtilTimeout: 90_000 });
+
+// the platform-admin chunk is loaded before the first render; ByRole queries run inside the page or the dialog, not the
+// whole document (TEST_STRATEGY §3)
+beforeAll(() => preloadWorkspaces('platform_admin'));
 
 afterEach(() => {
   stopPortals();
@@ -25,7 +29,7 @@ afterEach(() => {
 });
 
 async function pick(user: { click: (e: Element) => Promise<void> }, label: string, option: string, within_?: HTMLElement) {
-  await user.click((within_ ? within(within_) : screen).getByRole('combobox', { name: label }));
+  await user.click((within_ ? within(within_) : pageContent()).getByRole('combobox', { name: label }));
   await user.click((await screen.findAllByTitle(option)).at(-1)!);
 }
 
@@ -34,8 +38,8 @@ describe('Danh mục từ nhạy cảm (F122-AC-07, AC-08)', () => {
     const { backend, user, state } = await renderSafety('/platform-admin/chat-safety');
     expect(await screen.findByText('Xúc phạm')).toBeInTheDocument();
     // create a category (code pattern + limits)
-    await user.click(screen.getByRole('button', { name: 'Thêm nhóm từ' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Thêm nhóm từ' });
+    await user.click(pageContent().getByRole('button', { name: 'Thêm nhóm từ' }));
+    let dialog = await findDialog('Thêm nhóm từ');
     expect(within(dialog).getByLabelText('Mã')).toHaveAttribute('maxlength', '64');
     expect(within(dialog).getByLabelText('Tên nhóm từ')).toHaveAttribute('maxlength', '120');
     fireEvent.change(within(dialog).getByLabelText('Mã'), { target: { value: 'Bad Code' } });
@@ -50,17 +54,17 @@ describe('Danh mục từ nhạy cảm (F122-AC-07, AC-08)', () => {
     // soft delete with confirmation
     const row = (await screen.findByText('Nhóm thử')).closest('tr')!;
     fireEvent.click(within(row).getByRole('button', { name: 'Xóa' }));
-    const confirm = await screen.findByRole('dialog', { name: /Xóa nhóm từ "Nhóm thử"/ });
+    const confirm = await findDialog(/Xóa nhóm từ "Nhóm thử"/);
     expect(within(confirm).getByText(/Xóa mềm/)).toBeInTheDocument();
     await user.click(within(confirm).getByRole('button', { name: 'Xóa' }));
     await waitFor(() => expect(backend.calls('DELETE', '/admin/chat/sensitive-categories/0193a4d2-a100-7000-8000-0000000000aa')).toHaveLength(1));
     // terms: category filter, add with variants and the RE2 warning for a pattern
-    await user.click(screen.getByRole('tab', { name: 'Từ' }));
+    await user.click(pageContent().getByRole('tab', { name: 'Từ' }));
     expect(await screen.findByText('zqplaceholder')).toBeInTheDocument();
     await pick(user, 'Nhóm từ', 'Xúc phạm');
     await waitFor(() => expect(new URLSearchParams(backend.calls('GET', '/admin/chat/sensitive-terms').at(-1)!.search).get('category_id')).toBe(CS.catInsult));
-    await user.click(screen.getByRole('button', { name: 'Thêm từ' }));
-    dialog = await screen.findByRole('dialog', { name: 'Thêm từ' });
+    await user.click(pageContent().getByRole('button', { name: 'Thêm từ' }));
+    dialog = await findDialog('Thêm từ');
     await pick(user, 'Nhóm từ', 'Xúc phạm', dialog);
     expect(within(dialog).getByLabelText('Từ / cụm từ')).toHaveAttribute('maxlength', '200');
     fireEvent.change(within(dialog).getByLabelText('Từ / cụm từ'), { target: { value: 'zq[0-9]+' } });
@@ -71,10 +75,10 @@ describe('Danh mục từ nhạy cảm (F122-AC-07, AC-08)', () => {
     await waitFor(() => expect(backend.calls('POST', '/admin/chat/sensitive-terms')).toHaveLength(1));
     expect(backend.calls('POST', '/admin/chat/sensitive-terms')[0]!.body).toMatchObject({ category_id: CS.catInsult, term: 'zq[0-9]+', match_type: 'pattern', locale: 'vi', enabled: true });
     // allowlist
-    await user.click(screen.getByRole('tab', { name: 'Danh sách cho phép' }));
+    await user.click(pageContent().getByRole('tab', { name: 'Danh sách cho phép' }));
     expect(await screen.findByText('zqok')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Thêm cụm từ cho phép' }));
-    dialog = await screen.findByRole('dialog', { name: 'Thêm cụm từ cho phép' });
+    await user.click(pageContent().getByRole('button', { name: 'Thêm cụm từ cho phép' }));
+    dialog = await findDialog('Thêm cụm từ cho phép');
     fireEvent.change(within(dialog).getByLabelText('Cụm từ'), { target: { value: 'zqcho' } });
     fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Tên riêng' } });
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
@@ -85,20 +89,20 @@ describe('Danh mục từ nhạy cảm (F122-AC-07, AC-08)', () => {
   it('test text: decision, masked text, categories, highlight on the typed text; publish needs a summary; versions with regression', async () => {
     const { backend, user } = await renderSafety('/platform-admin/chat-safety');
     await screen.findByText('Xúc phạm');
-    await user.click(screen.getByRole('tab', { name: 'Thử chuỗi' }));
-    const input = await screen.findByLabelText('Chuỗi cần thử');
+    await user.click(pageContent().getByRole('tab', { name: 'Thử chuỗi' }));
+    const input = await waitFor(() => pageContent().getByLabelText('Chuỗi cần thử'));
     expect(input).toHaveAttribute('maxlength', '500');
     fireEvent.change(input, { target: { value: 'ban la zqabc nhe' } });
-    await user.click(screen.getByRole('button', { name: 'Thử chuỗi' }));
+    await user.click(pageContent().getByRole('button', { name: 'Thử chuỗi' }));
     expect(await screen.findByTestId('tester-masked')).toHaveTextContent('ban la ***** nhe');
     expect(within(screen.getByTestId('tester-highlight')).getByText('zqabc').tagName).toBe('MARK');
     expect(screen.getByText(/insult · mức medium · Che/)).toBeInTheDocument();
     expect(backend.calls('POST', '/admin/chat/sensitive-terms:test')[0]!.body).toEqual({ text: 'ban la zqabc nhe', include_drafts: true });
     // publish: change summary required (5–1000)
-    await user.click(screen.getByRole('tab', { name: 'Phiên bản' }));
+    await user.click(pageContent().getByRole('tab', { name: 'Phiên bản' }));
     expect(await screen.findByText('97.0%')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Xuất bản' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Xuất bản danh mục' });
+    await user.click(pageContent().getByRole('button', { name: 'Xuất bản' }));
+    const dialog = await findDialog('Xuất bản danh mục');
     const summary = within(dialog).getByLabelText('Tóm tắt thay đổi');
     expect(summary).toHaveAttribute('maxlength', '1000');
     await user.click(within(dialog).getByRole('button', { name: 'Xuất bản' }));
@@ -117,16 +121,16 @@ describe('Danh mục từ nhạy cảm (F122-AC-07, AC-08)', () => {
       disabledActions: ['action.platform_admin.chat_safety.edit', 'action.platform_admin.chat_safety.test', 'action.platform_admin.chat_safety.publish'],
     });
     expect(await screen.findByText('Xúc phạm')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Thêm nhóm từ' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Từ' }));
+    expect(pageContent().queryByRole('button', { name: 'Thêm nhóm từ' })).toBeNull();
+    expect(pageContent().queryByRole('button', { name: 'Sửa' })).toBeNull();
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Từ' }));
     expect(await screen.findByText('zqplaceholder')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Thêm từ' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Xóa' })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Thử chuỗi' }));
-    expect(screen.queryByLabelText('Chuỗi cần thử')).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Phiên bản' }));
-    expect(screen.queryByRole('button', { name: 'Xuất bản' })).toBeNull();
+    expect(pageContent().queryByRole('button', { name: 'Thêm từ' })).toBeNull();
+    expect(pageContent().queryByRole('button', { name: 'Xóa' })).toBeNull();
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Thử chuỗi' }));
+    expect(pageContent().queryByLabelText('Chuỗi cần thử')).toBeNull();
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Phiên bản' }));
+    expect(pageContent().queryByRole('button', { name: 'Xuất bản' })).toBeNull();
     const stored = JSON.stringify({ ...window.localStorage }) + JSON.stringify({ ...window.sessionStorage });
     expect(stored).not.toMatch(/zqplaceholder|zqp1aceholder/);
     const logged = JSON.stringify([...log.mock.calls, ...info.mock.calls]);
@@ -138,7 +142,7 @@ describe('Danh mục — bộ lọc và Safety Moderator (F122-AC-07, AC-09; T06
   it('F122-AC-07: term filters locale / match type / status go to the server (no filtering of the loaded page)', async () => {
     const { backend, user } = await renderSafety('/platform-admin/chat-safety');
     expect(await screen.findByText('Xúc phạm')).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Từ' }));
+    await user.click(pageContent().getByRole('tab', { name: 'Từ' }));
     expect(await screen.findByText('zqplaceholder')).toBeInTheDocument();
     expect(screen.getByText('zqenglish')).toBeInTheDocument();
     const lastQuery = () => new URLSearchParams(backend.calls('GET', '/admin/chat/sensitive-terms').at(-1)!.search);
@@ -165,11 +169,11 @@ describe('Danh mục — bộ lọc và Safety Moderator (F122-AC-07, AC-09; T06
     const firstTable = backend.calls('GET', '/admin/chat/sensitive-categories').find((r) => new URLSearchParams(r.search).get('limit') === '50');
     expect(firstTable).toBeTruthy();
     expect(screen.queryByText('Nhóm 57')).toBeNull(); // 60 rows, 50 per page
-    await user.click(screen.getByRole('button', { name: 'Tải thêm' }));
+    await user.click(pageContent().getByRole('button', { name: 'Tải thêm' }));
     expect(await screen.findByText('Nhóm 57')).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Từ' }));
+    await user.click(pageContent().getByRole('tab', { name: 'Từ' }));
     // the list is virtual (only the visible options are in the DOM): search the last category of the second page
-    await user.type(screen.getByRole('combobox', { name: 'Nhóm từ' }), 'Nhóm 57');
+    await user.type(pageContent().getByRole('combobox', { name: 'Nhóm từ' }), 'Nhóm 57');
     expect((await screen.findAllByTitle('Nhóm 57')).length).toBeGreaterThan(0);
     expect(backend.calls('GET', '/admin/chat/sensitive-categories').some((r) => new URLSearchParams(r.search).get('limit') === '100')).toBe(true);
   });
@@ -179,19 +183,19 @@ describe('Danh mục — bộ lọc và Safety Moderator (F122-AC-07, AC-09; T06
     const { backend, loaders } = await renderSafety('/platform-admin/chat-safety', { account: 'sm.antoan' });
     expect(await screen.findByText('Xúc phạm')).toBeInTheDocument();
     expect(loaders.platform_admin).toHaveBeenCalled();
-    const nav = screen.getByRole('navigation', { name: 'Menu điều hướng' });
+    const nav = screen.getByLabelText('Menu điều hướng');
     expect(within(nav).getByText('Danh mục từ nhạy cảm')).toBeInTheDocument();
     for (const m of ['Công tắc kiểm duyệt', 'Tenant', 'Cấu hình hệ thống']) expect(within(nav).queryByText(m)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Thêm nhóm từ' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Từ' }));
+    expect(pageContent().queryByRole('button', { name: 'Thêm nhóm từ' })).toBeNull();
+    expect(pageContent().queryByRole('button', { name: 'Sửa' })).toBeNull();
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Từ' }));
     expect(await screen.findByText('zqplaceholder')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Thêm từ' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Xóa' })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Thử chuỗi' }));
-    expect(screen.queryByLabelText('Chuỗi cần thử')).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Phiên bản' }));
-    expect(screen.queryByRole('button', { name: 'Xuất bản' })).toBeNull();
+    expect(pageContent().queryByRole('button', { name: 'Thêm từ' })).toBeNull();
+    expect(pageContent().queryByRole('button', { name: 'Xóa' })).toBeNull();
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Thử chuỗi' }));
+    expect(pageContent().queryByLabelText('Chuỗi cần thử')).toBeNull();
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Phiên bản' }));
+    expect(pageContent().queryByRole('button', { name: 'Xuất bản' })).toBeNull();
     expect(backend.calls('GET', '/admin/chat/sensitive-terms').every((r) => r.headers['x-tenant-id'] === undefined)).toBe(true);
     for (const m of ['POST', 'PATCH', 'DELETE']) expect(backend.requests.filter((r) => r.method === m && r.path.startsWith('/admin/chat/'))).toHaveLength(0);
     const stored = JSON.stringify({ ...window.localStorage }) + JSON.stringify({ ...window.sessionStorage });
@@ -208,38 +212,38 @@ describe('Danh mục — bộ lọc và Safety Moderator (F122-AC-07, AC-09; T06
 describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
   it('ADMIN_PORTAL §2.5 + F122 T065: no tenant picked → note "chỉ dòng Platform" with disabled_tenant_count; history note; gone once a tenant is picked', async () => {
     await renderSafety('/platform-admin/moderation-switches'); // MOCK: disabled_tenant_count = 1 without tenant_ids
-    await screen.findByRole('switch', { name: 'Lọc spam — Platform' });
-    const note = screen.getByRole('note');
+    await findInPage('switch', { name: 'Lọc spam — Platform' });
+    const note = pageContent().getByRole('note');
     expect(note).toHaveTextContent('Chưa chọn tenant: chỉ dòng Platform.');
     expect(note).toHaveTextContent('1 tenant đang tắt ít nhất một bước');
-    fireEvent.click(screen.getByRole('tab', { name: 'Lịch sử' }));
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Lịch sử' }));
     expect(await screen.findByText('Chưa chọn tenant: chỉ thay đổi cấp platform. Chọn tenant ở bộ lọc tenant để xem thay đổi của tenant đó.')).toBeInTheDocument();
     tenantFilterStore.set([T_A]);
-    await waitFor(() => expect(screen.queryByRole('note')).toBeNull());
-    fireEvent.click(screen.getByRole('tab', { name: 'Công tắc' }));
-    expect(await screen.findByRole('switch', { name: 'Lọc spam — TH Demo A' })).toBeInTheDocument();
-    expect(screen.queryByRole('note')).toBeNull();
+    await waitFor(() => expect(pageContent().queryByRole('note')).toBeNull());
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Công tắc' }));
+    expect(await findInPage('switch', { name: 'Lọc spam — TH Demo A' })).toBeInTheDocument();
+    expect(pageContent().queryByRole('note')).toBeNull();
   });
 
   it('tenant rows are cursor pages of the query (owner rule 2026-11-23): page 1, then "Tải thêm" appends page 2 with the cursor', async () => {
     const { state, backend, user } = await renderSafety('/platform-admin/moderation-switches');
     state.switchPageSize = 1;
     tenantFilterStore.set([T_A, T_B]);
-    expect(await screen.findByRole('switch', { name: 'Lọc spam — TH Demo A' })).toBeInTheDocument();
-    expect(screen.queryByRole('switch', { name: 'Lọc spam — THCS Demo B' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Tải thêm' }));
-    expect(await screen.findByRole('switch', { name: 'Lọc spam — THCS Demo B' })).toBeInTheDocument();
-    expect(screen.getAllByRole('switch', { name: 'Lọc spam — TH Demo A' })).toHaveLength(1);
+    expect(await findInPage('switch', { name: 'Lọc spam — TH Demo A' })).toBeInTheDocument();
+    expect(pageContent().queryByRole('switch', { name: 'Lọc spam — THCS Demo B' })).toBeNull();
+    await user.click(pageContent().getByRole('button', { name: 'Tải thêm' }));
+    expect(await findInPage('switch', { name: 'Lọc spam — THCS Demo B' })).toBeInTheDocument();
+    expect(pageContent().getAllByRole('switch', { name: 'Lọc spam — TH Demo A' })).toHaveLength(1);
     const calls = backend.calls('GET', '/admin/chat/moderation-switches').map((r) => new URLSearchParams(r.search).get('cursor'));
     expect(calls).toContain('1');
-    expect(screen.queryByRole('button', { name: 'Tải thêm' })).toBeNull();
+    expect(pageContent().queryByRole('button', { name: 'Tải thêm' })).toBeNull();
   });
 
   it('platform row + filtered tenants; PII and grooming "Luôn bật"; a step off at platform level is locked on tenant rows', async () => {
     const { state, user } = await renderSafety('/platform-admin/moderation-switches');
     tenantFilterStore.set([T_A, T_B]);
-    const rowA = (await screen.findByRole('switch', { name: 'Lọc spam — TH Demo A' })).closest('tr')!;
-    expect(screen.getByRole('switch', { name: 'Lọc spam — THCS Demo B' })).toBeInTheDocument();
+    const rowA = (await findInPage('switch', { name: 'Lọc spam — TH Demo A' })).closest('tr')!;
+    expect(pageContent().getByRole('switch', { name: 'Lọc spam — THCS Demo B' })).toBeInTheDocument();
     expect(within(rowA).getByRole('switch', { name: 'Lọc spam — TH Demo A' })).not.toBeChecked();
     expect(within(rowA).getAllByText('Luôn bật')).toHaveLength(2);
     expect(within(rowA).queryByRole('switch', { name: /Thông tin cá nhân/ })).toBeNull();
@@ -247,8 +251,8 @@ describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
     // the platform turns bullying off → locked on the tenant rows
     state.switches.platform.effective.steps.bullying = false;
     state.switches.platform.disabled_steps = ['bullying'];
-    fireEvent.click(screen.getByRole('tab', { name: 'Lịch sử' }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Công tắc' }));
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Lịch sử' }));
+    fireEvent.click(pageContent().getByRole('tab', { name: 'Công tắc' }));
     const rowB = (await screen.findAllByText('THCS Demo B'))[0]!.closest('tr')!;
     await waitFor(() => expect(within(rowB).getAllByText('Platform đang tắt').length).toBeGreaterThan(0));
     expect(within(rowB).getByRole('switch', { name: 'Phát hiện bắt nạt — THCS Demo B' })).toBeDisabled();
@@ -260,7 +264,7 @@ describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
     tenantFilterStore.set([T_B]);
     const rowB = (await screen.findByText('THCS Demo B')).closest('tr')!;
     await user.click(within(rowB).getByRole('switch', { name: 'Lọc spam — THCS Demo B' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Tắt Lọc spam' });
+    const dialog = await findDialog('Tắt Lọc spam');
     expect(within(dialog).getByText(/học sinh 6–15 tuổi/)).toBeInTheDocument();
     const reason = within(dialog).getByLabelText('Lý do');
     expect(reason).toHaveAttribute('maxlength', '1000');
@@ -294,7 +298,7 @@ describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
   it('F122-AC-27: pending request — no Approve button for the proposer; another System Admin approves; error codes by code', async () => {
     let r = await renderSafety('/platform-admin/moderation-switches'); // sa.admin proposed request1
     tenantFilterStore.set([T_A]);
-    const pending = await screen.findByRole('region', { name: 'Yêu cầu chờ phê duyệt' });
+    const pending = await findInPage('region', { name: 'Yêu cầu chờ phê duyệt' });
     expect(within(pending).getByText('Chờ phê duyệt')).toBeInTheDocument();
     expect(within(pending).queryByRole('button', { name: 'Phê duyệt' })).toBeNull();
     expect(within(pending).getByText(/Yêu cầu của bạn/)).toBeInTheDocument();
@@ -303,7 +307,7 @@ describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
     tenantFilterStore.reset();
     r = await renderSafety('/platform-admin/moderation-switches', { account: 'sa.admin2' });
     tenantFilterStore.set([T_A]);
-    const region = await screen.findByRole('region', { name: 'Yêu cầu chờ phê duyệt' });
+    const region = await findInPage('region', { name: 'Yêu cầu chờ phê duyệt' });
     // self-approval refused by the server is shown by code
     r.backend.overrides.unshift((x) => (x.path.endsWith(':approve') ? problem(403, 'MODERATION_SWITCH_SELF_APPROVAL') : undefined));
     await r.user.click(within(region).getByRole('button', { name: 'Phê duyệt' }));
@@ -313,22 +317,22 @@ describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
     await waitFor(() => expect(r.backend.calls('POST', `/admin/chat/moderation-switches/requests/${CS.request1}:approve`)).toHaveLength(2));
     const approve = r.backend.calls('POST', `/admin/chat/moderation-switches/requests/${CS.request1}:approve`)[1]!;
     expect(approve.headers['x-tenant-id']).toBe(T_A);
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Yêu cầu chờ phê duyệt' })).toBeNull());
+    await waitFor(() => expect(pageContent().queryByRole('region', { name: 'Yêu cầu chờ phê duyệt' })).toBeNull());
   });
 
   it('F122-AC-27 (T060): another System Admin rejects with a reason — If-Match, Idempotency-Key, X-Tenant-Id; the proposer has no Reject; errors by code', async () => {
     let r = await renderSafety('/platform-admin/moderation-switches'); // sa.admin proposed request1
     tenantFilterStore.set([T_A]);
-    const own = await screen.findByRole('region', { name: 'Yêu cầu chờ phê duyệt' });
+    const own = await findInPage('region', { name: 'Yêu cầu chờ phê duyệt' });
     expect(within(own).queryByRole('button', { name: 'Từ chối' })).toBeNull();
     cleanup();
     stopPortals();
     tenantFilterStore.reset();
     r = await renderSafety('/platform-admin/moderation-switches', { account: 'sa.admin2' });
     tenantFilterStore.set([T_A]);
-    const region = await screen.findByRole('region', { name: 'Yêu cầu chờ phê duyệt' });
+    const region = await findInPage('region', { name: 'Yêu cầu chờ phê duyệt' });
     await r.user.click(within(region).getByRole('button', { name: 'Từ chối' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Từ chối yêu cầu tắt kiểm duyệt' });
+    const dialog = await findDialog('Từ chối yêu cầu tắt kiểm duyệt');
     const reason = within(dialog).getByLabelText('Lý do từ chối');
     expect(reason).toHaveAttribute('maxlength', '500');
     // reason required
@@ -350,7 +354,7 @@ describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
     expect(second!.headers['idempotency-key']).toBeTruthy();
     expect(second!.headers['idempotency-key']).toBe(first!.headers['idempotency-key']); // same intent retried
     expect(second!.body).toEqual({ reason: 'Chưa có bằng chứng lọc nhầm' });
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Yêu cầu chờ phê duyệt' })).toBeNull());
+    await waitFor(() => expect(pageContent().queryByRole('region', { name: 'Yêu cầu chờ phê duyệt' })).toBeNull());
   });
 
   it('F122-AC-27: EXPIRY_REQUIRED and STEP_NOT_ALLOWED are shown by code', async () => {
@@ -358,7 +362,7 @@ describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
     const row = (await screen.findByText('Platform', { selector: '.ant-tag' })).closest('tr')!;
     backend.overrides.unshift((x) => (x.method === 'PUT' ? problem(422, 'MODERATION_SWITCH_STEP_NOT_ALLOWED') : undefined));
     await user.click(within(row).getByRole('switch', { name: 'Danh mục từ nhạy cảm — Platform' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findDialog();
     fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Điều tra danh mục mới phát hành' } });
     await pick(user, 'Tự bật lại sau (tối đa 24 giờ)', '1 giờ', dialog);
     await user.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu tắt' }));
@@ -369,16 +373,22 @@ describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
     expect(await within(dialog).findAllByText('Cần chọn thời hạn tự bật lại (tối đa 24 giờ).')).not.toHaveLength(0);
   });
 
-  it('F122-AC-12: history with before/after, reason, expiry, actor, approver and source', async () => {
-    await renderSafety('/platform-admin/moderation-switches');
-    fireEvent.click(await screen.findByRole('tab', { name: 'Lịch sử' }));
-    expect(await screen.findByText('Sự kiện thi đấu cấp trường')).toBeInTheDocument();
-    const row = screen.getByText('Sự kiện thi đấu cấp trường').closest('tr')!;
+  it('F122-AC-12: history with before/after, reason, expiry, actor, approver and source; platform changes only until a tenant is picked (ADMIN_PORTAL §2.5)', async () => {
+    const { backend } = await renderSafety('/platform-admin/moderation-switches');
+    fireEvent.click(await findInPage('tab', { name: 'Lịch sử' }));
+    // no tenant picked: listModerationSwitchHistory without tenant_ids returns the platform-level changes only
+    const auto = (await screen.findByText('Hết hạn tắt')).closest('tr')!;
+    expect(within(auto).getByText('Hết hạn tự bật')).toBeInTheDocument();
+    expect(within(auto).getByText('Hệ thống')).toBeInTheDocument();
+    expect(screen.queryByText('Sự kiện thi đấu cấp trường')).toBeNull();
+    expect(backend.calls('GET', '/admin/chat/moderation-switches/history').every((r) => !r.search.includes('tenant_ids'))).toBe(true);
+    // tenant A picked: its changes (tenant_ids), no platform row
+    tenantFilterStore.set([T_A]);
+    const row = (await screen.findByText('Sự kiện thi đấu cấp trường')).closest('tr')!;
     expect(within(row).getByText('Mọi bước bật')).toBeInTheDocument();
     expect(within(row).getByText('Lọc spam')).toBeInTheDocument();
     expect(within(row).getByText('Đã duyệt')).toBeInTheDocument();
-    const auto = screen.getByText('Hết hạn tắt').closest('tr')!;
-    expect(within(auto).getByText('Hết hạn tự bật')).toBeInTheDocument();
-    expect(within(auto).getByText('Hệ thống')).toBeInTheDocument();
+    expect(new URLSearchParams(backend.calls('GET', '/admin/chat/moderation-switches/history').at(-1)!.search).getAll('tenant_ids')).toEqual([T_A]);
+    expect(screen.queryByText('Hết hạn tắt')).toBeNull();
   });
 });
