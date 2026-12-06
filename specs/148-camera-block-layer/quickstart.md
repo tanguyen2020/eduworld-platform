@@ -57,6 +57,7 @@ godot --headless --path src/game -s res://tools/world/bake_navmesh.gd -- --area=
 |---|---|---|
 | Test viết trước (đỏ trên code cũ) | GdUnit `test_character_defaults.gd`, `test_camera_rig.gd`, `test_lint_physics_layers.gd`, `test_camera_block.gd` | Đỏ: thiếu hằng camera, lint 80 vi phạm, 429 vị trí sát tường biên co SpringArm (mép nam Hub 0,41 / 6,00 m yaw 0°, 0,48 m ±30°) |
 | Suite F148 | cùng bốn suite | Xanh: 5 + 9 + 8 + 3 test case, 0 lỗi |
+| GdUnit4 toàn bộ | `-a res://tests` (389 suite) | 2152 test case, 0 lỗi, 2 fail, 33 skip, 117 orphan. Hai fail là test hiệu năng đo thời gian khi máy tải nặng (`test_boss_arena_budget` 3,574 > 3,15 ms, `test_chat_hub_perf` burst): chạy riêng → 2/2 xanh, 0 orphan. Orphan nằm ở `test_f110_band_matrix` 96, `test_f110_i18n_layout` 16, `test_window_close_button` 4, `test_social_actions` 1 (không suite nào chạm camera/vùng); hai suite sau chạy trên `main` chưa có F148 cũng ra đúng 4 + 1 orphan → có từ trước |
 | Lint lớp vật lý | `lint_physics_layers.gd` | `OK (15 files)`; sửa thử → exit 1 chỉ rõ file:dòng (test) |
 | Lint khác | `check_typed`, `lint_theme_overrides`, `lint_layers`, `lint_signals`, `lint_art`, `extract_pot --check`, `pseudo_locale --check`, `bake_art --check`, `brand_assets --check`, `gen_fixtures --check`, `check_no_admin_ui` | Tất cả exit 0 |
 | Generator / navmesh | `gen_greybox_zones.mjs --check`, `gen_playground.mjs --check`, `bake_navmesh.gd -- --area=social_zone --check` | 12 vùng khớp; Playground khớp; navmesh không đổi |
