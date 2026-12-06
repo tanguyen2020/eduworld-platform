@@ -54,6 +54,9 @@ msgstr "You've seen all the hints."
 msgid "ui.activity_player.loading"
 msgstr "Getting your activity ready…"
 
+msgid "ui.activity_player.more_below"
+msgstr "More below"
+
 msgid "ui.activity_player.next"
 msgstr "Next"
 

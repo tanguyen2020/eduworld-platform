@@ -6,13 +6,55 @@ extends ActivityRendererBase
 ## `ActivityResponseSubmission` `{kind: question, position, response, client_elapsed_ms}` (F063-AC-05); the elapsed
 ## time is informative only — the server uses its own clock (ADR-0016). An item type this client cannot draw shows
 ## `ui.activity_player.update_required` in the content area (F063-AC-26).
+## Phone layout (STUDENT_GAME_UX_LEARNING §3.3a, same approach as the F073 mini-game fix): on the compact phone canvas
+## (AppState.compact) the question is compact (`QuestionCardCompact`, `AnswerBoxCompact`); a question that does not fit
+## the board on a larger window turns compact too before it scrolls. While part of the question is still below the
+## visible board, "Xem thêm" (arrow down, touch-target sized) stands in a column at the right of the question, just
+## above "Kiểm tra", and scrolls one page down. Display only (AGENTS R1).
 
 const UNSUPPORTED_KEY: String = "ui.activity_player.update_required"
+const MORE_KEY: String = "ui.activity_player.more_below"
 
 var index: int = -1
 var question: QuestionRendererBase = null
 var unsupported: bool = false
 var shown_at_msec: int = 0
+## The scroll box of the question and the "Xem thêm" cue beside it (shown while more of the question is below).
+var scroll: ScrollContainer = null
+var more_below: Button = null
+
+
+func _ready() -> void:
+	scroll = get_node_or_null("Scroll") as ScrollContainer
+	if scroll == null:
+		return
+	# The scroll box moves into a `Play` row (where it stood) with a column for "Xem thêm" on its right.
+	var play: HBoxContainer = HBoxContainer.new()
+	play.name = "Play"
+	play.theme_type_variation = &"ToolbarBox"
+	play.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(play)
+	move_child(play, scroll.get_index())
+	scroll.reparent(play, false)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var side: VBoxContainer = VBoxContainer.new()
+	side.name = "Side"
+	side.alignment = BoxContainer.ALIGNMENT_END
+	play.add_child(side)
+	more_below = UiBuild.button(MORE_KEY, "arrow_down", &"SecondaryButton")
+	more_below.name = "MoreBelow"
+	more_below.visible = false
+	more_below.pressed.connect(scroll_down)
+	side.add_child(more_below)
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	bar.changed.connect(_refresh_more)
+	bar.value_changed.connect(func(_value: float) -> void: _refresh_more())
+	AppState.compact_changed.connect(_on_compact_changed)
+
+
+func _exit_tree() -> void:
+	if AppState.compact_changed.is_connected(_on_compact_changed):
+		AppState.compact_changed.disconnect(_on_compact_changed)
 
 
 func setup(attempt_model: AttemptModel, ctx: RendererContext) -> void:
@@ -36,12 +78,16 @@ func show_index(i: int) -> void:
 	else:
 		wire_question(question)
 		content.add_child(question)
+		question.set_compact(AppState.compact)
 		question.setup(item, context)
 		question.restore(attempt.saved_response(item.position))
 		question.answer_changed.connect(_on_question_changed)
 		question.response_prepared.connect(_on_response_prepared)
 		question.choice_tapped.connect(func(repeated: bool) -> void: choice_tapped.emit(repeated))
 	shown_at_msec = context.now_msec() if context != null else Time.get_ticks_msec()
+	if scroll != null:
+		scroll.scroll_vertical = 0
+	_refresh_more.call_deferred()
 	item_shown.emit(item.position)
 	answer_changed.emit(is_answer_complete())
 
@@ -68,7 +114,41 @@ func fit_layout(available: float, tall: bool) -> float:
 		return -1.0
 	(%Content as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	question.size_flags_vertical = Control.SIZE_FILL
-	return question.fit_height(available, tall)
+	var used: float = question.fit_height(available, tall)
+	if used > available + 1.0 and not question.compact:
+		# Too tall for the board: tighten the question before it scrolls ("Xem thêm" then shows what is left).
+		question.set_compact(true)
+		used = question.fit_height(available, tall)
+	_refresh_more.call_deferred()
+	return used
+
+
+## "Xem thêm": one page of the question further down.
+func scroll_down() -> void:
+	if scroll == null:
+		return
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	scroll.scroll_vertical = int(minf(bar.value + bar.page, bar.max_value - bar.page))
+
+
+## Part of the question still below the visible board, in px.
+func hidden_below() -> float:
+	if scroll == null:
+		return 0.0
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	return maxf(bar.max_value - bar.page - bar.value, 0.0)
+
+
+func _refresh_more() -> void:
+	if more_below == null or not is_instance_valid(more_below):
+		return
+	more_below.visible = question != null and hidden_below() > 1.0
+
+
+func _on_compact_changed(on: bool) -> void:
+	if question != null:
+		question.set_compact(on)
+	_refresh_more.call_deferred()
 
 
 func set_instant_answer(on: bool, two_taps: bool = false) -> void:

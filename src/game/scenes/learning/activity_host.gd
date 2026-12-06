@@ -702,9 +702,12 @@ func _refresh_coach() -> void:
 	# F073 phone fix: without a line to say, Mây gives the mini-game his row (a card row on a phone).
 	(_coach.get_parent() as Control).visible = answering and (shown or _primary.visible or not quiet)
 	# F125: on the compact phone canvas Mây is as tall as the bubble with the "Gợi ý" button (the answers keep their row)
-	# and a bubble holding only that button hugs it instead of spanning the board.
+	# and a bubble holding only that button hugs it instead of spanning the board. Phone layout of the question
+	# renderers (STUDENT_GAME_UX_LEARNING §3.3a): with no bubble at all he is as tall as "Kiểm tra", so the row gives its
+	# extra height to the answer cards.
 	var t: float = UiBuild.target()
-	_coach.custom_minimum_size = Vector2.ONE * (t * 1.5 if AppState.compact else float(UiTokens.COMPONENT_COACH_SIZE))
+	var coach_px: float = (t * 1.5 if shown else t) if AppState.compact else float(UiTokens.COMPONENT_COACH_SIZE)
+	_coach.custom_minimum_size = Vector2.ONE * coach_px
 	var hint_only: bool = not _coach_line.visible and not _feedback.visible and not _action_row.visible
 	var hug: bool = AppState.compact and hint_only
 	bubble.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if hug else Control.SIZE_EXPAND_FILL

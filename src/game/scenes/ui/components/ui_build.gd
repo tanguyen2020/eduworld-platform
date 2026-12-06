@@ -114,11 +114,14 @@ static func icon_badge(t: TextureRect) -> PanelContainer:
 
 
 ## Columns of a choice grid (F097/F099): one column on a portrait board or past 4 choices, else 2; F125: on the compact
-## phone canvas (540 tall, wide) up to 4 choices sit on one row so every answer shows without scrolling.
+## phone canvas (540 tall, wide) up to 4 choices sit on one row so every answer shows without scrolling, and 5–6
+## choices on two rows of 3 (activity player phone layout, STUDENT_GAME_UX_LEARNING §3.3a) instead of one column.
 static func answer_columns(count: int, tall: bool) -> int:
-	if tall or count > 4:
+	if tall:
 		return 1
-	return clampi(count, 2, 4) if AppState.compact else 2
+	if AppState.compact:
+		return clampi(count, 2, 4) if count <= 4 else 3
+	return 1 if count > 4 else 2
 
 
 static func vbox(variation: StringName = &"") -> VBoxContainer:

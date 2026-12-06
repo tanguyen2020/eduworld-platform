@@ -54,6 +54,9 @@ msgstr "Em đã xem hết gợi ý."
 msgid "ui.activity_player.loading"
 msgstr "Đang chuẩn bị bài…"
 
+msgid "ui.activity_player.more_below"
+msgstr "Xem thêm"
+
 msgid "ui.activity_player.next"
 msgstr "Tiếp"
 

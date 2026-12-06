@@ -20,6 +20,9 @@ const SCREENS: PackedStringArray = [
 	"hub", "hub_onboarding", "hub_onboarding_step2", "hub_offline", "journal", "activity", "activity_selected",
 	"activity_feedback", "activity_incorrect", "activity_hint", "activity_multiple", "activity_true_false",
 	"activity_fill_blank", "activity_numeric", "activity_matching", "activity_ordering", "activity_drag_drop",
+	# Phone layout of the question renderers (STUDENT_GAME_UX_LEARNING §3.3a): matching and ordering after one press of
+	# "Xem thêm" (the rest of the cards).
+	"activity_matching_more", "activity_ordering_more",
 	# F063: the balance_scale widget of an interactive item (fresh; two weights on the right plate).
 	"activity_balance_scale", "activity_balance_scale_placed",
 	"result", "world_map", "settings", "about",
@@ -894,6 +897,24 @@ func _screen_activity_matching() -> Node:
 
 func _screen_activity_ordering() -> Node:
 	return await _one_type("ordering")
+
+
+func _screen_activity_matching_more() -> Node:
+	return await _pressed_more(await _one_type("matching"))
+
+
+func _screen_activity_ordering_more() -> Node:
+	return await _pressed_more(await _one_type("ordering"))
+
+
+## Presses "Xem thêm" of the question renderer once the board is laid out (phone layout, §3.3a).
+func _pressed_more(host: Control) -> Node:
+	for i: int in SETTLE_FRAMES:
+		await get_tree().process_frame
+	var more: Button = host.find_child("MoreBelow", true, false) as Button
+	if more != null and more.visible:
+		more.pressed.emit()
+	return host
 
 
 func _screen_activity_drag_drop() -> Node:

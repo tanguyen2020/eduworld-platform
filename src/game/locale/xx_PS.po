@@ -143,6 +143,9 @@ msgstr "[!! Ýöü'vë šëëñ áĺĺ ţĥë ĥïñţš. ~~~~~~~~~~~ !!]"
 msgid "ui.activity_player.loading"
 msgstr "[!! Ğëţţïñğ ýöüŕ áçţïvïţý ŕëáđý… ~~~~~~~~~~~~ !!]"
 
+msgid "ui.activity_player.more_below"
+msgstr "[!! Möŕë ƀëĺöŵ ~~~~ !!]"
+
 msgid "ui.activity_player.next"
 msgstr "[!! Ñëxţ ~~ !!]"
 

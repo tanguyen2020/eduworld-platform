@@ -44,8 +44,10 @@ var locked: bool = false
 var read_aloud_enabled: bool = false
 ## The question card (stem + read-aloud) built by `_add_stem`.
 var card: PanelContainer = null
-## Phone fix (F073): set by a mini-game on the compact phone canvas — the card is `QuestionCardCompact` (half the band
-## spacing around the stem) and the rows of the question (card, instruction, answers) `AnswerBoxCompact`.
+## Phone fix (F073, activity player: STUDENT_GAME_UX_LEARNING §3.3a): set by the mini-game or quiz renderer on the
+## compact phone canvas, or when the question does not fit its board — the card is `QuestionCardCompact` (half the band
+## spacing around the stem) and every row box of the question (card, instruction, answers, matching columns, ordering
+## rows) `AnswerBoxCompact`. Answer tiles keep the band's height (touch target).
 var compact: bool = false
 var read_aloud: Button = null
 ## F098: a tap sends the answer (set by the host through the renderer); `double_tap` asks for a second tap first.
@@ -62,6 +64,7 @@ func setup(question: QuestionRenderModel, ctx: RendererContext) -> void:
 	answer.setup(question.render_payload)
 	answer.changed.connect(_on_answer_changed)
 	_build()
+	_apply_box_types()
 	_refresh()
 
 
@@ -254,8 +257,19 @@ func set_compact(on: bool) -> void:
 	compact = on
 	if card != null:
 		card.theme_type_variation = _card_type()
-	if theme_type_variation in [&"AnswerBox", &"AnswerBoxCompact"]:
-		theme_type_variation = &"AnswerBoxCompact" if on else &"AnswerBox"
+	_apply_box_types()
+
+
+## Every row box of the question (itself, the stem box, the matching columns, the ordering list…) takes the spacing of
+## the mode: `AnswerBoxCompact` (half the band spacing) or `AnswerBox`.
+func _apply_box_types() -> void:
+	var type: StringName = &"AnswerBoxCompact" if compact else &"AnswerBox"
+	var boxes: Array[Node] = find_children("*", "BoxContainer", true, false)
+	boxes.append(self)
+	for node: Node in boxes:
+		var box: Control = node as Control
+		if box.theme_type_variation in [&"AnswerBox", &"AnswerBoxCompact"]:
+			box.theme_type_variation = type
 
 
 func _card_type() -> StringName:
