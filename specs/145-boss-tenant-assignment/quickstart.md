@@ -37,3 +37,11 @@ pnpm --filter @eduworld/portal test -- tenantData
 ## 4. Bằng chứng cần nộp
 
 - Kết quả test (số pass/fail), trace_id của kịch bản 3, ảnh màn hình "Dữ liệu tenant" với loại "Boss".
+
+## 5. Kết quả chạy (2026-12-06)
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 1–10 (stack local) | ⏳ chờ dựng lại `core-api` (stack compose đang do agent khác dùng; image hiện tại chưa có enum `boss`) — owner chạy lại sau khi build image mới | — |
+| Tự động | Xem bảng bằng chứng trong [tasks.md](tasks.md#bằng-chứng) | test unit/contract/integration/Vitest |
+| Ảnh "Dữ liệu tenant" loại "Boss" | Chụp trên MOCK backend của portal (cổng 8067), không phải stack thật | `scratchpad/f145/` của phiên agent (không commit) |

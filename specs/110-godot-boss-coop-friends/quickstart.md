@@ -7,7 +7,7 @@
 - Phụ thuộc đã Done: F095, F101, F102, F103 (cho nghiệm thu Done; trước đó dùng profile `mock` của F060, nhãn MOCK), F063, F069, F072, F092.
 - Lệnh: `make up`, `make migrate`, `make seed`, `make up-app` ([LOCAL_DEVELOPMENT](../../docs/11-operations/LOCAL_DEVELOPMENT.md) §6); hai instance Godot `-- --env=local --device-id=<khác nhau>`.
 - Tài khoản demo (mật khẩu seed): `hs.an.3a` (A), `hs.binh.3a` (B) cùng khối 3 cùng trường; `hs.chi.3b` (C, cùng khối 3 cùng trường, chưa là bạn); `hs.dung.7a` (D, khác tenant); `ad.truong.a` (nhân sự).
-- Dữ liệu seed module game (dữ liệu tổng hợp `[DEV]`, R17 — [seed README](../../src/backend/modules/game/seed/README.md#console-f110-f111)): `make seed-content` (quiz + 2 thẻ dữ kiện) → `make seed-game-content` (boss khối 3 "[DEV] Hộ Vệ Đèn Lồng" `party_optional` hai hiệp, quest co-op `collective_count` có một bước `interdependent` 2 vai) → `make seed-game` (gán boss cho `th-demo-a`).
+- Dữ liệu seed module game (dữ liệu tổng hợp `[DEV]`, R17 — [seed README](../../src/backend/modules/game/seed/README.md#console-f110-f111)): `make seed-content` (quiz + 2 thẻ dữ kiện) → `make seed-game-content` (boss khối 3 "[DEV] Hộ Vệ Đèn Lồng" `party_optional` hai hiệp, quest co-op `collective_count` có một bước `interdependent` 2 vai) (cũng gán boss cho `th-demo-a` qua `/admin/tenant-assignments` từ F145; trước F145 việc này do `make seed-game`).
 
 ## 2. Kịch bản kiểm tra
 

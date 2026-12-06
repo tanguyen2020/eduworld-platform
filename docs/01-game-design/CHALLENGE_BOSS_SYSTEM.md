@@ -1,6 +1,6 @@
 # Challenge & Boss System
 
-> Trạng thái: Draft · Phiên bản: 0.4 · Owner: Game Systems Designer + EdTech Specialist · Cập nhật: 2026-11-26 (F076 delta đọc: `active_attempt_id`, `difficulties[]` §2.5) · 2026-11-26 (F069: client §2.5) · 2026-11-24 (F076: challenge solo, room host dùng chung) · 2026-11-21 (ADR-0095: bỏ lớp, theo khối) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.4 · Owner: Game Systems Designer + EdTech Specialist · Cập nhật: 2026-12-06 (F145: §6 boss gán tenant qua API System Admin) · 2026-11-26 (F076 delta đọc: `active_attempt_id`, `difficulties[]` §2.5) · 2026-11-26 (F069: client §2.5) · 2026-11-24 (F076: challenge solo, room host dùng chung) · 2026-11-21 (ADR-0095: bỏ lớp, theo khối) · 2026-11-15
 > Liên quan: [PROGRESSION_SYSTEM](PROGRESSION_SYSTEM.md) · [INVENTORY_ECONOMY](INVENTORY_ECONOMY.md) · [QUEST_SYSTEM](QUEST_SYSTEM.md) · [PARTY_SYSTEM](../03-social-multiplayer/PARTY_SYSTEM.md) · [COMPETITION_SYSTEM](COMPETITION_SYSTEM.md) · [REALTIME_ARCHITECTURE](../06-architecture/REALTIME_ARCHITECTURE.md) · [ANTI_CHEAT](../10-security/ANTI_CHEAT.md) · [ADR-0016, ADR-0043, ADR-0048, ADR-0049](../adr/README.md)
 
 ## 1. Mục đích và phạm vi
@@ -193,6 +193,8 @@ Thư viện room host dùng chung (`src/backend/pkg/roomhost`, F076) [Confirmed]
 | `boss_encounter_contributions` | T | §3.4 — UNIQUE `(encounter_id, student_id, phase_id)` |
 
 Chi tiết: [DATABASE_DESIGN §2.8a](../07-backend/DATABASE_DESIGN.md).
+
+Boss là dữ liệu platform: tenant chỉ thấy boss khi có dòng gán active `infra.tenant_resource_assignments` (`resource_type = boss`) của `eduworld_game`; System Admin gán/gỡ gán qua `/api/v1/admin/tenant-assignments` (module identity định tuyến tới facade gán của module game, [ADMIN_PORTAL §3.7](../04-admin-portal/ADMIN_PORTAL.md#37-gán-dữ-liệu-cho-tenant-và-clone-giữa-tenant-adr-0029--chỉ-system-admin-workspace-d), ADR-0029, F145). Gỡ gán chỉ chặn encounter mới (`404`); encounter đang chạy giữ version đã ghim. Boss không clone sang tenant.
 
 ## 7. API đề xuất
 
