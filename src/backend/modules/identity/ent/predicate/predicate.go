@@ -60,6 +60,9 @@ type RolePermission func(*sql.Selector)
 // School is the predicate function for school builders.
 type School func(*sql.Selector)
 
+// SchoolImport is the predicate function for schoolimport builders.
+type SchoolImport func(*sql.Selector)
+
 // SelfRegistration is the predicate function for selfregistration builders.
 type SelfRegistration func(*sql.Selector)
 

@@ -37,7 +37,7 @@ func TestOrgQueries(t *testing.T) {
 		t.Fatal(err)
 	}
 	codec, _ := page.NewCodec([]byte(strings.Repeat("k", 32)))
-	q := query.Org{Model: read.OrgModel{Session: e.read}, Cursors: codec}
+	q := query.Org{Model: read.OrgModel{Session: e.read}, Cursors: codec, Audit: e.deps.Audit}
 	ta, tb := uuid.MustParse(a.tenant), uuid.MustParse(b.tenant)
 	schoolA1, schoolA2, schoolB := uuid.MustParse(a.school), uuid.MustParse(a.otherSchool), uuid.MustParse(b.school)
 
@@ -232,6 +232,18 @@ func TestOrgQueries(t *testing.T) {
 		_, err := q.GetStudentProfile(authztest.Ctx(ctx, authztest.Student(ta)), ids.New())
 		return err
 	}())
+	// T045: one student_profile.viewed for the allowed read (tenant A, ids only), none for the 404 and the 403.
+	if n := count(ctx, t, e.relay, `SELECT count(*) FROM infra.outbox_events WHERE event_type = 'audit.recorded'
+		AND envelope->'payload'->>'action' = 'student_profile.viewed'`); n != 1 {
+		t.Fatalf("student_profile.viewed audits = %d, want 1", n)
+	}
+	if n := count(ctx, t, e.relay, `SELECT count(*) FROM infra.outbox_events WHERE event_type = 'audit.recorded'
+		AND envelope->'payload'->>'action' = 'student_profile.viewed' AND envelope->>'tenant_id' = $1
+		AND envelope->'payload'->>'target_id' = $2 AND envelope->'payload'->>'school_id' = $3`, a.tenant, student.String(), a.school); n != 1 {
+		var env string
+		_ = e.relay.QueryRowContext(ctx, `SELECT envelope::text FROM infra.outbox_events WHERE envelope->'payload'->>'action' = 'student_profile.viewed'`).Scan(&env)
+		t.Fatalf("student_profile.viewed envelope = %s", env)
+	}
 }
 
 // dedupe returns the distinct values of xs (a page walk must not repeat a row).

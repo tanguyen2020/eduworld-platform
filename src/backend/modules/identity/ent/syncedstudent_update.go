@@ -199,6 +199,26 @@ func (_u *SyncedStudentUpdate) ClearNationalStudentIDHash() *SyncedStudentUpdate
 	return _u
 }
 
+// SetNationalStudentIDHashKid sets the "national_student_id_hash_kid" field.
+func (_u *SyncedStudentUpdate) SetNationalStudentIDHashKid(v string) *SyncedStudentUpdate {
+	_u.mutation.SetNationalStudentIDHashKid(v)
+	return _u
+}
+
+// SetNillableNationalStudentIDHashKid sets the "national_student_id_hash_kid" field if the given value is not nil.
+func (_u *SyncedStudentUpdate) SetNillableNationalStudentIDHashKid(v *string) *SyncedStudentUpdate {
+	if v != nil {
+		_u.SetNationalStudentIDHashKid(*v)
+	}
+	return _u
+}
+
+// ClearNationalStudentIDHashKid clears the value of the "national_student_id_hash_kid" field.
+func (_u *SyncedStudentUpdate) ClearNationalStudentIDHashKid() *SyncedStudentUpdate {
+	_u.mutation.ClearNationalStudentIDHashKid()
+	return _u
+}
+
 // SetLastHash sets the "last_hash" field.
 func (_u *SyncedStudentUpdate) SetLastHash(v string) *SyncedStudentUpdate {
 	_u.mutation.SetLastHash(v)
@@ -317,6 +337,11 @@ func (_u *SyncedStudentUpdate) check() error {
 			return &ValidationError{Name: "national_student_id_hash", err: fmt.Errorf(`ent: validator failed for field "SyncedStudent.national_student_id_hash": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.NationalStudentIDHashKid(); ok {
+		if err := syncedstudent.NationalStudentIDHashKidValidator(v); err != nil {
+			return &ValidationError{Name: "national_student_id_hash_kid", err: fmt.Errorf(`ent: validator failed for field "SyncedStudent.national_student_id_hash_kid": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.LastHash(); ok {
 		if err := syncedstudent.LastHashValidator(v); err != nil {
 			return &ValidationError{Name: "last_hash", err: fmt.Errorf(`ent: validator failed for field "SyncedStudent.last_hash": %w`, err)}
@@ -387,6 +412,12 @@ func (_u *SyncedStudentUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.NationalStudentIDHashCleared() {
 		_spec.ClearField(syncedstudent.FieldNationalStudentIDHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.NationalStudentIDHashKid(); ok {
+		_spec.SetField(syncedstudent.FieldNationalStudentIDHashKid, field.TypeString, value)
+	}
+	if _u.mutation.NationalStudentIDHashKidCleared() {
+		_spec.ClearField(syncedstudent.FieldNationalStudentIDHashKid, field.TypeString)
 	}
 	if value, ok := _u.mutation.LastHash(); ok {
 		_spec.SetField(syncedstudent.FieldLastHash, field.TypeString, value)
@@ -591,6 +622,26 @@ func (_u *SyncedStudentUpdateOne) ClearNationalStudentIDHash() *SyncedStudentUpd
 	return _u
 }
 
+// SetNationalStudentIDHashKid sets the "national_student_id_hash_kid" field.
+func (_u *SyncedStudentUpdateOne) SetNationalStudentIDHashKid(v string) *SyncedStudentUpdateOne {
+	_u.mutation.SetNationalStudentIDHashKid(v)
+	return _u
+}
+
+// SetNillableNationalStudentIDHashKid sets the "national_student_id_hash_kid" field if the given value is not nil.
+func (_u *SyncedStudentUpdateOne) SetNillableNationalStudentIDHashKid(v *string) *SyncedStudentUpdateOne {
+	if v != nil {
+		_u.SetNationalStudentIDHashKid(*v)
+	}
+	return _u
+}
+
+// ClearNationalStudentIDHashKid clears the value of the "national_student_id_hash_kid" field.
+func (_u *SyncedStudentUpdateOne) ClearNationalStudentIDHashKid() *SyncedStudentUpdateOne {
+	_u.mutation.ClearNationalStudentIDHashKid()
+	return _u
+}
+
 // SetLastHash sets the "last_hash" field.
 func (_u *SyncedStudentUpdateOne) SetLastHash(v string) *SyncedStudentUpdateOne {
 	_u.mutation.SetLastHash(v)
@@ -722,6 +773,11 @@ func (_u *SyncedStudentUpdateOne) check() error {
 			return &ValidationError{Name: "national_student_id_hash", err: fmt.Errorf(`ent: validator failed for field "SyncedStudent.national_student_id_hash": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.NationalStudentIDHashKid(); ok {
+		if err := syncedstudent.NationalStudentIDHashKidValidator(v); err != nil {
+			return &ValidationError{Name: "national_student_id_hash_kid", err: fmt.Errorf(`ent: validator failed for field "SyncedStudent.national_student_id_hash_kid": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.LastHash(); ok {
 		if err := syncedstudent.LastHashValidator(v); err != nil {
 			return &ValidationError{Name: "last_hash", err: fmt.Errorf(`ent: validator failed for field "SyncedStudent.last_hash": %w`, err)}
@@ -809,6 +865,12 @@ func (_u *SyncedStudentUpdateOne) sqlSave(ctx context.Context) (_node *SyncedStu
 	}
 	if _u.mutation.NationalStudentIDHashCleared() {
 		_spec.ClearField(syncedstudent.FieldNationalStudentIDHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.NationalStudentIDHashKid(); ok {
+		_spec.SetField(syncedstudent.FieldNationalStudentIDHashKid, field.TypeString, value)
+	}
+	if _u.mutation.NationalStudentIDHashKidCleared() {
+		_spec.ClearField(syncedstudent.FieldNationalStudentIDHashKid, field.TypeString)
 	}
 	if value, ok := _u.mutation.LastHash(); ok {
 		_spec.SetField(syncedstudent.FieldLastHash, field.TypeString, value)

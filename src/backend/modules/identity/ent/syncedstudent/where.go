@@ -130,6 +130,11 @@ func NationalStudentIDHash(v string) predicate.SyncedStudent {
 	return predicate.SyncedStudent(sql.FieldEQ(FieldNationalStudentIDHash, v))
 }
 
+// NationalStudentIDHashKid applies equality check predicate on the "national_student_id_hash_kid" field. It's identical to NationalStudentIDHashKidEQ.
+func NationalStudentIDHashKid(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldEQ(FieldNationalStudentIDHashKid, v))
+}
+
 // LastHash applies equality check predicate on the "last_hash" field. It's identical to LastHashEQ.
 func LastHash(v string) predicate.SyncedStudent {
 	return predicate.SyncedStudent(sql.FieldEQ(FieldLastHash, v))
@@ -928,6 +933,81 @@ func NationalStudentIDHashEqualFold(v string) predicate.SyncedStudent {
 // NationalStudentIDHashContainsFold applies the ContainsFold predicate on the "national_student_id_hash" field.
 func NationalStudentIDHashContainsFold(v string) predicate.SyncedStudent {
 	return predicate.SyncedStudent(sql.FieldContainsFold(FieldNationalStudentIDHash, v))
+}
+
+// NationalStudentIDHashKidEQ applies the EQ predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidEQ(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldEQ(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidNEQ applies the NEQ predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidNEQ(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldNEQ(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidIn applies the In predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidIn(vs ...string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldIn(FieldNationalStudentIDHashKid, vs...))
+}
+
+// NationalStudentIDHashKidNotIn applies the NotIn predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidNotIn(vs ...string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldNotIn(FieldNationalStudentIDHashKid, vs...))
+}
+
+// NationalStudentIDHashKidGT applies the GT predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidGT(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldGT(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidGTE applies the GTE predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidGTE(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldGTE(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidLT applies the LT predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidLT(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldLT(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidLTE applies the LTE predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidLTE(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldLTE(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidContains applies the Contains predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidContains(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldContains(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidHasPrefix applies the HasPrefix predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidHasPrefix(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldHasPrefix(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidHasSuffix applies the HasSuffix predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidHasSuffix(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldHasSuffix(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidIsNil applies the IsNil predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidIsNil() predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldIsNull(FieldNationalStudentIDHashKid))
+}
+
+// NationalStudentIDHashKidNotNil applies the NotNil predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidNotNil() predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldNotNull(FieldNationalStudentIDHashKid))
+}
+
+// NationalStudentIDHashKidEqualFold applies the EqualFold predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidEqualFold(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldEqualFold(FieldNationalStudentIDHashKid, v))
+}
+
+// NationalStudentIDHashKidContainsFold applies the ContainsFold predicate on the "national_student_id_hash_kid" field.
+func NationalStudentIDHashKidContainsFold(v string) predicate.SyncedStudent {
+	return predicate.SyncedStudent(sql.FieldContainsFold(FieldNationalStudentIDHashKid, v))
 }
 
 // LastHashEQ applies the EQ predicate on the "last_hash" field.

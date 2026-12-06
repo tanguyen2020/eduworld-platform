@@ -30,6 +30,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/role"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/rolepermission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/school"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/schoolimport"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/selfregistration"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnectionschool"
@@ -123,6 +124,7 @@ func checkColumn(t, c string) error {
 			role.Table:                     role.ValidColumn,
 			rolepermission.Table:           rolepermission.ValidColumn,
 			school.Table:                   school.ValidColumn,
+			schoolimport.Table:             schoolimport.ValidColumn,
 			selfregistration.Table:         selfregistration.ValidColumn,
 			sisconnection.Table:            sisconnection.ValidColumn,
 			sisconnectionschool.Table:      sisconnectionschool.ValidColumn,

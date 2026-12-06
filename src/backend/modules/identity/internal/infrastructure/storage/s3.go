@@ -5,6 +5,7 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -46,7 +47,10 @@ type S3 struct {
 	clock func() time.Time
 }
 
-var _ port.ObjectStorage = (*S3)(nil)
+var (
+	_ port.ObjectStorage = (*S3)(nil)
+	_ port.ObjectWriter  = (*S3)(nil)
+)
 
 var errTransient = errors.New("s3: transient")
 
@@ -94,6 +98,15 @@ func (s *S3) Head(ctx context.Context, key string) (int64, error) {
 	return resp.ContentLength, nil
 }
 
+// Put stores data under key (private object, PUT of the same bytes is idempotent so it is retried like HEAD/GET).
+func (s *S3) Put(ctx context.Context, key string, data []byte) error {
+	resp, err := s.doBody(ctx, http.MethodPut, key, data)
+	if err != nil {
+		return err
+	}
+	return resp.Body.Close()
+}
+
 // Open streams the object; the caller closes it.
 func (s *S3) Open(ctx context.Context, key string) (io.ReadCloser, error) {
 	resp, err := s.do(ctx, http.MethodGet, key)
@@ -107,13 +120,26 @@ func (s *S3) Open(ctx context.Context, key string) (io.ReadCloser, error) {
 type result struct{ resp *http.Response }
 
 func (s *S3) do(ctx context.Context, method, key string) (*http.Response, error) {
+	return s.doBody(ctx, method, key, nil)
+}
+
+// doBody runs one signed request (body nil for HEAD/GET); every attempt sends the whole body again.
+func (s *S3) doBody(ctx context.Context, method, key string, body []byte) (*http.Response, error) {
 	r, err := s.exec.WithContext(ctx).Get(func() (result, error) {
 		cctx, cancel := context.WithTimeout(ctx, s.cfg.Timeout)
 		uri := s.objectURI(key)
-		req, err := http.NewRequestWithContext(cctx, method, s.base.Scheme+"://"+s.base.Host+uri, nil)
+		var rd io.Reader
+		if body != nil {
+			rd = bytes.NewReader(body)
+		}
+		req, err := http.NewRequestWithContext(cctx, method, s.base.Scheme+"://"+s.base.Host+uri, rd)
 		if err != nil {
 			cancel()
 			return result{}, err
+		}
+		if body != nil {
+			req.ContentLength = int64(len(body))
+			req.Header.Set("Content-Type", "text/csv")
 		}
 		signHeaders(s.cfg, req, s.base.Host, uri, s.clock().UTC())
 		resp, err := s.http.Do(req)

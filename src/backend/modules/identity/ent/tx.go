@@ -48,6 +48,8 @@ type Tx struct {
 	RolePermission *RolePermissionClient
 	// School is the client for interacting with the School builders.
 	School *SchoolClient
+	// SchoolImport is the client for interacting with the SchoolImport builders.
+	SchoolImport *SchoolImportClient
 	// SelfRegistration is the client for interacting with the SelfRegistration builders.
 	SelfRegistration *SelfRegistrationClient
 	// SisConnection is the client for interacting with the SisConnection builders.
@@ -227,6 +229,7 @@ func (tx *Tx) init() {
 	tx.Role = NewRoleClient(tx.config)
 	tx.RolePermission = NewRolePermissionClient(tx.config)
 	tx.School = NewSchoolClient(tx.config)
+	tx.SchoolImport = NewSchoolImportClient(tx.config)
 	tx.SelfRegistration = NewSelfRegistrationClient(tx.config)
 	tx.SisConnection = NewSisConnectionClient(tx.config)
 	tx.SisConnectionSchool = NewSisConnectionSchoolClient(tx.config)

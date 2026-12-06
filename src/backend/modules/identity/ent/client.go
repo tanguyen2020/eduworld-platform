@@ -33,6 +33,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/role"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/rolepermission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/school"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/schoolimport"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/selfregistration"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnectionschool"
@@ -93,6 +94,8 @@ type Client struct {
 	RolePermission *RolePermissionClient
 	// School is the client for interacting with the School builders.
 	School *SchoolClient
+	// SchoolImport is the client for interacting with the SchoolImport builders.
+	SchoolImport *SchoolImportClient
 	// SelfRegistration is the client for interacting with the SelfRegistration builders.
 	SelfRegistration *SelfRegistrationClient
 	// SisConnection is the client for interacting with the SisConnection builders.
@@ -152,6 +155,7 @@ func (c *Client) init() {
 	c.Role = NewRoleClient(c.config)
 	c.RolePermission = NewRolePermissionClient(c.config)
 	c.School = NewSchoolClient(c.config)
+	c.SchoolImport = NewSchoolImportClient(c.config)
 	c.SelfRegistration = NewSelfRegistrationClient(c.config)
 	c.SisConnection = NewSisConnectionClient(c.config)
 	c.SisConnectionSchool = NewSisConnectionSchoolClient(c.config)
@@ -280,6 +284,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Role:                     NewRoleClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
 		School:                   NewSchoolClient(cfg),
+		SchoolImport:             NewSchoolImportClient(cfg),
 		SelfRegistration:         NewSelfRegistrationClient(cfg),
 		SisConnection:            NewSisConnectionClient(cfg),
 		SisConnectionSchool:      NewSisConnectionSchoolClient(cfg),
@@ -332,6 +337,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Role:                     NewRoleClient(cfg),
 		RolePermission:           NewRolePermissionClient(cfg),
 		School:                   NewSchoolClient(cfg),
+		SchoolImport:             NewSchoolImportClient(cfg),
 		SelfRegistration:         NewSelfRegistrationClient(cfg),
 		SisConnection:            NewSisConnectionClient(cfg),
 		SisConnectionSchool:      NewSisConnectionSchoolClient(cfg),
@@ -380,10 +386,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GameAuthSession, c.LoginEvent, c.ParentLinkToken, c.Permission,
 		c.PortalPasswordResetToken, c.Province, c.ProvinceSuccession,
 		c.ReconciliationIssue, c.RecoveryAttempt, c.RecoveryCode, c.Role,
-		c.RolePermission, c.School, c.SelfRegistration, c.SisConnection,
-		c.SisConnectionSchool, c.SisIdentityLink, c.SisImport, c.SisLink,
-		c.StagingRecord, c.Student, c.StudentLoginKey, c.SyncRecordError, c.SyncRun,
-		c.SyncedStudent, c.Tenant, c.User, c.UserRole,
+		c.RolePermission, c.School, c.SchoolImport, c.SelfRegistration,
+		c.SisConnection, c.SisConnectionSchool, c.SisIdentityLink, c.SisImport,
+		c.SisLink, c.StagingRecord, c.Student, c.StudentLoginKey, c.SyncRecordError,
+		c.SyncRun, c.SyncedStudent, c.Tenant, c.User, c.UserRole,
 	} {
 		n.Use(hooks...)
 	}
@@ -397,10 +403,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GameAuthSession, c.LoginEvent, c.ParentLinkToken, c.Permission,
 		c.PortalPasswordResetToken, c.Province, c.ProvinceSuccession,
 		c.ReconciliationIssue, c.RecoveryAttempt, c.RecoveryCode, c.Role,
-		c.RolePermission, c.School, c.SelfRegistration, c.SisConnection,
-		c.SisConnectionSchool, c.SisIdentityLink, c.SisImport, c.SisLink,
-		c.StagingRecord, c.Student, c.StudentLoginKey, c.SyncRecordError, c.SyncRun,
-		c.SyncedStudent, c.Tenant, c.User, c.UserRole,
+		c.RolePermission, c.School, c.SchoolImport, c.SelfRegistration,
+		c.SisConnection, c.SisConnectionSchool, c.SisIdentityLink, c.SisImport,
+		c.SisLink, c.StagingRecord, c.Student, c.StudentLoginKey, c.SyncRecordError,
+		c.SyncRun, c.SyncedStudent, c.Tenant, c.User, c.UserRole,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -445,6 +451,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.RolePermission.mutate(ctx, m)
 	case *SchoolMutation:
 		return c.School.mutate(ctx, m)
+	case *SchoolImportMutation:
+		return c.SchoolImport.mutate(ctx, m)
 	case *SelfRegistrationMutation:
 		return c.SelfRegistration.mutate(ctx, m)
 	case *SisConnectionMutation:
@@ -2910,6 +2918,141 @@ func (c *SchoolClient) mutate(ctx context.Context, m *SchoolMutation) (Value, er
 	}
 }
 
+// SchoolImportClient is a client for the SchoolImport schema.
+type SchoolImportClient struct {
+	config
+}
+
+// NewSchoolImportClient returns a client for the SchoolImport from the given config.
+func NewSchoolImportClient(c config) *SchoolImportClient {
+	return &SchoolImportClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `schoolimport.Hooks(f(g(h())))`.
+func (c *SchoolImportClient) Use(hooks ...Hook) {
+	c.hooks.SchoolImport = append(c.hooks.SchoolImport, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `schoolimport.Intercept(f(g(h())))`.
+func (c *SchoolImportClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SchoolImport = append(c.inters.SchoolImport, interceptors...)
+}
+
+// Create returns a builder for creating a SchoolImport entity.
+func (c *SchoolImportClient) Create() *SchoolImportCreate {
+	mutation := newSchoolImportMutation(c.config, OpCreate)
+	return &SchoolImportCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SchoolImport entities.
+func (c *SchoolImportClient) CreateBulk(builders ...*SchoolImportCreate) *SchoolImportCreateBulk {
+	return &SchoolImportCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SchoolImportClient) MapCreateBulk(slice any, setFunc func(*SchoolImportCreate, int)) *SchoolImportCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SchoolImportCreateBulk{err: fmt.Errorf("calling to SchoolImportClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SchoolImportCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SchoolImportCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SchoolImport.
+func (c *SchoolImportClient) Update() *SchoolImportUpdate {
+	mutation := newSchoolImportMutation(c.config, OpUpdate)
+	return &SchoolImportUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SchoolImportClient) UpdateOne(_m *SchoolImport) *SchoolImportUpdateOne {
+	mutation := newSchoolImportMutation(c.config, OpUpdateOne, withSchoolImport(_m))
+	return &SchoolImportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SchoolImportClient) UpdateOneID(id uuid.UUID) *SchoolImportUpdateOne {
+	mutation := newSchoolImportMutation(c.config, OpUpdateOne, withSchoolImportID(id))
+	return &SchoolImportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SchoolImport.
+func (c *SchoolImportClient) Delete() *SchoolImportDelete {
+	mutation := newSchoolImportMutation(c.config, OpDelete)
+	return &SchoolImportDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SchoolImportClient) DeleteOne(_m *SchoolImport) *SchoolImportDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SchoolImportClient) DeleteOneID(id uuid.UUID) *SchoolImportDeleteOne {
+	builder := c.Delete().Where(schoolimport.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SchoolImportDeleteOne{builder}
+}
+
+// Query returns a query builder for SchoolImport.
+func (c *SchoolImportClient) Query() *SchoolImportQuery {
+	return &SchoolImportQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSchoolImport},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SchoolImport entity by its id.
+func (c *SchoolImportClient) Get(ctx context.Context, id uuid.UUID) (*SchoolImport, error) {
+	return c.Query().Where(schoolimport.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SchoolImportClient) GetX(ctx context.Context, id uuid.UUID) *SchoolImport {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SchoolImportClient) Hooks() []Hook {
+	hooks := c.hooks.SchoolImport
+	return append(hooks[:len(hooks):len(hooks)], schoolimport.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *SchoolImportClient) Interceptors() []Interceptor {
+	inters := c.inters.SchoolImport
+	return append(inters[:len(inters):len(inters)], schoolimport.Interceptors[:]...)
+}
+
+func (c *SchoolImportClient) mutate(ctx context.Context, m *SchoolImportMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SchoolImportCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SchoolImportUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SchoolImportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SchoolImportDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SchoolImport mutation op: %q", m.Op())
+	}
+}
+
 // SelfRegistrationClient is a client for the SelfRegistration schema.
 type SelfRegistrationClient struct {
 	config
@@ -4939,19 +5082,19 @@ type (
 		AcademicYear, AccountLock, Country, EmailDelivery, ExternalIdentity,
 		GameAuthSession, LoginEvent, ParentLinkToken, Permission,
 		PortalPasswordResetToken, Province, ProvinceSuccession, ReconciliationIssue,
-		RecoveryAttempt, RecoveryCode, Role, RolePermission, School, SelfRegistration,
-		SisConnection, SisConnectionSchool, SisIdentityLink, SisImport, SisLink,
-		StagingRecord, Student, StudentLoginKey, SyncRecordError, SyncRun,
-		SyncedStudent, Tenant, User, UserRole []ent.Hook
+		RecoveryAttempt, RecoveryCode, Role, RolePermission, School, SchoolImport,
+		SelfRegistration, SisConnection, SisConnectionSchool, SisIdentityLink,
+		SisImport, SisLink, StagingRecord, Student, StudentLoginKey, SyncRecordError,
+		SyncRun, SyncedStudent, Tenant, User, UserRole []ent.Hook
 	}
 	inters struct {
 		AcademicYear, AccountLock, Country, EmailDelivery, ExternalIdentity,
 		GameAuthSession, LoginEvent, ParentLinkToken, Permission,
 		PortalPasswordResetToken, Province, ProvinceSuccession, ReconciliationIssue,
-		RecoveryAttempt, RecoveryCode, Role, RolePermission, School, SelfRegistration,
-		SisConnection, SisConnectionSchool, SisIdentityLink, SisImport, SisLink,
-		StagingRecord, Student, StudentLoginKey, SyncRecordError, SyncRun,
-		SyncedStudent, Tenant, User, UserRole []ent.Interceptor
+		RecoveryAttempt, RecoveryCode, Role, RolePermission, School, SchoolImport,
+		SelfRegistration, SisConnection, SisConnectionSchool, SisIdentityLink,
+		SisImport, SisLink, StagingRecord, Student, StudentLoginKey, SyncRecordError,
+		SyncRun, SyncedStudent, Tenant, User, UserRole []ent.Interceptor
 	}
 )
 
@@ -4976,6 +5119,7 @@ var (
 		Role:                     tableSchemas[1],
 		RolePermission:           tableSchemas[1],
 		School:                   tableSchemas[2],
+		SchoolImport:             tableSchemas[3],
 		SelfRegistration:         tableSchemas[1],
 		SisConnection:            tableSchemas[4],
 		SisConnectionSchool:      tableSchemas[4],

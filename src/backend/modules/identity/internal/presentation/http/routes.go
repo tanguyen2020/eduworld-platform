@@ -30,19 +30,21 @@ type Handlers struct {
 	CreateCommonStudents command.CreateCommonStudentsHandler
 	Catalog              command.Catalog
 	Org                  query.Org
-	Sis                  query.Sis                      // F011
-	ResolveSisIssue      command.ResolveSisIssueHandler // F011
-	CreateSisImport      command.CreateSisImportHandler // F011
-	SisImports           query.SisImports               // F011
-	SisAdmin             query.SisAdmin                 // F011
-	SisConnections       SisConnectionsHandler          // F011 (command.SisConnections)
-	Me                   query.Me                       // F012
-	UserRoles            command.UserRoles              // F012
-	UserRoleList         query.UserRoles                // F012
-	Staff                command.Staff                  // F012
-	UserList             query.TenantUsers              // F012
-	Roles                command.Roles                  // F012
-	RoleList             query.Roles                    // F012
+	Sis                  query.Sis                         // F011
+	ResolveSisIssue      command.ResolveSisIssueHandler    // F011
+	CreateSisImport      command.CreateSisImportHandler    // F011
+	SisImports           query.SisImports                  // F011
+	CreateSchoolImport   command.CreateSchoolImportHandler // F011 T039
+	SchoolImports        query.SchoolImports               // F011 T039
+	SisAdmin             query.SisAdmin                    // F011
+	SisConnections       SisConnectionsHandler             // F011 (command.SisConnections)
+	Me                   query.Me                          // F012
+	UserRoles            command.UserRoles                 // F012
+	UserRoleList         query.UserRoles                   // F012
+	Staff                command.Staff                     // F012
+	UserList             query.TenantUsers                 // F012
+	Roles                command.Roles                     // F012
+	RoleList             query.Roles                       // F012
 }
 
 func op(id, method, pattern string, tenant httpx.TenantMode, idem httpx.IdempotencyMode, status int) httpx.Operation {
@@ -86,6 +88,8 @@ var Operations = map[string]httpx.Operation{
 	"setSisConnectionSchools":       op("setSisConnectionSchools", http.MethodPut, "/admin/sis/connections/{connection_id}/schools", httpx.TenantOptional, httpx.IdempotencyRequired, 200),
 	"listSisSyncRuns":               op("listSisSyncRuns", http.MethodGet, "/sis/connections/{connection_id}/sync-runs", httpx.TenantNone, httpx.IdempotencyNone, 200),
 	"getSisSyncRun":                 op("getSisSyncRun", http.MethodGet, "/sis/runs/{run_id}", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"importSchools":                 op("importSchools", http.MethodPost, "/admin/schools:import", httpx.TenantRequired, httpx.IdempotencyRequired, 202),
+	"getSchoolImport":               op("getSchoolImport", http.MethodGet, "/admin/school-imports/{import_id}", httpx.TenantNone, httpx.IdempotencyNone, 200),
 	// F052-1: school-scoped public routes of Workspace C (owners F010, F011)
 	"listTenantGradeStudents": op("listTenantGradeStudents", http.MethodGet, "/tenant/schools/{school_id}/grades/{grade_level}/students",
 		httpx.TenantRequired, httpx.IdempotencyNone, 200),
@@ -139,10 +143,12 @@ var portalStaffOps = []string{
 	"createTenant",
 	"deletePlatformRole",
 	"getPlatformRole",
+	"getSchoolImport",
 	"getSisImport",
 	"getSisSyncRun",
 	"getTenantSchool",
 	"grantPlatformUserRole",
+	"importSchools",
 	"listAdminTenantSchools",
 	"listAllPermissions",
 	"listAllUserRoles",

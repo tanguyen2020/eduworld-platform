@@ -230,8 +230,8 @@ func TestCoreAPIMountsEveryImplementedOperation(t *testing.T) {
 func TestWorkerProfilesRegisterRelaysConsumersAndJobs(t *testing.T) {
 	jobs := map[string][]string{
 		"identity": {"partition-maintainer", "audit-retention", "student-inactive-cleanup", "saga-retry", "retention-anonymizer",
-			"platform-saga", "org-membership-reconcile", "user-role-expiry", "sis-import-watch", "sis-staging-anonymizer",
-			"email-sender"},
+			"platform-saga", "org-membership-reconcile", "user-role-expiry", "sis-import-watch", "school-import-watch",
+			"sis-staging-anonymizer", "email-sender"},
 		"learning": {"import-jobs", "content-scheduled-publish", "attempt-lifecycle", "learning-events-partitions", "regrade-runner",
 			"recommendation-nightly", "assignment-scheduler", "exam-window", "exam-autosubmit", "dashboard-day-close", "read-model-refresh",
 			"report-jobs", "item-analysis-nightly", "calibration-weekly", "reference-levels-nightly", "efficacy-wave-monitor", "efficacy-reports", "experiment-guardrail", "experiment-lifecycle"},
@@ -383,7 +383,7 @@ func repoRoot(t *testing.T) string {
 
 // ADR-0110: SIS beyond CSV import is deferred. By default (EW_SIS_CONTRACT_ENABLED unset) the worker declares no
 // sis-scheduler job and module identity exposes no SIS webhook; EW_SIS_CONTRACT_ENABLED=true brings both back.
-// The CSV import jobs (sis-import-watch, sis-staging-anonymizer) run either way.
+// The CSV import jobs (sis-import-watch, school-import-watch, sis-staging-anonymizer) run either way.
 func TestSisContractDeferredByDefault(t *testing.T) {
 	for _, on := range []bool{false, true} {
 		t.Run(map[bool]string{false: "default", true: "enabled"}[on], func(t *testing.T) {
@@ -403,7 +403,7 @@ func TestSisContractDeferredByDefault(t *testing.T) {
 			if d, ok := js["identity.sis-scheduler"]; ok != on || (on && !d.Active) {
 				t.Errorf("sis-scheduler declared=%v %+v, want declared and active=%v", ok, d, on)
 			}
-			for _, j := range []string{"identity.sis-import-watch", "identity.sis-staging-anonymizer"} {
+			for _, j := range []string{"identity.sis-import-watch", "identity.school-import-watch", "identity.sis-staging-anonymizer"} {
 				if d, ok := js[j]; !ok || !d.Active {
 					t.Errorf("CSV import job %s: declared=%v %+v (want active)", j, ok, d)
 				}

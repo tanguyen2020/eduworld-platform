@@ -16,6 +16,7 @@ import (
 	portwrite "github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/write"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/query"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/saga"
+	sisdomain "github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/sis"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/auditmaint"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/cache"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/infrastructure/featuretoggle"
@@ -257,8 +258,9 @@ func build(r *module.Registry, m *Module, in Imports) error {
 		Missing: write.SisSyncRepo{}, Transfers: write.SisSyncRepo{}, Students: write.StudentRepo{},
 		Rules: write.SisSyncRepo{}, Events: events, Audit: auditor, Observer: metrics.Runs{}, History: write.LifecycleRepo{},
 		Locks: write.AccountLockRepo{}}
-	if k := cfg.String("EW_SIS_ID_HASH_KEY"); k != "" {
-		run.IDHashKey = []byte(k)
+	// OQ F011-2: keys with kid (current first) + the older single key; a malformed list stops the start.
+	if run.IDHashKeys, err = sisdomain.IDHashKeysFromEnv(cfg.String("EW_SIS_ID_HASH_KEYS"), cfg.String("EW_SIS_ID_HASH_KEY")); err != nil {
+		return err
 	}
 	sisContract := command.SisContract{UoW: core.UoW, Connections: write.SisConnectionRepo{}, Repo: write.SisContractRepo{},
 		Schools: write.SchoolRepo{}, Providers: providers, Audit: auditor, AllowHTTP: sisCfg.AllowHTTPBaseURL}
@@ -386,15 +388,18 @@ func build(r *module.Registry, m *Module, in Imports) error {
 		CreateCommonStudents: command.CreateCommonStudents{UoW: core.UoW, Tenants: write.TenantRepo{}, Accounts: write.AccountRepo{}, Students: write.StudentRepo{}, KC: kc,
 			Events: events, Audit: auditor, LocalIssuer: localIssuer},
 		Catalog:         command.Catalog{CatalogDeps: command.CatalogDeps{UoW: core.UoW, Catalog: write.CatalogWriter{}, Events: events, Audit: auditor}},
-		Org:             query.Org{Model: read.OrgModel{Session: core.ReadSession}, Cursors: cursors},
+		Org:             query.Org{Model: read.OrgModel{Session: core.ReadSession}, Cursors: cursors, Audit: core.Recorder},
 		Sis:             query.Sis{Issues: read.SisIssueModel{Session: core.ReadSession}, Cursors: cursors},
 		ResolveSisIssue: command.ResolveSisIssue{UoW: core.UoW, Issues: write.SisSyncRepo{}, Events: events, Audit: auditor},
 		CreateSisImport: command.CreateSisImport{UoW: core.UoW, Imports: write.SisSyncRepo{}, Storage: objects, Audit: auditor},
 		SisImports:      query.SisImports{Model: read.SisImportModel{Session: core.ReadSession}},
-		SisAdmin:        query.SisAdmin{Model: read.SisAdminModel{Session: core.ReadSession}, Cursors: cursors},
-		SisConnections:  command.SisConnections{UoW: core.UoW, Connections: write.SisConnectionRepo{}, Audit: auditor, Contract: &sisContract, Cursors: cursors},
-		Me:              query.Me{Model: principals, Workspaces: workspaces, Toggles: toggles, Features: toggles},
-		UserRoles:       userRoles, UserRoleList: query.UserRoles{Model: principals, Cursors: cursors},
+		// F011 T039: asynchronous school import (file in the private bucket, job IDENTITY_SIS_JOBS school_import).
+		CreateSchoolImport: command.CreateSchoolImport{UoW: core.UoW, Imports: write.SchoolImportRepo{}, Storage: objects, Jobs: queue, Audit: auditor},
+		SchoolImports:      query.SchoolImports{Model: read.SchoolImportModel{Session: core.ReadSession}},
+		SisAdmin:           query.SisAdmin{Model: read.SisAdminModel{Session: core.ReadSession}, Cursors: cursors},
+		SisConnections:     command.SisConnections{UoW: core.UoW, Connections: write.SisConnectionRepo{}, Audit: auditor, Contract: &sisContract, Cursors: cursors},
+		Me:                 query.Me{Model: principals, Workspaces: workspaces, Toggles: toggles, Features: toggles},
+		UserRoles:          userRoles, UserRoleList: query.UserRoles{Model: principals, Cursors: cursors},
 		Staff: command.Staff{UoW: core.UoW, Repo: write.StaffRepo{}, Roles: userRoles, KC: kc, Events: events, Audit: auditor,
 			LocalIssuer: localIssuer},
 		UserList: query.TenantUsers{Model: principals, Cursors: cursors},
@@ -518,6 +523,8 @@ func build(r *module.Registry, m *Module, in Imports) error {
 	}
 	process := command.ProcessSisImport{UoW: core.UoW, Imports: write.SisSyncRepo{}, Storage: objects,
 		Scanner: scanner.ClamAV{Addr: cfg.String("EW_CLAMAV_ADDR")}, Parser: csvreader.Parser{V: validator}, Run: run, Audit: auditor}
+	schoolImport := command.ProcessSchoolImport{UoW: core.UoW, Imports: write.SchoolImportRepo{}, Storage: objects,
+		Scanner: scanner.ClamAV{Addr: cfg.String("EW_CLAMAV_ADDR")}, Import: command.ImportSchools{SchoolDeps: sd, Savepoints: core.UoW}, Audit: auditor}
 	r.Background(Name, module.KindConsumer, "identity.sis_jobs", r.RunsEvents(), func(ctx context.Context) error {
 		if err := messaging.EnsureSisJobsStream(ctx, js, cfg.Int("EW_NATS_STREAM_REPLICAS", 1)); err != nil {
 			return err
@@ -525,7 +532,8 @@ func build(r *module.Registry, m *Module, in Imports) error {
 		return messaging.ConsumeSisJobs(ctx, js, messaging.SisJobHandlers{LoginRefresh: ls.Refresh, CsvImport: func(ctx context.Context, j port.CsvImportJob) error {
 			return process.Handle(ctx, j.TenantID, j.ImportID)
 		},
-			ScheduledSync: sisSync.Execute, WebhookBatch: sisSync.ExecuteWebhook})
+			ScheduledSync: sisSync.Execute, WebhookBatch: sisSync.ExecuteWebhook,
+			SchoolImport: func(ctx context.Context, j port.SchoolImportJob) error { return schoolImport.Handle(ctx, j.ImportID) }})
 	})
 
 	// Worker jobs.
@@ -549,13 +557,15 @@ func build(r *module.Registry, m *Module, in Imports) error {
 	r.Job(Name, "platform-saga", job.PlatformSagaInterval, module.JobFunc(job.PlatformSaga(sagas)))
 	r.Job(Name, command.ReconcileJobName, OrgReconcileInterval, func(ctx context.Context) (int, error) {
 		rep, err := command.ReconcileOrganizations{Reader: read.OrgMembershipModel{Session: core.ReadSession, LocalIssuer: localIssuer}, KC: kc,
-			UoW: core.UoW, Audit: auditor}.Handle(ctx)
+			UoW: core.UoW, Issues: write.SisSyncRepo{}, Events: events, Audit: auditor}.Handle(ctx)
 		return rep.Removed, err
 	})
 	r.Job(Name, "user-role-expiry", UserRoleExpiryInterval, command.ExpireUserRoles{UoW: core.UoW, Expiry: write.UserRoleRepo{},
 		Repo: write.UserRoleRepo{}, Events: events, Audit: auditor}.RunOnce)
 	r.Job(Name, "sis-import-watch", job.SisImportWatchInterval, command.WatchSisImports{UoW: core.UoW, Imports: write.SisSyncRepo{},
 		Storage: objects, Jobs: queue}.RunOnce)
+	r.Job(Name, "school-import-watch", job.SisImportWatchInterval, command.WatchSchoolImports{UoW: core.UoW, Imports: write.SchoolImportRepo{},
+		Jobs: queue, Audit: auditor}.RunOnce)
 	r.Job(Name, "sis-staging-anonymizer", job.SisStagingAnonymizeTick, command.AnonymizeSisStaging{UoW: core.UoW,
 		Staging: write.SisSyncRepo{}}.RunOnce)
 	r.Job(Name, "email-sender", command.EmailSenderInterval, staffMail.SendDue) // F124: staff emails with retries

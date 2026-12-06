@@ -25,6 +25,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/rolepermission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/schema"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/school"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/schoolimport"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/selfregistration"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnectionschool"
@@ -992,6 +993,79 @@ func init() {
 	schoolDescID := schoolMixinFields0[0].Descriptor()
 	// school.DefaultID holds the default value on creation for the id field.
 	school.DefaultID = schoolDescID.Default.(func() uuid.UUID)
+	schoolimportMixin := schema.SchoolImport{}.Mixin()
+	schoolimportMixinHooks0 := schoolimportMixin[0].Hooks()
+	schoolimport.Hooks[0] = schoolimportMixinHooks0[0]
+	schoolimportMixinInters0 := schoolimportMixin[0].Interceptors()
+	schoolimport.Interceptors[0] = schoolimportMixinInters0[0]
+	schoolimportMixinFields0 := schoolimportMixin[0].Fields()
+	_ = schoolimportMixinFields0
+	schoolimportFields := schema.SchoolImport{}.Fields()
+	_ = schoolimportFields
+	// schoolimportDescCreatedAt is the schema descriptor for created_at field.
+	schoolimportDescCreatedAt := schoolimportMixinFields0[1].Descriptor()
+	// schoolimport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	schoolimport.DefaultCreatedAt = schoolimportDescCreatedAt.Default.(func() time.Time)
+	// schoolimportDescUpdatedAt is the schema descriptor for updated_at field.
+	schoolimportDescUpdatedAt := schoolimportMixinFields0[3].Descriptor()
+	// schoolimport.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	schoolimport.DefaultUpdatedAt = schoolimportDescUpdatedAt.Default.(func() time.Time)
+	// schoolimport.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	schoolimport.UpdateDefaultUpdatedAt = schoolimportDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// schoolimportDescDeleteReason is the schema descriptor for delete_reason field.
+	schoolimportDescDeleteReason := schoolimportMixinFields0[7].Descriptor()
+	// schoolimport.DeleteReasonValidator is a validator for the "delete_reason" field. It is called by the builders before save.
+	schoolimport.DeleteReasonValidator = schoolimportDescDeleteReason.Validators[0].(func(string) error)
+	// schoolimportDescVersion is the schema descriptor for version field.
+	schoolimportDescVersion := schoolimportMixinFields0[8].Descriptor()
+	// schoolimport.DefaultVersion holds the default value on creation for the version field.
+	schoolimport.DefaultVersion = schoolimportDescVersion.Default.(int64)
+	// schoolimportDescStorageKey is the schema descriptor for storage_key field.
+	schoolimportDescStorageKey := schoolimportFields[2].Descriptor()
+	// schoolimport.StorageKeyValidator is a validator for the "storage_key" field. It is called by the builders before save.
+	schoolimport.StorageKeyValidator = schoolimportDescStorageKey.Validators[0].(func(string) error)
+	// schoolimportDescFileSha256 is the schema descriptor for file_sha256 field.
+	schoolimportDescFileSha256 := schoolimportFields[3].Descriptor()
+	// schoolimport.FileSha256Validator is a validator for the "file_sha256" field. It is called by the builders before save.
+	schoolimport.FileSha256Validator = schoolimportDescFileSha256.Validators[0].(func(string) error)
+	// schoolimportDescDryRun is the schema descriptor for dry_run field.
+	schoolimportDescDryRun := schoolimportFields[5].Descriptor()
+	// schoolimport.DefaultDryRun holds the default value on creation for the dry_run field.
+	schoolimport.DefaultDryRun = schoolimportDescDryRun.Default.(bool)
+	// schoolimportDescStatus is the schema descriptor for status field.
+	schoolimportDescStatus := schoolimportFields[6].Descriptor()
+	// schoolimport.DefaultStatus holds the default value on creation for the status field.
+	schoolimport.DefaultStatus = schoolimportDescStatus.Default.(string)
+	// schoolimport.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	schoolimport.StatusValidator = schoolimportDescStatus.Validators[0].(func(string) error)
+	// schoolimportDescTotalRows is the schema descriptor for total_rows field.
+	schoolimportDescTotalRows := schoolimportFields[7].Descriptor()
+	// schoolimport.DefaultTotalRows holds the default value on creation for the total_rows field.
+	schoolimport.DefaultTotalRows = schoolimportDescTotalRows.Default.(int)
+	// schoolimportDescCreatedRows is the schema descriptor for created_rows field.
+	schoolimportDescCreatedRows := schoolimportFields[8].Descriptor()
+	// schoolimport.DefaultCreatedRows holds the default value on creation for the created_rows field.
+	schoolimport.DefaultCreatedRows = schoolimportDescCreatedRows.Default.(int)
+	// schoolimportDescUpdatedRows is the schema descriptor for updated_rows field.
+	schoolimportDescUpdatedRows := schoolimportFields[9].Descriptor()
+	// schoolimport.DefaultUpdatedRows holds the default value on creation for the updated_rows field.
+	schoolimport.DefaultUpdatedRows = schoolimportDescUpdatedRows.Default.(int)
+	// schoolimportDescErrorRows is the schema descriptor for error_rows field.
+	schoolimportDescErrorRows := schoolimportFields[10].Descriptor()
+	// schoolimport.DefaultErrorRows holds the default value on creation for the error_rows field.
+	schoolimport.DefaultErrorRows = schoolimportDescErrorRows.Default.(int)
+	// schoolimportDescRowErrors is the schema descriptor for row_errors field.
+	schoolimportDescRowErrors := schoolimportFields[11].Descriptor()
+	// schoolimport.DefaultRowErrors holds the default value on creation for the row_errors field.
+	schoolimport.DefaultRowErrors = schoolimportDescRowErrors.Default.([]map[string]interface{})
+	// schoolimportDescFailureCode is the schema descriptor for failure_code field.
+	schoolimportDescFailureCode := schoolimportFields[12].Descriptor()
+	// schoolimport.FailureCodeValidator is a validator for the "failure_code" field. It is called by the builders before save.
+	schoolimport.FailureCodeValidator = schoolimportDescFailureCode.Validators[0].(func(string) error)
+	// schoolimportDescID is the schema descriptor for id field.
+	schoolimportDescID := schoolimportMixinFields0[0].Descriptor()
+	// schoolimport.DefaultID holds the default value on creation for the id field.
+	schoolimport.DefaultID = schoolimportDescID.Default.(func() uuid.UUID)
 	selfregistrationMixin := schema.SelfRegistration{}.Mixin()
 	selfregistrationMixinHooks0 := selfregistrationMixin[0].Hooks()
 	selfregistration.Hooks[0] = selfregistrationMixinHooks0[0]
@@ -1586,16 +1660,20 @@ func init() {
 	syncedstudentDescNationalStudentIDHash := syncedstudentFields[5].Descriptor()
 	// syncedstudent.NationalStudentIDHashValidator is a validator for the "national_student_id_hash" field. It is called by the builders before save.
 	syncedstudent.NationalStudentIDHashValidator = syncedstudentDescNationalStudentIDHash.Validators[0].(func(string) error)
+	// syncedstudentDescNationalStudentIDHashKid is the schema descriptor for national_student_id_hash_kid field.
+	syncedstudentDescNationalStudentIDHashKid := syncedstudentFields[6].Descriptor()
+	// syncedstudent.NationalStudentIDHashKidValidator is a validator for the "national_student_id_hash_kid" field. It is called by the builders before save.
+	syncedstudent.NationalStudentIDHashKidValidator = syncedstudentDescNationalStudentIDHashKid.Validators[0].(func(string) error)
 	// syncedstudentDescLastHash is the schema descriptor for last_hash field.
-	syncedstudentDescLastHash := syncedstudentFields[6].Descriptor()
+	syncedstudentDescLastHash := syncedstudentFields[7].Descriptor()
 	// syncedstudent.LastHashValidator is a validator for the "last_hash" field. It is called by the builders before save.
 	syncedstudent.LastHashValidator = syncedstudentDescLastHash.Validators[0].(func(string) error)
 	// syncedstudentDescLastSyncedAt is the schema descriptor for last_synced_at field.
-	syncedstudentDescLastSyncedAt := syncedstudentFields[7].Descriptor()
+	syncedstudentDescLastSyncedAt := syncedstudentFields[8].Descriptor()
 	// syncedstudent.DefaultLastSyncedAt holds the default value on creation for the last_synced_at field.
 	syncedstudent.DefaultLastSyncedAt = syncedstudentDescLastSyncedAt.Default.(func() time.Time)
 	// syncedstudentDescMissingRuns is the schema descriptor for missing_runs field.
-	syncedstudentDescMissingRuns := syncedstudentFields[8].Descriptor()
+	syncedstudentDescMissingRuns := syncedstudentFields[9].Descriptor()
 	// syncedstudent.DefaultMissingRuns holds the default value on creation for the missing_runs field.
 	syncedstudent.DefaultMissingRuns = syncedstudentDescMissingRuns.Default.(int16)
 	// syncedstudentDescID is the schema descriptor for id field.

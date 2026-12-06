@@ -25,6 +25,7 @@ type SchemaConfig struct {
 	Role                     string // Role table.
 	RolePermission           string // RolePermission table.
 	School                   string // School table.
+	SchoolImport             string // SchoolImport table.
 	SelfRegistration         string // SelfRegistration table.
 	SisConnection            string // SisConnection table.
 	SisConnectionSchool      string // SisConnectionSchool table.

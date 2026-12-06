@@ -177,12 +177,14 @@ func (SisSyncRepo) SaveSyncedStudent(ctx context.Context, s write.SyncedStudent)
 	c := client(ctx)
 	n, err := c.SyncedStudent.Update().Where(entsynced.SisConnectionID(s.ConnectionID), entsynced.StudentExternalID(s.ExternalID)).
 		SetSchoolID(s.SchoolID).SetStudentCode(s.StudentCode).SetRecordStatus(s.RecordStatus).SetLastHash(s.Hash).
-		SetLastSyncedAt(time.Now().UTC()).SetMissingRuns(0).SetNillableNationalStudentIDHash(s.NationalIDHash).Save(ctx)
+		SetLastSyncedAt(time.Now().UTC()).SetMissingRuns(0).SetNillableNationalStudentIDHash(s.NationalIDHash).
+		SetNillableNationalStudentIDHashKid(s.NationalIDHashKID).Save(ctx)
 	if err != nil || n > 0 {
 		return err
 	}
 	return c.SyncedStudent.Create().SetSisConnectionID(s.ConnectionID).SetStudentExternalID(s.ExternalID).SetSchoolID(s.SchoolID).
-		SetStudentCode(s.StudentCode).SetRecordStatus(s.RecordStatus).SetNillableNationalStudentIDHash(s.NationalIDHash).SetLastHash(s.Hash).Exec(ctx)
+		SetStudentCode(s.StudentCode).SetRecordStatus(s.RecordStatus).SetNillableNationalStudentIDHash(s.NationalIDHash).
+		SetNillableNationalStudentIDHashKid(s.NationalIDHashKID).SetLastHash(s.Hash).Exec(ctx)
 }
 
 // StudentsOfSchool lists the synced students of a school.
@@ -324,8 +326,11 @@ func (SisSyncRepo) RaiseIssue(ctx context.Context, i write.Issue) (uuid.UUID, er
 	if refs == nil {
 		refs = map[string]any{}
 	}
-	c := client(ctx).ReconciliationIssue.Create().SetIssueType(i.Type).SetEntityRefs(refs).SetSisConnectionID(i.ConnectionID).
+	c := client(ctx).ReconciliationIssue.Create().SetIssueType(i.Type).SetEntityRefs(refs).
 		SetNillableSuggestedAction(optStr(i.Suggested))
+	if i.ConnectionID != uuid.Nil { // unexpected_org_member has no connection
+		c = c.SetSisConnectionID(i.ConnectionID)
+	}
 	if i.RunID != uuid.Nil { // provisioning issues have no run
 		refs["sync_run_id"] = i.RunID.String()
 		c = c.SetSyncRunID(i.RunID)

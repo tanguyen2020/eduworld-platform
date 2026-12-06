@@ -37,6 +37,10 @@ type TenantOrg struct {
 type UserMembership struct {
 	KeycloakUserID string // subject of the local-realm identity; "" when the user has no Keycloak account
 	Tenants        []TenantOrg
+	// TenantStaff: the user is staff with at least one valid UserRole of a tenant (realm role tenant_staff).
+	TenantStaff bool
+	// PlatformStaff: the user is staff with at least one valid platform UserRole (realm role platform_staff).
+	PlatformStaff bool
 }
 
 // MembershipReader reads a user's memberships across tenants (platform read, bypass platform_job).
@@ -135,6 +139,12 @@ type SisImportReadModel interface {
 	Import(ctx context.Context, id uuid.UUID) (dto.SisImport, error)
 	// RunErrors returns up to limit record errors of a run, by row.
 	RunErrors(ctx context.Context, runID uuid.UUID, limit int) ([]dto.SisRecordError, error)
+}
+
+// SchoolImportReadModel reads platform.school_imports (platform scope; F011 T039).
+type SchoolImportReadModel interface {
+	// SchoolImport returns a school import job (problem NotFound when absent).
+	SchoolImport(ctx context.Context, id uuid.UUID) (dto.SchoolImportJob, error)
 }
 
 // SisAdminReadModel reads connections, runs and run errors for platform staff (gateway nội bộ).

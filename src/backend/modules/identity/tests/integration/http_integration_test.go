@@ -104,14 +104,17 @@ func newHTTPEnv(ctx context.Context, t *testing.T, kc *kcUsers) *httpEnv {
 		UpdateTenantSchool: command.UpdateTenantSchool{SchoolDeps: sd}, ApproveTenantSchool: command.ApproveTenantSchool{SchoolDeps: sd},
 		CreateCommonStudents: command.CreateCommonStudents{UoW: e.uow, Tenants: write.TenantRepo{}, Accounts: write.AccountRepo{}, Students: write.StudentRepo{}, KC: kc,
 			Events: e.deps.Events, Audit: e.deps.Audit, LocalIssuer: "http://localhost:8180/realms/eduworld"},
-		Org: query.Org{Model: read.OrgModel{Session: e.read}, Cursors: codec},
+		Org: query.Org{Model: read.OrgModel{Session: e.read}, Cursors: codec, Audit: e.deps.Audit},
 		// F011
 		Sis:             query.Sis{Issues: read.SisIssueModel{Session: e.read}, Cursors: codec},
 		ResolveSisIssue: command.ResolveSisIssue{UoW: e.uow, Issues: write.SisSyncRepo{}, Events: e.deps.Events, Audit: e.deps.Audit},
 		CreateSisImport: command.CreateSisImport{UoW: e.uow, Imports: write.SisSyncRepo{}, Storage: &memStorage{objects: map[string][]byte{}}, Audit: e.deps.Audit},
 		SisImports:      query.SisImports{Model: read.SisImportModel{Session: e.read}},
-		SisAdmin:        query.SisAdmin{Model: read.SisAdminModel{Session: e.read}, Cursors: codec},
-		SisConnections:  command.SisConnections{UoW: e.uow, Connections: write.SisConnectionRepo{}, Audit: e.deps.Audit, Cursors: codec},
+		CreateSchoolImport: command.CreateSchoolImport{UoW: e.uow, Imports: write.SchoolImportRepo{}, Storage: &memStorage{objects: map[string][]byte{}},
+			Jobs: &schoolQueueSpy{}, Audit: e.deps.Audit},
+		SchoolImports:  query.SchoolImports{Model: read.SchoolImportModel{Session: e.read}},
+		SisAdmin:       query.SisAdmin{Model: read.SisAdminModel{Session: e.read}, Cursors: codec},
+		SisConnections: command.SisConnections{UoW: e.uow, Connections: write.SisConnectionRepo{}, Audit: e.deps.Audit, Cursors: codec},
 	}
 	if err := identityhttp.Register(srv, h); err != nil {
 		t.Fatal(err)

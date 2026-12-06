@@ -26,6 +26,7 @@ const (
 	CsvImportSubj     = "ew.job.identity.sis.csv_import"
 	ScheduledSyncSubj = "ew.job.identity.sis.scheduled_sync" // F017: manual, scheduled and fallback pull runs
 	WebhookBatchSubj  = "ew.job.identity.sis.webhook_batch"  // F017: Nats-Msg-Id = delivery_id
+	SchoolImportSubj  = "ew.job.identity.sis.school_import"  // F011 T039: Nats-Msg-Id = school-import:<id>
 	SisJobsDuplicates = 10 * time.Minute                     // Nats-Msg-Id dedupe window of login_refresh (F011-AC-21)
 	sisJobsConsumer   = "identity_sis_jobs"
 	sisJobsMaxDeliver = 3
@@ -61,9 +62,10 @@ func EnsureSisJobsStream(ctx context.Context, js jetstream.JetStream, replicas i
 type JobQueue struct{ JS jetstream.JetStream }
 
 var (
-	_ port.SisJobQueue       = JobQueue{}
-	_ port.SisImportJobQueue = JobQueue{}
-	_ port.SisSyncJobQueue   = JobQueue{}
+	_ port.SisJobQueue          = JobQueue{}
+	_ port.SisImportJobQueue    = JobQueue{}
+	_ port.SisSyncJobQueue      = JobQueue{}
+	_ port.SchoolImportJobQueue = JobQueue{}
 )
 
 // EnqueueSync publishes a scheduled_sync job deduplicated by msgID (run:<id>, sched:<conn>:<mode>:<minute>,
@@ -97,6 +99,16 @@ func (q JobQueue) EnqueueCsvImport(ctx context.Context, job port.CsvImportJob) e
 	return err
 }
 
+// EnqueueSchoolImport publishes a school_import job deduplicated by import id (F011 T039).
+func (q JobQueue) EnqueueSchoolImport(ctx context.Context, job port.SchoolImportJob) error {
+	b, err := json.Marshal(job)
+	if err != nil {
+		return err
+	}
+	_, err = q.JS.PublishMsg(ctx, &nats.Msg{Subject: SchoolImportSubj, Data: b, Header: nats.Header{}}, jetstream.WithMsgID("school-import:"+job.ImportID.String()))
+	return err
+}
+
 // LoginRefreshMsgID is the dedupe key of a login_refresh job.
 func LoginRefreshMsgID(job port.LoginRefreshJob) string {
 	return loginRefreshPrefix + job.ConnectionID.String() + ":" + job.StudentExternalID
@@ -117,6 +129,8 @@ func (q JobQueue) EnqueueLoginRefresh(ctx context.Context, job port.LoginRefresh
 type SisJobHandlers struct {
 	LoginRefresh func(ctx context.Context, job port.LoginRefreshJob) error
 	CsvImport    func(ctx context.Context, job port.CsvImportJob) error
+	// F011 T039: asynchronous school import (command.SchoolImports.Process).
+	SchoolImport func(ctx context.Context, job port.SchoolImportJob) error
 	// F017: pull runs and webhook batches (command.SisSync.Execute / ExecuteWebhook).
 	ScheduledSync func(ctx context.Context, job port.SyncJob) error
 	WebhookBatch  func(ctx context.Context, job port.WebhookJob) error
@@ -205,6 +219,13 @@ func ConsumeSisJobs(ctx context.Context, js jetstream.JetStream, h SisJobHandler
 				return
 			}
 			run = func() error { return h.CsvImport(ctx, job) }
+		case m.Subject() == SchoolImportSubj && h.SchoolImport != nil:
+			var job port.SchoolImportJob
+			if err := json.Unmarshal(m.Data(), &job); err != nil || job.ImportID == uuid.Nil {
+				_ = m.Term()
+				return
+			}
+			run = func() error { return withHeartbeat(ctx, m, func() error { return h.SchoolImport(ctx, job) }) }
 		default:
 			_ = m.Term() // not handled by this worker
 			return

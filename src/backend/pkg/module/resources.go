@@ -50,6 +50,7 @@ type resources struct {
 	consumerInfos []ConsumerInfo
 	factories     map[string]ConsumerFactory // declared consumers by name (worker projection rebuild replays through them)
 	mounts        []namedMount
+	jobs          map[string]JobFunc // declared jobs by module.name (worker --job=<name> --once)
 }
 
 // Config is the configuration of the binary (the getenv of bootstrap.Options, X_FILE secrets).

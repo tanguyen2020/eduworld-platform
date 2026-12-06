@@ -57,7 +57,16 @@ func (m MembershipModel) MembershipOf(ctx context.Context, userID uuid.UUID) (ou
 			}
 			out.Tenants = append(out.Tenants, to)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		// Realm roles of staff (KEYCLOAK_SSO §4): a valid UserRole of a tenant → tenant_staff, a valid platform
+		// UserRole (tenant_id NULL) → platform_staff. A student never gets them, whatever a row says.
+		return tx.QueryRowContext(ctx, `SELECT coalesce(bool_or(ur.tenant_id IS NOT NULL), false), coalesce(bool_or(ur.tenant_id IS NULL), false)
+			FROM identity.user_roles ur
+			JOIN identity.users u ON u.user_id = ur.user_id AND u.user_type = 'staff' AND u.deleted_at IS NULL
+			WHERE ur.user_id = $1 AND ur.deleted_at IS NULL
+			  AND ur.valid_from <= now() AND (ur.valid_to IS NULL OR ur.valid_to > now())`, userID).Scan(&out.TenantStaff, &out.PlatformStaff)
 	})
 	return out, err
 }

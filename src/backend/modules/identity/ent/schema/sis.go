@@ -208,6 +208,7 @@ func (SyncedStudent) Fields() []ent.Field {
 		field.String("student_code").MaxLen(32),
 		field.String("record_status").MaxLen(32),
 		field.String("national_student_id_hash").MaxLen(64).Optional().Nillable().Sensitive(),
+		field.String("national_student_id_hash_kid").MaxLen(32).Optional().Nillable(), // OQ F011-2: kid of the hash key
 		field.String("last_hash").MaxLen(64),
 		field.Time("last_synced_at").Default(nowUTC),
 		field.Int16("missing_runs").Default(0),
@@ -295,4 +296,37 @@ func (SisIdentityLink) Indexes() []ent.Index {
 		index.Fields("sis_connection_id", "student_external_id").Unique().StorageKey("sis_identity_links_source_active").
 			Annotations(entsql.IndexWhere("status = 'active' AND deleted_at IS NULL")),
 	}
+}
+
+// SchoolImport — platform.school_imports (G): one asynchronous CSV import of schools into a target tenant by platform
+// staff (importSchools 202 + getSchoolImport, F011 T039 / OQ F010-1). Global table: the job belongs to the platform
+// workspace (System Admin, platform.catalog.write), target_tenant_id says where the schools go.
+type SchoolImport struct{ ent.Schema }
+
+func (SchoolImport) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Annotation{Schema: "platform", Table: "school_imports"}}
+}
+func (SchoolImport) Mixin() []ent.Mixin {
+	return []ent.Mixin{entx.GlobalBase{PK: entx.PK{Column: "school_import_id"}}}
+}
+func (SchoolImport) Fields() []ent.Field {
+	return []ent.Field{
+		field.UUID("target_tenant_id", uuid.UUID{}).Immutable(),
+		field.UUID("requested_by", uuid.UUID{}).Immutable(),
+		field.String("storage_key").MaxLen(512).Immutable(),
+		field.String("file_sha256").MaxLen(64).Immutable(),
+		field.Int64("size_bytes").Immutable(),
+		field.Bool("dry_run").Default(true).Immutable(),
+		field.String("status").MaxLen(32).Default("queued"),
+		field.Int("total_rows").Default(0),
+		field.Int("created_rows").Default(0),
+		field.Int("updated_rows").Default(0),
+		field.Int("error_rows").Default(0),
+		field.JSON("row_errors", []map[string]any{}).Default([]map[string]any{}),
+		field.String("failure_code").MaxLen(64).Optional().Nillable(),
+		field.Time("finished_at").Optional().Nillable(),
+	}
+}
+func (SchoolImport) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("target_tenant_id", "created_at").StorageKey("school_imports_tenant_idx").Annotations(live())}
 }

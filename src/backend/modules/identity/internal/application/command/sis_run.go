@@ -76,7 +76,8 @@ type SisRun struct {
 	Audit       write.Auditor
 	BatchSize   int                       // default 500 [Proposed]
 	Observer    port.SyncRunObserver      // optional: last success metric
-	IDHashKey   []byte                    // key of the national id hash (EW_SIS_ID_HASH_KEY [Proposed]); empty = no transfer matching
+	IDHashKey   []byte                    // single key of EW_SIS_ID_HASH_KEY (kid "default"); used when IDHashKeys is empty
+	IDHashKeys  sis.IDHashKeys            // keys with kid of EW_SIS_ID_HASH_KEYS, current first (OQ F011-2); none = no transfer matching
 	History     write.LifecycleRepository // F016 US2: identity.user_status_history of SIS status changes (nil = not recorded)
 	// Locks records the SIS lock source (F124, identity.account_locks): suspended adds a sis lock, active releases it and
 	// leaves the account locked while a lock of another source remains (a sanction of the Safety Team, a school lock).
@@ -465,15 +466,14 @@ func (h SisRun) issue(ctx context.Context, st *runState, typ string, refs map[st
 // findTransfers looks up, across tenants, synced students of other connections with the national id hash
 // of the new students of the run (platform_job bypass, read only).
 func (h SisRun) findTransfers(ctx context.Context, st *runState, items []write.StagingItem) error {
-	if len(h.IDHashKey) == 0 {
+	keys := h.hashKeys()
+	if len(keys) == 0 {
 		return nil
 	}
 	var hashes []string
 	for _, it := range items {
-		if it.Action == sis.ActionCreate {
-			if nid := sis.NationalIDHash(h.IDHashKey, sis.Str(it.Payload, "national_student_id")); nid != "" {
-				hashes = append(hashes, nid)
-			}
+		if it.Action == sis.ActionCreate { // every key in effect: a record hashed before a rotation still matches
+			hashes = append(hashes, keys.Hashes(sis.Str(it.Payload, "national_student_id"))...)
 		}
 	}
 	if len(hashes) == 0 {
@@ -683,11 +683,18 @@ func (h SisRun) applyStudent(ctx context.Context, st *runState, it write.Staging
 	if err != nil {
 		return skip(problem.ValidationFailed, "status")
 	}
-	nid := sis.NationalIDHash(h.IDHashKey, sis.Str(d, "national_student_id"))
+	nationalID := sis.Str(d, "national_student_id")
+	kid, nid := h.hashKeys().Hash(nationalID) // stored: hash of the current key with its kid
 	var userID uuid.UUID
 	var tr *placementTracker
 	action := "update"
-	cand, transfer := st.candidates[nid]
+	var cand write.TransferCandidate
+	transfer := false
+	for _, hash := range h.hashKeys().Hashes(nationalID) { // matched: any key in effect
+		if cand, transfer = st.candidates[hash]; transfer {
+			break
+		}
+	}
 	transfer = transfer && nid != "" && cand.UserID != nil && (existing == nil || existing.UserID == nil)
 	if transfer {
 		if cand.TenantID != st.tenantID { // another tenant: confirmation by System Admin (ADR-0046 §6)
@@ -777,12 +784,12 @@ func (h SisRun) applyStudent(ctx context.Context, st *runState, it write.Staging
 			return err
 		}
 	}
-	var nidPtr *string
+	var nidPtr, kidPtr *string
 	if nid != "" {
-		nidPtr = &nid
+		nidPtr, kidPtr = &nid, &kid
 	}
 	if err := h.Sync.SaveSyncedStudent(ctx, write.SyncedStudent{ConnectionID: st.in.ConnectionID, ExternalID: it.ExternalID, SchoolID: st.in.SchoolID,
-		StudentCode: code, RecordStatus: status, Hash: it.Hash, NationalIDHash: nidPtr}); err != nil {
+		StudentCode: code, RecordStatus: status, Hash: it.Hash, NationalIDHash: nidPtr, NationalIDHashKID: kidPtr}); err != nil {
 		return err
 	}
 	t := st.tenantID
@@ -902,4 +909,15 @@ func (h SisRun) afterApply(ctx context.Context, st *runState, files []SisFile) e
 		return nil
 	}
 	return h.UoW.Do(ctx, func(ctx context.Context) error { return h.markMissing(ctx, st) })
+}
+
+// hashKeys are the national id hash keys in effect: IDHashKeys, else the single IDHashKey (kid "default").
+func (h SisRun) hashKeys() sis.IDHashKeys {
+	if len(h.IDHashKeys) > 0 {
+		return h.IDHashKeys
+	}
+	if len(h.IDHashKey) > 0 {
+		return sis.IDHashKeys{{KID: sis.LegacyIDHashKID, Secret: h.IDHashKey}}
+	}
+	return nil
 }

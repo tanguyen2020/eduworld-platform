@@ -27,6 +27,7 @@ var migrations = map[string][]string{
 	"20261122000001_f013_game_login.sql":          {"game_auth_sessions"},
 	"20261202000001_f124_account_locks_email.sql": {"account_locks", "email_deliveries"},
 	"20270204000101_f135_self_registration.sql":   {"parent_link_tokens", "recovery_attempts", "recovery_codes", "self_registrations"},
+	"20270206000002_f011_school_imports.sql":      {"school_imports"},
 }
 
 // added lists, per migration file, the columns and indexes it adds to ent tables created by an earlier
@@ -51,6 +52,9 @@ var added = map[string][]addition{
 	},
 	"20270204000101_f135_self_registration.sql": {
 		{"users", []string{"account_source"}, nil},
+	},
+	"20270206000001_f011_id_hash_kid.sql": {
+		{"synced_students", []string{"national_student_id_hash_kid"}, nil},
 	},
 }
 
@@ -85,6 +89,7 @@ func schemas() map[string]string {
 		"account_locks": c.AccountLock, "email_deliveries": c.EmailDelivery,
 		"self_registrations": c.SelfRegistration, "recovery_codes": c.RecoveryCode, "recovery_attempts": c.RecoveryAttempt,
 		"parent_link_tokens": c.ParentLinkToken,
+		"school_imports":     c.SchoolImport,
 	}
 }
 

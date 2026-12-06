@@ -1,12 +1,17 @@
 package http
 
 import (
+	"errors"
+	"io"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/command"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/query"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 )
 
@@ -17,6 +22,8 @@ var sisOperations = map[string]func(Handlers) http.HandlerFunc{
 	"createSisImport":               func(h Handlers) http.HandlerFunc { return h.createSisImport },
 	"getSisImport":                  func(h Handlers) http.HandlerFunc { return h.getSisImport },
 	"createPlatformSisImport":       func(h Handlers) http.HandlerFunc { return h.createPlatformSisImport },
+	"importSchools":                 func(h Handlers) http.HandlerFunc { return h.importSchools },
+	"getSchoolImport":               func(h Handlers) http.HandlerFunc { return h.getSchoolImport },
 	// F052-1: the school-scoped public view of the issues (public gateway, School Admin / Tenant Admin)
 	"listSchoolReconciliationIssues":   func(h Handlers) http.HandlerFunc { return h.listSchoolSisIssues },
 	"resolveSchoolReconciliationIssue": func(h Handlers) http.HandlerFunc { return h.resolveSchoolSisIssue },
@@ -170,6 +177,85 @@ func (h Handlers) getSisImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := h.SisImports.Get(r.Context(), school, id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// multipartOverhead is the room left for the multipart envelope around the file of importSchools.
+const multipartOverhead = 64 << 10
+
+// importSchools reads the multipart body (file + dry_run) of importSchools (F011 T039): a file above 10 MB is 413.
+func (h Handlers) importSchools(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, command.SchoolImportMaxBytes+multipartOverhead)
+	mr, err := r.MultipartReader()
+	if err != nil {
+		fail(w, r, problem.New(problem.BadRequest, "a multipart/form-data body"))
+		return
+	}
+	var in command.CreateSchoolImportInput
+	for {
+		part, err := mr.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			fail(w, r, partError(err))
+			return
+		}
+		switch part.FormName() {
+		case "file":
+			b, err := io.ReadAll(io.LimitReader(part, command.SchoolImportMaxBytes+1))
+			if err != nil {
+				fail(w, r, partError(err))
+				return
+			}
+			if len(b) > command.SchoolImportMaxBytes {
+				fail(w, r, problem.New(problem.MediaTooLarge, "the file is larger than 10 MB"))
+				return
+			}
+			in.File = b
+		case "dry_run":
+			b, err := io.ReadAll(io.LimitReader(part, 16))
+			if err != nil {
+				fail(w, r, partError(err))
+				return
+			}
+			v, err := strconv.ParseBool(strings.TrimSpace(string(b)))
+			if err != nil {
+				fail(w, r, problem.Invalid("dry_run", problem.SubInvalid, "true or false"))
+				return
+			}
+			in.DryRun = &v
+		}
+		_ = part.Close()
+	}
+	out, err := h.CreateSchoolImport.Handle(r.Context(), in)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	w.Header().Set("Location", httpx.BasePath+"/admin/school-imports/"+out.ImportID.String())
+	writeJSON(w, http.StatusAccepted, out)
+}
+
+func partError(err error) error {
+	var mbe *http.MaxBytesError
+	if errors.As(err, &mbe) {
+		return problem.New(problem.MediaTooLarge, "the file is larger than 10 MB")
+	}
+	return problem.New(problem.BadRequest, "unreadable multipart body")
+}
+
+func (h Handlers) getSchoolImport(w http.ResponseWriter, r *http.Request) {
+	id, err := pathUUID(r, "import_id")
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	out, err := h.SchoolImports.Get(r.Context(), id)
 	if err != nil {
 		fail(w, r, err)
 		return

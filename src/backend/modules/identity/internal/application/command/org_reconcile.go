@@ -15,6 +15,10 @@ import (
 // ReconcileJobName is the job of the nightly Organization membership reconciliation (profile jobs).
 const ReconcileJobName = "org-membership-reconcile"
 
+// IssueUnexpectedOrgMember is the reconciliation issue of an Organization member without an EduWorld
+// membership (F010-AC-22, ACCOUNT_PROVISIONING §2: security warning, the member may have been added by hand).
+const IssueUnexpectedOrgMember = "unexpected_org_member"
+
 // ReconcileReport summarizes one run.
 type ReconcileReport struct {
 	Tenants int
@@ -26,13 +30,16 @@ type ReconcileOrganizationsHandler interface {
 	Handle(ctx context.Context) (ReconcileReport, error)
 }
 
-// ReconcileOrganizations implements ReconcileOrganizationsHandler. Each removal is audited as
-// org_member.removed and raises an unexpected_org_member issue (audit reconciliation_issue.raised; F011
-// persists issues in sis.reconciliation_issues).
+// ReconcileOrganizations implements ReconcileOrganizationsHandler. Each removal is recorded in one transaction
+// of the tenant (scope of the tenant row, never user input): an unexpected_org_member issue in
+// sis.reconciliation_issues (screen "Xung đột đồng bộ"), the event sis.reconciliation_issue_raised and the audits
+// org_member.removed and reconciliation_issue.raised.
 type ReconcileOrganizations struct {
 	Reader read.OrgMembershipReader
 	KC     port.KeycloakAdmin
 	UoW    write.UnitOfWork
+	Issues write.ReconciliationIssueWriter
+	Events write.EventPublisher
 	Audit  write.Auditor
 }
 
@@ -62,6 +69,10 @@ func (h ReconcileOrganizations) Handle(ctx context.Context) (rep ReconcileReport
 		if err != nil {
 			return rep, err
 		}
+		tsc, err := authz.EventScope(t.TenantID)
+		if err != nil {
+			return rep, err
+		}
 		for _, m := range members {
 			if expected[m.ID] {
 				continue
@@ -70,19 +81,34 @@ func (h ReconcileOrganizations) Handle(ctx context.Context) (rep ReconcileReport
 				return rep, err
 			}
 			rep.Removed++
-			meta := map[string]any{"tenant_id": t.TenantID.String(), "organization_id": t.OrgID.String(), "keycloak_user_id": m.ID,
-				"issue_type": "unexpected_org_member"}
-			if err := h.UoW.Do(ctx, func(ctx context.Context) error {
-				if err := h.Audit.Record(ctx, audit.Event{Action: "org_member.removed", TargetType: "keycloak_user", TargetID: m.ID,
-					Result: audit.ResultSuccess, Reason: "unexpected_org_member", Metadata: meta}); err != nil {
-					return err
-				}
-				return h.Audit.Record(ctx, audit.Event{Action: "reconciliation_issue.raised", TargetType: "keycloak_user", TargetID: m.ID,
-					Result: audit.ResultSuccess, Metadata: meta})
+			if err := h.UoW.Do(tenancy.WithScope(ctx, tsc), func(ctx context.Context) error {
+				return h.raise(ctx, t, m.ID)
 			}); err != nil {
 				return rep, err
 			}
 		}
 	}
 	return rep, nil
+}
+
+// raise records the issue, its event and the audits of one removed member (inside the tenant transaction).
+func (h ReconcileOrganizations) raise(ctx context.Context, t read.TenantOrg, kcUserID string) error {
+	refs := map[string]any{"organization_id": t.OrgID.String(), "keycloak_user_id": kcUserID}
+	id, err := h.Issues.RaiseIssue(ctx, write.Issue{Type: IssueUnexpectedOrgMember, Refs: refs})
+	if err != nil {
+		return err
+	}
+	tenantID := t.TenantID
+	if err := h.Events.Publish(ctx, write.Event{Type: "sis.reconciliation_issue_raised", SubjectType: "reconciliation_issue", SubjectID: id.String(),
+		TenantID: &tenantID, Payload: map[string]any{"issue_id": id.String(), "kind": IssueUnexpectedOrgMember, "school_id": nil, "sis_connection_id": nil}}); err != nil {
+		return err
+	}
+	meta := map[string]any{"tenant_id": t.TenantID.String(), "organization_id": t.OrgID.String(), "keycloak_user_id": kcUserID,
+		"issue_type": IssueUnexpectedOrgMember, "issue_id": id.String()}
+	if err := h.Audit.Record(ctx, audit.Event{Action: "org_member.removed", TargetType: "keycloak_user", TargetID: kcUserID,
+		Result: audit.ResultSuccess, Reason: IssueUnexpectedOrgMember, Metadata: meta}); err != nil {
+		return err
+	}
+	return h.Audit.Record(ctx, audit.Event{Action: "reconciliation_issue.raised", TargetType: "reconciliation_issue", TargetID: id.String(),
+		Result: audit.ResultSuccess, Metadata: meta})
 }

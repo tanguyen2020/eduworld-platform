@@ -21,6 +21,8 @@ import (
 
 // SchoolImportRow is one parsed row of a school import (CSV columns of ADMIN_PORTAL §3.16).
 type SchoolImportRow struct {
+	// Row is the line of the row in its CSV file (1 = header; 0 = the position in the list, from 1).
+	Row                                                                int
 	Code, NameVi, NameEn, ProvinceCode, MoetCode, SchoolLevel, Address string
 	GradeMin, GradeMax                                                 int
 }
@@ -43,8 +45,8 @@ type SchoolImportResult struct {
 }
 
 // ImportSchoolsHandler imports schools into one target tenant (F010-AC-08). The asynchronous job of
-// importSchools (202 + getSchoolImport, file storage, IDENTITY_SIS_JOBS) runs this use case per batch; the
-// job store comes with F011 (sis_imports).
+// importSchools (202 + getSchoolImport, platform.school_imports, IDENTITY_SIS_JOBS) runs the same import
+// (ProcessSchoolImport, F011 T039).
 type ImportSchoolsHandler interface {
 	Handle(ctx context.Context, tenantID uuid.UUID, rows []SchoolImportRow, dryRun bool) (SchoolImportResult, error)
 }
@@ -74,7 +76,12 @@ func (h ImportSchools) Handle(ctx context.Context, tenantID uuid.UUID, rows []Sc
 	if err != nil {
 		return out, err
 	}
-	ctx = tenancy.WithScope(ctx, sc)
+	return h.run(tenancy.WithScope(ctx, sc), tenantID, rows, dryRun)
+}
+
+// run imports the rows in the scope of ctx (the target tenant): the caller checked the permission (Handle) or
+// is the school import job acting for the platform staff who requested it (ProcessSchoolImport).
+func (h ImportSchools) run(ctx context.Context, tenantID uuid.UUID, rows []SchoolImportRow, dryRun bool) (out SchoolImportResult, err error) {
 	out = SchoolImportResult{TotalRows: len(rows), DryRun: dryRun, Errors: []SchoolImportMessage{}, Warnings: []SchoolImportMessage{}}
 	err = h.UoW.Do(ctx, func(ctx context.Context) error {
 		t, err := h.Tenants.Get(ctx, tenantID)
@@ -87,6 +94,9 @@ func (h ImportSchools) Handle(ctx context.Context, tenantID uuid.UUID, rows []Sc
 		}
 		for i, r := range rows {
 			n := i + 1
+			if r.Row > 0 {
+				n = r.Row
+			}
 			if err := school.CanAdd(t.Type, existing); err != nil {
 				out.Errors = append(out.Errors, SchoolImportMessage{Row: n, Code: "VALIDATION_FAILED", Message: "tenant shape: " + err.Error()})
 				continue

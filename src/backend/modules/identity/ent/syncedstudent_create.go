@@ -183,6 +183,20 @@ func (_c *SyncedStudentCreate) SetNillableNationalStudentIDHash(v *string) *Sync
 	return _c
 }
 
+// SetNationalStudentIDHashKid sets the "national_student_id_hash_kid" field.
+func (_c *SyncedStudentCreate) SetNationalStudentIDHashKid(v string) *SyncedStudentCreate {
+	_c.mutation.SetNationalStudentIDHashKid(v)
+	return _c
+}
+
+// SetNillableNationalStudentIDHashKid sets the "national_student_id_hash_kid" field if the given value is not nil.
+func (_c *SyncedStudentCreate) SetNillableNationalStudentIDHashKid(v *string) *SyncedStudentCreate {
+	if v != nil {
+		_c.SetNationalStudentIDHashKid(*v)
+	}
+	return _c
+}
+
 // SetLastHash sets the "last_hash" field.
 func (_c *SyncedStudentCreate) SetLastHash(v string) *SyncedStudentCreate {
 	_c.mutation.SetLastHash(v)
@@ -361,6 +375,11 @@ func (_c *SyncedStudentCreate) check() error {
 			return &ValidationError{Name: "national_student_id_hash", err: fmt.Errorf(`ent: validator failed for field "SyncedStudent.national_student_id_hash": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.NationalStudentIDHashKid(); ok {
+		if err := syncedstudent.NationalStudentIDHashKidValidator(v); err != nil {
+			return &ValidationError{Name: "national_student_id_hash_kid", err: fmt.Errorf(`ent: validator failed for field "SyncedStudent.national_student_id_hash_kid": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.LastHash(); !ok {
 		return &ValidationError{Name: "last_hash", err: errors.New(`ent: missing required field "SyncedStudent.last_hash"`)}
 	}
@@ -470,6 +489,10 @@ func (_c *SyncedStudentCreate) createSpec() (*SyncedStudent, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.NationalStudentIDHash(); ok {
 		_spec.SetField(syncedstudent.FieldNationalStudentIDHash, field.TypeString, value)
 		_node.NationalStudentIDHash = &value
+	}
+	if value, ok := _c.mutation.NationalStudentIDHashKid(); ok {
+		_spec.SetField(syncedstudent.FieldNationalStudentIDHashKid, field.TypeString, value)
+		_node.NationalStudentIDHashKid = &value
 	}
 	if value, ok := _c.mutation.LastHash(); ok {
 		_spec.SetField(syncedstudent.FieldLastHash, field.TypeString, value)

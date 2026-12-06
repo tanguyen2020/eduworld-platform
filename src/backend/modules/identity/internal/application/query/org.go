@@ -2,6 +2,7 @@ package query
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/appscope"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/read"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/audit"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/page"
@@ -22,7 +24,13 @@ type Org struct {
 	Model   read.OrgReadModel
 	Cursors *page.Codec
 	Clock   func() time.Time // days_since_last_login of listTenantGradeStudents; nil = time.Now
+	// Audit records the reads that must be audited (student_profile.viewed): outbox audit only, in its own
+	// transaction, no business write and no domain event (ADR-0087 §2 exception, F010 T045).
+	Audit audit.Recorder
 }
+
+// AuditStudentProfileViewed is the audit of getStudentProfile (SCHOOL_LMS: viewing a student profile is audited).
+const AuditStudentProfileViewed = "student_profile.viewed"
 
 // Page is a keyset page of items (SchoolPage, GradeStudentPage).
 type Page[T any] struct {
@@ -314,6 +322,15 @@ func (q Org) GetStudentProfile(ctx context.Context, studentID uuid.UUID) (out dt
 		return out, err
 	}
 	if err := authz.Require(ctx, p, authz.PermSchoolPeopleRead, authz.Resource{TenantID: p.TenantID, SchoolID: &s.SchoolID}); err != nil {
+		return out, err
+	}
+	// Audited only once the read is allowed (no audit on 403/404); ids only, no PII (R14). A failed audit fails the read.
+	if q.Audit == nil {
+		return out, errors.New("identity: getStudentProfile needs an audit recorder")
+	}
+	if err := q.Audit.Record(tenancy.WithScope(ctx, sc), audit.Event{Action: AuditStudentProfileViewed, TargetType: "student", TargetID: studentID.String(),
+		Result: audit.ResultSuccess, SchoolID: s.SchoolID.String(),
+		Metadata: map[string]any{"student_id": studentID.String(), "school_id": s.SchoolID.String()}}); err != nil {
 		return out, err
 	}
 	return s, nil

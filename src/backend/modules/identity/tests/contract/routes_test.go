@@ -80,7 +80,8 @@ func TestOperationsMatchSpec(t *testing.T) {
 		}
 	}
 	// ADR-0095: listClasses, listTenantSchoolClasses, listTenantClassStudents, listUnassignedStudents → listTenantGradeStudents.
-	if len(identityhttp.Operations) != 63 || identityhttp.Operations["listTenants"].Method != http.MethodGet {
+	// F011 T039: + importSchools, getSchoolImport.
+	if len(identityhttp.Operations) != 65 || identityhttp.Operations["listTenants"].Method != http.MethodGet {
 		t.Fatalf("F010 + F011 operations = %d", len(identityhttp.Operations))
 	}
 }

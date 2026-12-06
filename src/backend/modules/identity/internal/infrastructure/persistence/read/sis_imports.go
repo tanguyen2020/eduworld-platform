@@ -51,3 +51,36 @@ func (m SisImportModel) RunErrors(ctx context.Context, runID uuid.UUID, limit in
 	})
 	return out, err
 }
+
+// SchoolImportModel implements read.SchoolImportReadModel (platform.school_imports, platform scope).
+type SchoolImportModel struct{ Session *entx.ReadSession }
+
+var _ read.SchoolImportReadModel = SchoolImportModel{}
+
+// SchoolImport returns one job (the interceptor adds deleted_at IS NULL).
+func (m SchoolImportModel) SchoolImport(ctx context.Context, id uuid.UUID) (out dto.SchoolImportJob, err error) {
+	err = m.Session.Read(ctx, func(ctx context.Context) error {
+		r, err := cl(ctx).SchoolImport.Get(ctx, id)
+		if ent.IsNotFound(err) {
+			return problem.New(problem.NotFound, "")
+		}
+		if err != nil {
+			return err
+		}
+		out = dto.SchoolImportJob{ImportID: r.ID, Status: r.Status, DryRun: r.DryRun, TargetTenantID: r.TargetTenantID, TotalRows: r.TotalRows,
+			CreatedRows: r.CreatedRows, UpdatedRows: r.UpdatedRows, ErrorRows: r.ErrorRows, CreatedAt: r.CreatedAt, FinishedAt: r.FinishedAt,
+			Errors: make([]dto.SchoolImportRowError, 0, len(r.RowErrors))}
+		for _, e := range r.RowErrors {
+			var re dto.SchoolImportRowError
+			if v, ok := e["row"].(float64); ok {
+				re.Row = int(v)
+			}
+			re.Field, _ = e["field"].(string)
+			re.Code, _ = e["code"].(string)
+			re.Message, _ = e["message"].(string)
+			out.Errors = append(out.Errors, re)
+		}
+		return nil
+	})
+	return out, err
+}

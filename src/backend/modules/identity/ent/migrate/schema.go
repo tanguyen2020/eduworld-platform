@@ -711,6 +711,48 @@ var (
 			},
 		},
 	}
+	// SchoolImportsColumns holds the columns for the "school_imports" table.
+	SchoolImportsColumns = []*schema.Column{
+		{Name: "school_import_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "delete_reason", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "target_tenant_id", Type: field.TypeUUID},
+		{Name: "requested_by", Type: field.TypeUUID},
+		{Name: "storage_key", Type: field.TypeString, Size: 512},
+		{Name: "file_sha256", Type: field.TypeString, Size: 64},
+		{Name: "size_bytes", Type: field.TypeInt64},
+		{Name: "dry_run", Type: field.TypeBool, Default: true},
+		{Name: "status", Type: field.TypeString, Size: 32, Default: "queued"},
+		{Name: "total_rows", Type: field.TypeInt, Default: 0},
+		{Name: "created_rows", Type: field.TypeInt, Default: 0},
+		{Name: "updated_rows", Type: field.TypeInt, Default: 0},
+		{Name: "error_rows", Type: field.TypeInt, Default: 0},
+		{Name: "row_errors", Type: field.TypeJSON},
+		{Name: "failure_code", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+	}
+	// SchoolImportsTable holds the schema information for the "school_imports" table.
+	SchoolImportsTable = &schema.Table{
+		Name:       "school_imports",
+		Columns:    SchoolImportsColumns,
+		PrimaryKey: []*schema.Column{SchoolImportsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "school_imports_tenant_idx",
+				Unique:  false,
+				Columns: []*schema.Column{SchoolImportsColumns[9], SchoolImportsColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+		},
+	}
 	// SelfRegistrationsColumns holds the columns for the "self_registrations" table.
 	SelfRegistrationsColumns = []*schema.Column{
 		{Name: "self_registration_id", Type: field.TypeUUID},
@@ -1123,6 +1165,7 @@ var (
 		{Name: "student_code", Type: field.TypeString, Size: 32},
 		{Name: "record_status", Type: field.TypeString, Size: 32},
 		{Name: "national_student_id_hash", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "national_student_id_hash_kid", Type: field.TypeString, Nullable: true, Size: 32},
 		{Name: "last_hash", Type: field.TypeString, Size: 64},
 		{Name: "last_synced_at", Type: field.TypeTime},
 		{Name: "missing_runs", Type: field.TypeInt16, Default: 0},
@@ -1336,6 +1379,7 @@ var (
 		RolesTable,
 		RolePermissionsTable,
 		SchoolsTable,
+		SchoolImportsTable,
 		SelfRegistrationsTable,
 		SisConnectionsTable,
 		SisConnectionSchoolsTable,
@@ -1408,6 +1452,9 @@ func init() {
 	}
 	SchoolsTable.Annotation = &entsql.Annotation{
 		Table: "schools",
+	}
+	SchoolImportsTable.Annotation = &entsql.Annotation{
+		Table: "school_imports",
 	}
 	SelfRegistrationsTable.Annotation = &entsql.Annotation{
 		Table: "self_registrations",

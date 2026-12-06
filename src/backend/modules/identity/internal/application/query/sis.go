@@ -280,3 +280,18 @@ func (q SisAdmin) ListRunErrors(ctx context.Context, runID uuid.UUID, in ListInp
 	pg := pageOf(q.Cursors, rows, limit, idKey(func(e dto.SisRecordError) uuid.UUID { return e.ID }))
 	return SyncRecordErrorPage{Data: pg.Items, Page: pg.Page}, nil
 }
+
+// SchoolImports serves getSchoolImport (F011 T039).
+type SchoolImports struct{ Model read.SchoolImportReadModel }
+
+// Get is getSchoolImport: platform staff with platform.catalog.write (the permission of importSchools) read the job
+// by id in the platform scope (platform.school_imports is a platform table; no tenant header).
+func (q SchoolImports) Get(ctx context.Context, importID uuid.UUID) (out dto.SchoolImportJob, err error) {
+	ctx, done := observability.UseCase(ctx, "identity.query.GetSchoolImport")
+	defer func() { done(err) }()
+	pctx, _, err := platformRead(ctx, authz.PermPlatformCatalogWrite)
+	if err != nil {
+		return out, err
+	}
+	return q.Model.SchoolImport(pctx, importID)
+}

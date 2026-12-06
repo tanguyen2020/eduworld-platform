@@ -50,3 +50,9 @@ type ParsedFile struct {
 type SisFileParser interface {
 	Parse(kind string, r io.Reader, now time.Time) (ParsedFile, error)
 }
+
+// ObjectWriter stores a file received by the API in the private bucket (importSchools multipart upload, F011 T039).
+// Writing the same key with the same bytes again is idempotent (retried by the adapter).
+type ObjectWriter interface {
+	Put(ctx context.Context, key string, data []byte) error
+}

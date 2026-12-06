@@ -146,3 +146,26 @@ type SisConnectionHealth struct {
 	Capabilities    []string  `json:"capabilities"`
 	CheckedAt       time.Time `json:"checked_at"`
 }
+
+// SchoolImportJob is the API view of an asynchronous school import (importSchools 202, getSchoolImport; F011 T039).
+type SchoolImportJob struct {
+	ImportID       uuid.UUID              `json:"import_id"`
+	Status         string                 `json:"status"`
+	DryRun         bool                   `json:"dry_run"`
+	TargetTenantID uuid.UUID              `json:"target_tenant_id"`
+	TotalRows      int                    `json:"total_rows"`
+	CreatedRows    int                    `json:"created_rows"`
+	UpdatedRows    int                    `json:"updated_rows"`
+	ErrorRows      int                    `json:"error_rows"`
+	Errors         []SchoolImportRowError `json:"errors"`
+	CreatedAt      time.Time              `json:"created_at"`
+	FinishedAt     *time.Time             `json:"finished_at,omitempty"`
+}
+
+// SchoolImportRowError is one row error of SchoolImportJob.errors (row 1 = the CSV header).
+type SchoolImportRowError struct {
+	Row     int    `json:"row"`
+	Field   string `json:"field,omitempty"`
+	Code    string `json:"code"`
+	Message string `json:"message,omitempty"`
+}

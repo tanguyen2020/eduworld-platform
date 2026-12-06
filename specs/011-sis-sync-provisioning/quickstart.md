@@ -56,3 +56,35 @@ Chạy tự động trên PostgreSQL thật (testcontainers, `TESTCONTAINERS_RYU
 | 10 | `loginsync` unit test (0 lookup / không lookup với `csv_import` / timeout / 200 đồng thời), `TestLoginSync` (NATS: một job `login_refresh` cho 3 lần đăng nhập) |
 | 11 | `TestSisImportRun` (`suspended` → `locked`, `graduated` → `deactivated` + enrollment `ended`) |
 | 12 | `TestSisConnections`, `TestSisHTTP` (`409 SIS_SCHOOL_ALREADY_CONNECTED`, không `secret_ref`), `deploy/apisix/scripts/check-routes.mjs` (`/api/v1/sis/*` chỉ gateway nội bộ) |
+
+## 6. Chạy trên stack (T038) — chờ owner chạy (2026-12-07)
+
+Agent không chạm stack compose dùng chung, nên T038 để owner chạy theo các bước dưới đây. Kịch bản 1–12 ở §2 giữ nguyên; 13–17 thêm cho việc bổ sung F010/F011 ngày 2026-12-07.
+
+**Chuẩn bị**
+
+1. Lấy `main` mới nhất rồi `make migrate`. Lệnh này áp dụng hai migration identity `20270206000001_f011_id_hash_kid.sql` và `20270206000002_f011_school_imports.sql`.
+2. Thêm khóa hash có `kid` vào `.env` của máy (không commit): `EW_SIS_ID_HASH_KEYS=k2026:<secret ≥ 16 byte>`. Giữ `EW_SIS_ID_HASH_KEY` cũ nếu đã có; khóa này vẫn được dùng để so khớp với `kid default`.
+3. `make up-app`, hoặc khởi động lại `core-api` và `worker` (profile `all`). Kiểm tra `curl http://localhost:9100/readyz`: module identity phải `ok`. Cũng cần `clamd` và object storage (bucket `ew-sis-imports`) đang chạy.
+
+**Kịch bản**
+
+| # | Bước | Kết quả mong đợi | Task |
+|---|---|---|---|
+| 13 | `sa.admin` vào portal → Platform Administration → Danh mục → **Import trường**. Chọn tenant `pgd-demo`, tải file dưới đây với dry-run, đợi job xong. Sau đó tải lại với "áp dụng". | Dry-run cho `succeeded`, `total_rows = 3`, `created_rows = 1`, `error_rows = 2`. Lỗi gồm dòng 3 `province_unknown` và dòng 4 `VALIDATION_FAILED` ở cột `grade_min`; chưa có trường mới. Lần áp dụng tạo trường `qs-sij-1` trong `pgd-demo`. Audit có `school_import.requested` và `school_import.processed` ở tenant `pgd-demo`. | F011 T039 |
+| 13b | Tải một file chứa chuỗi kiểm thử EICAR | Job `failed`, một lỗi ở dòng 1 với mã `malware_detected` | F011 T039 |
+| 14 | Trong Keycloak admin console, thêm tay một user bất kỳ vào Organization `th-demo-a` mà DB không có membership. Sau đó chạy `go -C src/backend run ./cmd/worker --job=org-membership-reconcile --once` với cùng env như `make run-worker`. | Lệnh in `job identity.org-membership-reconcile done: count=1` và thoát với mã 0. Member đó bị gỡ khỏi Organization. `sis.reconciliation_issues` có một dòng `unexpected_org_member`, dòng này hiện ở màn "Xung đột đồng bộ" của System Admin. | F010 T034, T046 |
+| 15 | `ad.truong.a` gán UserRole `school_admin` cho một nhân sự chưa có role. Sau đó thu hồi UserRole đó. | Khi gán: user Keycloak có realm role `tenant_staff` và là member của Organization. Khi thu hồi: role bị gỡ, user bị gỡ khỏi Organization, phiên portal của user bị đăng xuất (lần gọi sau trả 401). | F010 T031 |
+| 16 | `ad.truong.a` mở hồ sơ một học sinh (`getStudentProfile`); sau đó mở id của trường khác | Màn Audit có đúng một `student_profile.viewed` cho lần mở hợp lệ; lần mở trả 404 không sinh audit | F010 T045 |
+| 17 | Import `students.csv` có `national_student_id` vào TH Demo A. Đổi thành `EW_SIS_ID_HASH_KEYS=k2027:<secret mới>,k2026:<secret cũ>`, khởi động lại `worker`, rồi import cùng học sinh vào một trường khác của cùng tenant `unit`. | Liên kết SIS chuyển sang trường mới, không tạo tài khoản thứ hai. `SELECT national_student_id_hash_kid FROM sis.synced_students` cho `k2026` ở bản ghi cũ và `k2027` ở bản ghi mới. Không log nào chứa khóa hay mã định danh. | F011 T042 |
+
+CSV của kịch bản 13:
+
+```csv
+code,name_vi,school_level,grade_min,grade_max,province_code
+qs-sij-1,TH Quickstart Một,primary,1,5,vn.ha-noi
+qs-sij-2,TH Quickstart Hai,primary,1,5,vn.nowhere
+qs-sij-3,TH Quickstart Ba,primary,x,5,vn.ha-noi
+```
+
+**Bằng chứng cần ghi** (ghi vào bảng này rồi tick T038): kết quả của từng kịch bản, `import_id` và `trace_id` của kịch bản 13, ảnh màn "Xung đột đồng bộ" ở kịch bản 14, ảnh Audit ở kịch bản 16.

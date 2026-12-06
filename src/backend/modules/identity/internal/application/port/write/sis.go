@@ -46,15 +46,17 @@ type SyncedStudent struct {
 	StudentCode    string
 	RecordStatus   string
 	NationalIDHash *string
-	Hash           string
-	MissingRuns    int
-	UserID         *uuid.UUID // from the active identity link
+	// NationalIDHashKID is the kid of the key of NationalIDHash (EW_SIS_ID_HASH_KEYS, OQ F011-2); nil keeps the stored one.
+	NationalIDHashKID *string
+	Hash              string
+	MissingRuns       int
+	UserID            *uuid.UUID // from the active identity link
 }
 
 // Issue is a reconciliation issue to raise.
 type Issue struct {
 	SchoolID     *uuid.UUID
-	ConnectionID uuid.UUID
+	ConnectionID uuid.UUID // uuid.Nil when no SIS connection is involved (unexpected_org_member, F010-AC-22)
 	RunID        uuid.UUID // uuid.Nil outside a run (provisioning)
 	Type         string
 	Refs         map[string]any
@@ -105,6 +107,12 @@ type SisSyncRepository interface {
 	// SchoolVersion is the version of a live school (source_version of school.synced, F011 T040).
 	SchoolVersion(ctx context.Context, schoolID uuid.UUID) (int64, error)
 
+	RaiseIssue(ctx context.Context, i Issue) (uuid.UUID, error)
+}
+
+// ReconciliationIssueWriter raises a reconciliation issue in sis.reconciliation_issues outside a sync run (job
+// org-membership-reconcile, F010-AC-22); the tenant comes from the scope.
+type ReconciliationIssueWriter interface {
 	RaiseIssue(ctx context.Context, i Issue) (uuid.UUID, error)
 }
 
@@ -255,4 +263,46 @@ type ConflictRules interface {
 	ProvinceKnown(ctx context.Context, code string) (bool, error)
 	// DeletedUser reports whether a user is soft-deleted and why (the ent filter hides it otherwise).
 	DeletedUser(ctx context.Context, userID uuid.UUID) (deleted bool, reason *string, err error)
+}
+
+// SchoolImportJob is an asynchronous school import (platform.school_imports, importSchools 202, F011 T039).
+type SchoolImportJob struct {
+	ID          uuid.UUID
+	Target      uuid.UUID // tenant the schools go to
+	RequestedBy uuid.UUID
+	StorageKey  string
+	SHA256      string
+	Size        int64
+	DryRun      bool
+	Status      string // queued, running, succeeded, failed, cancelled
+	TotalRows   int
+	CreatedRows int
+	UpdatedRows int
+	ErrorRows   int
+	Errors      []SchoolImportRowError
+	FailureCode *string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	FinishedAt  *time.Time
+	Version     int64
+}
+
+// SchoolImportRowError is one row error of a school import (SchoolImportJob.errors).
+type SchoolImportRowError struct {
+	Row     int    `json:"row"`
+	Field   string `json:"field,omitempty"`
+	Code    string `json:"code"`
+	Message string `json:"message,omitempty"`
+}
+
+// SchoolImportRepository stores school import jobs. Platform table: every call runs in a platform scope
+// (identity_platform; identity_app has no privilege on platform.school_imports).
+type SchoolImportRepository interface {
+	CreateSchoolImport(ctx context.Context, j *SchoolImportJob) error
+	// GetSchoolImport loads a job (problem NotFound when absent or deleted).
+	GetSchoolImport(ctx context.Context, id uuid.UUID) (*SchoolImportJob, error)
+	// SaveSchoolImport stores status, counters, errors and the end (optimistic on version).
+	SaveSchoolImport(ctx context.Context, j *SchoolImportJob) error
+	// StaleSchoolImports lists queued or running jobs last updated before cutoff, oldest first.
+	StaleSchoolImports(ctx context.Context, cutoff time.Time, limit int) ([]SchoolImportJob, error)
 }

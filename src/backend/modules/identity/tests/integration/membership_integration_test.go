@@ -144,7 +144,8 @@ func TestReconcileOrganizations(t *testing.T) {
 	intruder := uuid.NewString()
 	kc.orgsOf[intruder] = map[string]bool{commonOrg.String(): true}
 
-	job := command.ReconcileOrganizations{Reader: read.OrgMembershipModel{Session: e.read, LocalIssuer: issuer}, KC: kc, UoW: e.uow, Audit: e.deps.Audit}
+	job := command.ReconcileOrganizations{Reader: read.OrgMembershipModel{Session: e.read, LocalIssuer: issuer}, KC: kc, UoW: e.uow, Issues: write.SisSyncRepo{},
+		Events: e.deps.Events, Audit: e.deps.Audit}
 	rep, err := job.Handle(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -155,6 +156,16 @@ func TestReconcileOrganizations(t *testing.T) {
 	if n := count(ctx, t, e.relay, `SELECT count(*) FROM infra.outbox_events WHERE event_type = 'audit.recorded'
 		AND envelope->'payload'->>'action' IN ('org_member.removed', 'reconciliation_issue.raised')`); n != 2 {
 		t.Fatalf("audit events = %d, want 2", n)
+	}
+	// T046: the issue is stored for the conflict screen (no school, no connection) with its event.
+	if n := count(ctx, t, e.platform, `SELECT count(*) FROM sis.reconciliation_issues WHERE tenant_id = $1 AND issue_type = 'unexpected_org_member'
+		AND status = 'open' AND school_id IS NULL AND sis_connection_id IS NULL AND entity_refs->>'keycloak_user_id' = $2
+		AND entity_refs->>'organization_id' = $3 AND deleted_at IS NULL`, tenant.CommonTenantID, intruder, commonOrg.String()); n != 1 {
+		t.Fatalf("unexpected_org_member issues = %d, want 1", n)
+	}
+	if n := count(ctx, t, e.relay, `SELECT count(*) FROM infra.outbox_events WHERE event_type = 'sis.reconciliation_issue_raised'
+		AND envelope->'payload'->>'kind' = 'unexpected_org_member' AND envelope->>'tenant_id' = $1`, tenant.CommonTenantID.String()); n != 1 {
+		t.Fatalf("sis.reconciliation_issue_raised = %d, want 1", n)
 	}
 	if rep, err := job.Handle(ctx); err != nil || rep.Removed != 0 {
 		t.Fatalf("second run = %+v %v", rep, err)

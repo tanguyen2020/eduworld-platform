@@ -48,6 +48,8 @@ type SyncedStudent struct {
 	RecordStatus string `json:"record_status,omitempty"`
 	// NationalStudentIDHash holds the value of the "national_student_id_hash" field.
 	NationalStudentIDHash *string `json:"-"`
+	// NationalStudentIDHashKid holds the value of the "national_student_id_hash_kid" field.
+	NationalStudentIDHashKid *string `json:"national_student_id_hash_kid,omitempty"`
 	// LastHash holds the value of the "last_hash" field.
 	LastHash string `json:"last_hash,omitempty"`
 	// LastSyncedAt holds the value of the "last_synced_at" field.
@@ -66,7 +68,7 @@ func (*SyncedStudent) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case syncedstudent.FieldVersion, syncedstudent.FieldMissingRuns:
 			values[i] = new(sql.NullInt64)
-		case syncedstudent.FieldDeleteReason, syncedstudent.FieldStudentExternalID, syncedstudent.FieldStudentCode, syncedstudent.FieldRecordStatus, syncedstudent.FieldNationalStudentIDHash, syncedstudent.FieldLastHash:
+		case syncedstudent.FieldDeleteReason, syncedstudent.FieldStudentExternalID, syncedstudent.FieldStudentCode, syncedstudent.FieldRecordStatus, syncedstudent.FieldNationalStudentIDHash, syncedstudent.FieldNationalStudentIDHashKid, syncedstudent.FieldLastHash:
 			values[i] = new(sql.NullString)
 		case syncedstudent.FieldCreatedAt, syncedstudent.FieldUpdatedAt, syncedstudent.FieldDeletedAt, syncedstudent.FieldLastSyncedAt:
 			values[i] = new(sql.NullTime)
@@ -189,6 +191,13 @@ func (_m *SyncedStudent) assignValues(columns []string, values []any) error {
 				_m.NationalStudentIDHash = new(string)
 				*_m.NationalStudentIDHash = value.String
 			}
+		case syncedstudent.FieldNationalStudentIDHashKid:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field national_student_id_hash_kid", values[i])
+			} else if value.Valid {
+				_m.NationalStudentIDHashKid = new(string)
+				*_m.NationalStudentIDHashKid = value.String
+			}
 		case syncedstudent.FieldLastHash:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field last_hash", values[i])
@@ -296,6 +305,11 @@ func (_m *SyncedStudent) String() string {
 	builder.WriteString(_m.RecordStatus)
 	builder.WriteString(", ")
 	builder.WriteString("national_student_id_hash=<sensitive>")
+	builder.WriteString(", ")
+	if v := _m.NationalStudentIDHashKid; v != nil {
+		builder.WriteString("national_student_id_hash_kid=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("last_hash=")
 	builder.WriteString(_m.LastHash)

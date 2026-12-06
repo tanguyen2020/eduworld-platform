@@ -57,3 +57,13 @@ type CsvImportJob struct {
 type SisImportJobQueue interface {
 	EnqueueCsvImport(ctx context.Context, job CsvImportJob) error
 }
+
+// SchoolImportJob is the payload of a school_import job (subject ew.job.identity.sis.school_import, F011 T039).
+type SchoolImportJob struct {
+	ImportID uuid.UUID `json:"import_id"`
+}
+
+// SchoolImportJobQueue enqueues school_import jobs (Nats-Msg-Id school-import:<import_id>).
+type SchoolImportJobQueue interface {
+	EnqueueSchoolImport(ctx context.Context, job SchoolImportJob) error
+}

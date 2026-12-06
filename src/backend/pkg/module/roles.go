@@ -286,6 +286,12 @@ type JobFunc func(ctx context.Context) (int, error)
 // jobs are safe to run concurrently (FOR UPDATE re-checks, idempotent sagas) until it exists.
 func (r *Registry) Job(module, name string, interval time.Duration, run JobFunc) {
 	r.declare(Declaration{Module: module, Kind: KindJob, Name: module + "." + name, Active: r.RunsJobs(), Interval: interval})
+	r.mu.Lock()
+	if r.res.jobs == nil {
+		r.res.jobs = map[string]JobFunc{}
+	}
+	r.res.jobs[module+"."+name] = run
+	r.mu.Unlock()
 	if !r.RunsJobs() || interval <= 0 {
 		return
 	}
@@ -334,4 +340,41 @@ func result(err error) string {
 		return "error"
 	}
 	return "ok"
+}
+
+// JobRun returns a declared job by its full name (module.name) or by its short name when exactly one module
+// declares it, with the module that owns it. `worker --job=<name> --once` runs it once in process (quickstarts,
+// operations) without starting the schedule.
+func (r *Registry) JobRun(name string) (module string, run JobFunc, ok bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	found := ""
+	for full := range r.res.jobs {
+		if full == name {
+			found = full
+			break
+		}
+		if i := strings.IndexByte(full, '.'); i > 0 && full[i+1:] == name {
+			if found != "" {
+				return "", nil, false // ambiguous short name: the caller must give module.name
+			}
+			found = full
+		}
+	}
+	if found == "" {
+		return "", nil, false
+	}
+	return found[:strings.IndexByte(found, '.')], r.res.jobs[found], true
+}
+
+// JobNames lists the declared jobs (module.name), sorted.
+func (r *Registry) JobNames() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make([]string, 0, len(r.res.jobs))
+	for n := range r.res.jobs {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
 }

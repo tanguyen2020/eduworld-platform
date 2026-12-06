@@ -31,6 +31,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/role"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/rolepermission"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/school"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/schoolimport"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/selfregistration"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/ent/sisconnectionschool"
@@ -75,6 +76,7 @@ const (
 	TypeRole                     = "Role"
 	TypeRolePermission           = "RolePermission"
 	TypeSchool                   = "School"
+	TypeSchoolImport             = "SchoolImport"
 	TypeSelfRegistration         = "SelfRegistration"
 	TypeSisConnection            = "SisConnection"
 	TypeSisConnectionSchool      = "SisConnectionSchool"
@@ -22859,6 +22861,1825 @@ func (m *SchoolMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown School edge %s", name)
 }
 
+// SchoolImportMutation represents an operation that mutates the SchoolImport nodes in the graph.
+type SchoolImportMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	created_at       *time.Time
+	created_by       *uuid.UUID
+	updated_at       *time.Time
+	updated_by       *uuid.UUID
+	deleted_at       *time.Time
+	deleted_by       *uuid.UUID
+	delete_reason    *string
+	version          *int64
+	addversion       *int64
+	target_tenant_id *uuid.UUID
+	requested_by     *uuid.UUID
+	storage_key      *string
+	file_sha256      *string
+	size_bytes       *int64
+	addsize_bytes    *int64
+	dry_run          *bool
+	status           *string
+	total_rows       *int
+	addtotal_rows    *int
+	created_rows     *int
+	addcreated_rows  *int
+	updated_rows     *int
+	addupdated_rows  *int
+	error_rows       *int
+	adderror_rows    *int
+	row_errors       *[]map[string]interface{}
+	appendrow_errors []map[string]interface{}
+	failure_code     *string
+	finished_at      *time.Time
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*SchoolImport, error)
+	predicates       []predicate.SchoolImport
+}
+
+var _ ent.Mutation = (*SchoolImportMutation)(nil)
+
+// schoolimportOption allows management of the mutation configuration using functional options.
+type schoolimportOption func(*SchoolImportMutation)
+
+// newSchoolImportMutation creates new mutation for the SchoolImport entity.
+func newSchoolImportMutation(c config, op Op, opts ...schoolimportOption) *SchoolImportMutation {
+	m := &SchoolImportMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSchoolImport,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSchoolImportID sets the ID field of the mutation.
+func withSchoolImportID(id uuid.UUID) schoolimportOption {
+	return func(m *SchoolImportMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SchoolImport
+		)
+		m.oldValue = func(ctx context.Context) (*SchoolImport, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SchoolImport.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSchoolImport sets the old SchoolImport of the mutation.
+func withSchoolImport(node *SchoolImport) schoolimportOption {
+	return func(m *SchoolImportMutation) {
+		m.oldValue = func(context.Context) (*SchoolImport, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SchoolImportMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SchoolImportMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SchoolImport entities.
+func (m *SchoolImportMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SchoolImportMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SchoolImportMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SchoolImport.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SchoolImportMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SchoolImportMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SchoolImportMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *SchoolImportMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *SchoolImportMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *SchoolImportMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[schoolimport.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *SchoolImportMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[schoolimport.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *SchoolImportMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, schoolimport.FieldCreatedBy)
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SchoolImportMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SchoolImportMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SchoolImportMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *SchoolImportMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *SchoolImportMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *SchoolImportMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[schoolimport.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *SchoolImportMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[schoolimport.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *SchoolImportMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, schoolimport.FieldUpdatedBy)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *SchoolImportMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *SchoolImportMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *SchoolImportMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[schoolimport.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *SchoolImportMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[schoolimport.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *SchoolImportMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, schoolimport.FieldDeletedAt)
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (m *SchoolImportMutation) SetDeletedBy(u uuid.UUID) {
+	m.deleted_by = &u
+}
+
+// DeletedBy returns the value of the "deleted_by" field in the mutation.
+func (m *SchoolImportMutation) DeletedBy() (r uuid.UUID, exists bool) {
+	v := m.deleted_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedBy returns the old "deleted_by" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldDeletedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedBy: %w", err)
+	}
+	return oldValue.DeletedBy, nil
+}
+
+// ClearDeletedBy clears the value of the "deleted_by" field.
+func (m *SchoolImportMutation) ClearDeletedBy() {
+	m.deleted_by = nil
+	m.clearedFields[schoolimport.FieldDeletedBy] = struct{}{}
+}
+
+// DeletedByCleared returns if the "deleted_by" field was cleared in this mutation.
+func (m *SchoolImportMutation) DeletedByCleared() bool {
+	_, ok := m.clearedFields[schoolimport.FieldDeletedBy]
+	return ok
+}
+
+// ResetDeletedBy resets all changes to the "deleted_by" field.
+func (m *SchoolImportMutation) ResetDeletedBy() {
+	m.deleted_by = nil
+	delete(m.clearedFields, schoolimport.FieldDeletedBy)
+}
+
+// SetDeleteReason sets the "delete_reason" field.
+func (m *SchoolImportMutation) SetDeleteReason(s string) {
+	m.delete_reason = &s
+}
+
+// DeleteReason returns the value of the "delete_reason" field in the mutation.
+func (m *SchoolImportMutation) DeleteReason() (r string, exists bool) {
+	v := m.delete_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeleteReason returns the old "delete_reason" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldDeleteReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeleteReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeleteReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeleteReason: %w", err)
+	}
+	return oldValue.DeleteReason, nil
+}
+
+// ClearDeleteReason clears the value of the "delete_reason" field.
+func (m *SchoolImportMutation) ClearDeleteReason() {
+	m.delete_reason = nil
+	m.clearedFields[schoolimport.FieldDeleteReason] = struct{}{}
+}
+
+// DeleteReasonCleared returns if the "delete_reason" field was cleared in this mutation.
+func (m *SchoolImportMutation) DeleteReasonCleared() bool {
+	_, ok := m.clearedFields[schoolimport.FieldDeleteReason]
+	return ok
+}
+
+// ResetDeleteReason resets all changes to the "delete_reason" field.
+func (m *SchoolImportMutation) ResetDeleteReason() {
+	m.delete_reason = nil
+	delete(m.clearedFields, schoolimport.FieldDeleteReason)
+}
+
+// SetVersion sets the "version" field.
+func (m *SchoolImportMutation) SetVersion(i int64) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *SchoolImportMutation) Version() (r int64, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldVersion(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *SchoolImportMutation) AddVersion(i int64) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *SchoolImportMutation) AddedVersion() (r int64, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *SchoolImportMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetTargetTenantID sets the "target_tenant_id" field.
+func (m *SchoolImportMutation) SetTargetTenantID(u uuid.UUID) {
+	m.target_tenant_id = &u
+}
+
+// TargetTenantID returns the value of the "target_tenant_id" field in the mutation.
+func (m *SchoolImportMutation) TargetTenantID() (r uuid.UUID, exists bool) {
+	v := m.target_tenant_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTargetTenantID returns the old "target_tenant_id" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldTargetTenantID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTargetTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTargetTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTargetTenantID: %w", err)
+	}
+	return oldValue.TargetTenantID, nil
+}
+
+// ResetTargetTenantID resets all changes to the "target_tenant_id" field.
+func (m *SchoolImportMutation) ResetTargetTenantID() {
+	m.target_tenant_id = nil
+}
+
+// SetRequestedBy sets the "requested_by" field.
+func (m *SchoolImportMutation) SetRequestedBy(u uuid.UUID) {
+	m.requested_by = &u
+}
+
+// RequestedBy returns the value of the "requested_by" field in the mutation.
+func (m *SchoolImportMutation) RequestedBy() (r uuid.UUID, exists bool) {
+	v := m.requested_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestedBy returns the old "requested_by" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldRequestedBy(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestedBy: %w", err)
+	}
+	return oldValue.RequestedBy, nil
+}
+
+// ResetRequestedBy resets all changes to the "requested_by" field.
+func (m *SchoolImportMutation) ResetRequestedBy() {
+	m.requested_by = nil
+}
+
+// SetStorageKey sets the "storage_key" field.
+func (m *SchoolImportMutation) SetStorageKey(s string) {
+	m.storage_key = &s
+}
+
+// StorageKey returns the value of the "storage_key" field in the mutation.
+func (m *SchoolImportMutation) StorageKey() (r string, exists bool) {
+	v := m.storage_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStorageKey returns the old "storage_key" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldStorageKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStorageKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStorageKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStorageKey: %w", err)
+	}
+	return oldValue.StorageKey, nil
+}
+
+// ResetStorageKey resets all changes to the "storage_key" field.
+func (m *SchoolImportMutation) ResetStorageKey() {
+	m.storage_key = nil
+}
+
+// SetFileSha256 sets the "file_sha256" field.
+func (m *SchoolImportMutation) SetFileSha256(s string) {
+	m.file_sha256 = &s
+}
+
+// FileSha256 returns the value of the "file_sha256" field in the mutation.
+func (m *SchoolImportMutation) FileSha256() (r string, exists bool) {
+	v := m.file_sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileSha256 returns the old "file_sha256" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldFileSha256(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileSha256: %w", err)
+	}
+	return oldValue.FileSha256, nil
+}
+
+// ResetFileSha256 resets all changes to the "file_sha256" field.
+func (m *SchoolImportMutation) ResetFileSha256() {
+	m.file_sha256 = nil
+}
+
+// SetSizeBytes sets the "size_bytes" field.
+func (m *SchoolImportMutation) SetSizeBytes(i int64) {
+	m.size_bytes = &i
+	m.addsize_bytes = nil
+}
+
+// SizeBytes returns the value of the "size_bytes" field in the mutation.
+func (m *SchoolImportMutation) SizeBytes() (r int64, exists bool) {
+	v := m.size_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSizeBytes returns the old "size_bytes" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldSizeBytes(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSizeBytes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSizeBytes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSizeBytes: %w", err)
+	}
+	return oldValue.SizeBytes, nil
+}
+
+// AddSizeBytes adds i to the "size_bytes" field.
+func (m *SchoolImportMutation) AddSizeBytes(i int64) {
+	if m.addsize_bytes != nil {
+		*m.addsize_bytes += i
+	} else {
+		m.addsize_bytes = &i
+	}
+}
+
+// AddedSizeBytes returns the value that was added to the "size_bytes" field in this mutation.
+func (m *SchoolImportMutation) AddedSizeBytes() (r int64, exists bool) {
+	v := m.addsize_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSizeBytes resets all changes to the "size_bytes" field.
+func (m *SchoolImportMutation) ResetSizeBytes() {
+	m.size_bytes = nil
+	m.addsize_bytes = nil
+}
+
+// SetDryRun sets the "dry_run" field.
+func (m *SchoolImportMutation) SetDryRun(b bool) {
+	m.dry_run = &b
+}
+
+// DryRun returns the value of the "dry_run" field in the mutation.
+func (m *SchoolImportMutation) DryRun() (r bool, exists bool) {
+	v := m.dry_run
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDryRun returns the old "dry_run" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldDryRun(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDryRun is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDryRun requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDryRun: %w", err)
+	}
+	return oldValue.DryRun, nil
+}
+
+// ResetDryRun resets all changes to the "dry_run" field.
+func (m *SchoolImportMutation) ResetDryRun() {
+	m.dry_run = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *SchoolImportMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *SchoolImportMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *SchoolImportMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetTotalRows sets the "total_rows" field.
+func (m *SchoolImportMutation) SetTotalRows(i int) {
+	m.total_rows = &i
+	m.addtotal_rows = nil
+}
+
+// TotalRows returns the value of the "total_rows" field in the mutation.
+func (m *SchoolImportMutation) TotalRows() (r int, exists bool) {
+	v := m.total_rows
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalRows returns the old "total_rows" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldTotalRows(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalRows is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalRows requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalRows: %w", err)
+	}
+	return oldValue.TotalRows, nil
+}
+
+// AddTotalRows adds i to the "total_rows" field.
+func (m *SchoolImportMutation) AddTotalRows(i int) {
+	if m.addtotal_rows != nil {
+		*m.addtotal_rows += i
+	} else {
+		m.addtotal_rows = &i
+	}
+}
+
+// AddedTotalRows returns the value that was added to the "total_rows" field in this mutation.
+func (m *SchoolImportMutation) AddedTotalRows() (r int, exists bool) {
+	v := m.addtotal_rows
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalRows resets all changes to the "total_rows" field.
+func (m *SchoolImportMutation) ResetTotalRows() {
+	m.total_rows = nil
+	m.addtotal_rows = nil
+}
+
+// SetCreatedRows sets the "created_rows" field.
+func (m *SchoolImportMutation) SetCreatedRows(i int) {
+	m.created_rows = &i
+	m.addcreated_rows = nil
+}
+
+// CreatedRows returns the value of the "created_rows" field in the mutation.
+func (m *SchoolImportMutation) CreatedRows() (r int, exists bool) {
+	v := m.created_rows
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedRows returns the old "created_rows" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldCreatedRows(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedRows is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedRows requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedRows: %w", err)
+	}
+	return oldValue.CreatedRows, nil
+}
+
+// AddCreatedRows adds i to the "created_rows" field.
+func (m *SchoolImportMutation) AddCreatedRows(i int) {
+	if m.addcreated_rows != nil {
+		*m.addcreated_rows += i
+	} else {
+		m.addcreated_rows = &i
+	}
+}
+
+// AddedCreatedRows returns the value that was added to the "created_rows" field in this mutation.
+func (m *SchoolImportMutation) AddedCreatedRows() (r int, exists bool) {
+	v := m.addcreated_rows
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCreatedRows resets all changes to the "created_rows" field.
+func (m *SchoolImportMutation) ResetCreatedRows() {
+	m.created_rows = nil
+	m.addcreated_rows = nil
+}
+
+// SetUpdatedRows sets the "updated_rows" field.
+func (m *SchoolImportMutation) SetUpdatedRows(i int) {
+	m.updated_rows = &i
+	m.addupdated_rows = nil
+}
+
+// UpdatedRows returns the value of the "updated_rows" field in the mutation.
+func (m *SchoolImportMutation) UpdatedRows() (r int, exists bool) {
+	v := m.updated_rows
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedRows returns the old "updated_rows" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldUpdatedRows(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedRows is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedRows requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedRows: %w", err)
+	}
+	return oldValue.UpdatedRows, nil
+}
+
+// AddUpdatedRows adds i to the "updated_rows" field.
+func (m *SchoolImportMutation) AddUpdatedRows(i int) {
+	if m.addupdated_rows != nil {
+		*m.addupdated_rows += i
+	} else {
+		m.addupdated_rows = &i
+	}
+}
+
+// AddedUpdatedRows returns the value that was added to the "updated_rows" field in this mutation.
+func (m *SchoolImportMutation) AddedUpdatedRows() (r int, exists bool) {
+	v := m.addupdated_rows
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUpdatedRows resets all changes to the "updated_rows" field.
+func (m *SchoolImportMutation) ResetUpdatedRows() {
+	m.updated_rows = nil
+	m.addupdated_rows = nil
+}
+
+// SetErrorRows sets the "error_rows" field.
+func (m *SchoolImportMutation) SetErrorRows(i int) {
+	m.error_rows = &i
+	m.adderror_rows = nil
+}
+
+// ErrorRows returns the value of the "error_rows" field in the mutation.
+func (m *SchoolImportMutation) ErrorRows() (r int, exists bool) {
+	v := m.error_rows
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldErrorRows returns the old "error_rows" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldErrorRows(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldErrorRows is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldErrorRows requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldErrorRows: %w", err)
+	}
+	return oldValue.ErrorRows, nil
+}
+
+// AddErrorRows adds i to the "error_rows" field.
+func (m *SchoolImportMutation) AddErrorRows(i int) {
+	if m.adderror_rows != nil {
+		*m.adderror_rows += i
+	} else {
+		m.adderror_rows = &i
+	}
+}
+
+// AddedErrorRows returns the value that was added to the "error_rows" field in this mutation.
+func (m *SchoolImportMutation) AddedErrorRows() (r int, exists bool) {
+	v := m.adderror_rows
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetErrorRows resets all changes to the "error_rows" field.
+func (m *SchoolImportMutation) ResetErrorRows() {
+	m.error_rows = nil
+	m.adderror_rows = nil
+}
+
+// SetRowErrors sets the "row_errors" field.
+func (m *SchoolImportMutation) SetRowErrors(value []map[string]interface{}) {
+	m.row_errors = &value
+	m.appendrow_errors = nil
+}
+
+// RowErrors returns the value of the "row_errors" field in the mutation.
+func (m *SchoolImportMutation) RowErrors() (r []map[string]interface{}, exists bool) {
+	v := m.row_errors
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRowErrors returns the old "row_errors" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldRowErrors(ctx context.Context) (v []map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRowErrors is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRowErrors requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRowErrors: %w", err)
+	}
+	return oldValue.RowErrors, nil
+}
+
+// AppendRowErrors adds value to the "row_errors" field.
+func (m *SchoolImportMutation) AppendRowErrors(value []map[string]interface{}) {
+	m.appendrow_errors = append(m.appendrow_errors, value...)
+}
+
+// AppendedRowErrors returns the list of values that were appended to the "row_errors" field in this mutation.
+func (m *SchoolImportMutation) AppendedRowErrors() ([]map[string]interface{}, bool) {
+	if len(m.appendrow_errors) == 0 {
+		return nil, false
+	}
+	return m.appendrow_errors, true
+}
+
+// ResetRowErrors resets all changes to the "row_errors" field.
+func (m *SchoolImportMutation) ResetRowErrors() {
+	m.row_errors = nil
+	m.appendrow_errors = nil
+}
+
+// SetFailureCode sets the "failure_code" field.
+func (m *SchoolImportMutation) SetFailureCode(s string) {
+	m.failure_code = &s
+}
+
+// FailureCode returns the value of the "failure_code" field in the mutation.
+func (m *SchoolImportMutation) FailureCode() (r string, exists bool) {
+	v := m.failure_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFailureCode returns the old "failure_code" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldFailureCode(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFailureCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFailureCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFailureCode: %w", err)
+	}
+	return oldValue.FailureCode, nil
+}
+
+// ClearFailureCode clears the value of the "failure_code" field.
+func (m *SchoolImportMutation) ClearFailureCode() {
+	m.failure_code = nil
+	m.clearedFields[schoolimport.FieldFailureCode] = struct{}{}
+}
+
+// FailureCodeCleared returns if the "failure_code" field was cleared in this mutation.
+func (m *SchoolImportMutation) FailureCodeCleared() bool {
+	_, ok := m.clearedFields[schoolimport.FieldFailureCode]
+	return ok
+}
+
+// ResetFailureCode resets all changes to the "failure_code" field.
+func (m *SchoolImportMutation) ResetFailureCode() {
+	m.failure_code = nil
+	delete(m.clearedFields, schoolimport.FieldFailureCode)
+}
+
+// SetFinishedAt sets the "finished_at" field.
+func (m *SchoolImportMutation) SetFinishedAt(t time.Time) {
+	m.finished_at = &t
+}
+
+// FinishedAt returns the value of the "finished_at" field in the mutation.
+func (m *SchoolImportMutation) FinishedAt() (r time.Time, exists bool) {
+	v := m.finished_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishedAt returns the old "finished_at" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldFinishedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishedAt: %w", err)
+	}
+	return oldValue.FinishedAt, nil
+}
+
+// ClearFinishedAt clears the value of the "finished_at" field.
+func (m *SchoolImportMutation) ClearFinishedAt() {
+	m.finished_at = nil
+	m.clearedFields[schoolimport.FieldFinishedAt] = struct{}{}
+}
+
+// FinishedAtCleared returns if the "finished_at" field was cleared in this mutation.
+func (m *SchoolImportMutation) FinishedAtCleared() bool {
+	_, ok := m.clearedFields[schoolimport.FieldFinishedAt]
+	return ok
+}
+
+// ResetFinishedAt resets all changes to the "finished_at" field.
+func (m *SchoolImportMutation) ResetFinishedAt() {
+	m.finished_at = nil
+	delete(m.clearedFields, schoolimport.FieldFinishedAt)
+}
+
+// Where appends a list predicates to the SchoolImportMutation builder.
+func (m *SchoolImportMutation) Where(ps ...predicate.SchoolImport) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SchoolImportMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SchoolImportMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SchoolImport, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SchoolImportMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SchoolImportMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SchoolImport).
+func (m *SchoolImportMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SchoolImportMutation) Fields() []string {
+	fields := make([]string, 0, 22)
+	if m.created_at != nil {
+		fields = append(fields, schoolimport.FieldCreatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, schoolimport.FieldCreatedBy)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, schoolimport.FieldUpdatedAt)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, schoolimport.FieldUpdatedBy)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, schoolimport.FieldDeletedAt)
+	}
+	if m.deleted_by != nil {
+		fields = append(fields, schoolimport.FieldDeletedBy)
+	}
+	if m.delete_reason != nil {
+		fields = append(fields, schoolimport.FieldDeleteReason)
+	}
+	if m.version != nil {
+		fields = append(fields, schoolimport.FieldVersion)
+	}
+	if m.target_tenant_id != nil {
+		fields = append(fields, schoolimport.FieldTargetTenantID)
+	}
+	if m.requested_by != nil {
+		fields = append(fields, schoolimport.FieldRequestedBy)
+	}
+	if m.storage_key != nil {
+		fields = append(fields, schoolimport.FieldStorageKey)
+	}
+	if m.file_sha256 != nil {
+		fields = append(fields, schoolimport.FieldFileSha256)
+	}
+	if m.size_bytes != nil {
+		fields = append(fields, schoolimport.FieldSizeBytes)
+	}
+	if m.dry_run != nil {
+		fields = append(fields, schoolimport.FieldDryRun)
+	}
+	if m.status != nil {
+		fields = append(fields, schoolimport.FieldStatus)
+	}
+	if m.total_rows != nil {
+		fields = append(fields, schoolimport.FieldTotalRows)
+	}
+	if m.created_rows != nil {
+		fields = append(fields, schoolimport.FieldCreatedRows)
+	}
+	if m.updated_rows != nil {
+		fields = append(fields, schoolimport.FieldUpdatedRows)
+	}
+	if m.error_rows != nil {
+		fields = append(fields, schoolimport.FieldErrorRows)
+	}
+	if m.row_errors != nil {
+		fields = append(fields, schoolimport.FieldRowErrors)
+	}
+	if m.failure_code != nil {
+		fields = append(fields, schoolimport.FieldFailureCode)
+	}
+	if m.finished_at != nil {
+		fields = append(fields, schoolimport.FieldFinishedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SchoolImportMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case schoolimport.FieldCreatedAt:
+		return m.CreatedAt()
+	case schoolimport.FieldCreatedBy:
+		return m.CreatedBy()
+	case schoolimport.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case schoolimport.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case schoolimport.FieldDeletedAt:
+		return m.DeletedAt()
+	case schoolimport.FieldDeletedBy:
+		return m.DeletedBy()
+	case schoolimport.FieldDeleteReason:
+		return m.DeleteReason()
+	case schoolimport.FieldVersion:
+		return m.Version()
+	case schoolimport.FieldTargetTenantID:
+		return m.TargetTenantID()
+	case schoolimport.FieldRequestedBy:
+		return m.RequestedBy()
+	case schoolimport.FieldStorageKey:
+		return m.StorageKey()
+	case schoolimport.FieldFileSha256:
+		return m.FileSha256()
+	case schoolimport.FieldSizeBytes:
+		return m.SizeBytes()
+	case schoolimport.FieldDryRun:
+		return m.DryRun()
+	case schoolimport.FieldStatus:
+		return m.Status()
+	case schoolimport.FieldTotalRows:
+		return m.TotalRows()
+	case schoolimport.FieldCreatedRows:
+		return m.CreatedRows()
+	case schoolimport.FieldUpdatedRows:
+		return m.UpdatedRows()
+	case schoolimport.FieldErrorRows:
+		return m.ErrorRows()
+	case schoolimport.FieldRowErrors:
+		return m.RowErrors()
+	case schoolimport.FieldFailureCode:
+		return m.FailureCode()
+	case schoolimport.FieldFinishedAt:
+		return m.FinishedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SchoolImportMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case schoolimport.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case schoolimport.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case schoolimport.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case schoolimport.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case schoolimport.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case schoolimport.FieldDeletedBy:
+		return m.OldDeletedBy(ctx)
+	case schoolimport.FieldDeleteReason:
+		return m.OldDeleteReason(ctx)
+	case schoolimport.FieldVersion:
+		return m.OldVersion(ctx)
+	case schoolimport.FieldTargetTenantID:
+		return m.OldTargetTenantID(ctx)
+	case schoolimport.FieldRequestedBy:
+		return m.OldRequestedBy(ctx)
+	case schoolimport.FieldStorageKey:
+		return m.OldStorageKey(ctx)
+	case schoolimport.FieldFileSha256:
+		return m.OldFileSha256(ctx)
+	case schoolimport.FieldSizeBytes:
+		return m.OldSizeBytes(ctx)
+	case schoolimport.FieldDryRun:
+		return m.OldDryRun(ctx)
+	case schoolimport.FieldStatus:
+		return m.OldStatus(ctx)
+	case schoolimport.FieldTotalRows:
+		return m.OldTotalRows(ctx)
+	case schoolimport.FieldCreatedRows:
+		return m.OldCreatedRows(ctx)
+	case schoolimport.FieldUpdatedRows:
+		return m.OldUpdatedRows(ctx)
+	case schoolimport.FieldErrorRows:
+		return m.OldErrorRows(ctx)
+	case schoolimport.FieldRowErrors:
+		return m.OldRowErrors(ctx)
+	case schoolimport.FieldFailureCode:
+		return m.OldFailureCode(ctx)
+	case schoolimport.FieldFinishedAt:
+		return m.OldFinishedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown SchoolImport field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SchoolImportMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case schoolimport.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case schoolimport.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case schoolimport.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case schoolimport.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case schoolimport.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case schoolimport.FieldDeletedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedBy(v)
+		return nil
+	case schoolimport.FieldDeleteReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeleteReason(v)
+		return nil
+	case schoolimport.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case schoolimport.FieldTargetTenantID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTargetTenantID(v)
+		return nil
+	case schoolimport.FieldRequestedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestedBy(v)
+		return nil
+	case schoolimport.FieldStorageKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStorageKey(v)
+		return nil
+	case schoolimport.FieldFileSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileSha256(v)
+		return nil
+	case schoolimport.FieldSizeBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSizeBytes(v)
+		return nil
+	case schoolimport.FieldDryRun:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDryRun(v)
+		return nil
+	case schoolimport.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case schoolimport.FieldTotalRows:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalRows(v)
+		return nil
+	case schoolimport.FieldCreatedRows:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedRows(v)
+		return nil
+	case schoolimport.FieldUpdatedRows:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedRows(v)
+		return nil
+	case schoolimport.FieldErrorRows:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetErrorRows(v)
+		return nil
+	case schoolimport.FieldRowErrors:
+		v, ok := value.([]map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRowErrors(v)
+		return nil
+	case schoolimport.FieldFailureCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFailureCode(v)
+		return nil
+	case schoolimport.FieldFinishedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SchoolImport field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SchoolImportMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion != nil {
+		fields = append(fields, schoolimport.FieldVersion)
+	}
+	if m.addsize_bytes != nil {
+		fields = append(fields, schoolimport.FieldSizeBytes)
+	}
+	if m.addtotal_rows != nil {
+		fields = append(fields, schoolimport.FieldTotalRows)
+	}
+	if m.addcreated_rows != nil {
+		fields = append(fields, schoolimport.FieldCreatedRows)
+	}
+	if m.addupdated_rows != nil {
+		fields = append(fields, schoolimport.FieldUpdatedRows)
+	}
+	if m.adderror_rows != nil {
+		fields = append(fields, schoolimport.FieldErrorRows)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SchoolImportMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case schoolimport.FieldVersion:
+		return m.AddedVersion()
+	case schoolimport.FieldSizeBytes:
+		return m.AddedSizeBytes()
+	case schoolimport.FieldTotalRows:
+		return m.AddedTotalRows()
+	case schoolimport.FieldCreatedRows:
+		return m.AddedCreatedRows()
+	case schoolimport.FieldUpdatedRows:
+		return m.AddedUpdatedRows()
+	case schoolimport.FieldErrorRows:
+		return m.AddedErrorRows()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SchoolImportMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case schoolimport.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	case schoolimport.FieldSizeBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSizeBytes(v)
+		return nil
+	case schoolimport.FieldTotalRows:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalRows(v)
+		return nil
+	case schoolimport.FieldCreatedRows:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedRows(v)
+		return nil
+	case schoolimport.FieldUpdatedRows:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUpdatedRows(v)
+		return nil
+	case schoolimport.FieldErrorRows:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddErrorRows(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SchoolImport numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SchoolImportMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(schoolimport.FieldCreatedBy) {
+		fields = append(fields, schoolimport.FieldCreatedBy)
+	}
+	if m.FieldCleared(schoolimport.FieldUpdatedBy) {
+		fields = append(fields, schoolimport.FieldUpdatedBy)
+	}
+	if m.FieldCleared(schoolimport.FieldDeletedAt) {
+		fields = append(fields, schoolimport.FieldDeletedAt)
+	}
+	if m.FieldCleared(schoolimport.FieldDeletedBy) {
+		fields = append(fields, schoolimport.FieldDeletedBy)
+	}
+	if m.FieldCleared(schoolimport.FieldDeleteReason) {
+		fields = append(fields, schoolimport.FieldDeleteReason)
+	}
+	if m.FieldCleared(schoolimport.FieldFailureCode) {
+		fields = append(fields, schoolimport.FieldFailureCode)
+	}
+	if m.FieldCleared(schoolimport.FieldFinishedAt) {
+		fields = append(fields, schoolimport.FieldFinishedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SchoolImportMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SchoolImportMutation) ClearField(name string) error {
+	switch name {
+	case schoolimport.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case schoolimport.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case schoolimport.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case schoolimport.FieldDeletedBy:
+		m.ClearDeletedBy()
+		return nil
+	case schoolimport.FieldDeleteReason:
+		m.ClearDeleteReason()
+		return nil
+	case schoolimport.FieldFailureCode:
+		m.ClearFailureCode()
+		return nil
+	case schoolimport.FieldFinishedAt:
+		m.ClearFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown SchoolImport nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SchoolImportMutation) ResetField(name string) error {
+	switch name {
+	case schoolimport.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case schoolimport.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case schoolimport.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case schoolimport.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case schoolimport.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case schoolimport.FieldDeletedBy:
+		m.ResetDeletedBy()
+		return nil
+	case schoolimport.FieldDeleteReason:
+		m.ResetDeleteReason()
+		return nil
+	case schoolimport.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case schoolimport.FieldTargetTenantID:
+		m.ResetTargetTenantID()
+		return nil
+	case schoolimport.FieldRequestedBy:
+		m.ResetRequestedBy()
+		return nil
+	case schoolimport.FieldStorageKey:
+		m.ResetStorageKey()
+		return nil
+	case schoolimport.FieldFileSha256:
+		m.ResetFileSha256()
+		return nil
+	case schoolimport.FieldSizeBytes:
+		m.ResetSizeBytes()
+		return nil
+	case schoolimport.FieldDryRun:
+		m.ResetDryRun()
+		return nil
+	case schoolimport.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case schoolimport.FieldTotalRows:
+		m.ResetTotalRows()
+		return nil
+	case schoolimport.FieldCreatedRows:
+		m.ResetCreatedRows()
+		return nil
+	case schoolimport.FieldUpdatedRows:
+		m.ResetUpdatedRows()
+		return nil
+	case schoolimport.FieldErrorRows:
+		m.ResetErrorRows()
+		return nil
+	case schoolimport.FieldRowErrors:
+		m.ResetRowErrors()
+		return nil
+	case schoolimport.FieldFailureCode:
+		m.ResetFailureCode()
+		return nil
+	case schoolimport.FieldFinishedAt:
+		m.ResetFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown SchoolImport field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SchoolImportMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SchoolImportMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SchoolImportMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SchoolImportMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SchoolImportMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SchoolImportMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SchoolImportMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown SchoolImport unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SchoolImportMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown SchoolImport edge %s", name)
+}
+
 // SelfRegistrationMutation represents an operation that mutates the SelfRegistration nodes in the graph.
 type SelfRegistrationMutation struct {
 	config
@@ -37775,33 +39596,34 @@ func (m *SyncRunMutation) ResetEdge(name string) error {
 // SyncedStudentMutation represents an operation that mutates the SyncedStudent nodes in the graph.
 type SyncedStudentMutation struct {
 	config
-	op                       Op
-	typ                      string
-	id                       *uuid.UUID
-	tenant_id                *uuid.UUID
-	created_at               *time.Time
-	created_by               *uuid.UUID
-	updated_at               *time.Time
-	updated_by               *uuid.UUID
-	deleted_at               *time.Time
-	deleted_by               *uuid.UUID
-	delete_reason            *string
-	version                  *int64
-	addversion               *int64
-	sis_connection_id        *uuid.UUID
-	student_external_id      *string
-	school_id                *uuid.UUID
-	student_code             *string
-	record_status            *string
-	national_student_id_hash *string
-	last_hash                *string
-	last_synced_at           *time.Time
-	missing_runs             *int16
-	addmissing_runs          *int16
-	clearedFields            map[string]struct{}
-	done                     bool
-	oldValue                 func(context.Context) (*SyncedStudent, error)
-	predicates               []predicate.SyncedStudent
+	op                           Op
+	typ                          string
+	id                           *uuid.UUID
+	tenant_id                    *uuid.UUID
+	created_at                   *time.Time
+	created_by                   *uuid.UUID
+	updated_at                   *time.Time
+	updated_by                   *uuid.UUID
+	deleted_at                   *time.Time
+	deleted_by                   *uuid.UUID
+	delete_reason                *string
+	version                      *int64
+	addversion                   *int64
+	sis_connection_id            *uuid.UUID
+	student_external_id          *string
+	school_id                    *uuid.UUID
+	student_code                 *string
+	record_status                *string
+	national_student_id_hash     *string
+	national_student_id_hash_kid *string
+	last_hash                    *string
+	last_synced_at               *time.Time
+	missing_runs                 *int16
+	addmissing_runs              *int16
+	clearedFields                map[string]struct{}
+	done                         bool
+	oldValue                     func(context.Context) (*SyncedStudent, error)
+	predicates                   []predicate.SyncedStudent
 }
 
 var _ ent.Mutation = (*SyncedStudentMutation)(nil)
@@ -38546,6 +40368,55 @@ func (m *SyncedStudentMutation) ResetNationalStudentIDHash() {
 	delete(m.clearedFields, syncedstudent.FieldNationalStudentIDHash)
 }
 
+// SetNationalStudentIDHashKid sets the "national_student_id_hash_kid" field.
+func (m *SyncedStudentMutation) SetNationalStudentIDHashKid(s string) {
+	m.national_student_id_hash_kid = &s
+}
+
+// NationalStudentIDHashKid returns the value of the "national_student_id_hash_kid" field in the mutation.
+func (m *SyncedStudentMutation) NationalStudentIDHashKid() (r string, exists bool) {
+	v := m.national_student_id_hash_kid
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNationalStudentIDHashKid returns the old "national_student_id_hash_kid" field's value of the SyncedStudent entity.
+// If the SyncedStudent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SyncedStudentMutation) OldNationalStudentIDHashKid(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNationalStudentIDHashKid is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNationalStudentIDHashKid requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNationalStudentIDHashKid: %w", err)
+	}
+	return oldValue.NationalStudentIDHashKid, nil
+}
+
+// ClearNationalStudentIDHashKid clears the value of the "national_student_id_hash_kid" field.
+func (m *SyncedStudentMutation) ClearNationalStudentIDHashKid() {
+	m.national_student_id_hash_kid = nil
+	m.clearedFields[syncedstudent.FieldNationalStudentIDHashKid] = struct{}{}
+}
+
+// NationalStudentIDHashKidCleared returns if the "national_student_id_hash_kid" field was cleared in this mutation.
+func (m *SyncedStudentMutation) NationalStudentIDHashKidCleared() bool {
+	_, ok := m.clearedFields[syncedstudent.FieldNationalStudentIDHashKid]
+	return ok
+}
+
+// ResetNationalStudentIDHashKid resets all changes to the "national_student_id_hash_kid" field.
+func (m *SyncedStudentMutation) ResetNationalStudentIDHashKid() {
+	m.national_student_id_hash_kid = nil
+	delete(m.clearedFields, syncedstudent.FieldNationalStudentIDHashKid)
+}
+
 // SetLastHash sets the "last_hash" field.
 func (m *SyncedStudentMutation) SetLastHash(s string) {
 	m.last_hash = &s
@@ -38708,7 +40579,7 @@ func (m *SyncedStudentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SyncedStudentMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.tenant_id != nil {
 		fields = append(fields, syncedstudent.FieldTenantID)
 	}
@@ -38753,6 +40624,9 @@ func (m *SyncedStudentMutation) Fields() []string {
 	}
 	if m.national_student_id_hash != nil {
 		fields = append(fields, syncedstudent.FieldNationalStudentIDHash)
+	}
+	if m.national_student_id_hash_kid != nil {
+		fields = append(fields, syncedstudent.FieldNationalStudentIDHashKid)
 	}
 	if m.last_hash != nil {
 		fields = append(fields, syncedstudent.FieldLastHash)
@@ -38801,6 +40675,8 @@ func (m *SyncedStudentMutation) Field(name string) (ent.Value, bool) {
 		return m.RecordStatus()
 	case syncedstudent.FieldNationalStudentIDHash:
 		return m.NationalStudentIDHash()
+	case syncedstudent.FieldNationalStudentIDHashKid:
+		return m.NationalStudentIDHashKid()
 	case syncedstudent.FieldLastHash:
 		return m.LastHash()
 	case syncedstudent.FieldLastSyncedAt:
@@ -38846,6 +40722,8 @@ func (m *SyncedStudentMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldRecordStatus(ctx)
 	case syncedstudent.FieldNationalStudentIDHash:
 		return m.OldNationalStudentIDHash(ctx)
+	case syncedstudent.FieldNationalStudentIDHashKid:
+		return m.OldNationalStudentIDHashKid(ctx)
 	case syncedstudent.FieldLastHash:
 		return m.OldLastHash(ctx)
 	case syncedstudent.FieldLastSyncedAt:
@@ -38966,6 +40844,13 @@ func (m *SyncedStudentMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetNationalStudentIDHash(v)
 		return nil
+	case syncedstudent.FieldNationalStudentIDHashKid:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNationalStudentIDHashKid(v)
+		return nil
 	case syncedstudent.FieldLastHash:
 		v, ok := value.(string)
 		if !ok {
@@ -39062,6 +40947,9 @@ func (m *SyncedStudentMutation) ClearedFields() []string {
 	if m.FieldCleared(syncedstudent.FieldNationalStudentIDHash) {
 		fields = append(fields, syncedstudent.FieldNationalStudentIDHash)
 	}
+	if m.FieldCleared(syncedstudent.FieldNationalStudentIDHashKid) {
+		fields = append(fields, syncedstudent.FieldNationalStudentIDHashKid)
+	}
 	return fields
 }
 
@@ -39093,6 +40981,9 @@ func (m *SyncedStudentMutation) ClearField(name string) error {
 		return nil
 	case syncedstudent.FieldNationalStudentIDHash:
 		m.ClearNationalStudentIDHash()
+		return nil
+	case syncedstudent.FieldNationalStudentIDHashKid:
+		m.ClearNationalStudentIDHashKid()
 		return nil
 	}
 	return fmt.Errorf("unknown SyncedStudent nullable field %s", name)
@@ -39146,6 +41037,9 @@ func (m *SyncedStudentMutation) ResetField(name string) error {
 		return nil
 	case syncedstudent.FieldNationalStudentIDHash:
 		m.ResetNationalStudentIDHash()
+		return nil
+	case syncedstudent.FieldNationalStudentIDHashKid:
+		m.ResetNationalStudentIDHashKid()
 		return nil
 	case syncedstudent.FieldLastHash:
 		m.ResetLastHash()

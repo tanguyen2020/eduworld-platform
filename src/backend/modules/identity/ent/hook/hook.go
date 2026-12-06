@@ -225,6 +225,18 @@ func (f SchoolFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SchoolMutation", m)
 }
 
+// The SchoolImportFunc type is an adapter to allow the use of ordinary
+// function as SchoolImport mutator.
+type SchoolImportFunc func(context.Context, *ent.SchoolImportMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SchoolImportFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SchoolImportMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SchoolImportMutation", m)
+}
+
 // The SelfRegistrationFunc type is an adapter to allow the use of ordinary
 // function as SelfRegistration mutator.
 type SelfRegistrationFunc func(context.Context, *ent.SelfRegistrationMutation) (ent.Value, error)

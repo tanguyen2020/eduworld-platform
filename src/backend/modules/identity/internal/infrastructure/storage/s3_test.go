@@ -145,3 +145,35 @@ func TestExternalClientMetrics(t *testing.T) {
 		t.Fatalf("retries += %v, want 3 (1 flaky + 2 down)", d)
 	}
 }
+
+// F011 T039: Put sends the whole body with its length on every attempt (a 503 is retried with the same bytes).
+func TestPutRetriesWithTheWholeBody(t *testing.T) {
+	var calls atomic.Int32
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		b, _ := io.ReadAll(r.Body)
+		if r.Method != http.MethodPut || r.URL.Path != "/ew-sis-imports/school-imports/x.csv" || r.ContentLength != int64(len(b)) ||
+			!strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256 ") {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		got = append(got, string(b))
+		if calls.Load() == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+	s, err := New(Config{Endpoint: srv.URL, AccessKey: "test", SecretKey: "test", Bucket: "ew-sis-imports"}, srv.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(context.Background(), "school-imports/x.csv", []byte("code,name_vi\n")); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0] != "code,name_vi\n" || got[1] != got[0] {
+		t.Fatalf("bodies = %q", got)
+	}
+}

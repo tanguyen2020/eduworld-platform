@@ -45,6 +45,8 @@ const (
 	FieldRecordStatus = "record_status"
 	// FieldNationalStudentIDHash holds the string denoting the national_student_id_hash field in the database.
 	FieldNationalStudentIDHash = "national_student_id_hash"
+	// FieldNationalStudentIDHashKid holds the string denoting the national_student_id_hash_kid field in the database.
+	FieldNationalStudentIDHashKid = "national_student_id_hash_kid"
 	// FieldLastHash holds the string denoting the last_hash field in the database.
 	FieldLastHash = "last_hash"
 	// FieldLastSyncedAt holds the string denoting the last_synced_at field in the database.
@@ -73,6 +75,7 @@ var Columns = []string{
 	FieldStudentCode,
 	FieldRecordStatus,
 	FieldNationalStudentIDHash,
+	FieldNationalStudentIDHashKid,
 	FieldLastHash,
 	FieldLastSyncedAt,
 	FieldMissingRuns,
@@ -114,6 +117,8 @@ var (
 	RecordStatusValidator func(string) error
 	// NationalStudentIDHashValidator is a validator for the "national_student_id_hash" field. It is called by the builders before save.
 	NationalStudentIDHashValidator func(string) error
+	// NationalStudentIDHashKidValidator is a validator for the "national_student_id_hash_kid" field. It is called by the builders before save.
+	NationalStudentIDHashKidValidator func(string) error
 	// LastHashValidator is a validator for the "last_hash" field. It is called by the builders before save.
 	LastHashValidator func(string) error
 	// DefaultLastSyncedAt holds the default value on creation for the "last_synced_at" field.
@@ -205,6 +210,11 @@ func ByRecordStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByNationalStudentIDHash orders the results by the national_student_id_hash field.
 func ByNationalStudentIDHash(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNationalStudentIDHash, opts...).ToFunc()
+}
+
+// ByNationalStudentIDHashKid orders the results by the national_student_id_hash_kid field.
+func ByNationalStudentIDHashKid(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNationalStudentIDHashKid, opts...).ToFunc()
 }
 
 // ByLastHash orders the results by the last_hash field.

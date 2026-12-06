@@ -55,7 +55,15 @@ func main() {
 	}
 	fs := flag.NewFlagSet("worker", flag.ExitOnError)
 	profileFlag := fs.String("profile", "", "events | chat | jobs | all (default: $EW_WORKER_PROFILE)")
+	jobFlag := fs.String("job", "", "run one declared job (module.name or name) once and exit; needs --once")
+	onceFlag := fs.Bool("once", false, "with --job: run the job once instead of on its schedule")
 	_ = fs.Parse(os.Args[1:])
+	if *jobFlag != "" || *onceFlag { // F010 T046: `worker --job=org-membership-reconcile --once`
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		code := runJobOnce(ctx, *jobFlag, *onceFlag, jobOnceDeps{Compose: composeJobOnce(os.Getenv)}, os.Stdout, os.Stderr)
+		stop()
+		os.Exit(code)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
