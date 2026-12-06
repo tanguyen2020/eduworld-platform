@@ -59,7 +59,9 @@ func test_render_payload_block_is_fetched_from_the_cdn_by_its_key() -> void:
 	_serve()
 	var q: QuestionRenderModel = LearningFixtures.question("numeric")
 	var block: MathAssetRefModel = RichText.math_of(q.stem())[0]
-	assert_str(block.svg_url).is_empty()
+	# The contract example also carries the block's svg_url; an older server sends only its key (math_ref).
+	assert_str(block.math_ref).is_equal("math/%s.svg" % LearningFixtures.MATH_SHA)
+	block.svg_url = ""
 	assert_object(await cache.texture(block, 1.0, BLUE)).is_not_null()
 	assert_str(http.requests[0].url).is_equal("https://cdn.example.invalid/math/%s.svg" % LearningFixtures.MATH_SHA)
 

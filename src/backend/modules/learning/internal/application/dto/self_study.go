@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 )
 
 // HintView is HintResult (revealNextHint, F032 US2).
@@ -14,9 +16,11 @@ type HintView struct {
 	Hint        HintTextView `json:"hint"`
 }
 
-// HintTextView is the hint of one level (plain text in the language of the attempt).
+// HintTextView is the hint of one level (plain text in the language of the attempt): its formulas are placeholders at
+// their place in the text with their MathAssetRef in math_assets (svg_url + speech_text, never the LaTeX, ADR-0111).
 type HintTextView struct {
-	Text string `json:"text"`
+	Text       string           `json:"text"`
+	MathAssets []mathx.AssetRef `json:"math_assets,omitempty"`
 }
 
 // WrongQuestionView is WrongQuestion (listMyWrongQuestions, F032 US4): no answer, no explanation.

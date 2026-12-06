@@ -23,7 +23,8 @@ const ROUTE_PAUSE: String = "POST /learning/activity-attempts/*:pause"
 const ROUTE_SUBMIT: String = "POST /learning/activity-attempts/*:submit"
 const ROUTE_REVIEW: String = "GET /learning/activity-attempts/*/review"
 const ROUTE_LESSON: String = "GET /learning/lessons/*"
-const ROUTE_MATH: String = "GET https://cdn.example.invalid/math/*"
+## The formula SVGs of the CDN — by key (`math/<sha256>.svg`) or by the public-bucket `svg_url` of the contract examples.
+const ROUTE_MATH: String = "GET https://cdn.example.invalid/*math/*"
 
 
 static func _json(name: String) -> Dictionary:

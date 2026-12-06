@@ -9,6 +9,7 @@ import (
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/attemptview"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/read"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
@@ -87,5 +88,12 @@ func (q QuestionPlans) Reveal(ctx context.Context, planID uuid.UUID, index int, 
 		}
 	}
 	return PlanReveal{PlanID: planID, Index: index, QuestionType: string(c.Type), CorrectResponse: question.CorrectResponse(c.Type, c.AnswerKey),
-		Explanation: attemptview.Truncate(attemptview.RichText(exp, c.Language), 2000), Question: render}, nil
+		Explanation: planExplanation(exp, c.Language), Question: render}, nil
+}
+
+// planExplanation is the explanation of a revealed plan item as one plain text (the facade carries no formula table):
+// its formulas are read as their speech text, never the LaTeX (F063-AC-18, ADR-0111).
+func planExplanation(exp json.RawMessage, lang string) string {
+	text, refs := attemptview.StudentText(exp, lang, 4000, 100)
+	return attemptview.Truncate(mathx.Speak(text, attemptview.ByID(refs)), 2000)
 }

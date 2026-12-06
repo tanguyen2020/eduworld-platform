@@ -7010,7 +7010,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Manifest thế giới (area, scene, asset bundle PCK, checksum, URL CDN) */
+        /**
+         * Manifest thế giới (area, scene, asset bundle PCK, checksum, URL CDN)
+         * @description ETag là bản băm của manifest học sinh nhận được (gồm `manifest_version`, area hiển thị/mở khóa, bundle) nên đổi
+         *     ở mỗi lần publish nội dung thế giới và khi quyền vào area của học sinh đổi; `If-None-Match` khớp → `304` không
+         *     body (F071-AC-05).
+         */
         get: operations["getWorldManifest"];
         put?: never;
         post?: never;
@@ -10498,6 +10503,7 @@ export interface components {
             activity_version_id: components["schemas"]["Uuid"];
             content_language?: components["schemas"]["ContentLanguage"];
             display_language?: components["schemas"]["Locale"];
+            /** @description Công thức là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX — bảng là `math_assets` của ActivityRender */
             instructions?: string;
             math_assets?: components["schemas"]["MathAssetRef"][];
             media?: {
@@ -10521,6 +10527,7 @@ export interface components {
                 [key: string]: unknown;
             };
             time_limit_seconds?: number;
+            /** @description Công thức `\( … \)` / `\[ … \]` của tiêu đề là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX — bảng là `math_assets` của ActivityRender */
             title: string;
             /** @description true khi học sinh chọn ngôn ngữ chưa có bản dịch — hiển thị ngôn ngữ gốc kèm nhãn "Chưa có bản tiếng Anh" */
             translation_missing?: boolean;
@@ -10548,7 +10555,9 @@ export interface components {
             accepted: boolean;
             /** @description Chỉ trả khi FeedbackTiming = immediate và chính sách practice cho phép hiện đáp án sau khi trả lời */
             correct_response?: components["schemas"]["QuestionResponse"] | null;
+            /** @description Giải thích thành văn bản thuần theo ngôn ngữ của lượt làm; công thức (khối math và trong đoạn) là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX */
             explanation?: string;
+            /** @description Bảng công thức của các chỗ giữ chỗ trong explanation, theo thứ tự đọc (ADR-0111) */
             explanation_math_assets?: components["schemas"]["MathAssetRef"][];
             /** @description Phản hồi theo phương án đã chọn (options[].feedback) — null khi FeedbackTiming chưa cho hiện */
             feedback?: components["schemas"]["AnswerFeedback"] | null;
@@ -10707,8 +10716,10 @@ export interface components {
         };
         /** @description Phản hồi theo phương án đã chọn (options[].feedback, phía đáp án) — chỉ trả sau khi chấm theo FeedbackTiming, không có trong render payload */
         AnswerFeedback: {
+            /** @description Bảng công thức của các chỗ giữ chỗ trong `text`, theo thứ tự đọc (ADR-0111) */
             math_assets?: components["schemas"]["MathAssetRef"][];
             option_id?: components["schemas"]["ItemId"];
+            /** @description Văn bản thuần theo ngôn ngữ hiển thị; công thức là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX */
             text: string;
             /** @description id khối worked_example mà câu hỏi tham chiếu (`worked_example_ref.block_id` của version câu hỏi đã ghim, QUESTION_BANK §2, F149); chỉ có khi có worked_example_ref — client mở `Lesson.worked_examples[]` có `id` này */
             worked_example_block_id?: string;
@@ -11132,6 +11143,7 @@ export interface components {
          *                 {
          *                   "type": "math",
          *                   "math_ref": "math/a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1.svg",
+         *                   "svg_url": "https://cdn.example.invalid/ew-media-public/math/a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1.svg",
          *                   "speech_text": "ba phần tư"
          *                 },
          *                 {
@@ -13221,14 +13233,18 @@ export interface components {
         };
         /**
          * @description richContent cho người học (question.schema.json#/$defs/richContent, cùng hình dạng đề bài của render payload câu hỏi): `blocks[]` và
-         *     `audio_ref` tùy chọn. Khối `math` đã biến đổi thành `{type: math, math_ref: "math/<sha256>.svg", speech_text}` từ math_assets đã lưu
+         *     `audio_ref` tùy chọn. Khối `math` đã biến đổi thành `{type: math, math_ref: "math/<sha256>.svg", svg_url, speech_text}` (svg_url = URL CDN tuyệt đối của SVG, bucket ew-media-public) từ math_assets đã lưu
          *     của version — không có `latex` hay SVG gốc (ADR-0055); công thức thiếu bản render mất `latex` và không có `math_ref` (client bỏ qua khối).
+         *     Công thức `\( … \)` / `\[ … \]` viết trong văn bản của khối là chỗ giữ chỗ `[[math:<sha256>]]` / `[[math-block:<sha256>]]` tại đúng vị trí,
+         *     bảng của chúng ở `math_assets` (ADR-0111).
          */
         DisplayRichContent: {
             audio_ref?: components["schemas"]["Uuid"];
             blocks: {
                 [key: string]: unknown;
             }[];
+            /** @description Bảng công thức của các chỗ giữ chỗ trong văn bản của các khối (ADR-0111) */
+            math_assets?: components["schemas"]["MathAssetRef"][];
         } & {
             [key: string]: unknown;
         };
@@ -14532,14 +14548,13 @@ export interface components {
          *       "level": 1,
          *       "total_levels": 2,
          *       "hint": {
-         *         "text": "Mỗi túi có 6 quả. Có 3 túi như vậy — em thử nhân xem.",
+         *         "text": "Mỗi túi có 6 quả. Lấy [[math:a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1]] số túi rồi nhân xem.",
          *         "math_assets": [
          *           {
-         *             "math_id": "m_three_quarters",
+         *             "math_id": "a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1",
          *             "svg_url": "https://cdn.example.invalid/math/a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1.svg",
          *             "sha256": "a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1",
-         *             "speech_text": "ba phần tư",
-         *             "display": "inline"
+         *             "speech_text": "ba phần tư"
          *           }
          *         ]
          *       }
@@ -14547,7 +14562,9 @@ export interface components {
          */
         HintResult: {
             hint: {
+                /** @description Bảng công thức của các chỗ giữ chỗ trong `text`, theo thứ tự đọc (ADR-0111) */
                 math_assets?: components["schemas"]["MathAssetRef"][];
+                /** @description Gợi ý thành văn bản thuần theo ngôn ngữ của lượt làm; công thức (khối math và `\( … \)` / `\[ … \]` trong đoạn) là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX */
                 text: string;
             };
             level: number;
@@ -15162,6 +15179,7 @@ export interface components {
          *                   {
          *                     "type": "math",
          *                     "math_ref": "math/5f2b0c3e8d1a4f6b9c7e2d0a1b3c5e7f9a8b6d4c2e0f1a3b5c7d9e8f6a4b2c0d.svg",
+         *                     "svg_url": "https://cdn.example.invalid/ew-media-public/math/5f2b0c3e8d1a4f6b9c7e2d0a1b3c5e7f9a8b6d4c2e0f1a3b5c7d9e8f6a4b2c0d.svg",
          *                     "speech_text": "sáu nhân ba bằng mười tám"
          *                   }
          *                 ]
@@ -15221,7 +15239,7 @@ export interface components {
             summary?: components["schemas"]["LearningText"];
             title: components["schemas"]["LearningName"];
             version: number;
-            /** @description Ví dụ mẫu từng bước của chính version bài trả về (khối worked_example theo thứ tự khối; CONTENT_MODEL §9.2, F149) — an toàn hiển thị: công thức là `math_ref` + `speech_text`, không LaTeX, không objective_ids, không khối khác; vắng khi version không có ví dụ */
+            /** @description Ví dụ mẫu từng bước của chính version bài trả về (khối worked_example theo thứ tự khối; CONTENT_MODEL §9.2, F149) — an toàn hiển thị: công thức là `math_ref` + `svg_url` + `speech_text`, không LaTeX, không objective_ids, không khối khác; vắng khi version không có ví dụ */
             worked_examples?: components["schemas"]["WorkedExampleView"][];
         };
         LessonAuthoring: components["schemas"]["ContentVersion"] & components["schemas"]["LessonAuthoringInput"];
@@ -15566,14 +15584,25 @@ export interface components {
         };
         /** @enum {string} */
         MatchVoidStatus: "pending_approval" | "approved" | "rejected";
-        /** @description Công thức đã render sẵn thành SVG (ADR-0055) — game chỉ hiển thị */
+        /**
+         * @description Công thức đã render sẵn thành SVG (ADR-0055) — game chỉ hiển thị; không bao giờ chứa LaTeX. Trong bảng công thức của một văn bản
+         *     (`math_assets` của richContent/render payload, AnswerFeedback, HintResult.hint, `explanation_math_assets`, ADR-0111) mỗi công thức có
+         *     mặt một lần, `math_id` = `sha256` của SVG, chỗ giữ chỗ `[[math:<math_id>]]` / `[[math-block:<math_id>]]` trong văn bản đặt nó tại chỗ.
+         */
         MathAssetRef: {
-            /** @enum {string} */
+            /**
+             * @description block = khối math riêng dòng; vắng trong bảng công thức (ADR-0111): chỗ giữ chỗ trong văn bản quyết định trong dòng hay dòng riêng
+             * @enum {string}
+             */
             display?: "inline" | "block";
+            /** @description Định danh công thức; với `ActivityRender.math_assets` (dựng từ `math_assets` của version) là `sha256` của SVG */
             math_id: string;
             sha256?: string;
             speech_text?: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description URL CDN tuyệt đối `<EW_CDN_BASE_URL>/ew-media-public/math/<sha256>.svg` (ADR-0044 §2, SVG công thức luôn ở bucket public)
+             */
             svg_url: string;
         };
         MediaAsset: {
@@ -16701,14 +16730,17 @@ export interface components {
         };
         /** @description Kết quả chấm thử trong preview (F027-AC-18) — chỉ cho người soạn/duyệt, không lưu, không phát event */
         PreviewResponseResult: {
-            /** @description Rich content (CONTENT_MODEL §9), công thức dạng khối math */
+            /** @description Rich content (CONTENT_MODEL §9) như học sinh nhận (DisplayRichContent): khối math có svg_url + speech_text, công thức trong văn bản là chỗ giữ chỗ với bảng math_assets (ADR-0111); không có LaTeX */
             explanation?: {
                 [key: string]: unknown;
             };
             /** @description Phản hồi theo phương án đã chọn (options[].feedback) */
             feedback?: {
+                /** @description Cùng dạng AnswerFeedback (CONTENT_MODEL §9.1, ADR-0111) — văn bản theo ngôn ngữ hiển thị, không có LaTeX */
                 feedback?: {
-                    [key: string]: unknown;
+                    math_assets?: components["schemas"]["MathAssetRef"][];
+                    /** @description Công thức là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX */
+                    text: string;
                 };
                 option_id: string;
             }[];
@@ -16974,6 +17006,11 @@ export interface components {
             /**
              * @description Phần render của specs/schemas/question.schema.json theo `type` (options/blanks/zones… không có trường đáp án; options[].feedback
              *     và misconception_tag bị loại khỏi DTO). Server kiểm tra bằng schema render đóng chặt; OpenAPI chặn thêm các khóa đáp án ở cấp gốc (TC-LRN-007).
+             *     Công thức (đề, phương án) là khối `{type: math, math_ref, svg_url, speech_text}` không LaTeX (ADR-0055): `math_ref` = khóa bất biến
+             *     `math/<sha256>.svg`, `svg_url` = URL CDN tuyệt đối của SVG (ew-media-public, cùng cách dựng `MathAssetRef.svg_url`); client tải theo `svg_url`.
+             *     Công thức `\( … \)` / `\[ … \]` viết trong văn bản (đoạn, danh sách, phương án, nhãn…) thành chỗ giữ chỗ `[[math:<sha256>]]` /
+             *     `[[math-block:<sha256>]]` tại đúng vị trí; bảng `math_assets` (MathAssetRef) nằm ở richContent gần nhất (đối tượng có `blocks`), ngoài
+             *     richContent thì ở gốc render_payload (ADR-0111). Không có LaTeX.
              */
             render_payload: {
                 [key: string]: unknown;
@@ -16987,6 +17024,8 @@ export interface components {
                 blocks: {
                     [key: string]: unknown;
                 }[];
+                /** @description Bảng công thức của các chỗ giữ chỗ trong văn bản của đề (ADR-0111) */
+                math_assets?: components["schemas"]["MathAssetRef"][];
             } & {
                 [key: string]: unknown;
             };
@@ -38141,6 +38180,8 @@ export interface operations {
             header?: {
                 /** @description Ngôn ngữ hiển thị mong muốn (`vi-VN` mặc định, `en-US`). Server chọn ngôn ngữ trả về và đặt `Content-Language` (ADR-0056). Dữ liệu cache dài (manifest, snapshot) luôn trả đủ vi+en. */
                 "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+                /** @description ETag của manifest client đang có; trùng → 304 */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
                 /**
                  * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
                  *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
@@ -38157,12 +38198,14 @@ export interface operations {
             200: {
                 headers: {
                     "Content-Language": components["headers"]["ContentLanguage"];
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["WorldManifest"];
                 };
             };
+            304: components["responses"]["NotModified"];
             401: components["responses"]["Unauthenticated"];
         };
     };

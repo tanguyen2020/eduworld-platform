@@ -426,9 +426,9 @@ func (h Attempts) Respond(ctx context.Context, in RespondInput) (out dto.Respons
 				if err != nil {
 					return err
 				}
-				out.Explanation = attemptview.Truncate(attemptview.RichText(exp, a.DisplayLanguage), 4000)
-				// F063-AC-18: the formulas of the explanation as MathAssetRef (svg_url + speech_text, never the LaTeX).
-				out.ExplanationMathAssets = attemptview.RichMath(exp, a.DisplayLanguage, 50)
+				// F063-AC-18, ADR-0111: the formulas of the explanation are placeholders at their place in the text and
+				// MathAssetRef (svg_url + speech_text, never the LaTeX) in explanation_math_assets.
+				out.Explanation, out.ExplanationMathAssets = attemptview.StudentText(exp, a.DisplayLanguage, 4000, 50)
 			}
 			fb, err := h.answerFeedback(ctx, it.QuestionVersionID, g.SelectedOptionIDs, a.DisplayLanguage, !g.IsCorrect)
 			if err != nil {

@@ -88,9 +88,12 @@ func Render(src Source, reg *activity.Registry, want string, mathURL func(key st
 	if refs := mathx.AssetRefs(src.Body.MathAssets, mathURL); len(refs) > 0 {
 		r.MathAssets, _ = json.Marshal(refs)
 	}
+	// ADR-0111: the delimited formulas of the title and instructions are placeholders naming math_assets, never the LaTeX.
+	formulas := mathx.Refs(VersionFormulas(src.Body.MathAssets), mathURL)
+	r.Title = placehold(r.Title, formulas)
 	if len(src.Body.Instructions) > 0 {
 		ins, s := i18ntext.Resolve(src.Body.Instructions, want, lang)
-		r.Instructions = plainString(ins)
+		r.Instructions = placehold(plainString(ins), formulas)
 		if s != want {
 			served = s
 		}
@@ -98,6 +101,12 @@ func Render(src Source, reg *activity.Registry, want string, mathURL func(key st
 	r.DisplayLanguage = dto.LocaleOf(served)
 	r.TranslationMissing = served != want
 	return r
+}
+
+// placehold turns the delimited formulas of a short activity text into placeholders of ActivityRender.math_assets.
+func placehold(text string, formulas map[string]mathx.AssetRef) string {
+	out, _ := mathx.Placehold(text, formulas, 100)
+	return out
 }
 
 // TranslationMissing reports whether the version has no translation of its title or instructions into requested
@@ -175,14 +184,15 @@ func Attempt(a attempt.Attempt, items []dto.QuestionRenderView, saved []dto.Save
 // show (ACTIVITY_ENGINE §8.1, §8.2): the feedback of the chosen option ("" for none or a type without options) and,
 // after a wrong answer, the lesson/learning material of the worked example of the pinned version (worked_example_ref,
 // QUESTION_BANK §2, F063-AC-17) with its block_id (worked_example_block_id, F149-AC-06). The `\( … \)` / `\[ … \]`
-// formulas of the option feedback leave the text and come as math_assets (svg_url + speech_text, at most 20, never the
-// LaTeX, F063-AC-18). Nil when there is nothing to show.
+// formulas of the option feedback become placeholders at their place in the text and their MathAssetRef come in
+// math_assets (svg_url + speech_text, at most 20, never the LaTeX, F063-AC-18, ADR-0111). Nil when there is nothing
+// to show.
 func AnswerFeedback(fb question.Feedback, optionID, lang string, wrong bool) *dto.AnswerFeedbackView {
 	var text string
 	var formulas []mathx.AssetRef
 	if o, ok := fb.Options[optionID]; ok && optionID != "" {
-		text, formulas = mathx.SplitText(RichText(o.Feedback, lang), fb.Formulas, 20)
-		text = Truncate(text, 2000)
+		text, formulas = mathx.Placehold(RichText(o.Feedback, lang), fb.Formulas, 20)
+		text, formulas = FitText(text, 2000, ByID(formulas), 20)
 	}
 	var ref *uuid.UUID
 	var block string
@@ -221,6 +231,27 @@ func Truncate(s string, n int) string {
 		return string(r[:n])
 	}
 	return s
+}
+
+// FitText cuts a student text with formula placeholders to maxRunes runes without splitting a placeholder, then keeps
+// the table of the placeholders left (mathx.Table: lookup by math_id, at most limit, reading order).
+func FitText(text string, maxRunes int, lookup map[string]mathx.AssetRef, limit int) (string, []mathx.AssetRef) {
+	if r := []rune(text); len(r) > maxRunes {
+		text = string(r[:maxRunes])
+		if i := strings.LastIndex(text, "[["); i >= 0 && !strings.Contains(text[i:], "]]") {
+			text = text[:i]
+		}
+	}
+	return mathx.Table(text, lookup, limit)
+}
+
+// ByID indexes MathAssetRef by math_id.
+func ByID(refs []mathx.AssetRef) map[string]mathx.AssetRef {
+	out := make(map[string]mathx.AssetRef, len(refs))
+	for _, r := range refs {
+		out[r.MathID] = r
+	}
+	return out
 }
 
 // RichText flattens a learning text (string, i18n object or richContent blocks) to plain text in lang.
@@ -264,33 +295,52 @@ func RichText(raw json.RawMessage, lang string) string {
 	return strings.TrimSpace(strings.Join(parts, " "))
 }
 
-// RichMath returns, in reading order and at most limit, the formulas of a learning text as a student receives it
-// (math blocks already turned into math_ref + speech_text + svg_url by mathx.StudentRaw): the MathAssetRef list that
-// goes with the plain text of RichText (ActivityResponseResult.explanation_math_assets, F063-AC-18). A block without
-// svg_url is skipped; the LaTeX never reaches this point. Nil when there is none.
-func RichMath(raw json.RawMessage, lang string, limit int) []mathx.AssetRef {
-	if len(raw) == 0 || string(raw) == "null" || !strings.Contains(string(raw), `"math"`) {
-		return nil
+// StudentText flattens a learning text as a student receives it (mathx.StudentRaw: math blocks are math_ref +
+// speech_text + svg_url, the delimited formulas of the texts are placeholders with the table math_assets of their rich
+// content, ADR-0111) to one plain text in lang, at most max runes, with the table of its formulas (at most limit): a
+// math block becomes a block placeholder at its place, every placeholder of the text names a MathAssetRef of the table
+// (HintResult.hint, ActivityResponseResult.explanation + explanation_math_assets, F063-AC-18). A formula without
+// svg_url leaves the text; the LaTeX never reaches this point.
+func StudentText(raw json.RawMessage, lang string, maxRunes, limit int) (string, []mathx.AssetRef) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return "", nil
 	}
 	resolved, _ := i18ntext.Resolve(raw, lang, lang)
 	var v any
 	if json.Unmarshal(resolved, &v) != nil {
-		return nil
+		return "", nil
 	}
-	var out []mathx.AssetRef
+	lookup := map[string]mathx.AssetRef{}
+	var parts []string
 	var rec func(x any)
 	rec = func(x any) {
-		if len(out) >= limit {
-			return
-		}
 		switch t := x.(type) {
+		case string:
+			parts = append(parts, t)
 		case map[string]any:
+			if refs, ok := t[mathx.TableKey].([]any); ok {
+				for _, e := range refs {
+					if m, ok := e.(map[string]any); ok {
+						if r, ok := tableRef(m); ok {
+							lookup[r.MathID] = r
+						}
+					}
+				}
+			}
 			if r, ok := mathx.BlockRef(t); ok {
-				out = append(out, r)
+				lookup[r.MathID] = r
+				parts = append(parts, mathx.Placeholder(r.MathID, true))
 				return
 			}
-			if b, ok := t["blocks"]; ok {
-				rec(b)
+			if s, ok := t["text"].(string); ok {
+				parts = append(parts, s)
+				return
+			}
+			for _, k := range []string{"blocks", "items"} {
+				if b, ok := t[k]; ok {
+					rec(b)
+					return
+				}
 			}
 		case []any:
 			for _, e := range t {
@@ -299,5 +349,27 @@ func RichMath(raw json.RawMessage, lang string, limit int) []mathx.AssetRef {
 		}
 	}
 	rec(v)
+	return FitText(strings.TrimSpace(strings.Join(parts, " ")), maxRunes, lookup, limit)
+}
+
+// tableRef reads a MathAssetRef of a formula table (math_id = sha256, svg_url required).
+func tableRef(m map[string]any) (mathx.AssetRef, bool) {
+	id, _ := m["math_id"].(string)
+	u, _ := m["svg_url"].(string)
+	if id == "" || u == "" {
+		return mathx.AssetRef{}, false
+	}
+	sha, _ := m["sha256"].(string)
+	speech, _ := m["speech_text"].(string)
+	return mathx.AssetRef{MathID: id, SVGURL: u, SHA256: sha, SpeechText: speech}, true
+}
+
+// VersionFormulas decodes the stored formulas of a version (math_assets: [{latex, svg_asset, speech_text}]); nil when
+// none or not readable.
+func VersionFormulas(raw json.RawMessage) []mathx.Rendered {
+	var out []mathx.Rendered
+	if len(raw) == 0 || json.Unmarshal(raw, &out) != nil {
+		return nil
+	}
 	return out
 }

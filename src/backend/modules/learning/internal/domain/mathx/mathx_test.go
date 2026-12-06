@@ -146,3 +146,60 @@ func TestTransform(t *testing.T) {
 		t.Errorf("key %s", key)
 	}
 }
+
+// ADR-0111: a student payload holds no delimited formula — every `\( … \)` / `\[ … \]` of its texts (plain or
+// translated, lists, payload fields outside a rich content) becomes a placeholder at its place with a MathAssetRef in
+// the math_assets of its rich content (or of the root); a CMS view keeps the LaTeX; WithSVGURL adds svg_url.
+func TestTransformInline(t *testing.T) {
+	sa, sb := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	rendered := []Rendered{{Latex: `\frac{1}{2}`, SVGAsset: Key(sa), SpeechText: "một phần hai"}, {Latex: `x^2`, SVGAsset: Key(sb), SpeechText: "x bình phương"}}
+	doc := `{"stem":{"blocks":[{"type":"paragraph","text":{"vi":"Lấy \(\frac{1}{2}\) của 8","en":"Half \( \frac{1}{2} \) of 8"}},` +
+		`{"type":"list","items":["\[x^2\] và \(\nope\)"]}]},` +
+		`"options":[{"id":"o_a","content":{"blocks":[{"type":"paragraph","text":"\(x^2\)"}]}}],"zones":[{"id":"z1","label":"Ô \(\frac{1}{2}\)"}]}`
+	doc = strings.ReplaceAll(doc, `\`, `\\`) // JSON escapes of the LaTeX backslashes
+	var v any
+	if err := json.Unmarshal([]byte(doc), &v); err != nil {
+		t.Fatal(err)
+	}
+	out := WithSVGURL(Transform(v, rendered, false), testURL)
+	b, _ := json.Marshal(out)
+	s := strings.ReplaceAll(string(b), `\\`, `\`)
+	for _, bad := range []string{`\(`, `\[`, "frac", "nope", "latex"} {
+		if strings.Contains(s, bad) {
+			t.Errorf("student payload holds %q: %s", bad, s)
+		}
+	}
+	m := out.(map[string]any)
+	stem := m["stem"].(map[string]any)
+	p := stem["blocks"].([]any)[0].(map[string]any)["text"].(map[string]any)
+	if p["vi"] != "Lấy [[math:"+sa+"]] của 8" || p["en"] != "Half [[math:"+sa+"]] of 8" {
+		t.Errorf("paragraph: %v", p)
+	}
+	if got := stem["blocks"].([]any)[1].(map[string]any)["items"].([]any)[0]; got != "[[math-block:"+sb+"]] và " {
+		t.Errorf("list item: %q", got)
+	}
+	table := stem[TableKey].([]any)
+	if len(table) != 2 || table[0].(map[string]any)["math_id"] != sa || table[0].(map[string]any)["svg_url"] != testURL(Key(sa)) ||
+		table[0].(map[string]any)["speech_text"] != "một phần hai" || table[1].(map[string]any)["sha256"] != sb {
+		t.Errorf("stem table: %v", table)
+	}
+	opt := m["options"].([]any)[0].(map[string]any)["content"].(map[string]any)
+	if ot := opt[TableKey].([]any); len(ot) != 1 || ot[0].(map[string]any)["math_id"] != sb {
+		t.Errorf("option table: %v", opt)
+	}
+	// A field outside any rich content: the table of the root.
+	if rt := m[TableKey].([]any); len(rt) != 1 || rt[0].(map[string]any)["math_id"] != sa {
+		t.Errorf("root table: %v", m[TableKey])
+	}
+	// CMS view: the LaTeX stays.
+	var w any
+	_ = json.Unmarshal([]byte(doc), &w)
+	cb, _ := json.Marshal(Transform(w, rendered, true))
+	if !strings.Contains(strings.ReplaceAll(string(cb), `\\`, `\`), `\(\frac{1}{2}\)`) || strings.Contains(string(cb), "[[math") {
+		t.Errorf("CMS view: %s", cb)
+	}
+	// A bare string document only loses its formulas.
+	if got := Transform(`Bằng \(\frac{1}{2}\)`, rendered, false); got != "Bằng " {
+		t.Errorf("bare string: %q", got)
+	}
+}

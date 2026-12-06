@@ -14,6 +14,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/write"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/attempt"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mastery"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question/selection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/retrywrong"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
@@ -214,8 +215,10 @@ func (h Attempts) RevealHint(ctx context.Context, in RevealHintInput) (out dto.H
 			}
 			h.Self.Metrics.HintRevealed(subjectLabel(ctx, h.Self.Subjects, nonNilSubject(qv.SubjectID)), gradeBandLabel(grade))
 		}
-		out = dto.HintView{Position: in.Position, Level: level, TotalLevels: total,
-			Hint: dto.HintTextView{Text: attemptview.Truncate(attemptview.RichText(hints[level-1], a.DisplayLanguage), 2000)}}
+		// F063-AC-18, ADR-0111: the formulas of the hint are placeholders in its text with their MathAssetRef (never the LaTeX).
+		student := mathx.StudentRaw(hints[level-1], attemptview.VersionFormulas(qv.MathAssets), attemptview.MathURL(h.Signer))
+		text, formulas := attemptview.StudentText(student, a.DisplayLanguage, 2000, 20)
+		out = dto.HintView{Position: in.Position, Level: level, TotalLevels: total, Hint: dto.HintTextView{Text: text, MathAssets: formulas}}
 		return idempotency.SetResult(ctx, out)
 	})
 	return out, err

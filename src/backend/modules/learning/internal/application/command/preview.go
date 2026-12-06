@@ -191,6 +191,24 @@ type HintLevel struct {
 	Hint  any `json:"hint"`
 }
 
+// PreviewFeedback is the feedback of a chosen option in a preview try-out: the same no-LaTeX form as AnswerFeedback
+// (CONTENT_MODEL §9.1, ADR-0111) — plain text in the display language whose formulas are placeholders, with their
+// MathAssetRef (svg_url + speech_text).
+type PreviewFeedback struct {
+	Text       string           `json:"text"`
+	MathAssets []mathx.AssetRef `json:"math_assets,omitempty"`
+}
+
+// previewFeedback builds the PreviewFeedback of an option feedback (i18nShortFeedback); nil when empty.
+func previewFeedback(raw json.RawMessage, lang string, formulas map[string]mathx.AssetRef) *PreviewFeedback {
+	text, refs := mathx.Placehold(attemptview.RichText(raw, lang), formulas, 20)
+	text, refs = attemptview.FitText(text, 2000, attemptview.ByID(refs), 20)
+	if text == "" && len(refs) == 0 {
+		return nil
+	}
+	return &PreviewFeedback{Text: text, MathAssets: refs}
+}
+
 // PreviewResult is PreviewResponseResult.
 type PreviewResult struct {
 	Position          int                  `json:"position"`
@@ -259,6 +277,7 @@ func (h Preview) SubmitResponse(ctx context.Context, in PreviewResponseInput) (o
 		rendered[i] = mathx.Rendered{Latex: a.Latex, SVGAsset: a.SVGAsset, SpeechText: a.SpeechText}
 	}
 	url := attemptview.MathURL(h.Signer)
+	formulas := mathx.Refs(rendered, url)
 	rich := func(raw json.RawMessage) any {
 		if isNull(raw) {
 			return nil
@@ -267,7 +286,16 @@ func (h Preview) SubmitResponse(ctx context.Context, in PreviewResponseInput) (o
 		if json.Unmarshal(raw, &x) != nil {
 			return nil
 		}
-		return preview.Localize(mathx.WithSVGURL(mathx.Transform(x, rendered, false), url), s.DisplayLanguage)
+		// A plain or bilingual text becomes a one-paragraph rich content first, so its formulas keep their place and
+		// table (ADR-0111) and the field stays an object (PreviewResponseResult).
+		x = preview.Localize(x, s.DisplayLanguage)
+		if text, ok := x.(string); ok {
+			if text == "" {
+				return nil
+			}
+			x = map[string]any{"blocks": []any{map[string]any{"type": "paragraph", "text": text}}}
+		}
+		return mathx.WithSVGURL(mathx.Transform(x, rendered, false), url)
 	}
 	out = PreviewResult{Position: in.Position, QuestionVersionID: v.ID, IsCorrect: g.IsCorrect, Score: g.Score, MaxScore: g.MaxScore, Parts: g.Parts,
 		Explanation: rich(v.Explanation)}
@@ -277,7 +305,9 @@ func (h Preview) SubmitResponse(ctx context.Context, in PreviewResponseInput) (o
 	}
 	for _, id := range g.SelectedOptionIDs {
 		if f, ok := fb[id]; ok && !isNull(f.Feedback) {
-			out.Feedback = append(out.Feedback, OptionFeedbackView{OptionID: id, Feedback: rich(f.Feedback)})
+			if pf := previewFeedback(f.Feedback, s.DisplayLanguage, formulas); pf != nil {
+				out.Feedback = append(out.Feedback, OptionFeedbackView{OptionID: id, Feedback: pf})
+			}
 		}
 	}
 	for i, hint := range hintsOf(v.Hints) {

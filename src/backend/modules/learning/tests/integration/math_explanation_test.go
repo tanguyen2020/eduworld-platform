@@ -51,8 +51,9 @@ func TestMathExplanationSVGURL(t *testing.T) {
 	aid := r.str("attempt_id")
 	right, _ := correctOption()
 	ans := must(t, c.answer(t, hsAn, aid, 1, map[string]any{"option_id": right}, nil), http.StatusOK, "answer")
-	// Immediate feedback: the plain explanation keeps its text, its formula comes as explanation_math_assets.
-	if ans.str("explanation") != "Ta có" || strings.Contains(ans.raw, "latex") || strings.Contains(ans.raw, "frac") {
+	// Immediate feedback: the plain explanation keeps its text, its formula is a placeholder at its place (ADR-0111) with
+	// its MathAssetRef in explanation_math_assets.
+	if !strings.HasPrefix(ans.str("explanation"), "Ta có [[math-block:") || strings.Contains(ans.raw, "latex") || strings.Contains(ans.raw, "frac") {
 		t.Fatalf("answer explanation: %s", ans.raw)
 	}
 	assets := ans.items("explanation_math_assets")
@@ -61,7 +62,7 @@ func TestMathExplanationSVGURL(t *testing.T) {
 	}
 	sha, _ := assets[0]["sha256"].(string)
 	if want, _ := testSigner.URL("ew-media-public", "math/"+sha+".svg", time.Time{}); len(sha) != 64 || assets[0]["math_id"] != sha ||
-		assets[0]["svg_url"] != want || assets[0]["speech_text"] != "ba phần tư" || assets[0]["display"] != "block" {
+		assets[0]["svg_url"] != want || assets[0]["speech_text"] != "ba phần tư" || ans.str("explanation") != "Ta có [[math-block:"+sha+"]]" {
 		t.Fatalf("explanation formula: %v", assets[0])
 	}
 	must(t, c.do(t, http.MethodPost, "/learning/activity-attempts/"+aid+":submit", hsAn, idem(), nil), http.StatusOK, "submit")
@@ -72,9 +73,9 @@ func TestMathExplanationSVGURL(t *testing.T) {
 	check("review", rv.raw, 2) // the stem and the explanation
 }
 
-// F063-AC-18 (ADR-0055 §5): the `\( … \)` formula of an option feedback leaves AnswerFeedback.text and comes as
-// AnswerFeedback.math_assets — svg_url on the public CDN bucket, speech_text, display — in the immediate feedback of
-// the answer and in the review; the LaTeX never reaches the student.
+// F063-AC-18 (ADR-0055 §5): the `\( … \)` formula of an option feedback is a placeholder at its place in
+// AnswerFeedback.text (ADR-0111) and comes as AnswerFeedback.math_assets — svg_url on the public CDN bucket, speech_text —
+// in the immediate feedback of the answer and in the review; the LaTeX never reaches the student.
 func TestMathOptionFeedbackAssets(t *testing.T) {
 	ctx := context.Background()
 	c := newCurEnv(ctx, t, withMedia)
@@ -97,7 +98,7 @@ func TestMathOptionFeedbackAssets(t *testing.T) {
 	aid := must(t, c.start(t, hsAn, act, nil, nil), http.StatusCreated, "start").str("attempt_id")
 	checkFeedback := func(name string, fb map[string]any, raw string) {
 		t.Helper()
-		if fb == nil || fb["text"] != "Đúng rồi: là ba phần tư." || strings.Contains(raw, "latex") || strings.Contains(raw, "frac") {
+		if fb == nil || !strings.HasPrefix(fb["text"].(string), "Đúng rồi: [[math:") || !strings.HasSuffix(fb["text"].(string), "]] là ba phần tư.") || strings.Contains(raw, "latex") || strings.Contains(raw, "frac") {
 			t.Fatalf("%s feedback: %s", name, raw)
 		}
 		assets, _ := fb["math_assets"].([]any)
@@ -107,7 +108,7 @@ func TestMathOptionFeedbackAssets(t *testing.T) {
 		m, _ := assets[0].(map[string]any)
 		sha, _ := m["sha256"].(string)
 		if want, _ := testSigner.URL("ew-media-public", "math/"+sha+".svg", time.Time{}); len(sha) != 64 || m["math_id"] != sha ||
-			m["svg_url"] != want || m["speech_text"] != "ba phần tư" || m["display"] != "inline" {
+			m["svg_url"] != want || m["speech_text"] != "ba phần tư" || fb["text"] != "Đúng rồi: [[math:"+sha+"]] là ba phần tư." {
 			t.Fatalf("%s formula: %v", name, m)
 		}
 	}

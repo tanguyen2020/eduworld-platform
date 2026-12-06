@@ -43,7 +43,7 @@
     },
     "openapi/Attempt.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/Attempt",
-      "sha256": "961cec971df96cbcd342181138323166650784dba4013fa0d156f2910507ae74"
+      "sha256": "626d5ff338d3f3af613cb8329e157fbd7b0a4ae038d005ee50eb566704b833c5"
     },
     "openapi/ActivityResponseResult.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/ActivityResponseResult",
@@ -51,7 +51,7 @@
     },
     "openapi/HintResult.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/HintResult",
-      "sha256": "74ed70a97db17089743c46463e9a7f7beb578c233c0b1a4bbc437ed6294b22b4"
+      "sha256": "b0ae5b24a537be1dbaa653b2121c8b489760c7a00e8684e549b72dcc3d50f5ee"
     },
     "openapi/AttemptReview.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/AttemptReview",
@@ -59,7 +59,7 @@
     },
     "openapi/Lesson.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/Lesson",
-      "sha256": "eaddeaefce674fb9893f42a0c48a626436033ab143cf26cfa931ed50f1908a75"
+      "sha256": "7465b230596c86d64a405b8eb57cc58b912a0db988ed5c3dccc43f982b6f0173"
     },
     "openapi/GameProfile.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/GameProfile",
@@ -147,7 +147,7 @@
     },
     "openapi/ChallengeNextActivity.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/ChallengeNextActivity",
-      "sha256": "72d6073076a120cab936c8475645299348b20f6f69ca3503f0364a42fd99acb8"
+      "sha256": "9e451717d0f9f90fbb4b6e3f071ee04733d3a5e77d371d3d6930287184c6a729"
     },
     "openapi/Notification.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/Notification",

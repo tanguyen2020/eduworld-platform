@@ -24234,6 +24234,11 @@ components:
           required: [blocks]
           properties:
             blocks: { type: array, minItems: 1, items: { type: object, additionalProperties: true } }
+            math_assets:
+              type: array
+              maxItems: 100
+              description: Bảng công thức của các chỗ giữ chỗ trong văn bản của đề (ADR-0111)
+              items: { $ref: '#/components/schemas/MathAssetRef' }
           description: |
             Đề bài — richContent (specs/schemas/question.schema.json#/$defs/richContent), trường riêng cạnh render_payload như QUESTION_BANK §2
             (vị trí chuẩn). Phiên preview (LearningPreviewSession) gửi đề ở đây, văn bản đã chọn theo display_language. Item của lượt làm
@@ -24245,6 +24250,9 @@ components:
             và misconception_tag bị loại khỏi DTO). Server kiểm tra bằng schema render đóng chặt; OpenAPI chặn thêm các khóa đáp án ở cấp gốc (TC-LRN-007).
             Công thức (đề, phương án) là khối `{type: math, math_ref, svg_url, speech_text}` không LaTeX (ADR-0055): `math_ref` = khóa bất biến
             `math/<sha256>.svg`, `svg_url` = URL CDN tuyệt đối của SVG (ew-media-public, cùng cách dựng `MathAssetRef.svg_url`); client tải theo `svg_url`.
+            Công thức `\( … \)` / `\[ … \]` viết trong văn bản (đoạn, danh sách, phương án, nhãn…) thành chỗ giữ chỗ `[[math:<sha256>]]` /
+            `[[math-block:<sha256>]]` tại đúng vị trí; bảng `math_assets` (MathAssetRef) nằm ở richContent gần nhất (đối tượng có `blocks`), ngoài
+            richContent thì ở gốc render_payload (ADR-0111). Không có LaTeX.
           additionalProperties: true
           not:
             anyOf:
@@ -27884,10 +27892,11 @@ components:
       required: [text]
       properties:
         option_id: { $ref: '#/components/schemas/ItemId' }
-        text: { type: string, maxLength: 2000 }
+        text: { type: string, maxLength: 2000, description: 'Văn bản thuần theo ngôn ngữ hiển thị; công thức là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX' }
         math_assets:
           type: array
           maxItems: 20
+          description: Bảng công thức của các chỗ giữ chỗ trong `text`, theo thứ tự đọc (ADR-0111)
           items: { $ref: '#/components/schemas/MathAssetRef' }
         worked_example_ref: { $ref: '#/components/schemas/Uuid', description: Lesson/learning material dạng ví dụ mẫu gợi ý xem lại }
         worked_example_block_id:
@@ -27907,19 +27916,20 @@ components:
           type: object
           required: [text]
           properties:
-            text: { type: string, maxLength: 2000 }
+            text: { type: string, maxLength: 2000, description: 'Gợi ý thành văn bản thuần theo ngôn ngữ của lượt làm; công thức (khối math và `\( … \)` / `\[ … \]` trong đoạn) là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX' }
             math_assets:
               type: array
               maxItems: 20
+              description: Bảng công thức của các chỗ giữ chỗ trong `text`, theo thứ tự đọc (ADR-0111)
               items: { $ref: '#/components/schemas/MathAssetRef' }
       example:
         position: 1
         level: 1
         total_levels: 2
         hint:
-          text: 'Mỗi túi có 6 quả. Có 3 túi như vậy — em thử nhân xem.'
+          text: 'Mỗi túi có 6 quả. Lấy [[math:a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1]] số túi rồi nhân xem.'
           math_assets:
-            - {'math_id': 'm_three_quarters', 'svg_url': 'https://cdn.example.invalid/math/a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1.svg', 'sha256': 'a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1', 'speech_text': 'ba phần tư', 'display': 'inline'}
+            - {'math_id': 'a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1', 'svg_url': 'https://cdn.example.invalid/math/a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1.svg', 'sha256': 'a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1', 'speech_text': 'ba phần tư'}
     RegradeRequestCreate:
       type: object
       description: Yêu cầu hệ thống chấm lại (re-evaluate) — không có chấm tay (ADR-0072)
@@ -29023,7 +29033,7 @@ components:
             properties:
               id: { type: string, maxLength: 64 }
               correct: { type: boolean }
-        explanation: { type: object, additionalProperties: true, description: 'Rich content (CONTENT_MODEL §9), công thức dạng khối math' }
+        explanation: { type: object, additionalProperties: true, description: 'Rich content (CONTENT_MODEL §9) như học sinh nhận (DisplayRichContent): khối math có svg_url + speech_text, công thức trong văn bản là chỗ giữ chỗ với bảng math_assets (ADR-0111); không có LaTeX' }
         feedback:
           type: array
           maxItems: 20
@@ -29033,7 +29043,16 @@ components:
             required: [option_id]
             properties:
               option_id: { type: string, maxLength: 64 }
-              feedback: { type: object, additionalProperties: true }
+              feedback:
+                type: object
+                description: Cùng dạng AnswerFeedback (CONTENT_MODEL §9.1, ADR-0111) — văn bản theo ngôn ngữ hiển thị, không có LaTeX
+                required: [text]
+                properties:
+                  text: { type: string, maxLength: 2000, description: 'Công thức là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX' }
+                  math_assets:
+                    type: array
+                    maxItems: 20
+                    items: { $ref: '#/components/schemas/MathAssetRef' }
         hint_levels:
           type: array
           maxItems: 5
@@ -29595,7 +29614,10 @@ components:
       enum: [auto, exact, accepted_answers, rule, numeric_tolerance, completion, deterministic_check]
     MathAssetRef:
       type: object
-      description: Công thức đã render sẵn thành SVG (ADR-0055) — game chỉ hiển thị; không bao giờ chứa LaTeX
+      description: |
+        Công thức đã render sẵn thành SVG (ADR-0055) — game chỉ hiển thị; không bao giờ chứa LaTeX. Trong bảng công thức của một văn bản
+        (`math_assets` của richContent/render payload, AnswerFeedback, HintResult.hint, `explanation_math_assets`, ADR-0111) mỗi công thức có
+        mặt một lần, `math_id` = `sha256` của SVG, chỗ giữ chỗ `[[math:<math_id>]]` / `[[math-block:<math_id>]]` trong văn bản đặt nó tại chỗ.
       required: [math_id, svg_url]
       properties:
         math_id:
@@ -29609,7 +29631,7 @@ components:
           description: URL CDN tuyệt đối `<EW_CDN_BASE_URL>/ew-media-public/math/<sha256>.svg` (ADR-0044 §2, SVG công thức luôn ở bucket public)
         sha256: { type: string, maxLength: 64, pattern: '^[a-f0-9]{64}$' }
         speech_text: { type: string, maxLength: 1000 }
-        display: { type: string, enum: [inline, block] }
+        display: { type: string, enum: [inline, block], description: 'block = khối math riêng dòng; vắng trong bảng công thức (ADR-0111): chỗ giữ chỗ trong văn bản quyết định trong dòng hay dòng riêng' }
     ActivityRender:
       type: object
       description: Render payload — KHÔNG chứa đáp án, phản hồi theo phương án hay scoring rule (ADR-0016)
@@ -29619,8 +29641,8 @@ components:
         activity_version_id: { $ref: '#/components/schemas/Uuid' }
         version: { type: integer, minimum: 1 }
         activity_type: { $ref: '#/components/schemas/ActivityType' }
-        title: { type: string, maxLength: 255 }
-        instructions: { type: string, maxLength: 2000 }
+        title: { type: string, maxLength: 255, description: 'Công thức `\( … \)` / `\[ … \]` của tiêu đề là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX — bảng là `math_assets` của ActivityRender' }
+        instructions: { type: string, maxLength: 2000, description: 'Công thức là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX — bảng là `math_assets` của ActivityRender' }
         time_limit_seconds: { type: integer, minimum: 1 }
         render_payload:
           type: object
@@ -29733,10 +29755,11 @@ components:
         position: { type: integer, minimum: 1 }
         is_correct: { type: [boolean, 'null'], description: null khi feedback policy chưa cho hiện }
         score: { type: [number, 'null'] }
-        explanation: { type: string, maxLength: 4000 }
+        explanation: { type: string, maxLength: 4000, description: 'Giải thích thành văn bản thuần theo ngôn ngữ của lượt làm; công thức (khối math và trong đoạn) là chỗ giữ chỗ công thức `[[math:<sha256>]]` (trong dòng) / `[[math-block:<sha256>]]` (dòng riêng), `<sha256>` = `math_id` của một MathAssetRef trong bảng đi kèm (ADR-0111); không bao giờ có LaTeX' }
         explanation_math_assets:
           type: array
           maxItems: 50
+          description: Bảng công thức của các chỗ giữ chỗ trong explanation, theo thứ tự đọc (ADR-0111)
           items: { $ref: '#/components/schemas/MathAssetRef' }
         feedback:
           description: Phản hồi theo phương án đã chọn (options[].feedback) — null khi FeedbackTiming chưa cho hiện
@@ -32784,9 +32807,16 @@ components:
         richContent cho người học (question.schema.json#/$defs/richContent, cùng hình dạng đề bài của render payload câu hỏi): `blocks[]` và
         `audio_ref` tùy chọn. Khối `math` đã biến đổi thành `{type: math, math_ref: "math/<sha256>.svg", svg_url, speech_text}` (svg_url = URL CDN tuyệt đối của SVG, bucket ew-media-public) từ math_assets đã lưu
         của version — không có `latex` hay SVG gốc (ADR-0055); công thức thiếu bản render mất `latex` và không có `math_ref` (client bỏ qua khối).
+        Công thức `\( … \)` / `\[ … \]` viết trong văn bản của khối là chỗ giữ chỗ `[[math:<sha256>]]` / `[[math-block:<sha256>]]` tại đúng vị trí,
+        bảng của chúng ở `math_assets` (ADR-0111).
       properties:
         blocks: { type: array, minItems: 1, maxItems: 100, items: { type: object, additionalProperties: true } }
         audio_ref: { $ref: '#/components/schemas/Uuid' }
+        math_assets:
+          type: array
+          maxItems: 100
+          description: Bảng công thức của các chỗ giữ chỗ trong văn bản của các khối (ADR-0111)
+          items: { $ref: '#/components/schemas/MathAssetRef' }
     LessonCompletion:
       type: object
       required: [lesson_id, completed_at]

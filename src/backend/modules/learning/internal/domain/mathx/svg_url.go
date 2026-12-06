@@ -23,6 +23,14 @@ func WithSVGURL(v any, url func(key string) string) any {
 					}
 				}
 			}
+			// A MathAssetRef of a formula table (Transform, ADR-0111): math_id = sha256 of the stored SVG.
+			if sha, ok := t["sha256"].(string); ok && t["type"] == nil && t["math_id"] == sha && SVGKeyPattern.MatchString(Key(sha)) {
+				if _, has := t["svg_url"]; !has {
+					if u := url(Key(sha)); u != "" {
+						t["svg_url"] = u
+					}
+				}
+			}
 			for _, val := range t {
 				rec(val)
 			}
@@ -42,8 +50,8 @@ type AssetRef struct {
 	SVGURL     string `json:"svg_url"`
 	SHA256     string `json:"sha256,omitempty"`
 	SpeechText string `json:"speech_text,omitempty"`
-	// Display is "block" for a math block of a rich content or a `\[ … \]` formula of a text (its own line), "inline"
-	// for a `\( … \)` formula of a text (SplitText); empty (inline) for the formulas of a version.
+	// Display is "block" for a math block of a rich content (BlockRef); empty for the formulas of a version and in a
+	// formula table (ADR-0111: the placeholder in the text says inline or own line).
 	Display string `json:"display,omitempty"`
 }
 
@@ -86,7 +94,7 @@ func AssetRefs(raw json.RawMessage, url func(key string) string) []AssetRef {
 // RawWithSVGURL is WithSVGURL on an encoded rich content (a worked example problem, step or prompt, F149): raw is
 // returned unchanged when it is empty, not JSON or has no stored formula.
 func RawWithSVGURL(raw json.RawMessage, url func(key string) string) json.RawMessage {
-	if len(raw) == 0 || url == nil || !strings.Contains(string(raw), `"math_ref"`) {
+	if len(raw) == 0 || url == nil || (!strings.Contains(string(raw), `"math_ref"`) && !strings.Contains(string(raw), `"sha256"`)) {
 		return raw
 	}
 	var v any
@@ -102,10 +110,12 @@ func RawWithSVGURL(raw json.RawMessage, url func(key string) string) json.RawMes
 
 // StudentRaw turns an encoded rich content stored with the LaTeX of its formulas (an explanation, a feedback, a hint)
 // into what a student or a preview receives (F063-AC-18, ADR-0055 §5): every math block becomes math_ref + speech_text
-// with the CDN URL of its SVG (svg_url, when url is set) and loses its LaTeX. raw is returned unchanged when it is
-// empty, not JSON or has no math block.
+// with the CDN URL of its SVG (svg_url, when url is set) and loses its LaTeX, and every delimited formula of its texts
+// becomes a placeholder with its MathAssetRef in the math_assets of the rich content (Transform, ADR-0111). raw is
+// returned unchanged when it is empty, not JSON or has no formula.
 func StudentRaw(raw json.RawMessage, rendered []Rendered, url func(key string) string) json.RawMessage {
-	if len(raw) == 0 || !strings.Contains(string(raw), `"math"`) {
+	s := string(raw)
+	if len(raw) == 0 || (!strings.Contains(s, `"math"`) && !strings.Contains(s, `\\(`) && !strings.Contains(s, `\\[`)) {
 		return raw
 	}
 	var v any

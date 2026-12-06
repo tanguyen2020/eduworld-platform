@@ -107,9 +107,9 @@ func TestAnswerFeedbackWorkedExampleBlockID(t *testing.T) {
 	}
 }
 
-// F063-AC-18 (ADR-0055 §5): the formulas of an option feedback (`\( … \)` in the text of the version) leave the text and
-// come as AnswerFeedback.math_assets — svg_url + speech_text + display, in reading order, never the LaTeX; a feedback
-// that is a formula alone is still a feedback.
+// F063-AC-18 (ADR-0055 §5, ADR-0111): the formulas of an option feedback (`\( … \)` in the text of the version) are
+// placeholders at their place with AnswerFeedback.math_assets — svg_url + speech_text, in reading order, never the LaTeX;
+// a feedback that is a formula alone is still a feedback.
 func TestAnswerFeedbackMathAssets(t *testing.T) {
 	sha := strings.Repeat("c", 64)
 	url := func(key string) string { return "https://cdn.test/ew-media-public/" + key }
@@ -119,22 +119,22 @@ func TestAnswerFeedbackMathAssets(t *testing.T) {
 		"o_b": {Feedback: jsonOf(`\[\frac{3}{4}\]`)},
 	}}
 	got := AnswerFeedback(fb, "o_a", "vi", false)
-	if got == nil || got.Text != "Đúng rồi: là ba phần tư." || len(got.MathAssets) != 1 {
+	if got == nil || got.Text != "Đúng rồi: [[math:"+sha+"]] là ba phần tư." || len(got.MathAssets) != 1 {
 		t.Fatalf("feedback: %+v", got)
 	}
 	m := got.MathAssets[0]
-	if m.MathID != sha || m.SHA256 != sha || m.SVGURL != url(mathx.Key(sha)) || m.SpeechText != "ba phần tư" || m.Display != mathx.DisplayInline {
+	if m.MathID != sha || m.SHA256 != sha || m.SVGURL != url(mathx.Key(sha)) || m.SpeechText != "ba phần tư" || m.Display != "" {
 		t.Fatalf("formula: %+v", m)
 	}
 	b, _ := json.Marshal(got)
 	if strings.Contains(string(b), "frac") || strings.Contains(string(b), "latex") {
 		t.Fatalf("LaTeX reached the client: %s", b)
 	}
-	if en := AnswerFeedback(fb, "o_a", "en", false); en == nil || en.Text != "Right:" || len(en.MathAssets) != 1 {
+	if en := AnswerFeedback(fb, "o_a", "en", false); en == nil || en.Text != "Right: [[math:"+sha+"]]" || len(en.MathAssets) != 1 {
 		t.Fatalf("en: %+v", en)
 	}
 	only := AnswerFeedback(fb, "o_b", "vi", false)
-	if only == nil || only.Text != "" || len(only.MathAssets) != 1 || only.MathAssets[0].Display != mathx.DisplayBlock {
+	if only == nil || only.Text != "[[math-block:"+sha+"]]" || len(only.MathAssets) != 1 {
 		t.Fatalf("formula only: %+v", only)
 	}
 	// Without a CDN signer there is no MathAssetRef (svg_url is required) and the formula still leaves the text.
