@@ -1,5 +1,5 @@
 {
-  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): content for the live runs of the F063 activity player (quickstart scenarios 2–5, 9, 10), loaded by `make seed-content` after seed/content/math_g3.dev.json through the public CMS API (author cm.noidung, reviewer cm.duyet, activities reviewed by sa.admin) and assigned to th-demo-a only (ADR-0029). Quiz formula-quiz: 5 questions on MATH.G3.T01 with formulas as math blocks (math_assets: SVG rendered once with the MathJax 4 of the portal, packages base+ams, fontCache none, monochrome currentColor — the server sanitizes and stores it at math/<sha256>.svg), 2 hint levels each and a feedback on every option; question devseed-pl-f1 points to the worked example we_mul7_add of the lesson worked-mul7 (worked_example_ref, published and assigned like the rest), so a wrong answer shows the button \"Xem ví dụ mẫu\" (F063-AC-17, scenario 5). Step 1 of we_mul7_add carries the formula 7 × 8 (lesson math_assets, the SVG of devseed-pl-f1) and the example ends with a self_explain_prompt, so getLesson.worked_examples shows a formula as math_ref + speech_text in the step-by-step overlay (F149-AC-14). Interactive exercise all-types: fill_in_blank, short_answer, numeric, matching, ordering, drag_drop. Content in vi only (no en translation). Synthetic texts written for the seed, not copied from a textbook; fake data, not reviewed by EdTech, never for real tenants.",
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): content for the live runs of the F063 activity player (quickstart scenarios 2–5, 9, 10), loaded by `make seed-content` after seed/content/math_g3.dev.json through the public CMS API (author cm.noidung, reviewer cm.duyet, activities reviewed by sa.admin) and assigned to th-demo-a only (ADR-0029). Quiz formula-quiz: 5 questions on MATH.G3.T01 with formulas as math blocks (math_assets: SVG rendered once with the MathJax 4 of the portal, packages base+ams, fontCache none, monochrome currentColor — the server sanitizes and stores it at math/<sha256>.svg), 2 hint levels each and a feedback on every option; question devseed-pl-f1 points to the worked example we_mul7_add of the lesson worked-mul7 (worked_example_ref, published and assigned like the rest), so a wrong answer shows the button \"Xem ví dụ mẫu\" (F063-AC-17, scenario 5). Step 1 of we_mul7_add carries the formula 7 × 8 (lesson math_assets, the SVG of devseed-pl-f1) and the example ends with a self_explain_prompt, so getLesson.worked_examples shows a formula as math_ref + speech_text in the step-by-step overlay (F149-AC-14). Interactive exercise all-types: fill_in_blank, short_answer, numeric, matching, ordering, drag_drop and interactive (widget balance_scale@1.0, devseed-pl-t7: left pan 3 × 7 g, weights 10/8/5/2/1 g on offer, 8 moves, validator balance_scale.equal with the default target = the left pan, require_action_log). Content in vi only (no en translation). Synthetic texts written for the seed, not copied from a textbook; fake data, not reviewed by EdTech, never for real tenants.",
   "curriculum_code": "GDPT2018_SAMPLE",
   "subject_code": "math",
   "grade_level": 3,
@@ -1008,6 +1008,78 @@
         },
         "max_score": 1
       }
+    },
+    {
+      "key": "devseed-pl-t7",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "interactive",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Đĩa cân bên trái có 3 quả cân, mỗi quả 7 g. Đặt các quả cân lên đĩa bên phải để cân thăng bằng."
+            }
+          ]
+        },
+        "render_payload": {
+          "widget": "balance_scale",
+          "widget_version": "1.0",
+          "config": {
+            "left_weights": [
+              7,
+              7,
+              7
+            ],
+            "available_weights": [
+              10,
+              8,
+              5,
+              2,
+              1
+            ],
+            "max_moves": 8
+          }
+        },
+        "answer_key": {
+          "validator": "balance_scale.equal"
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing",
+          "require_action_log": true
+        },
+        "max_score": 1,
+        "hints": [
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Đĩa trái nặng 3 × 7 = ? g."
+              }
+            ]
+          },
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "3 × 7 = 21. Chọn các quả cân có tổng là 21 g."
+              }
+            ]
+          }
+        ],
+        "explanation": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Đĩa trái nặng 3 × 7 = 21 g. Đặt 10 g + 8 g + 2 g + 1 g = 21 g lên đĩa phải thì cân thăng bằng."
+            }
+          ]
+        }
+      }
     }
   ],
   "activities": [
@@ -1076,7 +1148,7 @@
       ],
       "title": "[DEV] Bài tập phép nhân đủ dạng câu",
       "difficulty": 2,
-      "description": "Điền số, viết chữ, nhập số, nối, sắp xếp, kéo thả (dữ liệu dev)",
+      "description": "Điền số, viết chữ, nhập số, nối, sắp xếp, kéo thả, cân thăng bằng (dữ liệu dev)",
       "instructions": "Làm lần lượt từng câu rồi bấm Kiểm tra.",
       "config": {
         "content": {
@@ -1100,6 +1172,9 @@
               },
               {
                 "question_version_id": "{{question:devseed-pl-t6}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-t7}}"
               }
             ]
           }
@@ -1113,7 +1188,7 @@
           "strategies": [
             "auto"
           ],
-          "max_score": 6,
+          "max_score": 7,
           "pass_threshold": 0.5
         },
         "feedback": {

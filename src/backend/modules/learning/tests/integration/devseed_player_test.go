@@ -18,7 +18,7 @@ import (
 // and stored (math/<sha256>.svg) —; a second run publishes nothing; tenant B sees none of it. hs.an.3a then plays it as
 // the game client does: the quiz items carry formula blocks with math_ref and no LaTeX nor answer data, the 2 hint
 // levels open in order then HINTS_EXHAUSTED, a wrong option returns its feedback, and the interactive exercise has
-// the 6 other auto-graded types.
+// the 6 other auto-graded types and a balance_scale interactive question.
 func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Client, as *testAssigner) {
 	t.Helper()
 	var f devseed.LessonFile
@@ -99,7 +99,7 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 	for _, it := range ex.items("items") {
 		types[it["type"].(string)] = true
 	}
-	for _, typ := range []string{"fill_in_blank", "short_answer", "numeric", "matching", "ordering", "drag_drop"} {
+	for _, typ := range []string{"fill_in_blank", "short_answer", "numeric", "matching", "ordering", "drag_drop", "interactive"} {
 		if !types[typ] {
 			t.Fatalf("interactive exercise misses %s: %s", typ, ex.raw)
 		}

@@ -1,5 +1,5 @@
 {
-  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): school assignments of the F063 activity player content (seed/content/player_g3.dev.json) for th-demo-a, DEMOA1, khối 3, created and published by ad.truong.a through the public LMS API by `make seed-content`. Three practice assignments (immediate feedback: hints and per-option feedback, quickstart scenarios 2–5) — the quiz once pinned to the version published when it was assigned and once with follow_latest, so new attempts take the version a later seed run publishes (seed/README.md, CONTENT_MODEL §5.2) — and a graded one on the same quiz with result_release = manual (scenario 9: the results wait for the school; feedback after_close, so no hints there). 10 attempts each so the live Godot runs can be repeated. Nothing for pgd-demo. Fake data, never for real tenants.",
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): school assignments of the F063 activity player content (seed/content/player_g3.dev.json) for th-demo-a, DEMOA1, khối 3, created and published by ad.truong.a through the public LMS API by `make seed-content`. Four practice assignments (immediate feedback: hints and per-option feedback, quickstart scenarios 2–5) — the quiz and the exercise each once pinned to the version published when it was assigned and once with follow_latest, so new attempts take the version a later seed run publishes (seed/README.md, CONTENT_MODEL §5.2; the exercise gained its balance_scale question devseed-pl-t7 after its pinned assignment was created) — and a graded one on the same quiz with result_release = manual (scenario 9: the results wait for the school; feedback after_close, so no hints there). 10 attempts each so the live Godot runs can be repeated. Nothing for pgd-demo. Fake data, never for real tenants.",
   "tenant_code": "th-demo-a",
   "school_code": "DEMOA1",
   "author": "ad.truong.a",
@@ -27,6 +27,15 @@
       "instructions": "Dữ liệu dev: điền số, viết chữ, nhập số, nối, sắp xếp, kéo thả.",
       "content": "activity:all-types",
       "mode": "practice",
+      "grade_level": 3,
+      "max_attempts": 10
+    },
+    {
+      "title": "[DEV] Bài tập đủ dạng câu (bản mới nhất)",
+      "instructions": "Dữ liệu dev: như bài tập trên nhưng mỗi lượt mới nhận phiên bản bài tập mới nhất (follow_latest), có thêm câu cân thăng bằng.",
+      "content": "activity:all-types",
+      "mode": "practice",
+      "follow_latest": true,
       "grade_level": 3,
       "max_attempts": 10
     },

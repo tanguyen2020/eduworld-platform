@@ -1,12 +1,14 @@
 package devseed
 
 import (
+	"encoding/json"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question"
 )
 
 // otherPaint is a fill/stroke that is not currentColor or none: the game tints formulas with its Theme (F063-AC-19).
@@ -118,8 +120,26 @@ func TestPlayerSeedFilesValid(t *testing.T) {
 	}
 	slices.Sort(types)
 	if acts["all-types"].ActivityType != "interactive_exercise" ||
-		!slices.Equal(types, []string{"drag_drop", "fill_in_blank", "matching", "numeric", "ordering", "short_answer"}) {
+		!slices.Equal(types, []string{"drag_drop", "fill_in_blank", "interactive", "matching", "numeric", "ordering", "short_answer"}) {
 		t.Fatalf("interactive exercise types: %v", types)
+	}
+	// Every question passes the semantic validation of the server (F022-AC-02…05; interactive: a registered widget
+	// version, its validator, config and params, F023-AC-09); a balance_scale question can be solved within max_moves
+	// and the server grades the solving log correct (F023-AC-10, AC-11), a log that does not balance wrong.
+	reg := question.Full()
+	interactive := 0
+	for _, q := range f.Questions {
+		a := authoringOf(t, q.Key, q.Body)
+		if err := reg.Validate(a, question.Limits{AssetsPerVersion: 50}); err != nil {
+			t.Fatalf("question %s refused by the server validation: %v", q.Key, err)
+		}
+		if a.Type == question.Interactive {
+			interactive++
+			checkBalanceSolvable(t, reg, q.Key, a)
+		}
+	}
+	if interactive != 1 {
+		t.Fatalf("interactive questions: %d, want 1 (balance_scale)", interactive)
 	}
 	var af AssignmentFile
 	if err := LoadJSON(seedPath("assignments", "demoa1_g3_player.dev.json"), &af); err != nil {
@@ -148,7 +168,7 @@ func TestPlayerSeedFilesValid(t *testing.T) {
 	// The pinned practice quiz keeps the version it was assigned with (CONTENT_MODEL §5.2); the follow_latest one gives
 	// every new attempt the current version, so a corrected seed (seed/README, re-run) reaches students through it.
 	for _, want := range []string{"formula-quiz/practice/immediate", "formula-quiz/practice/immediate/latest", "all-types/practice/immediate",
-		"formula-quiz/graded/manual"} {
+		"all-types/practice/immediate/latest", "formula-quiz/graded/manual"} {
 		if !seen[want] {
 			t.Fatalf("assignment %s missing (got %v)", want, seen)
 		}
@@ -221,4 +241,93 @@ func checkFormulaDocs(t *testing.T, what string, assets []any, docs ...any) int 
 		}
 	}
 	return len(latex)
+}
+
+// authoringOf builds the authoring form the server validates from the body of a seed question (math_assets keep the
+// latex of each formula; the server stores the SVG as svg_asset).
+func authoringOf(t *testing.T, key string, body map[string]any) question.Authoring {
+	t.Helper()
+	raw := func(k string) json.RawMessage {
+		if body[k] == nil {
+			return nil
+		}
+		b, err := json.Marshal(body[k])
+		if err != nil {
+			t.Fatalf("question %s: %s: %v", key, k, err)
+		}
+		return b
+	}
+	a := question.Authoring{Type: question.Type(body["type"].(string)), Stem: raw("stem"), RenderPayload: raw("render_payload"),
+		AnswerKey: raw("answer_key"), Explanation: raw("explanation"), Language: "vi"}
+	a.MaxScore, _ = body["max_score"].(float64)
+	for k, v := range map[string]any{"scoring_rule": &a.Scoring, "hints": &a.Hints, "math_assets": &a.MathAssets} {
+		if b := raw(k); b != nil {
+			if err := json.Unmarshal(b, v); err != nil {
+				t.Fatalf("question %s: %s: %v", key, k, err)
+			}
+		}
+	}
+	return a
+}
+
+// checkBalanceSolvable finds the smallest set of the offered weights that balances the left pan of a balance_scale
+// question within max_moves and grades its placing log, then a log that leaves the scale unbalanced.
+func checkBalanceSolvable(t *testing.T, reg *question.Registry, key string, a question.Authoring) {
+	t.Helper()
+	var p struct {
+		Widget        string `json:"widget"`
+		WidgetVersion string `json:"widget_version"`
+		Config        struct {
+			Left      []int `json:"left_weights"`
+			Available []int `json:"available_weights"`
+			MaxMoves  int   `json:"max_moves"`
+		} `json:"config"`
+	}
+	if err := json.Unmarshal(a.RenderPayload, &p); err != nil || p.Widget != "balance_scale" || p.WidgetVersion != "1.0" {
+		t.Fatalf("question %s: not a balance_scale@1.0 question (%v)", key, err)
+	}
+	if !a.Scoring.RequireActionLog {
+		t.Fatalf("question %s: require_action_log so the server replays the log of the client", key)
+	}
+	target := 0
+	for _, w := range p.Config.Left {
+		target += w
+	}
+	var best []int
+	n := len(p.Config.Available)
+	for mask := 1; mask < 1<<n; mask++ {
+		var set []int
+		sum := 0
+		for i, w := range p.Config.Available {
+			if mask&(1<<i) != 0 {
+				set, sum = append(set, w), sum+w
+			}
+		}
+		if sum == target && (best == nil || len(set) < len(best)) {
+			best = set
+		}
+	}
+	if best == nil || len(best) > p.Config.MaxMoves {
+		t.Fatalf("question %s: no set of %v weighs %d within %d moves", key, p.Config.Available, target, p.Config.MaxMoves)
+	}
+	h, err := reg.Handler(question.Interactive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	grade := func(right []int) bool {
+		log := make([]map[string]any, 0, len(right))
+		for i, w := range right {
+			log = append(log, map[string]any{"t_ms": i * 1000, "action": "place", "args": map[string]any{"w": w}})
+		}
+		resp, _ := json.Marshal(map[string]any{"state": map[string]any{"right_weights": right}, "action_log": log})
+		frac, _, _, err := h.Grade(question.Content{Type: a.Type, Render: a.RenderPayload, AnswerKey: a.AnswerKey, Scoring: a.Scoring,
+			MaxScore: a.MaxScore}, resp)
+		if err != nil {
+			t.Fatalf("question %s: grade %v: %v", key, right, err)
+		}
+		return frac == 1
+	}
+	if !grade(best) || grade(best[:len(best)-1]) {
+		t.Fatalf("question %s: %v must balance %d and %v must not", key, best, target, best[:len(best)-1])
+	}
 }
