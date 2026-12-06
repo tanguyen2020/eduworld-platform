@@ -51,10 +51,11 @@ func test_start_refusals_report_their_code() -> void:
 func test_attempt_of_another_student_shows_nothing() -> void:
 	h.http.reply(LearningFixtures.ROUTE_START, 201, LearningFixtures.fresh_attempt())
 	await service.start({"activity_id": LearningFixtures.ACTIVITY_ID})
-	h.http.reply("GET /learning/activity-attempts/" + LearningFixtures.OTHER_ATTEMPT_ID, 404, LearningFixtures.problem(404, "NOT_FOUND"))
+	h.http.reply("GET /learning/activity-attempts/" + LearningFixtures.OTHER_ATTEMPT_ID, 404, LearningFixtures.problem(404, "ATTEMPT_NOT_FOUND"))
 	assert_object(await service.resume(LearningFixtures.OTHER_ATTEMPT_ID)).is_null()
 	assert_object(service.attempt).is_null()
-	assert_str(service.last_error_code).is_equal("NOT_FOUND")
+	assert_str(service.last_error_code).is_equal("ATTEMPT_NOT_FOUND")
+	assert_str(L10n.error_text(service.last_error_code)).is_equal(L10n.error_text("NOT_FOUND"))
 
 
 func test_respond_404_drops_the_attempt() -> void:

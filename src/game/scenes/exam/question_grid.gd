@@ -8,6 +8,10 @@ signal index_selected(index: int)
 ## F096-AC-15: icons of design/icons/game instead of ●/○/🚩 (not in the shipped fonts, the Web build has no fallback).
 const ICON_ANSWERED: Texture2D = preload("res://resources/ui/icons/tick.svg")
 const ICON_FLAGGED: Texture2D = preload("res://resources/ui/icons/flag.svg")
+## The current question is the blue button: its flag is the white one (the blue icons vanish on blue, T029 review).
+const ICON_FLAGGED_ON_ACCENT: Texture2D = preload("res://resources/ui/icons/flag_light.svg")
+## The other questions use the light button so the blue tick/flag stay visible.
+const VARIATION_OTHER: StringName = &"SecondaryButton"
 
 var _buttons: Array[Button] = []
 var _states: Array[String] = []
@@ -36,10 +40,16 @@ func render(state: ExamRunnerState) -> void:
 		var answered: bool = state.is_answered(position)
 		_states[i] = ExamRunnerState.STATE_ANSWERED if answered else ExamRunnerState.STATE_UNANSWERED
 		var b: Button = _buttons[i]
+		var current: bool = i == state.index
 		b.text = str(i + 1)
+		b.theme_type_variation = &"" if current else VARIATION_OTHER
 		# Flagged wins (the student wants to come back to it); answered shows a tick; not answered shows the number only.
-		b.icon = ICON_FLAGGED if state.is_flagged(position) else (ICON_ANSWERED if answered else null)
-		b.set_pressed_no_signal(i == state.index)
+		# The current question (blue) shows only its flag, in white; "Câu n/N" and the question itself tell the rest.
+		if current:
+			b.icon = ICON_FLAGGED_ON_ACCENT if state.is_flagged(position) else null
+		else:
+			b.icon = ICON_FLAGGED if state.is_flagged(position) else (ICON_ANSWERED if answered else null)
+		b.set_pressed_no_signal(current)
 		b.disabled = not state.can_go_to(i)
 
 

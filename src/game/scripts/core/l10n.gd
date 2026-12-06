@@ -77,9 +77,10 @@ const ERROR_KEYS: PackedStringArray = [
 
 
 ## F096-AC-17: a gateway/service outage without a Problem body (ApiResult code `HTTP_<status>`) reads like
-## `UNAVAILABLE` — "Hệ thống đang bận, em thử lại sau ít phút nhé." — instead of the generic message.
+## `UNAVAILABLE` — "Hệ thống đang bận, em thử lại sau ít phút nhé." — instead of the generic message. F063-AC-11: the
+## server's `404 ATTEMPT_NOT_FOUND` (attempt of another student/tenant, F030-AC-06) reads like `NOT_FOUND`.
 const CODE_ALIASES: Dictionary = {"HTTP_502": "UNAVAILABLE", "HTTP_503": "UNAVAILABLE", "HTTP_504": "UNAVAILABLE",
-	"SERVICE_UNAVAILABLE": "UNAVAILABLE"}
+	"SERVICE_UNAVAILABLE": "UNAVAILABLE", "ATTEMPT_NOT_FOUND": "NOT_FOUND"}
 
 
 ## Supported locales (CONFIG_DEFAULTS `supported_locales`).

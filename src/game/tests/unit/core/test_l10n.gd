@@ -63,3 +63,12 @@ func test_service_unavailable_says_the_system_is_busy() -> void:
 	TranslationServer.set_locale("en-US")
 	assert_str(L10n.error_text("HTTP_503")).is_equal("The system is busy. Please try again in a few minutes.")
 	assert_int(AppState.pending_telemetry.size()).is_equal(0)
+
+
+## F063-AC-11 (live T016): the server answers an attempt of another student/tenant with `404 ATTEMPT_NOT_FOUND`
+## (F030-AC-06); the player shows the not-found message, never the generic one, and queues no missing-key telemetry.
+func test_attempt_not_found_reads_like_not_found() -> void:
+	for locale: String in ["vi-VN", "en-US"]:
+		TranslationServer.set_locale(locale)
+		assert_str(L10n.error_text("ATTEMPT_NOT_FOUND")).is_equal(L10n.error_text("NOT_FOUND"))
+	assert_int(AppState.pending_telemetry.size()).is_equal(0)

@@ -446,6 +446,8 @@ Số câu, thời gian, có quay lại câu trước không, khi nào xem kết 
 └──────────────────┴───────────────────────────────────────────────────────────────────┘
 ```
 
+Lưới câu: câu đang làm là nút màu chính (chỉ hiện lá cờ trắng khi đã đánh dấu), các câu khác là nút sáng với dấu tích/lá cờ màu chính — icon luôn tương phản với nền nút. Đồng hồ cát lớp 1–3 là thanh cao `component.progress.height` cạnh icon đồng hồ, không phải một vạch mảnh (F064 T029, 2026-12-06).
+
 ### 9.3. Bố cục Mobile
 
 Header: đồng hồ + nút "Danh sách" (mở lưới câu dạng ngăn kéo) + Nộp; câu hỏi toàn màn; nút ◀ ▶ ở hai cạnh dưới; đánh dấu trong menu ⋯.

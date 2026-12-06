@@ -197,3 +197,35 @@ func test_clock_shows_digits_or_a_sand_glass_for_g1_3() -> void:
 	(lobby.get("runner") as Control).call("_process", 1.0)
 	assert_bool(bool(clock.get("warning"))).is_true()
 	assert_str(String((clock.find_child("Icon", true, false) as Label).theme_type_variation)).is_equal("ExamClockWarningLabel")
+
+
+## T029 review (STUDENT_GAME_UX_LEARNING §9.2): the grid icons stay visible on their button — the questions around use
+## the light SecondaryButton with the blue tick/flag, the current question the blue button with the white flag.
+func test_grid_icons_stay_visible_on_their_button() -> void:
+	var runner: Control = await _start("free", 5, [{"position": 1, "response": {"option_id": "o_b"}}])
+	runner.call("go_to", 2)
+	runner.call("toggle_flag")
+	var buttons: Array[Button] = (runner.find_child("Grid", true, false) as Control).call("buttons") as Array[Button]
+	assert_str(String(buttons[0].theme_type_variation)).is_equal("SecondaryButton")
+	assert_object(buttons[0].icon).is_equal(load("res://resources/ui/icons/tick.svg"))
+	assert_str(String(buttons[1].theme_type_variation)).is_equal("SecondaryButton")
+	assert_object(buttons[1].icon).is_null()
+	assert_str(String(buttons[2].theme_type_variation)).is_empty()
+	assert_object(buttons[2].icon).is_equal(load("res://resources/ui/icons/flag_light.svg"))
+	runner.call("go_to", 0)
+	assert_str(String(buttons[0].theme_type_variation)).is_empty()
+	assert_str(String(buttons[2].theme_type_variation)).is_equal("SecondaryButton")
+	assert_object(buttons[2].icon).is_equal(load("res://resources/ui/icons/flag.svg"))
+
+
+## T029 review: the sand glass of g1_3 is a bar of the token height next to a clock icon (it was a hairline).
+func test_sand_glass_of_g1_3_is_a_visible_bar_with_a_clock() -> void:
+	lobby.set("grade_band", "g1_3")
+	var runner: Control = await _start()
+	var clock: Control = runner.find_child("Clock", true, false) as Control
+	var sand: Control = clock.find_child("Sand", true, false) as Control
+	assert_bool(sand.visible).is_true()
+	assert_float(sand.get_combined_minimum_size().y).is_greater_equal(float(UiTokens.COMPONENT_PROGRESS_HEIGHT))
+	var icon: TextureRect = clock.find_child("ClockIcon", true, false) as TextureRect
+	assert_object(icon).is_not_null()
+	assert_bool(icon != null and icon.visible and icon.texture != null).is_true()

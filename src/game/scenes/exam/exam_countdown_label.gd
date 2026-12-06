@@ -11,6 +11,13 @@ var warning: bool = false
 @onready var _time: Label = %Time
 @onready var _icon: Label = %Icon
 @onready var _sand: ProgressBar = %Sand
+@onready var _clock_icon: TextureRect = %ClockIcon
+
+
+## T029 review: the sand glass is a bar of the token height next to the clock icon (a bare ProgressBar is a hairline).
+func _ready() -> void:
+	_sand.custom_minimum_size = Vector2(float(UiTokens.SIZE_LAYOUT_120), float(UiTokens.COMPONENT_PROGRESS_HEIGHT))
+	_clock_icon.custom_minimum_size = Vector2.ONE * float(UiTokens.COMPONENT_ICON_SIZE)
 
 
 ## `left_ms` from ExamService.remaining_ms(); `total_ms` the student's duration (sand glass fill).
