@@ -13,7 +13,7 @@ import { useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
 import { useCrossTenantScope } from '../../../shared/tenancy/useCrossTenantScope';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ResponsiveTable } from '../../../shell/ResponsiveTable';
-import { useTenantColumn } from '../../../shell/TenantControls';
+import { TenantScopeHint, useTenantColumn } from '../../../shell/TenantControls';
 import { LIMITS } from '../shared/config';
 import { MediaDetailDrawer } from './MediaDetailDrawer';
 import { MediaUploadDropzone } from './MediaUploadDropzone';
@@ -104,6 +104,7 @@ export function MediaLibraryPage({ title, description }: { title: string; descri
           <SearchSelect allowClear aria-label={t('content_studio.media.col.status')} placeholder={t('content_studio.media.col.status')} value={status} onChange={setStatus} options={STATUSES.map((s) => ({ value: s, label: t(`content_studio.media.status.${s}`) }))} />
           <Input.Search style={{ width: token.controlHeightLG * 8, maxWidth: '100%' }} aria-label={t('content_studio.media.search')} placeholder={t('content_studio.media.search')} maxLength={LIMITS.search} value={q} onChange={(e) => setQ(e.target.value)} onSearch={(v) => setSearch(v.trim())} allowClear />
         </ListToolbar>
+        <TenantScopeHint>{t('content_studio.list.platformOnlyHint')}</TenantScopeHint>
         {list.error ? <ProblemMessage error={list.error} /> : null}
         <ResponsiveTable<MediaAsset>
           rowKey="asset_id"

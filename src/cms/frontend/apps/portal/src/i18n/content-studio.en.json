@@ -661,6 +661,7 @@
       }
     },
     "review": {
+      "platformOnlyHint": "No tenant picked: EduWorld content review lane only. Pick a tenant in the tenant filter to see its reviews.",
       "emptyHint": "Content sent for review shows up here.",
       "emptyTitle": "Nothing waiting for review",
       "toolbar": "Filter the content to review",
@@ -817,6 +818,7 @@
       }
     },
     "list": {
+      "platformOnlyHint": "No tenant picked: EduWorld (platform) content only. Pick a tenant in the tenant filter to see its content.",
       "search": "Search by keyword (diacritics optional)",
       "grade": "Grade",
       "objective": "Learning objective",

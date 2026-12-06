@@ -130,11 +130,12 @@ export function useTestTerms() {
 
 const SWITCHES = ['platform', 'moderation-switches'] as const;
 
-type SwitchPage = { platform: SwitchState; tenants: SwitchState[]; page: { has_more: boolean; next_cursor?: string | null; limit: number } };
+type SwitchPage = { platform: SwitchState; tenants: SwitchState[]; page: { has_more: boolean; next_cursor?: string | null; limit: number }; disabled_tenant_count?: number };
 
 /**
  * listModerationSwitches: the platform row + one cursor page of the tenants of the topbar filter (`tenant_ids[]`, none =
- * platform only) — the tenant rows are paged by the query (owner rule 2026-11-23, API_DESIGN §5); "Tải thêm" appends.
+ * platform only, with `disabled_tenant_count` — F122 T065) — the tenant rows are paged by the query (owner rule
+ * 2026-11-23, API_DESIGN §5); "Tải thêm" appends.
  */
 export function useSwitches() {
   const api = useApi();
@@ -148,7 +149,8 @@ export function useSwitches() {
     },
     { refetchInterval: 30_000 },
   );
-  return { ...q, platform: q.data?.pages[0]?.platform };
+  const first = q.data?.pages[0];
+  return { ...q, platform: first?.platform, disabledTenantCount: first?.disabled_tenant_count };
 }
 
 export function useSwitchHistory() {

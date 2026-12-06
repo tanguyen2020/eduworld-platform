@@ -3,10 +3,12 @@
 // mounts this screen for anyone else (Safety Moderator, tenant roles: F080-AC-24). Two tabs, each shown only when its
 // catalog action is granted and turned on (ADR-0090): "Tổng quan" (getLiveOpsOverview, auto refresh every 20 s,
 // "Cập nhật lúc HH:mm:ss" from `as_of`; a refused/failed read shows the error and NO numbers) and "Giám sát sự kiện".
+// "Tổng quan" has no tenant filter of its own: the KPIs are platform-wide (Prometheus has no tenant label, `tenant_ids`
+// has no effect — contract), so the System Admin reads a scope note instead (ADMIN_PORTAL §2.5 d).
 import { Alert, Flex, Spin, Tabs, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { TenantFilter } from '../../../shell/TenantControls';
+import { TenantScopeHint } from '../../../shell/TenantControls';
 import { LIVE_REFRESH_MS, useLiveOpsOverview } from '../api/liveops';
 import { EventMonitorPage } from '../events/EventMonitorPage';
 import { LiveOpsError, PageTitle, useActionEnabled } from '../shared/ui';
@@ -23,7 +25,6 @@ function OverviewTab() {
   return (
     <Flex vertical gap="middle" data-testid="live-overview">
       <Flex wrap gap="middle" align="center">
-        <TenantFilter />
         {q.data && !q.isError ? (
           <Typography.Text type="secondary" data-testid="live-as-of">
             {t('liveOps.dashboard.updatedAt', { time: dayjs(q.data.as_of).format('HH:mm:ss') })}
@@ -31,6 +32,7 @@ function OverviewTab() {
         ) : null}
         <Typography.Text type="secondary">{t('liveOps.dashboard.refreshEvery', { seconds: LIVE_REFRESH_MS / 1000 })}</Typography.Text>
       </Flex>
+      <TenantScopeHint always>{t('liveOps.dashboard.platformWideHint')}</TenantScopeHint>
       {body}
     </Flex>
   );

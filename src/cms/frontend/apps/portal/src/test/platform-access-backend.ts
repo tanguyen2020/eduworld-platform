@@ -350,7 +350,8 @@ export function withAccessMock(backend: MockPortalBackend, state: AccessState = 
         secret_ref: 'vault://sis/th-demo-a/api-key',
         api_token: 'tok-should-not-show',
       };
-      return json(200, page([conn].filter((c) => !tenantIds.length || tenantIds.includes(c.tenant_id)), 'data'));
+      // no tenant_ids = empty (a connection always belongs to one tenant — API_DESIGN "Tenant (đọc)", ADMIN_PORTAL §2.5)
+      return json(200, page([conn].filter((c) => tenantIds.includes(c.tenant_id)), 'data'));
     }
     if (rec.method === 'GET' && rec.path === `/admin/sis/connections/${AIDS.sis}/schools`) {
       return json(200, page([{ sis_connection_id: AIDS.sis, school_id: AIDS.school, tenant_id: TENANTS.thDemoA.tenant_id, school_name: 'Trường TH A', active: true, assigned_at: '2026-10-01T00:00:00Z' }], 'data'));

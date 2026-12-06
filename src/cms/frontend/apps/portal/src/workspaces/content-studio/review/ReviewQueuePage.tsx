@@ -1,7 +1,8 @@
 // ReviewQueuePage (F054-AC-12, AC-14, AC-15, AC-30, ADMIN_PORTAL §4): "Duyệt nội dung" — open review tasks by lane,
 // content type and "giao cho tôi", with the submission time (ICT) and the overdue warning (`content_review_sla_days`);
 // selection → bulk approval (≤ `content_review_bulk_max`). A tenant reviewer sees exactly what the API returns for
-// the session tenant (no `tenant_ids`, no platform lane option); the System Admin filters tenants in the topbar.
+// the session tenant (no `tenant_ids`, no platform lane option); the System Admin filters tenants in the topbar (none
+// picked = lane `platform_learning` only, said by a scope note — ADMIN_PORTAL §2.5).
 // Cards below 768 px (reading, opening a task and deciding work on every breakpoint).
 import { Button, Flex, Switch, Tag, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
@@ -11,6 +12,7 @@ import { Route, Routes, useNavigate, useParams, useSearchParams } from 'react-ro
 import { ActionGate } from '../../../permissions/ActionGate';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ResponsiveTable } from '../../../shell/ResponsiveTable';
+import { TenantScopeHint } from '../../../shell/TenantControls';
 import { formatIct } from '../release/releaseOptions';
 import { useContentAccess } from '../shared/access';
 import { ALL_CONTENT_TYPES, type ContentType } from '../shared/contentTypes';
@@ -96,6 +98,7 @@ function ReviewQueue({ title, description }: { title: string; description?: stri
             <Typography.Text>{t('content_studio.review.mine')}</Typography.Text>
           </Flex>
         </ListToolbar>
+        <TenantScopeHint>{t('content_studio.review.platformOnlyHint')}</TenantScopeHint>
         {q.error ? <ProblemMessage error={q.error} /> : null}
         <ResponsiveTable<Row>
           rowKey="key"

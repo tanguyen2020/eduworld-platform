@@ -2,12 +2,14 @@
 //   AC-16 list filtered by kind / status / q, rejection reason, variants · AC-17 drag & drop several files, pre-check of
 //   type and size before presign, license + alt text required, status to ready / rejected, server refusal shown ·
 //   AC-18 detail: used in versions, no overwrite action.
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { P, renderPublishing, stopPortals, type MockPublishing } from '../../../test/publishing-harness';
+import { tenantFilterStore } from '../../../shell/tenantFilterStore';
+import { P, renderPublishing, stopPortals, TENANTS, type MockPublishing } from '../../../test/publishing-harness';
 
 afterEach(() => {
   stopPortals();
+  tenantFilterStore.reset();
   vi.unstubAllGlobals();
 });
 
@@ -21,6 +23,20 @@ function seed(m: MockPublishing) {
 const file = (name: string, size = 100, type = 'image/png') => new File([new Uint8Array(size)], name, { type });
 
 describe('Thư viện media (F054 US3)', () => {
+  it('ADMIN_PORTAL §2.5: System Admin without a tenant picked reads a scope note (platform media only); none for platform staff without the tenant filter', async () => {
+    await renderPublishing('/content-studio/media', { as: 'sa.admin', setup: seed });
+    expect(await screen.findByText('phan-so.png')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ nội dung EduWorld (platform).');
+    tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
+    await waitFor(() => expect(screen.queryByRole('note')).toBeNull());
+    stopPortals();
+    cleanup(); // the second render must not see the first one's DOM
+    tenantFilterStore.reset();
+    await renderPublishing('/content-studio/media', { setup: seed });
+    expect(await screen.findByText('phan-so.png')).toBeInTheDocument();
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
   it('AC-16/AC-18: filters, rejection reason, variants; detail shows the versions using it and no overwrite', async () => {
     const { backend } = await renderPublishing('/content-studio/media', { setup: seed });
     expect(await screen.findByText('phan-so.png')).toBeInTheDocument();

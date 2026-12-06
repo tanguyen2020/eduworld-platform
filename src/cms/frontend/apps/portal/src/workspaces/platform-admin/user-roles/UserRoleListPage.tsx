@@ -1,5 +1,6 @@
-// UserRoles of every tenant (F059 T028, F059-AC-06/09, FR-AUTH-032, FR-AUTH-016): listAllUserRoles filtered by
-// `user_id`, `role_id` and the tenant filter (`tenant_ids[]`), columns account, role, scope, tenant, validity, source,
+// UserRoles (F059 T028, F059-AC-06/09, FR-AUTH-032, FR-AUTH-016): listAllUserRoles filtered by `user_id`, `role_id` and
+// the tenant filter (`tenant_ids[]` = UserRoles of those tenants; no tenant picked = platform UserRoles only, with a scope
+// note — ADMIN_PORTAL §2.5, never "every tenant"), columns account, role, scope, tenant, validity, source,
 // granted by. "Thu hồi" asks for a confirmation and a reason, then revokePlatformUserRole (X-Tenant-Id = tenant of the
 // UserRole when it has one). The account id opens the detail drawer.
 import { Alert, App as AntApp, Button, Form, Input, Space, Table, Tag, Typography, theme } from 'antd';
@@ -10,7 +11,7 @@ import { ActionGate } from '../../../permissions/ActionGate';
 import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
-import { TenantFilter } from '../../../shell/TenantControls';
+import { TenantFilter, TenantScopeHint } from '../../../shell/TenantControls';
 import { useRoleOptions } from '../api/roles';
 import { useTenantDirectory } from '../api/tenants';
 import { useRevokeUserRole, useUserRoleList, type UserRole } from '../api/userRoles';
@@ -109,6 +110,7 @@ export function UserRoleListPage() {
         )}
       </Space>
       </ListToolbar>
+      <TenantScopeHint>{t('platform.userRoles.platformOnlyHint')}</TenantScopeHint>
       {list.error ? <ProblemMessage error={list.error} /> : null}
       <Table scroll={{ x: true }} rowKey="user_role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t(filtered ? 'platform.userRoles.emptyFiltered' : 'platform.userRoles.emptyTitle')} /> }} />
       {list.hasNextPage ? (

@@ -3,11 +3,15 @@
 //   System Admin · AC-25 soft delete with If-Match, reason required once published, row disappears, no "show deleted" ·
 //   AC-26 tenant Thùng rác: filter by type, restore with reason, restorable = false / 409 · AC-28 Import / Thùng rác
 //   hidden without permission · AC-30 cards below 768 px · OQ F054-2 "Ngôn ngữ" / "Trạng thái dịch" filters.
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { tenantFilterStore } from '../../../shell/tenantFilterStore';
 import { contentAccount, P, renderPublishing, stopPortals, TENANTS, tenantUser, TENANT_CONTENT_PERMS, type MockPublishing } from '../../../test/publishing-harness';
 
-afterEach(() => stopPortals());
+afterEach(() => {
+  stopPortals();
+  tenantFilterStore.reset();
+});
 
 const A = TENANTS.thDemoA.tenant_id;
 
@@ -101,6 +105,20 @@ describe('Danh sách, tìm kiếm, xóa mềm (F054 US5)', () => {
     expect(await screen.findByText('Câu trường B')).toBeInTheDocument();
     expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toContain('Tenant');
     expect(backend.calls('GET', '/cms/learning/questions')[0]!.headers['x-tenant-id']).toBeUndefined();
+  });
+
+  it('ADMIN_PORTAL §2.5: System Admin without a tenant picked reads a scope note (platform content only); gone once a tenant is picked; none for a tenant user', async () => {
+    await renderPublishing('/content-studio/question-bank', { as: 'sa.admin', setup: (m) => seed(m) });
+    expect(await screen.findByText('Câu trường B')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ nội dung EduWorld (platform).');
+    tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
+    await waitFor(() => expect(screen.queryByRole('note')).toBeNull());
+    stopPortals();
+    cleanup(); // the second render must not see the first one's DOM
+    tenantFilterStore.reset();
+    await renderPublishing('/content-studio/question-bank', { account: tenantUser(), setup: (m) => seed(m) });
+    expect(await screen.findByText('Phép cộng')).toBeInTheDocument();
+    expect(screen.queryByRole('note')).toBeNull();
   });
 
   it('AC-25: delete a published item needs a reason, sends If-Match, then the row is gone (soft delete)', async () => {

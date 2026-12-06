@@ -13,7 +13,7 @@ Spec nguồn: `specs/openapi/modules/identity.v1.yaml` (gộp vào `specs/openap
 | `updateSisConnection` | `PATCH /api/v1/sis/connections/{connection_id}` | identity.v1.yaml | `platform.sis_connection.manage` | Cần thêm |
 | `checkSisConnectionHealth` | `POST /api/v1/sis/connections/{connection_id}:health-check` | identity.v1.yaml | `platform.sis_connection.manage` | Cần thêm |
 | `triggerSisSync` | `POST /api/v1/sis/connections/{connection_id}/sync-runs` | identity.v1.yaml | `platform.sis_connection.manage`; `tenant.sis.import` (scope trường, `school_id` bắt buộc) | Có sẵn → Cần sửa |
-| `listSisSyncRuns` · `getSisSyncRun` · `listSisSyncRunErrors` | `GET /api/v1/sis/…` | identity.v1.yaml | `tenant.sis.read` / platform | Có sẵn (F011, áp 2026-11-17) — F017 chỉ dùng |
+| `listSisSyncRuns` · `getSisSyncRun` · `listSisSyncRunErrors` | `GET /api/v1/sis/…` | identity.v1.yaml | `platform.sis_connection.manage` (role tenant → `403`, chốt 2026-12-06) | Có sẵn (F011, áp 2026-11-17) — F017 chỉ dùng |
 | `setSisConnectionSchools` | `PUT /api/v1/admin/sis/connections/{connection_id}/schools` | identity.v1.yaml | `platform.sis_connection.manage` | Có sẵn (F011) |
 
 ## 2. Internal API

@@ -5,11 +5,13 @@
 //   system re-evaluation with impact preview and status · AC-26 no create without learning_content.activity.write.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tenantFilterStore } from '../../../shell/tenantFilterStore';
 import { MockActivities } from '../../../test/mock-activities';
 import { P, problem, renderPublishing, stopPortals, TENANT_CONTENT_PERMS, TENANTS, tenantUser, type MockPublishing } from '../../../test/publishing-harness';
 
 afterEach(() => {
   stopPortals();
+  tenantFilterStore.reset();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -54,6 +56,17 @@ describe('Activity Builder (F058)', () => {
     await renderPublishing('/content-studio/activities', { account: tenantUser(TENANT_CONTENT_PERMS.filter((p) => p !== 'learning_content.activity.write')), setup: readOnly.setup });
     expect(await screen.findByText('Bạn chỉ có quyền xem hoạt động học tập.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tạo hoạt động' })).toBeNull();
+  });
+
+  it('ADMIN_PORTAL §2.5: System Admin list — scope note without a tenant picked; the topbar filter is sent as tenant_ids[]', async () => {
+    const h = withActivities();
+    const { backend } = await renderPublishing('/content-studio/activities', { as: 'sa.admin', setup: h.setup });
+    await waitFor(() => expect(backend.calls('GET', '/cms/learning/activities').length).toBeGreaterThan(0));
+    expect(await screen.findByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ nội dung EduWorld (platform).');
+    expect(new URLSearchParams(backend.calls('GET', '/cms/learning/activities')[0]!.search).getAll('tenant_ids')).toEqual([]);
+    tenantFilterStore.set([TENANT]);
+    await waitFor(() => expect(backend.calls('GET', '/cms/learning/activities').some((r) => new URLSearchParams(r.search).getAll('tenant_ids').includes(TENANT))).toBe(true));
+    expect(screen.queryByRole('note')).toBeNull();
   });
 
   it('AC-02, AC-03, AC-28: create a quiz — a numeric question is refused, the picked one is sent with an Idempotency-Key', async () => {

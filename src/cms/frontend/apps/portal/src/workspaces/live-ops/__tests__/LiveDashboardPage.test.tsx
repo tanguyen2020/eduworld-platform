@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LIVE_REFRESH_MS } from '../api/liveops';
 import { liveOpsState, renderLiveOps } from '../../../test/liveops-mock';
-import { problem, stopPortals } from '../../../test/portal-harness';
+import { problem, stopPortals, TENANTS } from '../../../test/portal-harness';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
 
 afterEach(() => {
@@ -19,6 +19,22 @@ afterEach(() => {
 const URL = '/live-ops/live-dashboard';
 
 describe('Live dashboard (F080-AC-20)', () => {
+  it('ADMIN_PORTAL §2.5 (d): "Tổng quan" has no tenant filter of its own (KPI of the whole platform) and says so to the System Admin', async () => {
+    tenantFilterStore.set([TENANTS.thDemoA.tenant_id]); // the topbar filter stays, the overview ignores it (contract)
+    const { backend } = await renderLiveOps(URL);
+    const overview = within(await screen.findByTestId('live-overview'));
+    expect(await overview.findByTestId('kpi-value-ccu')).toHaveTextContent('1.234');
+    expect(overview.queryByRole('combobox', { name: 'Lọc tenant' })).toBeNull();
+    expect(overview.getByRole('note')).toHaveTextContent('KPI toàn platform: bộ lọc tenant không áp dụng cho màn này.');
+    for (const r of backend.calls('GET', '/admin/liveops/overview')) expect(new URLSearchParams(r.search).getAll('tenant_ids')).toEqual([]);
+  });
+
+  it('ADMIN_PORTAL §2.5 (d): no scope note for Live Ops staff (no tenant filter at all)', async () => {
+    await renderLiveOps(URL, { account: 'lo.vanhanh' });
+    expect(await screen.findByTestId('kpi-value-ccu')).toHaveTextContent('1.234');
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
   it('F080-AC-20 shows the KPI cards with "Cập nhật lúc HH:mm:ss", status label + icon, refreshes every 15–30 s', async () => {
     const { runtime, backend } = await renderLiveOps(URL, { account: 'lo.vanhanh' });
     expect(await screen.findByTestId('kpi-value-ccu')).toHaveTextContent('1.234');

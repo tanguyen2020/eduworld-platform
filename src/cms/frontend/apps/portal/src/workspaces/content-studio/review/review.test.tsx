@@ -109,6 +109,17 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     expect(backend.calls('POST', `${path}:transition`)[0]!.headers['x-tenant-id']).toBe(A);
   });
 
+  it('ADMIN_PORTAL §2.5: System Admin without a tenant picked reads a scope note (lane "Nội dung EduWorld" only); gone once a tenant is picked', async () => {
+    const perms = [...TENANT_CONTENT_PERMS, 'platform.cross_tenant.read'];
+    const base = contentAccount('sa.admin', null, perms, '0193a4d2-1111-7000-8000-000000000003');
+    const account = { ...base, perms: { ...base.perms, [A]: { workspaces: ['content_studio' as const], permissions: perms } } };
+    await renderPublishing('/content-studio/reviews', { account, setup: (m) => seed(m) });
+    expect(await findInPage('button', { name: 'Bài platform' })).toBeInTheDocument();
+    expect(pageContent().getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ việc duyệt luồng Nội dung EduWorld.');
+    tenantFilterStore.set([A]);
+    await waitFor(() => expect(pageContent().queryByRole('note')).toBeNull());
+  });
+
   it('AC-13: the author of the version gets no decision buttons', async () => {
     await renderPublishing(`/content-studio/reviews/question/${P(103)}/2`, { account: tenantUser(), setup: (m) => seed(m) });
     expect(await screen.findByText('Bạn là tác giả của phiên bản này nên không thể duyệt.')).toBeInTheDocument();

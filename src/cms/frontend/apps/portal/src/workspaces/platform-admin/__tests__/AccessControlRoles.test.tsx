@@ -7,7 +7,7 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { problem, stopPortals } from '../../../test/portal-harness';
+import { problem, stopPortals, TENANTS } from '../../../test/portal-harness';
 import { accessState, AIDS, renderAccess } from '../../../test/platform-access-backend';
 
 // whole-portal flows with several Ant Design selects and dialogs are slow on the throttled shared CPU (2 workers max)
@@ -71,6 +71,14 @@ describe('Permission catalog theo trang cursor (owner 2026-11-23, API_DESIGN §5
 });
 
 describe('Role platform / dùng chung (F059-AC-02…05)', () => {
+  it('ADMIN_PORTAL §2.5: no tenant picked → scope note "chỉ role dùng chung", gone once a tenant is picked', async () => {
+    await renderAccess('/platform-admin/access-control?tab=roles');
+    await screen.findByText('liveops_lead');
+    expect(screen.getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ role dùng chung.');
+    tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
+    await waitFor(() => expect(screen.queryByRole('note')).toBeNull());
+  });
+
   it('list without X-Tenant-Id: "Hệ thống", "Dùng chung", user count; tenant role read only; system role only "Nhân bản"', async () => {
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=roles');
     await screen.findByText('liveops_lead');

@@ -34,6 +34,7 @@
       "api_latency_p95_seconds": "API latency p95"
     },
     "dashboard": {
+      "platformWideHint": "Platform-wide KPIs: the tenant filter does not apply to this screen.",
       "tab": "Overview",
       "updatedAt": "Updated at {{time}}",
       "refreshEvery": "Refreshes every {{seconds}} seconds",

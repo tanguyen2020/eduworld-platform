@@ -12,7 +12,7 @@ import { ApiError } from '../../../shared/api/middleware/problem';
 import { hasActiveFilters } from '../../../shell/listFilters';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
-import { TenantFilter } from '../../../shell/TenantControls';
+import { TenantFilter, TenantScopeHint } from '../../../shell/TenantControls';
 import { SCOPE_KINDS, useDeleteRole, useRoleList, type PermissionScopeKind, type Role } from '../api/roles';
 import { useTenantDirectory } from '../api/tenants';
 import { LIMITS, PRINCIPAL_CACHE_TTL_SECONDS } from '../limits';
@@ -96,6 +96,7 @@ export function PlatformRoleListPage() {
           <Alert type="info" showIcon message={t('platform.common.largeScreenReadOnly')} />
         )}
       </ListToolbar>
+      <TenantScopeHint>{t('platform.roles.platformOnlyHint')}</TenantScopeHint>
       {list.error ? <ProblemMessage error={list.error} /> : null}
       <Table scroll={{ x: true }} rowKey="role_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} locale={{ emptyText: <EmptyState compact title={t(filtered ? 'platform.roles.emptyFiltered' : 'platform.roles.emptyTitle')} /> }} />
       {list.hasNextPage ? (

@@ -3,8 +3,10 @@
 // or a Keycloak login (F143 T002). Never imported by application code and not part of the production build (Vite builds
 // index.html → src/main.tsx only): the Playwright suite tests/mock-ui swaps the entry script of the dev server page for
 // this file. The demo account comes from sessionStorage `ew.mock.as` (set by the suite), default `ad.truong.a`.
-// F144: a platform account also gets the MOCK of workspaces A (game-ops-mock), D (platform-backend) and the moderation
-// screens of D/E (chat-safety-mock), so their screens show tables, filters and empty states instead of errors.
+// F144: a platform account also gets the MOCK of workspaces A (game-ops-mock), D (platform-backend, and
+// platform-access-backend for roles, UserRoles, integrations and SIS), the moderation screens of D/E (chat-safety-mock)
+// and a few KPIs for the Live dashboard of E (liveopsOverview below: liveops-mock imports vitest and cannot run here),
+// so their screens show tables, filters and empty states instead of errors.
 import { Result } from 'antd';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -18,9 +20,22 @@ import { installDashboardMock } from './dashboard-mock';
 import { GameOpsMock } from './game-ops-mock';
 import { installLmsMock } from './lms-mock';
 import { ACCOUNTS, MockPortalBackend } from './mock-backend';
+import { withAccessMock } from './platform-access-backend';
 import { withFeatureFlagMock, withPlatformMock } from './platform-backend';
 import { installSchoolLmsMock } from './school-lms-mock';
 import '../app/tailwind.css';
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+/** MOCK: a few platform-wide KPIs of getLiveOpsOverview (codes of DESIGN_SYSTEM §4.3, values made up). */
+const liveopsOverview = () => ({
+  as_of: new Date().toISOString(),
+  kpis: [
+    { code: 'ccu', value: 1234, unit: 'count', status: 'normal' },
+    { code: 'reports_pending', value: 12, unit: 'count', status: 'warning' },
+    { code: 'http_5xx_rate', value: 0.004, unit: 'ratio', status: 'normal' },
+  ],
+});
 
 /** MOCK: unknown GET lists answer an empty page (an empty state), unknown writes keep the 404 of the MOCK. */
 const emptyPage = () =>
@@ -43,7 +58,9 @@ async function start() {
   installDashboardMock(backend);
   if (ACCOUNTS[as]!.platform) {
     withFeatureFlagMock(backend, withPlatformMock(backend));
+    withAccessMock(backend); // roles, UserRoles, integrations, SIS connections (F059)
     installChatSafetyMock(backend);
+    backend.overrides.push((rec) => (rec.method === 'GET' && rec.path === '/admin/liveops/overview' ? json(liveopsOverview()) : undefined));
     new GameOpsMock(backend);
   }
   const fallback = async (input: RequestInfo | URL, init?: RequestInit) => {

@@ -12,8 +12,8 @@ Spec nguồn: `specs/openapi/modules/identity.v1.yaml`.
 | `getSisImport` | `GET /api/v1/schools/{school_id}/sis-imports/{import_id}` | identity.v1.yaml | `tenant.sis.read` | Có sẵn |
 | `listSisConnectionSchools` · `setSisConnectionSchools` | `GET/PUT /api/v1/admin/sis/connections/{connection_id}/schools` | identity.v1.yaml | `platform.sis_connection.manage` | Có sẵn |
 | `listSisConnections` · `createSisConnection` | `GET/POST /api/v1/sis/connections` (F011 chỉ `provider_kind = csv_import`) | identity.v1.yaml | `platform.sis_connection.manage` (cả list; role tenant, kể cả có `tenant.sis.read`, → `403` — chốt 2026-12-06) | Có sẵn (áp 2026-11-17) |
-| `listSisSyncRuns` | `GET /api/v1/sis/connections/{connection_id}/sync-runs` | identity.v1.yaml | `tenant.sis.read` / platform | Có sẵn (áp 2026-11-17) |
-| `getSisSyncRun` · `listSisSyncRunErrors` | `GET /api/v1/sis/runs/{run_id}` · `/errors` | identity.v1.yaml | `tenant.sis.read` | Có sẵn (áp 2026-11-17) |
+| `listSisSyncRuns` | `GET /api/v1/sis/connections/{connection_id}/sync-runs` | identity.v1.yaml | `platform.sis_connection.manage` (role tenant, kể cả có `tenant.sis.read`, → `403` — chốt 2026-12-06) | Có sẵn (áp 2026-11-17) |
+| `getSisSyncRun` · `listSisSyncRunErrors` | `GET /api/v1/sis/runs/{run_id}` · `/errors` | identity.v1.yaml | `platform.sis_connection.manage` (role tenant → `403` — chốt 2026-12-06) | Có sẵn (áp 2026-11-17) |
 | `listSisReconciliationIssues` | `GET /api/v1/sis/reconciliation-issues` | identity.v1.yaml | `tenant.sis.read` | Có sẵn (áp 2026-11-17) |
 | `resolveSisReconciliationIssue` | `POST /api/v1/sis/reconciliation-issues/{issue_id}:resolve` | identity.v1.yaml | `tenant.sis.import` (scope trường) | Có sẵn (áp 2026-11-17) |
 | `createPlatformSisImport` | `POST /api/v1/sis/imports` (System Admin, `X-Tenant-Id` đích) | identity.v1.yaml | `platform.sis_connection.manage` | Có sẵn (áp 2026-11-17) |

@@ -8,7 +8,7 @@
 import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { ACCOUNTS, MockPortalBackend, permissionsOf, problem, renderPortal, stopPortals } from '../../../test/portal-harness';
+import { ACCOUNTS, MockPortalBackend, permissionsOf, problem, renderPortal, stopPortals, TENANTS } from '../../../test/portal-harness';
 import { withAccessMock, renderAccess } from '../../../test/platform-access-backend';
 import { withPlatformMock } from '../../../test/platform-backend';
 
@@ -49,6 +49,8 @@ describe('Tích hợp chỉ xem (F059-AC-22/23)', () => {
     expect(screen.queryByText('Chưa có dữ liệu')).toBeNull();
     expect(screen.getByText('Lỗi xác thực: 1')).toBeInTheDocument();
     expect(document.body.innerHTML).not.toContain('kc-secret-should-not-show');
+    // a SIS connection always belongs to one tenant: the list is read for the tenants of the filter
+    tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
     await user.click(screen.getByRole('tab', { name: 'SIS' }));
     expect(await screen.findByText('API SIS (contract v1)')).toBeInTheDocument();
     expect(screen.getByText('Đã cấu hình (ẩn)')).toBeInTheDocument();
@@ -75,6 +77,19 @@ function backendFor(account: string) {
   withAccessMock(backend);
   return backend;
 }
+
+describe('SIS khi chưa chọn tenant (ADMIN_PORTAL §2.5)', () => {
+  it('no tenant picked: the empty SIS list asks to pick a tenant instead of "Chưa có kết nối SIS nào"', async () => {
+    const { backend, user } = await renderAccess('/platform-admin/integrations');
+    await user.click(await screen.findByRole('tab', { name: 'SIS' }));
+    expect(await screen.findByText('Chọn tenant để xem kết nối SIS')).toBeInTheDocument();
+    expect(screen.queryByText('Chưa có kết nối SIS nào')).toBeNull();
+    expect(new URLSearchParams(backend.calls('GET', '/sis/connections').at(-1)!.search).getAll('tenant_ids')).toEqual([]);
+    tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
+    expect(await screen.findByText('API SIS (contract v1)')).toBeInTheDocument();
+    expect(screen.queryByText('Chọn tenant để xem kết nối SIS')).toBeNull();
+  });
+});
 
 describe('Bảo vệ màn F059 (F059-AC-24)', () => {
   it.each(['ad.truong.a', 'cm.noidung', 'sm.antoan'])('%s → 403 on every F059 URL, chunk D not loaded, no /admin call', async (account) => {

@@ -355,6 +355,8 @@
       "grooming": "Grooming"
     },
     "switches": {
+      "platformOnlyHint": "No tenant picked: platform row only. Pick a tenant in the tenant filter to see and change its switches.",
+      "historyPlatformOnlyHint": "No tenant picked: platform-level changes only. Pick a tenant in the tenant filter to see its changes.",
       "actor": "Proposer",
       "after": "After",
       "all": "All moderation",

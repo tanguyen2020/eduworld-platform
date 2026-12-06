@@ -206,6 +206,21 @@ describe('Danh mục — bộ lọc và Safety Moderator (F122-AC-07, AC-09; T06
 });
 
 describe('Công tắc kiểm duyệt (F122-AC-10, AC-11, AC-12, AC-27)', () => {
+  it('ADMIN_PORTAL §2.5 + F122 T065: no tenant picked → note "chỉ dòng Platform" with disabled_tenant_count; history note; gone once a tenant is picked', async () => {
+    await renderSafety('/platform-admin/moderation-switches'); // MOCK: disabled_tenant_count = 1 without tenant_ids
+    await screen.findByRole('switch', { name: 'Lọc spam — Platform' });
+    const note = screen.getByRole('note');
+    expect(note).toHaveTextContent('Chưa chọn tenant: chỉ dòng Platform.');
+    expect(note).toHaveTextContent('1 tenant đang tắt ít nhất một bước');
+    fireEvent.click(screen.getByRole('tab', { name: 'Lịch sử' }));
+    expect(await screen.findByText('Chưa chọn tenant: chỉ thay đổi cấp platform. Chọn tenant ở bộ lọc tenant để xem thay đổi của tenant đó.')).toBeInTheDocument();
+    tenantFilterStore.set([T_A]);
+    await waitFor(() => expect(screen.queryByRole('note')).toBeNull());
+    fireEvent.click(screen.getByRole('tab', { name: 'Công tắc' }));
+    expect(await screen.findByRole('switch', { name: 'Lọc spam — TH Demo A' })).toBeInTheDocument();
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
   it('tenant rows are cursor pages of the query (owner rule 2026-11-23): page 1, then "Tải thêm" appends page 2 with the cursor', async () => {
     const { state, backend, user } = await renderSafety('/platform-admin/moderation-switches');
     state.switchPageSize = 1;

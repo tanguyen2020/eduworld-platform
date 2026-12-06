@@ -50,7 +50,7 @@
       "learning_experiments": "A/B experiments on learning content: groups, allocation and results.",
       "integrations": "Status of SIS connections and external integrations (read only; alerts live in monitoring).",
       "trash": "Deleted (soft-deleted) records of every tenant; restore with a reason.",
-      "audit_logs": "Activity log of every tenant by time, actor and resource."
+      "audit_logs": "Activity log by time, actor and resource; with no tenant picked, platform entries only."
     },
     "live_ops": {
       "live_dashboard": "Players online, matches, queues and running events; refreshes on its own.",

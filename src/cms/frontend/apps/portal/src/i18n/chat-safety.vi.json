@@ -355,6 +355,8 @@
       "grooming": "Phát hiện dụ dỗ"
     },
     "switches": {
+      "platformOnlyHint": "Chưa chọn tenant: chỉ dòng Platform. Chọn tenant ở bộ lọc tenant để xem và đổi công tắc của tenant đó.",
+      "historyPlatformOnlyHint": "Chưa chọn tenant: chỉ thay đổi cấp platform. Chọn tenant ở bộ lọc tenant để xem thay đổi của tenant đó.",
       "actor": "Người đề xuất",
       "after": "Sau",
       "all": "Toàn bộ kiểm duyệt",

@@ -14,7 +14,7 @@ import { useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { hasActiveFilters } from '../../../shell/listFilters';
 import { ResponsiveTable } from '../../../shell/ResponsiveTable';
-import { useTenantColumn } from '../../../shell/TenantControls';
+import { TenantScopeHint, useTenantColumn } from '../../../shell/TenantControls';
 import { formatIct } from '../release/releaseOptions';
 import { useContentAccess } from '../shared/access';
 import { AssignedBadge } from '../shared/AssignedBadge';
@@ -114,6 +114,7 @@ export function ContentListPage({ type, title, description }: { type: ListType; 
         <ListToolbar label={t('content_studio.list.toolbar')}>
           <ContentFilters type={type} value={filters} onChange={change} platform={access.platform} />
         </ListToolbar>
+        <TenantScopeHint>{t('content_studio.list.platformOnlyHint')}</TenantScopeHint>
         {list.error ? <ProblemMessage error={list.error} /> : null}
         <ResponsiveTable<ContentRow>
           rowKey="content_id"

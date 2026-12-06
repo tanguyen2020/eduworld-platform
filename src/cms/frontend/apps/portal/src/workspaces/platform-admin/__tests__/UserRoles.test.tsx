@@ -28,6 +28,14 @@ async function pick(user: { click: (e: Element) => Promise<void> }, scope: HTMLE
 }
 
 describe('UserRole list (F059-AC-06/09)', () => {
+  it('ADMIN_PORTAL §2.5: no tenant picked → scope note "chỉ gán role platform", gone once a tenant is picked', async () => {
+    await renderAccess(URL_UR);
+    await screen.findByText('liveops_lead');
+    expect(screen.getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ gán role platform.');
+    tenantFilterStore.set([TENANTS.pgdDemo.tenant_id]);
+    await waitFor(() => expect(screen.queryByRole('note')).toBeNull());
+  });
+
   it('columns, filters user_id / role_id / tenant_ids[] without X-Tenant-Id', async () => {
     const { backend, user } = await renderAccess(URL_UR);
     expect((await screen.findAllByText('tenant_admin')).length).toBe(2);

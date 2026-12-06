@@ -1,5 +1,7 @@
 // Tenant scope of API calls (F051 T045, F051-AC-23..26, ADMIN_PORTAL §2.5) — pure helpers used by list/form screens:
-// - System Admin cross-tenant list: no X-Tenant-Id (platform scope), `tenant_ids[]` = the tenant filter (empty = all);
+// - System Admin cross-tenant list: no X-Tenant-Id (platform scope), `tenant_ids[]` = the tenant filter; an empty filter
+//   sends no `tenant_ids`, whose meaning is per operation (every tenant, platform rows only, nothing or no effect —
+//   API_DESIGN row "Tenant (đọc)", ADMIN_PORTAL §2.5);
 // - tenant user: never `tenant_ids` (the apiClient strips it too) — the session X-Tenant-Id applies;
 // - screen accepting only X-Tenant-Id: System Admin must pick exactly one tenant first (requireSingleTenant);
 // - write by System Admin: always one target tenant (or Platform when the screen allows it), never "all tenants".
@@ -8,7 +10,7 @@ import { TENANT_HEADER } from './middleware/tenant';
 export interface TenantScopeContext {
   /** `platform.cross_tenant.read` (System Admin). */
   crossTenant: boolean;
-  /** Tenant filter of the topbar (empty = all tenants). */
+  /** Tenant filter of the topbar (empty = no `tenant_ids`; meaning per operation, see above). */
   filter: readonly string[];
 }
 

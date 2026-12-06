@@ -50,7 +50,7 @@
       "learning_experiments": "Thử nghiệm A/B trên nội dung học tập: nhóm, phân bổ và kết quả.",
       "integrations": "Trạng thái kết nối SIS và tích hợp ngoài (chỉ xem; cảnh báo nằm ở hệ thống giám sát).",
       "trash": "Bản ghi đã xóa (xóa mềm) của mọi tenant; khôi phục kèm lý do.",
-      "audit_logs": "Nhật ký thao tác của mọi tenant theo thời gian, người làm và đối tượng."
+      "audit_logs": "Nhật ký thao tác theo thời gian, người làm và đối tượng; chưa chọn tenant chỉ có bản ghi platform."
     },
     "live_ops": {
       "live_dashboard": "Người chơi trực tuyến, trận, hàng chờ và sự kiện đang diễn ra; tự làm mới.",

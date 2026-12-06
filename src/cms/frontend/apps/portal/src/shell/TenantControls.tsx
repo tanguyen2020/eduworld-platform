@@ -8,10 +8,11 @@
 //   tenant (`is_qa` of listTenants, F134-AC-11) carries a "QA" tag next to its name (display only, nothing computed).
 // - TenantTargetField (F051-AC-25): mandatory target tenant of a System Admin write (optionally "Platform"), no
 //   "all tenants" choice. tenantColumn (F051-AC-23): standard "Tenant" column (name + type) for lists.
+// - TenantScopeHint (ADMIN_PORTAL §2.5): scope note of a screen where an empty filter is NOT "every tenant".
 import { SearchSelect } from '@eduworld/ops-ui';
 import { App as AntApp, Form, Tag, Typography, theme } from 'antd';
 import type { ColumnType } from 'antd/es/table';
-import { useState, type UIEvent } from 'react';
+import { useState, type ReactNode, type UIEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { WorkspaceDef } from '../generated/menu-catalog';
@@ -153,6 +154,25 @@ export function TenantFilter() {
       loading={options.isFetching}
       onPopupScroll={loadMoreOnScroll(options)}
     />
+  );
+}
+
+/**
+ * Scope note of the "Tất cả tenant" exceptions (ADMIN_PORTAL §2.5): on a screen whose list without `tenant_ids` is not
+ * "every tenant" (platform rows only, or a filter without effect) the System Admin reads what the screen holds.
+ * Nothing for users without the tenant filter (tenant staff, platform staff without `platform.cross_tenant.read`);
+ * hidden once a tenant is picked, unless `always` (a screen the filter never affects). Display only.
+ */
+export function TenantScopeHint({ children, always = false }: { children: ReactNode; always?: boolean }) {
+  const { crossTenant } = usePermissions();
+  const selected = useTenantFilter();
+  const { token } = theme.useToken();
+  if (!crossTenant || (!always && selected.length > 0)) return null;
+  // same small space above and below, inside a Flex with gap as after a plain toolbar
+  return (
+    <Typography.Paragraph type="secondary" role="note" data-testid="tenant-scope-hint" style={{ marginBlock: token.marginXS }}>
+      {children}
+    </Typography.Paragraph>
   );
 }
 

@@ -1633,7 +1633,9 @@ paths:
       x-portal-action: action.platform_admin.tenants.sis_connections
       summary: Lịch sử sync run của một SIS connection
       description: |
-        Quyền `platform.sis_connection.manage` hoặc `tenant.sis.read` trong scope trường của connection (gateway nội bộ, F011-AC-27). Connection ngoài phạm vi → `404`.
+        Chỉ quyền platform `platform.sis_connection.manage` (System Admin đọc trong tenant của connection, audit `cross_tenant.accessed`);
+        role tenant (kể cả có `tenant.sis.read`) → `403` (least privilege, chốt 2026-12-06). Gateway nội bộ (F011-AC-27). Connection
+        không tồn tại hoặc khác tenant `X-Tenant-Id` đã chọn → `404`.
       x-internal: true
       parameters:
         - $ref: '#/components/parameters/ConnectionIdPath'
@@ -1816,7 +1818,9 @@ paths:
       operationId: getSisSyncRun
       x-portal-action: action.platform_admin.tenants.sis_connections
       summary: Chi tiết một sync run (thống kê, trạng thái)
-      description: Quyền `tenant.sis.read` trong scope trường của run hoặc `platform.sis_connection.manage`; ngoài phạm vi → `404`.
+      description: |
+        Chỉ quyền platform `platform.sis_connection.manage` (đọc trong tenant của run); role tenant (kể cả có `tenant.sis.read`) → `403`
+        (least privilege, chốt 2026-12-06). Run không tồn tại hoặc khác tenant `X-Tenant-Id` đã chọn → `404`.
       x-internal: true
       parameters:
         - $ref: '#/components/parameters/SyncRunIdPath'
@@ -1841,7 +1845,9 @@ paths:
       operationId: listSisSyncRunErrors
       x-portal-action: action.platform_admin.tenants.sis_connections
       summary: Lỗi theo bản ghi của một sync run (SIS_CONTRACT_VIOLATION theo dòng/cột)
-      description: Quyền `tenant.sis.read` trong scope trường của run hoặc `platform.sis_connection.manage`; ngoài phạm vi → `404`. Không trả payload thô của bản ghi.
+      description: |
+        Chỉ quyền platform `platform.sis_connection.manage` (đọc trong tenant của run); role tenant (kể cả có `tenant.sis.read`) → `403`
+        (least privilege, chốt 2026-12-06). Run không tồn tại hoặc khác tenant `X-Tenant-Id` đã chọn → `404`. Không trả payload thô của bản ghi.
       x-internal: true
       parameters:
         - $ref: '#/components/parameters/SyncRunIdPath'

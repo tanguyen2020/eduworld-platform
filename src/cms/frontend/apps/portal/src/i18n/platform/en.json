@@ -364,6 +364,7 @@
     "toolbar": "Filter the permissions"
   },
   "roles": {
+    "platformOnlyHint": "No tenant picked: shared roles only. Pick a tenant in the tenant filter to also see its own roles.",
     "code": "Role code",
     "name": "Name",
     "nameVi": "Name (Vietnamese)",
@@ -398,6 +399,7 @@
     "emptyFiltered": "No role matches the filters"
   },
   "userRoles": {
+    "platformOnlyHint": "No tenant picked: platform role assignments only. Pick a tenant in the tenant filter to see its assignments.",
     "memberTenantsHelp": "Only the tenants the account belongs to.",
     "user": "User",
     "userId": "User id (UUID)",
@@ -720,7 +722,9 @@
     "rejectedRows": "Rejected rows",
     "sisToolbar": "Filter the SIS connections",
     "sisEmpty": "No SIS connection yet",
-    "sisEmptyFiltered": "No SIS connection matches the filters"
+    "sisEmptyFiltered": "No SIS connection matches the filters",
+    "sisPickTenant": "Pick a tenant to see its SIS connections",
+    "sisPickTenantHint": "Every SIS connection belongs to one tenant. Pick it in the tenant filter above."
   },
   "reports": {
     "toolbar": "Pick tenants and a period"

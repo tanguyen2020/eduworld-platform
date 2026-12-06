@@ -6,6 +6,8 @@
 // another System Admin approves or rejects with a reason (rejectModerationSwitchChange, F122 T060; the proposer never sees
 // the Approve/Reject buttons). Errors are shown by `code`;
 // `MODERATION_SWITCH_REASON_REQUIRED` marks the reason field. History tab: before/after, reason, expiry, actor, source.
+// No tenant picked (System Admin): both tabs say they hold platform-level data only, the state tab with the number of
+// tenants with a step off (`disabled_tenant_count`, F122 T065 — ADMIN_PORTAL §2.5).
 import { Alert, Button, Flex, Form, Input, Modal, Switch, Table, Tabs, Tag, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AlwaysOnLock, EmptyState, openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect } from '@eduworld/ops-ui';
@@ -16,7 +18,7 @@ import { useMe } from '../../../shared/api/hooks/useMe';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { LIMITS, SafetyError } from '../../../shared/chatSafety/ui';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
-import { TenantFilter } from '../../../shell/TenantControls';
+import { TenantFilter, TenantScopeHint } from '../../../shell/TenantControls';
 import { useMediaQuery } from '../../../shell/useMediaQuery';
 import { formatTime, PageTitle } from '../ui';
 import { IdLabel } from '../../../shared/ui/IdLabel';
@@ -228,6 +230,15 @@ function SwitchTable({ large }: { large: boolean }) {
   return (
     <Flex vertical gap="middle">
       <TenantFilter />
+      <TenantScopeHint>
+        {t('chatSafety.switches.platformOnlyHint')}
+        {q.disabledTenantCount ? (
+          <>
+            {' '}
+            <Typography.Text strong>{t('chatSafety.banner.tenantCount', { count: q.disabledTenantCount })}</Typography.Text>
+          </>
+        ) : null}
+      </TenantScopeHint>
       <Alert type="info" showIcon message={t('chatSafety.switches.alwaysOnNote')} />
       {q.error ? <SafetyError error={q.error} /> : null}
       <Table rowKey={(r) => r.tenant_id ?? 'platform'} columns={columns} dataSource={rows} loading={q.isFetching && !q.data} pagination={false} scroll={{ x: true }} />
@@ -264,6 +275,7 @@ function History() {
   return (
     <Flex vertical gap="middle">
       <TenantFilter />
+      <TenantScopeHint>{t('chatSafety.switches.historyPlatformOnlyHint')}</TenantScopeHint>
       {list.error ? <SafetyError error={list.error} /> : null}
       <Table rowKey="change_id" columns={columns} dataSource={list.rows} loading={list.isFetching} pagination={false} scroll={{ x: true }} locale={{ emptyText: <EmptyState compact title={t('chatSafety.switches.emptyHistory')} /> }} />
       {list.hasNextPage ? (

@@ -34,6 +34,7 @@
       "api_latency_p95_seconds": "Độ trễ API p95"
     },
     "dashboard": {
+      "platformWideHint": "KPI toàn platform: bộ lọc tenant không áp dụng cho màn này.",
       "tab": "Tổng quan",
       "updatedAt": "Cập nhật lúc {{time}}",
       "refreshEvery": "Tự làm mới mỗi {{seconds}} giây",

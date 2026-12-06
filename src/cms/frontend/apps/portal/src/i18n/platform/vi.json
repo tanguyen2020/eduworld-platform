@@ -364,6 +364,7 @@
     "toolbar": "Lọc quyền"
   },
   "roles": {
+    "platformOnlyHint": "Chưa chọn tenant: chỉ role dùng chung. Chọn tenant ở bộ lọc tenant để xem thêm role riêng của tenant đó.",
     "code": "Mã role",
     "name": "Tên",
     "nameVi": "Tên (tiếng Việt)",
@@ -398,6 +399,7 @@
     "emptyFiltered": "Không có role phù hợp bộ lọc"
   },
   "userRoles": {
+    "platformOnlyHint": "Chưa chọn tenant: chỉ gán role platform. Chọn tenant ở bộ lọc tenant để xem gán role của tenant đó.",
     "memberTenantsHelp": "Chỉ các tenant mà tài khoản đang thuộc.",
     "user": "Người dùng",
     "userId": "Mã người dùng (UUID)",
@@ -720,7 +722,9 @@
     "rejectedRows": "Bản ghi lỗi",
     "sisToolbar": "Lọc kết nối SIS",
     "sisEmpty": "Chưa có kết nối SIS nào",
-    "sisEmptyFiltered": "Không có kết nối SIS phù hợp bộ lọc"
+    "sisEmptyFiltered": "Không có kết nối SIS phù hợp bộ lọc",
+    "sisPickTenant": "Chọn tenant để xem kết nối SIS",
+    "sisPickTenantHint": "Mỗi kết nối SIS thuộc một tenant. Chọn tenant ở bộ lọc tenant phía trên."
   },
   "reports": {
     "toolbar": "Chọn tenant và khoảng thời gian"

@@ -962,7 +962,7 @@ Assignment có thể tham chiếu `content_type ∈ {quest, minigame_config}` nh
 |---|---|---|---|---|---|
 | GET/POST | `/sis/connections` | Cấu hình kết nối SIS (credential ref, không plaintext) | SYS | T/B | P1 |
 | POST | `/sis/connections/{connection_id}/sync-runs` | Kích hoạt full/delta sync | SYS, SA (school), SVC | B | P1 |
-| GET | `/sis/connections/{connection_id}/sync-runs` | Lịch sử sync | SYS, SA | T | P1 |
+| GET | `/sis/connections/{connection_id}/sync-runs` | Lịch sử sync (cả `/sis/runs/{run_id}` và `/errors`; role tenant → `403`, chốt 2026-12-06) | SYS | T | P1 |
 | POST | `/sis/imports` | Upload CSV (`csv_import`, cột theo EduWorld SIS Contract) qua presigned URL | SA, SYS | B | P1 |
 | GET | `/sis/reconciliation-issues` | Xung đột cần xử lý | SA, SYS | T | P1 |
 | POST | `/sis/reconciliation-issues/{issue_id}:resolve` | Xử lý (link/merge/ignore) | SA, SYS | B | P1 |

@@ -661,6 +661,7 @@
       }
     },
     "review": {
+      "platformOnlyHint": "Chưa chọn tenant: chỉ việc duyệt luồng Nội dung EduWorld. Chọn tenant ở bộ lọc tenant để xem việc duyệt của tenant đó.",
       "emptyHint": "Nội dung được gửi duyệt sẽ hiện ở đây.",
       "emptyTitle": "Không có nội dung chờ duyệt",
       "toolbar": "Lọc nội dung chờ duyệt",
@@ -817,6 +818,7 @@
       }
     },
     "list": {
+      "platformOnlyHint": "Chưa chọn tenant: chỉ nội dung EduWorld (platform). Chọn tenant ở bộ lọc tenant để xem nội dung của tenant đó.",
       "search": "Tìm theo từ khóa (không cần dấu)",
       "grade": "Khối",
       "objective": "Mục tiêu học tập",

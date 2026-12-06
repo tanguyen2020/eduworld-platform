@@ -1,5 +1,6 @@
-// SIS connections of every tenant, read only (F059 T046, F059-AC-22/23, FR-SIS-007, F011-AC-27): listSisConnections
-// (tenant filter `tenant_ids[]`, status, cursor) with tenant, provider, contract version, status, school count, sync
+// SIS connections of the tenants of the filter, read only (F059 T046, F059-AC-22/23, FR-SIS-007, F011-AC-27):
+// listSisConnections (tenant filter `tenant_ids[]`, status, cursor; no tenant picked = empty list, which says to pick a
+// tenant — a connection always belongs to one tenant, ADMIN_PORTAL §2.5) with tenant, provider, contract version, status, school count, sync
 // schedule (`sis_sync_schedule` default when empty), whether a secret is configured (never its value) and the last sync
 // run; a row expands to its schools (listSisConnectionSchools) and sync runs (listSisSyncRuns: status, time, rejected
 // rows). Columns read named schema fields only, so a field outside the schema is never shown.
@@ -10,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { TenantFilter } from '../../../shell/TenantControls';
 import { useSisConnections, useSisConnectionSchools, useSisSyncRuns, type SisConnection, type SisConnectionStatus, type SyncRun } from '../api/integrations';
+import { useCrossTenantScope } from '../../../shared/tenancy/useCrossTenantScope';
 import { useTenantDirectory } from '../api/tenants';
 import { formatTime, TenantCell } from '../ui';
 import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
@@ -31,6 +33,8 @@ export function SisConnectionsTab() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<SisConnectionStatus | undefined>();
   const list = useSisConnections(status);
+  const scope = useCrossTenantScope();
+  const noTenant = scope.crossTenant && scope.filter.length === 0;
   const directory = useTenantDirectory();
 
   const columns: ColumnsType<SisConnection> = [
@@ -64,7 +68,13 @@ export function SisConnectionsTab() {
         dataSource={list.rows}
         loading={list.isFetching}
         pagination={false}
-        locale={{ emptyText: <EmptyState compact title={t(status ? 'platform.integrations.sisEmptyFiltered' : 'platform.integrations.sisEmpty')} /> }}
+        locale={{
+          emptyText: noTenant ? (
+            <EmptyState compact title={t('platform.integrations.sisPickTenant')} description={t('platform.integrations.sisPickTenantHint')} />
+          ) : (
+            <EmptyState compact title={t(status ? 'platform.integrations.sisEmptyFiltered' : 'platform.integrations.sisEmpty')} />
+          ),
+        }}
         expandable={{ expandedRowRender: (c) => <ConnectionDetail connectionId={c.sis_connection_id} /> }}
       />
       {list.hasNextPage ? (
