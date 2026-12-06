@@ -4685,6 +4685,10 @@ paths:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -4777,6 +4781,10 @@ paths:
             type: string
             format: date
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -4861,6 +4869,10 @@ paths:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -4961,6 +4973,10 @@ paths:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -5064,6 +5080,10 @@ paths:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -5229,6 +5249,9 @@ paths:
       summary: KPI Live dashboard thời gian thực từ Prometheus (game.liveops.read; truy vấn định nghĩa sẵn, không truy vấn tự do — DESIGN_SYSTEM §4.3)
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Không có tác dụng: KPI lấy từ Prometheus không mang nhãn tenant nên kết quả luôn là toàn platform, có hay vắng
+            `tenant_ids` đều như nhau; operation không đọc dữ liệu của tenant nào.
       responses:
         '200':
           description: OK

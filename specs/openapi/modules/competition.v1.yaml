@@ -2757,6 +2757,9 @@ paths:
       parameters:
         - $ref: '#/components/parameters/TenantIdHeader'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Bị bỏ qua: route bắt buộc `X-Tenant-Id` (thiếu → `400 TENANT_HEADER_REQUIRED`) và luôn đọc tenant của phiên; System Admin
+            đọc một tenant bằng `X-Tenant-Id` = tenant đích. Operation này không có chế độ liên tenant — ADR-0027 §6, ADR-0065.
         - name: grade_level
           in: query
           description: Khối của thử thách (ADR-0095 — thay class_id)

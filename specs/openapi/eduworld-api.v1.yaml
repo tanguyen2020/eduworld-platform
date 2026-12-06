@@ -7254,6 +7254,10 @@ paths:
         - $ref: '#/components/parameters/ContentLanguageFilter'
         - $ref: '#/components/parameters/TranslationStatusFilter'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`) khi không gửi `X-Tenant-Id`: câu hỏi của các tenant này và câu hỏi platform đã gán cho chúng
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt (không có `X-Tenant-Id`) = **chỉ câu hỏi platform** (`tenant_id IS NULL`,
+            PlatformScope), không phải mọi tenant. Có `X-Tenant-Id` (người dùng tenant, hoặc System Admin chọn tenant đích) thì tham số bị bỏ qua — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -8136,6 +8140,10 @@ paths:
           in: query
           schema: { type: boolean }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`) khi không gửi `X-Tenant-Id`: task lane `tenant` của các tenant này
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt (không có `X-Tenant-Id`) = **chỉ lane `platform_learning`** (task nội dung
+            platform), không phải mọi tenant. Có `X-Tenant-Id` thì tham số bị bỏ qua (lane tenant của tenant phiên) — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -9233,6 +9241,10 @@ paths:
         - $ref: '#/components/parameters/ContentLanguageFilter'
         - $ref: '#/components/parameters/TranslationStatusFilter'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`) khi không gửi `X-Tenant-Id`: question set của các tenant này và question set platform đã gán cho chúng
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt (không có `X-Tenant-Id`) = **chỉ question set platform** (`tenant_id IS NULL`,
+            PlatformScope), không phải mọi tenant. Có `X-Tenant-Id` (người dùng tenant, hoặc System Admin chọn tenant đích) thì tham số bị bỏ qua — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -9431,6 +9443,10 @@ paths:
         - $ref: '#/components/parameters/ContentLanguageFilter'
         - $ref: '#/components/parameters/TranslationStatusFilter'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`) khi không gửi `X-Tenant-Id`: assessment blueprint của các tenant này và blueprint platform đã gán cho chúng
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt (không có `X-Tenant-Id`) = **chỉ assessment blueprint platform** (`tenant_id IS NULL`,
+            PlatformScope), không phải mọi tenant. Có `X-Tenant-Id` (người dùng tenant, hoặc System Admin chọn tenant đích) thì tham số bị bỏ qua — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -9629,6 +9645,10 @@ paths:
         - $ref: '#/components/parameters/ContentLanguageFilter'
         - $ref: '#/components/parameters/TranslationStatusFilter'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`) khi không gửi `X-Tenant-Id`: learning material của các tenant này và learning material platform đã gán cho chúng
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt (không có `X-Tenant-Id`) = **chỉ learning material platform** (`tenant_id IS NULL`,
+            PlatformScope), không phải mọi tenant. Có `X-Tenant-Id` (người dùng tenant, hoặc System Admin chọn tenant đích) thì tham số bị bỏ qua — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -9809,6 +9829,10 @@ paths:
         - $ref: '#/components/parameters/ContentLanguageFilter'
         - $ref: '#/components/parameters/TranslationStatusFilter'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`) khi không gửi `X-Tenant-Id`: lesson của các tenant này và lesson platform đã gán cho chúng
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt (không có `X-Tenant-Id`) = **chỉ lesson platform** (`tenant_id IS NULL`,
+            PlatformScope), không phải mọi tenant. Có `X-Tenant-Id` (người dùng tenant, hoặc System Admin chọn tenant đích) thì tham số bị bỏ qua — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -10125,6 +10149,10 @@ paths:
           in: query
           schema: { type: string, maxLength: 200 }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`) khi không gửi `X-Tenant-Id`: media của các tenant này và media platform đã gán cho chúng
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt (không có `X-Tenant-Id`) = **chỉ media platform** (`tenant_id IS NULL`,
+            PlatformScope), không phải mọi tenant. Có `X-Tenant-Id` (người dùng tenant, hoặc System Admin chọn tenant đích) thì tham số bị bỏ qua — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -10197,6 +10225,9 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/TenantIdHeader' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Bị bỏ qua: route bắt buộc `X-Tenant-Id` (thiếu → `400 TENANT_HEADER_REQUIRED`) và luôn đọc tenant của phiên; System Admin
+            đọc một tenant bằng `X-Tenant-Id` = tenant đích. Operation này không có chế độ liên tenant — ADR-0027 §6, ADR-0065.
         - name: school_id
           in: query
           schema: { $ref: '#/components/schemas/Uuid' }
@@ -10824,6 +10855,9 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/TenantIdHeader' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Bị bỏ qua: route bắt buộc `X-Tenant-Id` (thiếu → `400 TENANT_HEADER_REQUIRED`) và luôn đọc tenant của phiên; System Admin
+            đọc một tenant bằng `X-Tenant-Id` = tenant đích. Operation này không có chế độ liên tenant — ADR-0027 §6, ADR-0065.
         - name: grade_level
           in: query
           description: Khối của thử thách (ADR-0095 — thay class_id)
@@ -13942,6 +13976,9 @@ paths:
           required: false
           schema: { type: string, enum: [draft, published] }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`): term của các tenant này (CrossTenantScope, audit `cross_tenant.accessed`).
+            Vắng mặt = **chỉ term cấp platform** (`tenant_id IS NULL`), không phải mọi tenant; thiếu `platform.cross_tenant.read` thì tham số bị bỏ qua.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -14163,6 +14200,9 @@ paths:
         - keycloakAdminBearer: []
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`): version danh mục của các tenant này (CrossTenantScope, audit `cross_tenant.accessed`).
+            Vắng mặt = **chỉ version danh mục cấp platform** (`tenant_id IS NULL`), không phải mọi tenant; thiếu `platform.cross_tenant.read` thì tham số bị bỏ qua.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -14197,6 +14237,10 @@ paths:
         - keycloakAdminBearer: []
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`): trả thêm cấp tenant của các tenant này (CrossTenantScope, audit
+            `cross_tenant.accessed`, phân trang theo `tenant_id`). Vắng mặt = **chỉ cấp platform** kèm `disabled_tenant_count` (số tenant đang tắt,
+            đếm trong SQL, không liệt kê tenant nào) — không phải mọi tenant.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -14363,6 +14407,9 @@ paths:
         - keycloakAdminBearer: []
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`): thay đổi công tắc của các tenant này (CrossTenantScope, audit `cross_tenant.accessed`).
+            Vắng mặt = **chỉ thay đổi công tắc cấp platform** (`tenant_id IS NULL`), không phải mọi tenant; thiếu `platform.cross_tenant.read` thì tham số bị bỏ qua.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -14702,6 +14749,10 @@ paths:
         Đọc liên tenant chỉ trong module moderation qua `tenancy.Bypass(ctx, "moderation_case")` (audit + metric).
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; không cần `platform.cross_tenant.read` — Platform Safety Team (`moderation.case.read`, role platform,
+            AGENTS R20) và System Admin đều dùng được. Vắng mặt = case của **mọi tenant**, đọc qua `tenancy.Bypass(moderation_case)` có audit
+            `cross_tenant.accessed` và metric (ADR-0072, ADR-0089), không qua CrossTenantScope. Route không nhận `X-Tenant-Id`.
         - name: status
           in: query
           schema: { $ref: '#/components/schemas/ModerationCaseStatus' }
@@ -14926,6 +14977,10 @@ paths:
       summary: Sanction đang/đã áp (safety_moderator · moderation.sanction.read; lọc tenant_ids, user_id)
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; không cần `platform.cross_tenant.read` — Platform Safety Team (`moderation.sanction.read`, role platform,
+            AGENTS R20) và System Admin đều dùng được. Vắng mặt = sanction của **mọi tenant**, đọc qua `tenancy.Bypass(moderation_case)` có audit
+            `cross_tenant.accessed` và metric (ADR-0072, ADR-0089), không qua CrossTenantScope. Route không nhận `X-Tenant-Id`.
         - name: user_id
           in: query
           schema: { $ref: '#/components/schemas/Uuid' }
@@ -15116,6 +15171,10 @@ paths:
           in: query
           schema: { $ref: '#/components/schemas/BreakGlassStatus' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; không cần `platform.cross_tenant.read`. Vắng mặt = yêu cầu/quyền break-glass của **mọi tenant**,
+            đọc qua `tenancy.Bypass(break_glass)` có audit `cross_tenant.accessed` và metric (không qua CrossTenantScope); người chỉ có
+            `platform.break_glass.request` luôn chỉ thấy yêu cầu của chính mình. Route không nhận `X-Tenant-Id`.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -15311,6 +15370,10 @@ paths:
       summary: Thông báo vụ việc đã gửi cho các trường + trạng thái xác nhận, quá hạn SLA (safety_moderator · moderation.school_notification.send)
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; không cần `platform.cross_tenant.read` — Platform Safety Team (`moderation.school_notification.send`, role platform,
+            AGENTS R20) và System Admin đều dùng được. Vắng mặt = thông báo trường của **mọi tenant**, đọc qua `tenancy.Bypass(moderation_case)` có audit
+            `cross_tenant.accessed` và metric (ADR-0072, ADR-0089), không qua CrossTenantScope. Route không nhận `X-Tenant-Id`.
         - name: acknowledged
           in: query
           schema: { type: boolean }
@@ -15569,6 +15632,9 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/TenantIdHeader' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Bị bỏ qua: route bắt buộc `X-Tenant-Id` (thiếu → `400 TENANT_HEADER_REQUIRED`) và luôn đọc tenant của phiên; System Admin
+            đọc một tenant bằng `X-Tenant-Id` = tenant đích. Operation này không có chế độ liên tenant — ADR-0027 §6, ADR-0065.
         - name: school_ids
           in: query
           required: false
@@ -19009,6 +19075,10 @@ paths:
         - { $ref: '#/components/parameters/DashboardFrom' }
         - { $ref: '#/components/parameters/DashboardTo' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -19082,6 +19152,10 @@ paths:
           required: false
           schema: { type: string, format: date }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -19151,6 +19225,10 @@ paths:
         - { $ref: '#/components/parameters/DashboardFrom' }
         - { $ref: '#/components/parameters/DashboardTo' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -19228,6 +19306,10 @@ paths:
         - { $ref: '#/components/parameters/DashboardFrom' }
         - { $ref: '#/components/parameters/DashboardTo' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -19309,6 +19391,10 @@ paths:
         - { $ref: '#/components/parameters/DashboardFrom' }
         - { $ref: '#/components/parameters/DashboardTo' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc theo một hoặc nhiều tenant; nhân sự platform có `game.analytics.read` dùng được, không cần `platform.cross_tenant.read`.
+            Vắng mặt = gộp **mọi tenant không phải QA** (tenant QA luôn bị loại, trả trong `excluded_tenant_ids`; chỉ nêu tenant QA → rỗng), chỉ đọc
+            bảng rollup qua `tenancy.Bypass(platform_analytics)` có audit `cross_tenant.accessed` (F080, F134-AC-09).
         - name: school_ids
           in: query
           required: false
@@ -19440,6 +19526,9 @@ paths:
       summary: KPI Live dashboard thời gian thực từ Prometheus (game.liveops.read; truy vấn định nghĩa sẵn, không truy vấn tự do — DESIGN_SYSTEM §4.3)
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Không có tác dụng: KPI lấy từ Prometheus không mang nhãn tenant nên kết quả luôn là toàn platform, có hay vắng
+            `tenant_ids` đều như nhau; operation không đọc dữ liệu của tenant nào.
       responses:
         '200':
           description: OK
@@ -19543,6 +19632,10 @@ paths:
       summary: Thỏa thuận nghiên cứu của các tenant (platform.efficacy_study.manage; liên tenant theo tenant_ids, audit cross_tenant.accessed)
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.efficacy_study.manage` + `platform.cross_tenant.read`; CrossTenantScope, audit
+            `cross_tenant.accessed`). **Bắt buộc**: vắng mặt (hoặc thiếu `platform.cross_tenant.read`, khi đó tham số bị bỏ qua) →
+            `422 VALIDATION_FAILED` trên `tenant_ids` — không liệt kê thỏa thuận của mọi tenant.
         - name: status
           in: query
           schema: { $ref: '#/components/schemas/ResearchAgreementStatus' }
@@ -20648,6 +20741,10 @@ paths:
           in: query
           schema: { $ref: '#/components/schemas/ContentStatus' }
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.cross_tenant.read`) khi không gửi `X-Tenant-Id`: activity của các tenant này và activity platform đã gán cho chúng
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt (không có `X-Tenant-Id`) = **chỉ activity platform** (`tenant_id IS NULL`,
+            PlatformScope), không phải mọi tenant. Có `X-Tenant-Id` (người dùng tenant, hoặc System Admin chọn tenant đích) thì tham số bị bỏ qua — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
