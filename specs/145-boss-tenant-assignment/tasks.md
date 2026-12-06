@@ -77,11 +77,11 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F145-AC-01…F145-AC-14 có test pass (ghi mã test/TC)
-- [ ] `make gen-check`, `make lint`, `make test`, `make test-integration` (identity, game), `make test-contract`, `make arch-check`, `make web-test` xanh
-- [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
-- [ ] Tài liệu sở hữu, CHANGELOG cập nhật
-- [ ] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
+- [x] Mọi tiêu chí F145-AC-01…F145-AC-14 có test pass (ghi mã test/TC)
+- [ ] `make gen-check`, `make lint`, `make test`, `make test-integration` (identity, game), `make test-contract`, `make arch-check`, `make web-test` xanh — đã chạy: gen + các lệnh `--check`, golangci-lint gói chạm, unit toàn module identity + game, integration tập con (F145 + platform admin của identity; F145 + boss + game admin + console seed của game); integration toàn module chưa chạy (giới hạn máy: một tiến trình testcontainers dùng chung)
+- [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
+- [x] Tài liệu sở hữu, CHANGELOG cập nhật
+- [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
 
 ## Bằng chứng
 
@@ -98,8 +98,22 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 | T011, T012 | `routing.go` thêm `"boss": ModuleGame` (không vào `cloneAllowlist`); adapter `modules.Gateway` chuyển `resource_type` nguyên vẹn, không có switch theo loại | Không sửa adapter |
 | T013 | `archgen --check`, `routematrix check`, `go test -run Facade ./modules/...` + `./pkg/testkit/contract/... ./cmd/internal/wiring/...` | xem dòng T024 |
 | T014, T015 | Vitest `TenantDataBoss.test.tsx` | Trước T015: 5/5 FAIL; sau: 5/5 PASS (+ `limits.test.ts` 66/66) |
-| T016 | `tsc -p apps/portal/tsconfig.json`, ESLint `--max-warnings=0` file chạm, Vitest `workspaces/platform-admin` + `i18n` (2 worker) | tsc 0 lỗi, ESLint 0; Vitest xem dòng T024 |
+| T016 | `tsc -p apps/portal/tsconfig.json`, ESLint `--max-warnings=0` file chạm, Vitest (2 worker) `TenantDataBoss`, `AssignToTenantsDialog`, `TrashPage`, `CloneWizard`, `limits`, `i18n/*` | tsc 0 lỗi, ESLint 0; Vitest 7 file, 96/96 PASS. `Users.test.tsx` (F059, không chạm) có 2 test quá thời gian khi chạy cả thư mục dưới tải CPU, chạy riêng PASS (91 s) — không liên quan F145 |
 | T017, T018 | `go test ./modules/game/cmd/seed/ ./modules/game/cmd/seed-content/` | Trước T019/T020: `TestConsoleSeedLoad`, `TestBossAssignmentsThroughSystemAdminAPI`, `TestSeedGameAssignsNoBoss` FAIL; sau: `ok` cả hai gói |
 | T021, T022 | ADMIN_PORTAL §3.7, DATABASE_DESIGN §2.0, CHALLENGE_BOSS_SYSTEM §6, LOCAL_DEVELOPMENT §5, seed README, F110 quickstart; CHANGELOG `### Added`; CODE_PLAN | `check-links` 0 hỏng, RTM khớp |
 | T023 | quickstart 10 kịch bản trên stack | ⏳ chờ dựng lại `core-api` (stack đang do agent khác dùng) — ảnh "Dữ liệu tenant" loại "Boss" chụp trên MOCK backend cổng 8067 |
-| T024 | `check-features`, `check-cross-features`, `check-portal-catalog`, `check-problem-codes`, `check-client-authoritative`, `validate-schemas`, `node --test specs/spectral-functions/`, Postman `--check`, `check-links`, `build-rtm --check`; `go vet -tags integration` 5 module; gofmt; unit `go test ./modules/identity/... ./modules/game/...` | specs 0 lỗi; vet OK; gofmt OK; unit 87 gói `ok`, 0 FAIL |
+| T024 | golangci-lint (2 config, gói chạm, build tag `integration`) · `ewlint` · `go test -run Facade ./modules/...` + `./pkg/testkit/contract/...` + `./cmd/internal/wiring/...` · `check-features`, `check-cross-features`, `check-portal-catalog`, `check-problem-codes`, `check-client-authoritative`, `validate-schemas`, `node --test specs/spectral-functions/`, Postman `--check`, `check-links`, `build-rtm --check`; `go vet -tags integration` 5 module; gofmt; unit `go test ./modules/identity/... ./modules/game/...` | golangci-lint 0 issues ×2; ewlint sạch; contract `ok`, 0 FAIL; specs 0 lỗi; vet OK; gofmt OK; unit 87 gói `ok`, 0 FAIL; sau rebase lên `origin/main` build + vet + check-features/links/RTM/cross-features lại xanh |
+
+### Tiêu chí → test
+
+| AC | Test |
+|---|---|
+| F145-AC-01 | `TestRoutingBoss`, `TestRoutingCoversResourceTypeEnum` (identity domain), `TestBossTenantAssignmentsFacade` (game contract) |
+| F145-AC-02, AC-06 | `TestF145BossAssignments` (identity), `TestF145BossAssignmentThroughFacade` (game) |
+| F145-AC-03 | như trên (409 `CONTENT_NOT_PUBLISHED`; boss không tồn tại → 422 theo Clarification [Proposed]) |
+| F145-AC-04, AC-05 | `TestF145BossAssignmentThroughFacade` (TC-TEN-019, TC-TEN-001) + `TestF145BossAssignments` |
+| F145-AC-07, AC-08 | `TestF145BossAssignments` |
+| F145-AC-09, AC-10 | `TestF145BossAssignmentsDenied` (TC-TEN-004) |
+| F145-AC-11, AC-12 | `TenantDataBoss.test.tsx` (5 test) |
+| F145-AC-13 | `TestBossAssignmentsThroughSystemAdminAPI`, `TestConsoleSeedLoad` |
+| F145-AC-14 | `TestSeedGameAssignsNoBoss` |
