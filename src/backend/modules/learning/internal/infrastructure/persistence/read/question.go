@@ -331,16 +331,22 @@ func (Delivery) Grading(ctx context.Context, versionID uuid.UUID) (question.Cont
 var pinnable = []string{string(contentmodel.StatusPublished), string(contentmodel.StatusArchived)}
 
 // Feedback implements read.DeliveryReader: the server-only feedback of each option and the worked_example_ref of the
-// pinned version (given after grading only).
-func (Delivery) Feedback(ctx context.Context, versionID uuid.UUID) (question.Feedback, error) {
+// pinned version (given after grading only), with the rendered formulas of the version (math_assets).
+func (Delivery) Feedback(ctx context.Context, versionID uuid.UUID) (question.Feedback, []question.MathAsset, error) {
 	r, err := client(ctx).QuestionVersion.Query().Where(entqv.ID(versionID), entqv.StatusIn(pinnable...)).Only(ctx)
 	if err != nil {
-		return question.Feedback{}, notFound(err)
+		return question.Feedback{}, nil, notFound(err)
 	}
 	out := question.Feedback{Options: map[string]question.OptionFeedback{}}
 	if len(r.OptionFeedback) > 0 {
 		if err := json.Unmarshal(r.OptionFeedback, &out.Options); err != nil {
-			return question.Feedback{}, err
+			return question.Feedback{}, nil, err
+		}
+	}
+	var assets []question.MathAsset
+	if len(r.MathAssets) > 0 {
+		if err := json.Unmarshal(r.MathAssets, &assets); err != nil {
+			return question.Feedback{}, nil, err
 		}
 	}
 	// The ref is checked on save (F024-AC-08); a value that does not decode is no worked example, never a failed answer.
@@ -348,7 +354,7 @@ func (Delivery) Feedback(ctx context.Context, versionID uuid.UUID) (question.Fee
 	if len(r.WorkedExampleRef) > 0 && json.Unmarshal(r.WorkedExampleRef, &ref) == nil && ref.ContentItemID != uuid.Nil && ref.BlockID != "" {
 		out.WorkedExample = &ref
 	}
-	return out, nil
+	return out, assets, nil
 }
 
 // Explanation implements read.DeliveryReader.

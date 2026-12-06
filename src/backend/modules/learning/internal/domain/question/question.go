@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/contentmodel"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 )
 
 // Type is a QuestionType (specs/schemas/common/enums.schema.json#/$defs/QuestionType).
@@ -91,10 +92,13 @@ type WorkedExampleRef struct {
 }
 
 // Feedback is the answer side of a version given after grading only (ACTIVITY_ENGINE §8.2): the feedback of each
-// option and the worked example to review after a wrong answer (nil when the version has none).
+// option, the worked example to review after a wrong answer (nil when the version has none) and the student form of
+// the formulas of the version by LaTeX (mathx.Refs, server side only), which turns the `\( … \)` formulas of an option
+// feedback into AnswerFeedback.math_assets (F063-AC-18).
 type Feedback struct {
 	Options       map[string]OptionFeedback
 	WorkedExample *WorkedExampleRef
+	Formulas      map[string]mathx.AssetRef
 }
 
 // Content is what the scorers and renderers read of a version: the render payload is the stored one (server-only

@@ -317,13 +317,24 @@ func (d Delivery) Grade(ctx context.Context, versionID uuid.UUID, pres question.
 }
 
 // Feedback returns the option feedback and the worked_example_ref of a pinned version (given after grading by F030,
-// ACTIVITY_ENGINE §8.2, QUESTION_BANK §2).
+// ACTIVITY_ENGINE §8.2, QUESTION_BANK §2), with the student form of the formulas of the version by LaTeX (svg_url +
+// speech_text, mathx.Refs): AnswerFeedback takes the `\( … \)` formulas out of the option feedback with them
+// (F063-AC-18, ADR-0055 §5).
 func (d Delivery) Feedback(ctx context.Context, versionID uuid.UUID) (out question.Feedback, err error) {
+	var assets []question.MathAsset
 	err = d.Session.Read(ctx, func(ctx context.Context) error {
-		out, err = d.Reader.Feedback(ctx, versionID)
+		out, assets, err = d.Reader.Feedback(ctx, versionID)
 		return err
 	})
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	rendered := make([]mathx.Rendered, len(assets))
+	for i, a := range assets {
+		rendered[i] = mathx.Rendered{Latex: a.Latex, SVGAsset: a.SVGAsset, SpeechText: a.SpeechText}
+	}
+	out.Formulas = mathx.Refs(rendered, d.MathURL)
+	return out, nil
 }
 
 // Explanation returns the explanation of a published version (given after grading by F030) as a student receives it:

@@ -24,6 +24,7 @@ type deliverable struct {
 	read.DeliveryReader
 	cs  []question.Content
 	exp json.RawMessage
+	fb  question.Feedback
 }
 
 func (d deliverable) Deliverable(context.Context, []uuid.UUID) ([]question.Content, error) {
@@ -86,5 +87,31 @@ func TestDeliveryExplanationMathSVGURL(t *testing.T) {
 	none, err := (Delivery{Session: directSession{}, Reader: deliverable{cs: []question.Content{c}}}).Explanation(context.Background(), c.VersionID)
 	if err != nil || len(none) != 0 {
 		t.Errorf("no explanation: %s %v", none, err)
+	}
+}
+
+func (d deliverable) Feedback(context.Context, uuid.UUID) (question.Feedback, []question.MathAsset, error) {
+	return d.fb, d.cs[0].MathAssets, nil
+}
+
+// F063-AC-18 (ADR-0055 §5): the answer side of a graded item carries the student form of the formulas of the version
+// by LaTeX (svg_url + speech_text), so AnswerFeedback can take the `\( … \)` formulas out of the option feedback.
+func TestDeliveryFeedbackFormulas(t *testing.T) {
+	key := mathx.Key(strings.Repeat("f", 64))
+	c := question.Content{VersionID: uuid.New(), MathAssets: []question.MathAsset{{Latex: `\frac{3}{4}`, SVGAsset: key, SpeechText: "ba phần tư"}}}
+	fb := question.Feedback{Options: map[string]question.OptionFeedback{"o_a": {Feedback: json.RawMessage(`"Đúng: \\(\\frac{3}{4}\\)"`)}}}
+	d := Delivery{Session: directSession{}, Reader: deliverable{cs: []question.Content{c}, fb: fb},
+		MathURL: func(key string) string { return "https://cdn.test/ew-media-public/" + key }}
+	out, err := d.Feedback(context.Background(), c.VersionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref, ok := out.Formulas[`\frac{3}{4}`]
+	if !ok || ref.SVGURL != "https://cdn.test/ew-media-public/"+key || ref.SpeechText != "ba phần tư" || len(out.Options) != 1 {
+		t.Fatalf("feedback: %+v", out)
+	}
+	none, err := (Delivery{Session: directSession{}, Reader: deliverable{cs: []question.Content{c}, fb: fb}}).Feedback(context.Background(), c.VersionID)
+	if err != nil || none.Formulas != nil {
+		t.Errorf("no signer: %+v %v", none.Formulas, err)
 	}
 }

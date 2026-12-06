@@ -151,6 +151,9 @@ type AttemptSummaryView struct {
 type AnswerFeedbackView struct {
 	OptionID string `json:"option_id,omitempty"`
 	Text     string `json:"text"`
+	// MathAssets are the formulas of the option feedback in reading order (F063-AC-18): the plain text cannot carry
+	// them, the client shows them after its text.
+	MathAssets []mathx.AssetRef `json:"math_assets,omitempty"`
 	// WorkedExampleRef is the lesson/learning material of the worked example to review after a wrong answer (F063-AC-17).
 	WorkedExampleRef *uuid.UUID `json:"worked_example_ref,omitempty"`
 	// WorkedExampleBlockID is the block_id of worked_example_ref in the pinned question version (F149-AC-06): the worked

@@ -71,3 +71,55 @@ func TestMathExplanationSVGURL(t *testing.T) {
 	}
 	check("review", rv.raw, 2) // the stem and the explanation
 }
+
+// F063-AC-18 (ADR-0055 §5): the `\( … \)` formula of an option feedback leaves AnswerFeedback.text and comes as
+// AnswerFeedback.math_assets — svg_url on the public CDN bucket, speech_text, display — in the immediate feedback of
+// the answer and in the review; the LaTeX never reaches the student.
+func TestMathOptionFeedbackAssets(t *testing.T) {
+	ctx := context.Background()
+	c := newCurEnv(ctx, t, withMedia)
+	qc := c.qbSetup(ctx, t)
+	c.enroll(ctx, t, hsAn, 3)
+	frac := `\frac{3}{4}`
+	right, _ := correctOption()
+	fx := qbFixture(t, "single_choice")
+	options, _ := fx["render_payload"].(map[string]any)["options"].([]any)
+	for _, o := range options {
+		if opt := o.(map[string]any); opt["id"] == right {
+			opt["feedback"] = `Đúng rồi: \(` + frac + `\) là ba phần tư.`
+		}
+	}
+	q := must(t, c.createQ(t, qlcmA, mathQuestion(qc, fx, frac, map[string]any{"latex": frac, "svg": mathSVG, "speech_text": "ba phần tư"})),
+		http.StatusCreated, "formula question")
+	qv := c.publishQuestion(ctx, t, q.str("content_id"), 1)
+	act := c.createActivity(t, qlcmA, activityBody(qc, "quiz", quizConfig(qv)))
+	c.publishActivity(ctx, t, act, 1)
+	aid := must(t, c.start(t, hsAn, act, nil, nil), http.StatusCreated, "start").str("attempt_id")
+	checkFeedback := func(name string, fb map[string]any, raw string) {
+		t.Helper()
+		if fb == nil || fb["text"] != "Đúng rồi: là ba phần tư." || strings.Contains(raw, "latex") || strings.Contains(raw, "frac") {
+			t.Fatalf("%s feedback: %s", name, raw)
+		}
+		assets, _ := fb["math_assets"].([]any)
+		if len(assets) != 1 {
+			t.Fatalf("%s math_assets: %s", name, raw)
+		}
+		m, _ := assets[0].(map[string]any)
+		sha, _ := m["sha256"].(string)
+		if want, _ := testSigner.URL("ew-media-public", "math/"+sha+".svg", time.Time{}); len(sha) != 64 || m["math_id"] != sha ||
+			m["svg_url"] != want || m["speech_text"] != "ba phần tư" || m["display"] != "inline" {
+			t.Fatalf("%s formula: %v", name, m)
+		}
+	}
+	ans := must(t, c.answer(t, hsAn, aid, 1, map[string]any{"option_id": right}, nil), http.StatusOK, "answer")
+	fb, _ := ans.body["feedback"].(map[string]any)
+	checkFeedback("answer", fb, ans.raw)
+	must(t, c.do(t, http.MethodPost, "/learning/activity-attempts/"+aid+":submit", hsAn, idem(), nil), http.StatusOK, "submit")
+	rv := must(t, c.do(t, http.MethodGet, "/learning/activity-attempts/"+aid+"/review", hsAn, nil, nil), http.StatusOK, "review")
+	items := rv.items("items")
+	if len(items) != 1 {
+		t.Fatalf("review items: %s", rv.raw)
+	}
+	fb, _ = items[0]["feedback"].(map[string]any)
+	checkFeedback("review", fb, rv.raw)
+}

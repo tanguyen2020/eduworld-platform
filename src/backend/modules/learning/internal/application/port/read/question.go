@@ -68,8 +68,9 @@ type DeliveryReader interface {
 	// rendered formulas of the version (math_assets): the caller replaces the LaTeX before it leaves the server.
 	Explanation(ctx context.Context, versionID uuid.UUID) (json.RawMessage, []question.MathAsset, error)
 	// Feedback returns the feedback of each option and the worked_example_ref of a version (sent after grading only,
-	// ACTIVITY_ENGINE §8.2).
-	Feedback(ctx context.Context, versionID uuid.UUID) (question.Feedback, error)
+	// ACTIVITY_ENGINE §8.2) with the rendered formulas of the version (math_assets): the caller takes the LaTeX of the
+	// option feedback out before it leaves the server (F063-AC-18).
+	Feedback(ctx context.Context, versionID uuid.UUID) (question.Feedback, []question.MathAsset, error)
 }
 
 // PoolCache caches the pool of a tenant (Valkey ew:learning:qb:pool:<tenant_id>:<filter_hash>, 5 minutes); a miss

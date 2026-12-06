@@ -18,7 +18,7 @@ const SIZES: Dictionary = {
 const SCREENS: PackedStringArray = [
 	"splash", "update_required", "update_required_web", "update_required_teacher", "login", "login_busy", "login_busy_cancel", "login_error_busy", "resume", "curfew", "character",
 	"hub", "hub_onboarding", "hub_onboarding_step2", "hub_offline", "journal", "activity", "activity_selected",
-	"activity_feedback", "activity_incorrect", "activity_hint", "activity_multiple", "activity_true_false",
+	"activity_feedback", "activity_incorrect", "activity_feedback_math", "activity_hint", "activity_multiple", "activity_true_false",
 	"activity_fill_blank", "activity_numeric", "activity_matching", "activity_ordering", "activity_drag_drop",
 	# Phone layout of the question renderers (STUDENT_GAME_UX_LEARNING §3.3a): matching and ordering after one press of
 	# "Xem thêm" (the rest of the cards).
@@ -825,6 +825,30 @@ func _screen_activity_incorrect() -> Node:
 	await _select(host, 0)
 	host.call("_apply_result", ResponseResultModel.from_dict(LearningFixtures.response_result()))
 	for i: int in 10:
+		await get_tree().process_frame
+	return host
+
+
+
+## F063-AC-18: a wrong answer whose option feedback and explanation carry formulas (`feedback.math_assets`,
+## `explanation_math_assets`: svg_url + speech_text, no LaTeX) drawn from the CDN SVG after their text.
+func _screen_activity_feedback_math() -> Node:
+	var host: Control = await _activity_host()
+	await _select(host, 0)
+	var cdn: String = (AppState.services as ServiceLocator).math_svg.cdn_base_url
+	_harness.http.reply_bytes("GET %s/math/*" % cdn, 200, LearningFixtures.math_svg())
+	var formula: Dictionary = {"math_id": LearningFixtures.MATH_SHA, "sha256": LearningFixtures.MATH_SHA,
+		"svg_url": "%s/math/%s.svg" % [cdn, LearningFixtures.MATH_SHA], "speech_text": "ba phần tư"}
+	var data: Dictionary = LearningFixtures.response_result()
+	var inline: Dictionary = formula.duplicate()
+	inline["display"] = "inline"
+	(data["feedback"] as Dictionary)["text"] = "Em đếm lại nhé: phần đã tô màu là"
+	(data["feedback"] as Dictionary)["math_assets"] = [inline]
+	var block: Dictionary = formula.duplicate()
+	block["display"] = "block"
+	data["explanation_math_assets"] = [block]
+	host.call("_apply_result", ResponseResultModel.from_dict(data))
+	for i: int in 30:
 		await get_tree().process_frame
 	return host
 

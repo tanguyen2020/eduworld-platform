@@ -55,7 +55,8 @@ func show_result(graded: ResponseResultModel, math: MathSvgCache) -> void:
 	worked_example_block_id = fb.worked_example_block_id if fb != null else ""
 	_worked.visible = not worked_example_ref.is_empty()
 	_saved.visible = not graded.has_feedback_content()
-	_feedback.visible = fb != null and not fb.text.is_empty()
+	# An option feedback may be a formula alone (`text` empty, `math_assets` set, F063-AC-18).
+	_feedback.visible = fb != null and (not fb.text.is_empty() or not fb.math_assets.is_empty())
 	# An explanation may be a formula alone (`explanation` empty, `explanation_math_assets` set, F063-AC-18).
 	_explanation.visible = not graded.explanation.is_empty() or not graded.explanation_math.is_empty()
 	_details.visible = _feedback.visible or _explanation.visible or _saved.visible or _worked.visible
@@ -89,6 +90,8 @@ func _fill(label: RichTextLabel, text: String, formulas: Array[MathAssetRefModel
 	for formula: MathAssetRefModel in formulas:
 		if formula.is_block() and started:
 			label.newline()
+		elif started:
+			label.add_text(" ")
 		started = true
 		var ok: bool = await MathInline.append_to(label, formula, math)
 		if not ok:

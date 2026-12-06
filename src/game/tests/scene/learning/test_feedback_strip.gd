@@ -122,3 +122,49 @@ func test_explanation_that_is_only_a_formula_is_shown() -> void:
 	assert_str(explanation.get_parsed_text().strip_edges()).is_equal("sáu nhân ba bằng mười tám")
 	assert_array(failed).has_size(1)
 	assert_bool(_node("Saved").visible).is_false()
+
+
+## F063-AC-18: the formulas of the chosen option's feedback come as `feedback.math_assets` (svg_url + speech_text, no
+## LaTeX) and are drawn after its text.
+func _inline_formula() -> Dictionary:
+	var f: Dictionary = _formula()
+	f["display"] = "inline"
+	return f
+
+
+func test_option_feedback_formula_is_drawn_from_the_cdn_svg() -> void:
+	var http: FakeHttp = FakeHttp.new()
+	http.reply_bytes(LearningFixtures.ROUTE_MATH, 200, LearningFixtures.math_svg())
+	var cache: MathSvgCache = MathSvgCache.new(http, "https://cdn.example.invalid")
+	cache.cache_dir = "user://test_feedback_strip_option_math"
+	var failed: Array[bool] = []
+	strip.connect("math_failed", func() -> void: failed.append(true))
+	var data: Dictionary = LearningFixtures.response_result_correct()
+	data["feedback"] = {"option_id": "o_b", "text": "Đúng rồi: là ba phần tư.", "math_assets": [_inline_formula()]}
+	await strip.call("show_result", ResponseResultModel.from_dict(data), cache)
+	var feedback: RichTextLabel = _node("FeedbackText") as RichTextLabel
+	assert_bool(feedback.visible).is_true()
+	assert_str(feedback.get_parsed_text()).contains("Đúng rồi: là ba phần tư.")
+	# Drawn as an image: the speech text fallback is not printed.
+	assert_str(feedback.get_parsed_text()).not_contains("sáu nhân ba")
+	assert_int(http.count(LearningFixtures.ROUTE_MATH)).is_equal(1)
+	assert_array(failed).is_empty()
+	var dir: DirAccess = DirAccess.open(cache.cache_dir)
+	if dir != null:
+		for f: String in dir.get_files():
+			DirAccess.remove_absolute(cache.cache_dir.path_join(f))
+		DirAccess.remove_absolute(cache.cache_dir)
+
+
+func test_option_feedback_that_is_only_a_formula_is_shown() -> void:
+	var failed: Array[bool] = []
+	strip.connect("math_failed", func() -> void: failed.append(true))
+	var data: Dictionary = LearningFixtures.response_result_correct()
+	data["feedback"] = {"option_id": "o_b", "text": "", "math_assets": [_inline_formula()]}
+	await _show(data)
+	var feedback: RichTextLabel = _node("FeedbackText") as RichTextLabel
+	assert_bool(feedback.visible).is_true()
+	# No cache here: the formula falls back to its speech text, never an empty feedback.
+	assert_str(feedback.get_parsed_text().strip_edges()).is_equal("sáu nhân ba bằng mười tám")
+	assert_array(failed).has_size(1)
+	assert_bool(_node("Saved").visible).is_false()

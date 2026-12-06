@@ -2,10 +2,12 @@ package attemptview
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question"
 )
 
@@ -103,4 +105,46 @@ func TestAnswerFeedbackWorkedExampleBlockID(t *testing.T) {
 	if string(b) != `{"text":"","worked_example_ref":"0f149000-0000-4000-8000-0000000000d1","worked_example_block_id":"we_mul7_add"}` {
 		t.Fatalf("json %s", b)
 	}
+}
+
+// F063-AC-18 (ADR-0055 §5): the formulas of an option feedback (`\( … \)` in the text of the version) leave the text and
+// come as AnswerFeedback.math_assets — svg_url + speech_text + display, in reading order, never the LaTeX; a feedback
+// that is a formula alone is still a feedback.
+func TestAnswerFeedbackMathAssets(t *testing.T) {
+	sha := strings.Repeat("c", 64)
+	url := func(key string) string { return "https://cdn.test/ew-media-public/" + key }
+	formulas := mathx.Refs([]mathx.Rendered{{Latex: `\frac{3}{4}`, SVGAsset: mathx.Key(sha), SpeechText: "ba phần tư"}}, url)
+	fb := question.Feedback{Formulas: formulas, Options: map[string]question.OptionFeedback{
+		"o_a": {Feedback: jsonOf(map[string]string{"vi": `Đúng rồi: \(\frac{3}{4}\) là ba phần tư.`, "en": `Right: \(\frac{3}{4}\)`})},
+		"o_b": {Feedback: jsonOf(`\[\frac{3}{4}\]`)},
+	}}
+	got := AnswerFeedback(fb, "o_a", "vi", false)
+	if got == nil || got.Text != "Đúng rồi: là ba phần tư." || len(got.MathAssets) != 1 {
+		t.Fatalf("feedback: %+v", got)
+	}
+	m := got.MathAssets[0]
+	if m.MathID != sha || m.SHA256 != sha || m.SVGURL != url(mathx.Key(sha)) || m.SpeechText != "ba phần tư" || m.Display != mathx.DisplayInline {
+		t.Fatalf("formula: %+v", m)
+	}
+	b, _ := json.Marshal(got)
+	if strings.Contains(string(b), "frac") || strings.Contains(string(b), "latex") {
+		t.Fatalf("LaTeX reached the client: %s", b)
+	}
+	if en := AnswerFeedback(fb, "o_a", "en", false); en == nil || en.Text != "Right:" || len(en.MathAssets) != 1 {
+		t.Fatalf("en: %+v", en)
+	}
+	only := AnswerFeedback(fb, "o_b", "vi", false)
+	if only == nil || only.Text != "" || len(only.MathAssets) != 1 || only.MathAssets[0].Display != mathx.DisplayBlock {
+		t.Fatalf("formula only: %+v", only)
+	}
+	// Without a CDN signer there is no MathAssetRef (svg_url is required) and the formula still leaves the text.
+	fb.Formulas = nil
+	if got := AnswerFeedback(fb, "o_b", "vi", false); got != nil {
+		t.Fatalf("no svg_url: %+v", got)
+	}
+}
+
+func jsonOf(v any) json.RawMessage {
+	b, _ := json.Marshal(v)
+	return b
 }

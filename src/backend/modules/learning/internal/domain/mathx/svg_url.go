@@ -42,7 +42,8 @@ type AssetRef struct {
 	SVGURL     string `json:"svg_url"`
 	SHA256     string `json:"sha256,omitempty"`
 	SpeechText string `json:"speech_text,omitempty"`
-	// Display is "block" for a math block of a rich content (its own line); empty (inline) for the formulas of a version.
+	// Display is "block" for a math block of a rich content or a `\[ … \]` formula of a text (its own line), "inline"
+	// for a `\( … \)` formula of a text (SplitText); empty (inline) for the formulas of a version.
 	Display string `json:"display,omitempty"`
 }
 
@@ -75,15 +76,9 @@ func AssetRefs(raw json.RawMessage, url func(key string) string) []AssetRef {
 	}
 	var out []AssetRef
 	for _, r := range stored {
-		if !SVGKeyPattern.MatchString(r.SVGAsset) {
-			continue
+		if ref, ok := RefOf(r, url); ok {
+			out = append(out, ref)
 		}
-		u := url(r.SVGAsset)
-		if u == "" {
-			continue
-		}
-		sha := strings.TrimSuffix(strings.TrimPrefix(r.SVGAsset, "math/"), ".svg")
-		out = append(out, AssetRef{MathID: sha, SVGURL: u, SHA256: sha, SpeechText: r.SpeechText})
 	}
 	return out
 }
