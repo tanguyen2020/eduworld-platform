@@ -9,7 +9,7 @@ Spec nguồn: `specs/openapi/modules/identity.v1.yaml` (gộp vào `specs/openap
 | operationId | Method + path | Spec | Permission | Trạng thái |
 |---|---|---|---|---|
 | `createSisConnection` | `POST /api/v1/sis/connections` | identity.v1.yaml | `platform.sis_connection.manage` | Có sẵn (F011, chỉ `csv_import`, áp 2026-11-17) → F017 mở rộng `SisConnectionCreate` cho `contract_v1` (Cần sửa) |
-| `listSisConnections` | `GET /api/v1/sis/connections` | identity.v1.yaml | `platform.sis_connection.manage` / `tenant.sis.read` (scope) | Có sẵn (F011, áp 2026-11-17) → F017 thêm trường `capabilities`, `last_health_at`, `last_success_at`, `status_reason`, `has_secret`, `has_webhook_secret` vào `SisConnection` (Cần sửa) |
+| `listSisConnections` | `GET /api/v1/sis/connections` | identity.v1.yaml | `platform.sis_connection.manage` (chỉ platform; `tenant.sis.read` không đủ — chốt 2026-12-06) | Có sẵn (F011, áp 2026-11-17) → F017 thêm trường `capabilities`, `last_health_at`, `last_success_at`, `status_reason`, `has_secret`, `has_webhook_secret` vào `SisConnection` (Cần sửa) |
 | `updateSisConnection` | `PATCH /api/v1/sis/connections/{connection_id}` | identity.v1.yaml | `platform.sis_connection.manage` | Cần thêm |
 | `checkSisConnectionHealth` | `POST /api/v1/sis/connections/{connection_id}:health-check` | identity.v1.yaml | `platform.sis_connection.manage` | Cần thêm |
 | `triggerSisSync` | `POST /api/v1/sis/connections/{connection_id}/sync-runs` | identity.v1.yaml | `platform.sis_connection.manage`; `tenant.sis.import` (scope trường, `school_id` bắt buộc) | Có sẵn → Cần sửa |

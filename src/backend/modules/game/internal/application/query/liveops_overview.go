@@ -122,8 +122,9 @@ func Status(v *float64, warn, incident *float64) string {
 	return "normal"
 }
 
-// Get reads the catalog (game.liveops.read, platform staff). tenantIDs only narrows the authorization audit: the
-// technical metrics carry no tenant label (MONITORING), the overview is platform-wide.
+// Get reads the catalog (game.liveops.read, platform staff). tenantIDs is accepted for the contract (the handler
+// only validates it as a UUID list) and is not used: the technical metrics carry no tenant label (MONITORING), so
+// the overview is platform-wide whatever tenant_ids holds, and no tenant data is read or audited.
 func (h LiveOpsOverview) Get(ctx context.Context, tenantIDs []uuid.UUID) (out OverviewView, err error) {
 	ctx, done := observability.UseCase(ctx, "game.query.GetLiveOpsOverview")
 	defer func() { done(err) }()

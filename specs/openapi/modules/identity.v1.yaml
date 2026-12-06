@@ -1551,8 +1551,9 @@ paths:
       x-portal-action: action.platform_admin.tenants.sis_connections
       summary: Danh sách SIS connection (không trả credential/secret_ref)
       description: |
-        Quyền `platform.sis_connection.manage` (System Admin lọc bằng `tenant_ids`, audit `cross_tenant.accessed`) hoặc `tenant.sis.read` (chỉ connection
-        gắn trường trong scope). Route chỉ có trên gateway nội bộ; không API nào trả `secret_ref`/credential (F011-AC-27).
+        Chỉ quyền platform `platform.sis_connection.manage` (System Admin lọc bằng `tenant_ids`, audit `cross_tenant.accessed`); role tenant
+        (kể cả có `tenant.sis.read`) → `403` (least privilege, chốt 2026-12-06). Route chỉ có trên gateway nội bộ; không API nào trả
+        `secret_ref`/credential (F011-AC-27).
       x-internal: true
       parameters:
         - $ref: '#/components/parameters/TenantIds'

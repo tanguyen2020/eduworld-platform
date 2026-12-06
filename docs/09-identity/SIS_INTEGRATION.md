@@ -379,14 +379,14 @@ Circuit breaker cho mỗi connection (`sis_circuit_breaker`): 5 run liên tiếp
 
 - Credential (API key, client secret, cert) lưu secret manager; `sis_connections.secret_ref` chỉ là tham chiếu. Worker đọc lúc chạy, không log.
 - Outbound tới SIS qua egress cố định (IP tĩnh để SIS allowlist), TLS 1.2+, kiểm tra cert; mTLS nếu SIS hỗ trợ.
-- Endpoint `/api/v1/sis/*` (API quản trị cho người, **chỉ trên APISIX internal**/VPN quản trị — ADR-0009, [API_DESIGN §9.15](../07-backend/API_DESIGN.md)) chỉ cho School Admin/Platform Admin: xem run, quản trị kết nối — không bao giờ trả credential. School Admin dùng gateway public theo trường cho upload CSV (`/api/v1/schools/{school_id}/sis-imports`) và xung đột đồng bộ (`/api/v1/schools/{school_id}/reconciliation-issues`, F052). Endpoint machine-to-machine (webhook SIS, trigger nội bộ) ở `/internal/sis/*`, không publish ra public gateway.
+- Endpoint `/api/v1/sis/*` (API quản trị cho người, **chỉ trên APISIX internal**/VPN quản trị — ADR-0009, [API_DESIGN §9.15](../07-backend/API_DESIGN.md)) chỉ cho School Admin/Platform Admin: xem run, quản trị kết nối (danh sách và quản trị kết nối chỉ System Admin, `platform.sis_connection.manage`) — không bao giờ trả credential. School Admin dùng gateway public theo trường cho upload CSV (`/api/v1/schools/{school_id}/sis-imports`) và xung đột đồng bộ (`/api/v1/schools/{school_id}/reconciliation-issues`, F052). Endpoint machine-to-machine (webhook SIS, trigger nội bộ) ở `/internal/sis/*`, không publish ra public gateway.
 - File CSV upload: mã hóa at-rest, xóa sau 30 ngày, quét malware, giới hạn kích thước, chống CSV injection khi xuất lại (prefix `'` cho ô bắt đầu bằng `=+-@`).
 
 ## 10. API
 
 | Method | Path | Quyền |
 |---|---|---|
-| GET | `/api/v1/sis/connections` | school_admin (scope), system_admin |
+| GET | `/api/v1/sis/connections` | system_admin (`platform.sis_connection.manage`, lọc `tenant_ids`); role tenant → `403` |
 | POST | `/api/v1/schools/{school_id}/sis-imports` (+ `dry_run`) | school_admin (scope trường) |
 | GET | `/api/v1/schools/{school_id}/sis-imports/{import_id}` | school_admin |
 | POST | `/api/v1/sis/imports` | system_admin (`X-Tenant-Id` tenant đích) |
