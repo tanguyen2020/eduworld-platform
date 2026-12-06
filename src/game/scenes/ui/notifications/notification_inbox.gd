@@ -21,6 +21,9 @@ const KIND_ICONS: Dictionary = {
 	"match_result_adjusted": "info",
 }
 const DEFAULT_ICON: String = "bell"
+## Mây's empty-inbox line; the second one leaves out school work while F141 hides it for the tenant.
+const EMPTY_KEY: String = "ui.notification.inbox.empty"
+const EMPTY_KEY_NO_ASSIGNMENTS: String = "ui.notification.inbox.empty.no_assignments"
 const ROW_ICON_SCALE: float = 1.2
 
 var service: NotificationService = null
@@ -36,6 +39,7 @@ var _read_all: Button = null
 var _scroll: ScrollContainer = null
 var _rows: VBoxContainer = null
 var _empty: Control = null
+var _empty_text: Label = null
 var _more: Button = null
 
 
@@ -187,6 +191,8 @@ func _render() -> void:
 		_rows.add_child(_row(list[i], i))
 	var loading: bool = service != null and service.is_loading()
 	_empty.visible = list.is_empty() and not loading and not _retry.visible
+	# F141: while the tenant hides school work, Mây does not promise "nhà trường giao bài" (STUDENT_GAME_UX_CORE §6c).
+	_empty_text.text = EMPTY_KEY if SchoolAssignmentsGate.enabled(AppState.feature_flags) else EMPTY_KEY_NO_ASSIGNMENTS
 	_more.visible = service != null and not service.page_cursor.is_empty()
 	_read_all.visible = service != null and service.badge > 0 and service.inbox_loaded
 	UiBuild.size_buttons(self)
@@ -319,7 +325,9 @@ func _build() -> void:
 	_empty = coach["row"] as Control
 	_empty.name = "Empty"
 	_empty.visible = false
-	(coach["bubble_box"] as VBoxContainer).add_child(UiBuild.label("ui.notification.inbox.empty", &"SpeechBubbleLabel"))
+	_empty_text = UiBuild.label(EMPTY_KEY, &"SpeechBubbleLabel")
+	_empty_text.name = "EmptyText"
+	(coach["bubble_box"] as VBoxContainer).add_child(_empty_text)
 	# The bubble keeps the height of its words (not of Mây).
 	(_empty.get_node("Bubble") as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	list.add_child(_empty)

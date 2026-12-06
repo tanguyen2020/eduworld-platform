@@ -1,6 +1,6 @@
 # Mini-game Engine (client Godot)
 
-> Trạng thái: Active (F073 triển khai 2026-11-23) · Phiên bản: 0.2 · Owner: Senior Godot Developer + EdTech Specialist · Cập nhật: 2026-11-23
+> Trạng thái: Active (F073 triển khai 2026-11-23) · Phiên bản: 0.3 · Owner: Senior Godot Developer + EdTech Specialist · Cập nhật: 2026-12-06 (§5: `startMiniGame` 404 → trạng thái "chưa mở") · 2026-11-23
 > Liên quan: [ADR-0015, ADR-0016](../adr/README.md) · [QUEST_SYSTEM](../01-game-design/QUEST_SYSTEM.md) · [QUESTION_BANK](../02-learning/QUESTION_BANK.md) · [EXERCISE_ENGINE](../02-learning/ACTIVITY_ENGINE.md) · [minigame-config.schema.json](../../specs/schemas/minigame-config.schema.json) · [Ví dụ matching Toán lớp 3](../../specs/examples/minigame.math-g3-matching.json)
 
 **Mục đích & phạm vi.** Kiến trúc phía Godot cho renderer `activity_type = minigame`: interface plugin, registry biến thể, vòng đời trên client. Định nghĩa activity, attempt, chấm điểm và evidence thuộc [ACTIVITY_ENGINE](../02-learning/ACTIVITY_ENGINE.md); renderer registry chung của client ở [GODOT_ARCHITECTURE §6.2](GODOT_ARCHITECTURE.md#62-activity-renderers-adr-0048). `MiniGameRegistry` dưới đây là registry con mà renderer `minigame` dùng để chọn scene theo `minigame_type`.
@@ -154,6 +154,7 @@ sequenceDiagram
 | Hết giờ (`deadline_at` server) | Câu trả lời đến sau `deadline_at` + `deadline_grace` → `422 ATTEMPT_DEADLINE_PASSED` (status theo catalog ProblemCode); worker vòng đời attempt tự đóng `expired` và chấm phần đã trả lời (có `activity.graded` khối `minigame`); client nhận khi đọc lại attempt |
 | Thoát giữa chừng | Attempt `in_progress`, resume trong `attempt_resume_window` ([ACTIVITY_ENGINE §6.3](../02-learning/ACTIVITY_ENGINE.md#63-resume)); `timed_challenge` và cấu hình `limits.resumable = false` không resume (`config.resumable = false`, hết giờ đóng lượt) |
 | Mất mạng | Hàng đợi answers gửi lại cùng `Idempotency-Key`; đồng hồ hiển thị dựa server time, không "dừng giờ" trên client |
+| Trò chơi không có cho em | `startMiniGame` → `404` (chưa giao cho tenant/khối, đã gỡ): MiniGameHost hiện trạng thái "chưa mở" chỉ có "Quay lại", không vòng "Thử lại" — câu chữ và bố cục do [STUDENT_GAME_UX_LEARNING §3.5](../05-ux/STUDENT_GAME_UX_LEARNING.md#35-trạng-thái) sở hữu |
 | Prefetch | `timed_challenge` nhận sẵn batch items (render payload) để không chờ mạng giữa các câu; kết quả chấm vẫn từ server |
 
 ## 6. Chấm điểm phía server

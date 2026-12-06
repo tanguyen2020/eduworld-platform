@@ -284,3 +284,46 @@ func test_minigame_activity_runs_inside_the_activity_player_to_its_result() -> v
 			break
 	assert_int(int(activity_host.get("state"))).is_equal(6)
 	assert_int(h.http.count(MiniGameFixtures.ROUTE_SUBMIT)).is_equal(1)
+
+
+# ---------- Live run 2026-12-06 (batch 3): a mini-game that does not exist for the student ----------
+
+## `startMiniGame` → `404 NOT_FOUND` (not given to the tenant, another grade, removed — MINIGAME_ENGINE §5): calling it
+## again gives the same answer, so the host says the game is not available and offers only "Quay lại" (focused), no
+## "Thử lại" loop (STUDENT_GAME_UX_LEARNING §3.5). "Quay lại" closes the host.
+func test_not_found_shows_not_available_with_only_back() -> void:
+	host = auto_free((load(HOST_SCENE) as PackedScene).instantiate()) as MiniGameHost
+	host.services = services
+	host.grade_band = "g1_3"
+	add_child(host)
+	h.http.reply(MiniGameFixtures.ROUTE_START, 404, {"type": "about:blank", "title": "Not found", "status": 404, "code": "NOT_FOUND",
+			"trace_id": "0123456789abcdef0123456789abcdef"})
+	await host.open({"minigame_config_id": MiniGameFixtures.CONFIG_ID})
+	assert_int(host.state).is_equal(MiniGameHost.State.ERROR)
+	var label: Label = host.find_child("StateLabel", true, false) as Label
+	var retry: Button = host.find_child("Retry", true, false) as Button
+	var back: Button = host.find_child("Back", true, false) as Button
+	assert_str(label.text).is_equal(tr("ui.minigame.not_available"))
+	assert_bool(retry.visible).is_false()
+	assert_bool(back.visible).is_true()
+	assert_bool((host.find_child("Hud", true, false) as Control).visible).is_false()
+	await await_idle_frame()
+	assert_bool(back.has_focus()).is_true()
+	assert_int(h.http.count(MiniGameFixtures.ROUTE_START)).is_equal(1)
+	var closed: Array[bool] = [false]
+	host.closed.connect(func() -> void: closed[0] = true)
+	back.pressed.emit()
+	assert_bool(closed[0]).is_true()
+	assert_bool(host.visible).is_false()
+
+
+## Any other refusal keeps the F073 error state with "Thử lại" (the server answer may differ next time).
+func test_other_refusal_still_offers_retry() -> void:
+	host = auto_free((load(HOST_SCENE) as PackedScene).instantiate()) as MiniGameHost
+	host.services = services
+	add_child(host)
+	h.http.reply(MiniGameFixtures.ROUTE_START, 422, {"type": "about:blank", "title": "Invalid", "status": 422, "code": "VALIDATION_FAILED"})
+	await host.open({"minigame_config_id": MiniGameFixtures.CONFIG_ID})
+	assert_int(host.state).is_equal(MiniGameHost.State.ERROR)
+	assert_bool((host.find_child("Retry", true, false) as Button).visible).is_true()
+	assert_str((host.find_child("StateLabel", true, false) as Label).text).is_not_equal(tr("ui.minigame.not_available"))

@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 
 const HUD: String = "res://scenes/ui/hud/MainHud.tscn"
 const TRACKER: PackedScene = preload("res://scenes/quest/QuestTracker.tscn")
+const TRACKER_SCRIPT: GDScript = preload("res://scripts/quest/quest_tracker.gd")
 const QUEST: String = "0193a5f4-6c1e-7b2a-9d1f-000000072099"
 
 var _band: String = ""
@@ -76,3 +77,75 @@ func _check_bands(runner: GdUnitSceneRunner, hud: CanvasLayer, tracker: PanelCon
 					continue
 				assert_bool(rect.intersects(c.get_global_rect())) \
 						.override_failure_message("%s: tracker %s covers %s %s" % [band, rect, c.name, c.get_global_rect()]).is_false()
+
+
+# ---------- Live run 2026-12-06 (batch 3): phone landscape, the tracker sat top-centre over the player ----------
+
+## The party quest of F110 (the tallest tracker: title, step with its count, group bar, own part) on the real HUD in
+## compact mode (F125, 844×390 and 740×360) and at 1280×720, every grade band: the tracker never covers the player
+## (QuestTracker `player_zone`, STUDENT_GAME_UX_CORE S03), the left column (XpPanel, "Việc tiếp theo"), the bottom-right
+## buttons or the joystick, and stays readable — title on one line, the step count visible, the group share visible.
+func test_party_tracker_on_a_phone_never_covers_the_player_or_the_hud() -> void:
+	var harness: F110SceneHarness = F110SceneHarness.new()
+	await harness.start("g1_3")
+	harness.services.quest.quests.clear()
+	harness.services.quest.quests.append(QuestModel.from_dict(F110Fixtures.coop_quest()))
+	harness.services.quest.track(F110Fixtures.QUEST_ID)
+	var runner: GdUnitSceneRunner = scene_runner(HUD)
+	await runner.simulate_frames(2)
+	var hud: CanvasLayer = runner.scene() as CanvasLayer
+	var tracker: PanelContainer = TRACKER.instantiate() as PanelContainer
+	tracker.name = "QuestTracker"
+	tracker.set("service", harness.services.quest)
+	tracker.set("coop", harness.services.coop_quest)
+	hud.add_child(tracker)
+	harness.push("quest.progress.updated", F110Fixtures.progress(0.75, false))
+	var root_size: Vector2i = get_tree().root.size
+	for size: Vector2i in [Vector2i(844, 390), Vector2i(740, 360), Vector2i(1280, 720)]:
+		get_tree().root.size = size
+		# As OrientationGuard does on a phone: compact Theme + the logical canvas of CompactPolicy (1168×540 at 844×390).
+		var compact: bool = CompactPolicy.is_compact(Vector2(size))
+		AppState.set_compact(compact)
+		get_tree().root.content_scale_factor = CompactPolicy.content_scale(Vector2(size), Vector2(1280, 720), compact)
+		for band_name: String in UiTokens.DENSITY_BANDS:
+			AppState.set_grade_band(band_name)
+			await runner.simulate_frames(8)
+			_check_clear_of_player(hud, tracker, "%dx%d %s" % [size.x, size.y, band_name])
+	AppState.set_compact(false)
+	get_tree().root.content_scale_factor = 1.0
+	get_tree().root.size = root_size
+	harness.dispose()
+
+
+func _check_clear_of_player(hud: CanvasLayer, tracker: PanelContainer, band: String) -> void:
+	assert_bool(tracker.visible).override_failure_message(band).is_true()
+	var rect: Rect2 = tracker.get_global_rect()
+	var screen: Rect2 = tracker.get_viewport_rect()
+	assert_bool(screen.encloses(rect)).override_failure_message("%s: tracker %s outside %s" % [band, rect, screen]).is_true()
+	var zone: Rect2 = TRACKER_SCRIPT.player_zone(screen.size)
+	assert_bool(rect.intersects(zone)).override_failure_message("%s: tracker %s covers the player %s" % [band, rect, zone]).is_false()
+	for path: String in ["XpPanel", "NextStep", "BottomRight", "Joystick", "TopBar/PlayerBadge"]:
+		var c: Control = hud.get_node_or_null("Root/" + path) as Control
+		if c == null or not c.is_visible_in_tree():
+			continue
+		assert_bool(rect.intersects(c.get_global_rect())) \
+				.override_failure_message("%s: tracker %s covers %s %s" % [band, rect, path, c.get_global_rect()]).is_false()
+	for bar: String in ["TopBar", "SideBar", "BottomRight"]:
+		for child: Node in (hud.find_child(bar, true, false) as Control).get_children():
+			var c: Control = child as Control
+			if c == null or not c.is_visible_in_tree() or c.name == "Spacer":
+				continue
+			assert_bool(rect.intersects(c.get_global_rect())) \
+					.override_failure_message("%s: tracker %s covers %s %s" % [band, rect, c.name, c.get_global_rect()]).is_false()
+	var title: Label = tracker.get_node("%Title") as Label
+	var step: Label = tracker.get_node("%Step") as Label
+	assert_int(title.get_visible_line_count()).override_failure_message("%s title lines" % band).is_less_equal(1)
+	var needed: float = title.get_theme_font(&"font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size(&"font_size")).x
+	assert_float(title.size.x + 1.0).override_failure_message("%s: title needs %s px, has %s" % [band, needed, title.size.x]).is_greater_equal(needed)
+	assert_int(step.get_visible_line_count()).override_failure_message("%s: step %d of %d lines" % [band, step.get_visible_line_count(), step.get_line_count()]) \
+			.is_equal(step.get_line_count())
+	assert_str(step.text).contains("15/20")
+	var strip: PartyProgressStrip = tracker.get("strip") as PartyProgressStrip
+	assert_str(strip.percent_text()).override_failure_message("%s group share" % band).is_not_empty()
+	var bar: Control = strip.find_child("GroupBar", true, false) as Control
+	assert_bool(bar.is_visible_in_tree() and rect.encloses(bar.get_global_rect())).override_failure_message("%s group bar" % band).is_true()

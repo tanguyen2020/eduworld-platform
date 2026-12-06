@@ -10,6 +10,11 @@ var _pct: Label = null
 var _mine_icon: TextureRect = null
 var _mine: Label = null
 var _bar_row: HBoxContainer = null
+var _mine_row: HBoxContainer = null
+## Compact canvas (F125, phone landscape): the own-part sign sits at the end of the bar row and its sentence becomes
+## the tooltip / accessible name, so the Quest Tracker stays short above the player (QuestTracker `_place`).
+var _mine_inline: TextureRect = null
+var _compact: bool = false
 
 
 func _init() -> void:
@@ -29,8 +34,14 @@ func _init() -> void:
 	_pct = UiBuild.data_label("", &"MutedLabel", false)
 	_pct.name = "GroupPercent"
 	_bar_row.add_child(_pct)
+	_mine_inline = UiBuild.icon_rect("clock", 0.7)
+	_mine_inline.name = "MineInline"
+	_mine_inline.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_mine_inline.visible = false
+	_bar_row.add_child(_mine_inline)
 	var mine: HBoxContainer = UiBuild.hbox()
 	mine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mine_row = mine
 	add_child(mine)
 	_mine_icon = UiBuild.icon_rect("clock", 0.7)
 	_mine_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -58,6 +69,21 @@ func show_progress(p: PartyQuestProgressModel) -> void:
 	else:
 		_mine_icon.texture = UiBuild.icon("clock")
 		_mine.text = "ui.quest.coop.my_part_needed"
+	_fold()
+
+
+## Compact canvas on/off (QuestTracker): the own-part sentence folds into the sign on the bar row while the bar shows.
+func set_compact(value: bool) -> void:
+	_compact = value
+	_fold()
+
+
+func _fold() -> void:
+	var fold: bool = _compact and _bar_row.visible
+	_mine_row.visible = not fold
+	_mine_inline.visible = fold
+	_mine_inline.texture = _mine_icon.texture
+	_mine_inline.tooltip_text = tr(_mine.text)
 
 
 func percent_text() -> String:

@@ -21,6 +21,8 @@ var checks: int = 0
 var recorder: Recorder = null
 var storage: SecureStorage = null
 var _handled: Dictionary = {}
+## `--opt.<key>=<value>` arguments of a step (e.g. --opt.video=<activity id>).
+var opts: Dictionary = {}
 
 
 ## Wraps the real HTTP pool and keeps "METHOD /path" of every request (path without the base URL and query).
@@ -83,6 +85,8 @@ func run(args: PackedStringArray) -> int:
 			steps = a.trim_prefix("--steps=").split(",", false)
 		elif a.begins_with("--tag="):
 			tag = a.trim_prefix("--tag=")
+		elif a.begins_with("--opt.") and a.contains("="):
+			opts[a.trim_prefix("--opt.").get_slice("=", 0)] = a.get_slice("=", 1)
 	if user.is_empty() or out_dir.is_empty():
 		printerr("live_world: --user and --out are required")
 		return 2
@@ -840,3 +844,390 @@ func _camera_check(step: String) -> void:
 	check(step, "camera_behind_player", arm != null and hit >= 1.5, "spawn %s, player %s, spring %.2f/%.2f, camera→head %.2f m, blocker %s" % [
 			AppState.spawn_point_id, p.global_position, hit, arm.spring_length if arm != null else -1.0,
 			cam.global_position.distance_to(head) if cam != null else -1.0, blocker])
+
+
+# ---------- F063 activity player, F065 video not ready, F071 #2/#3 (batch 3) ----------
+
+const F063_FORMULA: String = "[DEV] Công thức, gợi ý và phản hồi (luyện tập)"
+const F063_ALL_TYPES: String = "[DEV] Bài tập đủ dạng câu (luyện tập)"
+const F063_MANUAL: String = "[DEV] Bài chờ nhà trường công bố kết quả"
+const HOST_STATE: Script = preload("res://scenes/learning/activity_host.gd")
+
+
+func _host() -> Control:
+	var w: Node = world()
+	return (w.get("panels") as Dictionary).get(&"activity_host") as Control if w != null else null
+
+
+func _host_state() -> String:
+	var h: Control = _host()
+	return "none" if h == null else String(HOST_STATE.State.keys()[int(h.get("state"))])
+
+
+## The intent the client builds for an assignment of the "Nhà trường giao" list (AssignmentService.start), by title.
+## The flag `learning.school_assignments_in_game` hides the list in the HUD on this stack, so the run lists the
+## assignments through the same service without the gate (store = null) — the player is the same.
+func _assignment_intent(title: String) -> Dictionary:
+	var svc: AssignmentService = AssignmentService.new(ApiClient)
+	if not await svc.refresh():
+		print("live_world: my-assignments failed %s" % svc.last_error_code)
+		return {}
+	var intent: Dictionary = {}
+	svc.intent_sink = func(_screen: StringName, args: Dictionary) -> void: intent.merge(args)
+	for a: MyAssignmentModel in svc.assignments:
+		if a.title == title:
+			print("live_world: assignment \"%s\" %s status %s left %d" % [a.title, a.assignment_id, a.status, a.attempts_left])
+			svc.start(a)
+			break
+	return intent
+
+
+## Coroutine: opens the player like the list does and waits until it presents a question (or stops).
+func _open_player(intent: Dictionary) -> Control:
+	var h: Control = await open_screen(&"activity_host", intent)
+	await until(func() -> bool: return h != null and _host_state() != "LOADING" and _host_state() != "IDLE", 30.0)
+	await frames(20)
+	return h
+
+
+func _question() -> QuestionRendererBase:
+	var h: Control = _host()
+	var r: Node = h.get("renderer") as Node if h != null else null
+	return r.get("question") as QuestionRendererBase if r != null and "question" in r else null
+
+
+## The index of the option whose plain text is `text` (-1 when absent).
+func _option_index(q: QuestionRendererBase, text: String) -> int:
+	var options: Array = q.item.render_payload.get("options", []) as Array
+	for i: int in options.size():
+		var o: Dictionary = options[i] as Dictionary
+		if RichText.plain_text(o.get("content", {}) as Dictionary, null).strip_edges() == text:
+			return i
+	return -1
+
+
+## Coroutine: answers the shown question like a student (a tap on a tile; inputs filled through the question's answer
+## model for typed/drag types) and confirms ("Kiểm tra", or the second tap of g1_3); true when the server graded it.
+func _answer(choice: int = 0) -> bool:
+	var h: Control = _host()
+	var q: QuestionRendererBase = _question()
+	if q == null:
+		return false
+	var a: AnswerModel = q.answer
+	match q.item.type:
+		"single_choice", "true_false":
+			q.select_index(choice)
+			await frames(5)
+			if _host_state() == "PRESENTING":
+				q.select_index(choice) # g1_3 confirms with a second tap on the same tile (F098)
+				await frames(5)
+		"multiple_choice":
+			(a as MultipleChoiceAnswer).select_index(choice)
+		"fill_in_blank":
+			for id: String in (a as FillInBlankAnswer).blank_ids():
+				(a as FillInBlankAnswer).set_blank(id, "18")
+		"short_answer":
+			(a as ShortAnswerAnswer).set_text("muoi")
+		"numeric":
+			(a as NumericAnswer).set_text("20")
+		"matching":
+			var m: MatchingAnswer = a as MatchingAnswer
+			for i: int in mini(m.left.size(), m.right.size()):
+				m.pair(m.left[i], m.right[i])
+		"ordering":
+			(a as OrderingAnswer).move_to(0, 0)
+		"drag_drop":
+			var d: DragDropAnswer = a as DragDropAnswer
+			for id: String in d.draggables:
+				for z: String in d.zones:
+					if d.place(id, z):
+						break
+	await frames(5)
+	if _host_state() == "PRESENTING":
+		await h.call("press_primary")
+	return await until(func() -> bool: return _host_state() in ["FEEDBACK", "RESULTS_LATER", "RESULT", "ERROR"], 20.0)
+
+
+func _math_counts() -> Vector2i:
+	var h: Control = _host()
+	var total: int = 0
+	var loaded: int = 0
+	for n: Node in h.find_children("*", "MathInline", true, false):
+		if (n as Control).is_visible_in_tree():
+			total += 1
+			loaded += 1 if bool(n.get("loaded")) else 0
+	return Vector2i(loaded, total)
+
+
+## F063 quickstart §2 #10, #3, #4, #5, #2, #9 on the seeded DEV content (quickstart §6) of hs.an.3a.
+func step_f063() -> void:
+	var formula: Dictionary = await _assignment_intent(F063_FORMULA)
+	var all_types: Dictionary = await _assignment_intent(F063_ALL_TYPES)
+	var manual: Dictionary = await _assignment_intent(F063_MANUAL)
+	check("f063", "seeded_assignments_listed", not formula.is_empty() and not all_types.is_empty() and not manual.is_empty(),
+			"formula %s, all types %s, manual %s" % [not formula.is_empty(), not all_types.is_empty(), not manual.is_empty()])
+	if formula.is_empty():
+		return
+	# #10 — `en` while the activity has only `vi`: the `vi` version + "no English version yet".
+	Settings.set_locale("en-US", false)
+	await frames(10)
+	var h: Control = await _open_player(formula)
+	var label: Label = h.get("_no_translation") as Label
+	var title: Label = h.get("_title") as Label
+	check("f063", "10_en_shows_vi_with_label", label.visible and title.text.contains("[DEV]"),
+			"state %s, title \"%s\", label visible=%s \"%s\"" % [_host_state(), title.text, label.visible, label.text])
+	await shot("f063-10-en_no_translation")
+	await close_screen(&"activity_host")
+	Settings.set_locale("vi-VN", false)
+	await frames(10)
+	# #3 — formulas (SVG) in the stem and as options; #4 — hints; #5 — option feedback.
+	h = await _open_player(formula)
+	var q: QuestionRendererBase = _question()
+	var guard: int = 0
+	# The attempt resumes at the first unanswered item; walk to an unanswered one with a formula option "54" (item 1).
+	var m: Vector2i = _math_counts()
+	check("f063", "03_formula_svg", m.y > 0 and m.x == m.y, "%d/%d formulas rasterised (MathInline.loaded), item %s %s" % [m.x, m.y, q.item.position if q != null else -1, q.item.type if q != null else "-"])
+	await shot("f063-03-formula_stem")
+	var hints: Control = h.get("_hints") as Control
+	var levels: PackedStringArray = []
+	for i: int in 3:
+		hints.call("request")
+		await until(func() -> bool: return not (hints.get("_button") as Button).disabled or bool(hints.get("exhausted")), 10.0)
+		await frames(10)
+		levels.append("%s/%s disabled=%s" % [hints.get("level"), hints.get("total"), hints.call("is_button_disabled")])
+		if i == 1:
+			await shot("f063-04-hint_level2")
+	check("f063", "04_hint_two_levels_then_greyed", int(hints.get("level")) == 2 and bool(hints.call("is_button_disabled")),
+			"; ".join(levels) + "; hints:next sent %d" % recorder.count("POST /learning/activity-attempts/"))
+	await shot("f063-04-hint_exhausted")
+	var wrong: int = _option_index(q, "54") if q != null else -1
+	var graded: bool = await _answer(wrong if wrong >= 0 else 0)
+	var strip: Control = h.get("_feedback") as Control
+	var fb_text: String = (strip.get("_feedback") as RichTextLabel).get_parsed_text() if strip != null else ""
+	var ref: String = String(strip.get("worked_example_ref")) if strip != null else ""
+	check("f063", "05_option_feedback", graded and strip.visible and fb_text.contains("54"),
+			"chose index %d, verdict %s, feedback \"%s\"" % [wrong, strip.call("verdict_kind"), fb_text])
+	check("f063", "05_worked_example_button", not ref.is_empty() and (strip.get("_worked") as Button).visible,
+			"worked_example_ref \"%s\" (chờ bản sửa worked_example_ref when empty)" % ref)
+	await shot("f063-05-option_feedback")
+	# Finish the formula quiz (formula options in items 2 and 4 — screenshots of each).
+	while _host_state() == "FEEDBACK" and guard < 8:
+		guard += 1
+		await h.call("press_primary")
+		await until(func() -> bool: return _host_state() in ["PRESENTING", "RESULT", "RESULTS_LATER", "ERROR"], 20.0)
+		await frames(20)
+		if _host_state() != "PRESENTING":
+			break
+		q = _question()
+		await shot("f063-03-item%d_%s" % [q.item.position, q.item.type])
+		await _answer(0)
+	await until(func() -> bool: return _host_state() in ["RESULT", "RESULTS_LATER", "ERROR"], 30.0)
+	await frames(30)
+	check("f063", "formula_quiz_submitted", _host_state() == "RESULT", _host_state())
+	await shot("f063-08-formula_result")
+	await close_screen(&"activity_host")
+	# #2 — every other question type of the seed (fill_in_blank, short_answer, numeric, matching, ordering, drag_drop).
+	if not all_types.is_empty():
+		h = await _open_player(all_types)
+		var types: PackedStringArray = []
+		guard = 0
+		while _host_state() == "PRESENTING" and guard < 10:
+			guard += 1
+			q = _question()
+			var t: String = q.item.type if q != null else "?"
+			await shot("f063-02-%s" % t)
+			var ok: bool = await _answer(0)
+			var s: Control = h.get("_feedback") as Control
+			types.append("%s:%s" % [t, (s.call("verdict_kind") if ok else "not graded (%s)" % _host_state())])
+			await shot("f063-02-%s_graded" % t)
+			if _host_state() != "FEEDBACK":
+				break
+			await h.call("press_primary")
+			await until(func() -> bool: return _host_state() in ["PRESENTING", "RESULT", "RESULTS_LATER", "ERROR"], 20.0)
+			await frames(20)
+		await until(func() -> bool: return _host_state() in ["RESULT", "RESULTS_LATER", "ERROR"], 30.0)
+		check("f063", "02_all_types_server_graded", _host_state() == "RESULT" and types.size() >= 6 and not ", ".join(types).contains("not graded"), ", ".join(types) + " → " + _host_state())
+		await shot("f063-02-result")
+		await close_screen(&"activity_host")
+	# #9 — result_release = manual: "Kết quả sẽ có khi nhà trường công bố" right after submit.
+	if not manual.is_empty():
+		h = await _open_player(manual)
+		var hidden_hint: bool = not (h.get("_hints") as Control).visible
+		guard = 0
+		while _host_state() in ["PRESENTING", "FEEDBACK"] and guard < 12:
+			guard += 1
+			if _host_state() == "PRESENTING":
+				await _answer(0)
+			else:
+				await h.call("press_primary")
+			await until(func() -> bool: return _host_state() in ["PRESENTING", "FEEDBACK", "RESULT", "RESULTS_LATER", "ERROR"], 20.0)
+			await frames(10)
+		await until(func() -> bool: return _host_state() in ["RESULT", "RESULTS_LATER", "ERROR"], 30.0)
+		await frames(20)
+		var view: Control = h.get("result_view") as Control
+		var later: Label = view.find_child("Later", true, false) as Label if view != null else null
+		check("f063", "09_manual_results_later", _host_state() == "RESULTS_LATER" and later != null and later.is_visible_in_tree(),
+				"%s, \"%s\", no hint button %s" % [_host_state(), later.text if later != null else "-", hidden_hint])
+		await shot("f063-09-results_later")
+		await close_screen(&"activity_host")
+
+
+## F063 quickstart §2 #9 again after the client fixes of 2026-12-06 (batch 3): the manual-release assignment shows no
+## "Gợi ý" (feedback after submit) and, once submitted (or reopened submitted), "Kết quả sẽ có khi nhà trường công bố"
+## even though the attempt has no `result_release` and the review is withheld (200, no score, no item).
+func step_f063_manual() -> void:
+	var manual: Dictionary = await _assignment_intent(F063_MANUAL)
+	check("f063", "09_manual_listed", not manual.is_empty(), manual.get("assignment_id", "-"))
+	if manual.is_empty():
+		return
+	var h: Control = await _open_player(manual)
+	var attempt: AttemptModel = (h.get("service") as LearningService).attempt if h.get("service") != null else null
+	var hint_shown: bool = (h.get("_hints") as Control).visible
+	check("f063", "09_no_hint_button", not hint_shown or _host_state() in ["RESULT", "RESULTS_LATER"],
+			"state %s, feedback_timing \"%s\", result_release \"%s\", hint visible %s" % [_host_state(),
+			attempt.feedback_timing if attempt != null else "-", attempt.result_release if attempt != null else "-", hint_shown])
+	var guard: int = 0
+	while _host_state() in ["PRESENTING", "FEEDBACK"] and guard < 12:
+		guard += 1
+		if _host_state() == "PRESENTING":
+			await _answer(0)
+		else:
+			await h.call("press_primary")
+		await until(func() -> bool: return _host_state() in ["PRESENTING", "FEEDBACK", "RESULT", "RESULTS_LATER", "ERROR"], 20.0)
+		await frames(10)
+	await until(func() -> bool: return _host_state() in ["RESULT", "RESULTS_LATER", "ERROR"], 30.0)
+	await frames(20)
+	var view: Control = h.get("result_view") as Control
+	var later: Label = view.find_child("Later", true, false) as Label if view != null else null
+	check("f063", "09_manual_results_later", _host_state() == "RESULTS_LATER" and later != null and later.is_visible_in_tree(),
+			"%s, \"%s\"; review calls %d" % [_host_state(), tr(later.text) if later != null else "-", Array(recorder.sent).filter(func(l: String) -> bool: return l.ends_with("/review")).size()])
+	await shot("f063-09-results_later-after_fix")
+	await close_screen(&"activity_host")
+
+
+## Quest Tracker on a phone (batch 3, run with --resolution 844x390 / 740x360): the first active quest of the server is
+## tracked; the tracker must stay clear of the player (QuestTracker `player_zone`) and of the left column.
+func step_tracker_phone() -> void:
+	var quest: QuestService = AppState.get_services().quest
+	if quest.quests.is_empty():
+		await quest.refresh()
+	var active: QuestModel = null
+	for q: QuestModel in quest.quests:
+		if q.is_active():
+			active = q
+			break
+	check("tracker", "active_quest", active != null, active.display_name() if active != null else "none")
+	if active == null:
+		return
+	quest.track(active.quest_id)
+	await frames(30)
+	var tracker: Control = hud().get_node_or_null(^"QuestTracker") as Control
+	var rect: Rect2 = tracker.get_global_rect() if tracker != null else Rect2()
+	var screen: Vector2 = tracker.get_viewport_rect().size if tracker != null else Vector2.ZERO
+	var zone_rect: Rect2 = (load("res://scripts/quest/quest_tracker.gd") as GDScript).call("player_zone", screen) as Rect2
+	var left: Control = hud().find_child("NextStep", true, false) as Control
+	check("tracker", "clear_of_player", tracker != null and tracker.visible and not rect.intersects(zone_rect)
+			and not rect.intersects(left.get_global_rect()), "compact %s, canvas %s, tracker %s, player %s" % [AppState.compact,
+			screen, rect, zone_rect])
+	await shot("tracker-phone-%dx%d" % [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y])
+
+
+## F065 quickstart §2 #2: the System Admin gave th-demo-a a published platform video WITHOUT its media; opening it in
+## the player shows `ui.video.not_ready` (start → 422 VIDEO_NOT_READY), no attempt. `--opt.video=<activity id>`.
+func step_f065_not_ready() -> void:
+	var id: String = String(opts.get("video", ""))
+	var h: Control = await _open_player({"activity_id": id, "mode": "practice", "context_type": "free_play", "activity_type": "video_lesson"})
+	var label: Label = h.get("_state_label") as Label
+	var service: LearningService = h.get("service") as LearningService
+	check("f065", "02_video_not_ready", _host_state() == "ERROR" and service.last_error_code == "VIDEO_NOT_READY" and label.text == tr("ui.video.not_ready"),
+			"%s, code %s, \"%s\" (expected \"%s\"), retry visible %s" % [_host_state(), service.last_error_code, label.text, tr("ui.video.not_ready"), (h.get("_retry") as Button).visible])
+	await shot("f065-02-video_not_ready")
+	await close_screen(&"activity_host")
+
+
+## F071 quickstart §2 #2: with History turned off in the school settings `listWorldAreas` has no learning_zone.history
+## (and no gate to it); `--opt.history=off|on` says what the school setting is during this run.
+func step_f071_subject() -> void:
+	var expect_off: bool = String(opts.get("history", "off")) == "off"
+	var w: WorldService = AppState.get_services().world
+	var r: ApiResult = await w.fetch_areas()
+	var ids: PackedStringArray = []
+	var gates: int = 0
+	for a: WorldAreaModel in w.areas:
+		ids.append(a.area_id)
+	var hub: WorldAreaModel = w.area("main_hub")
+	for target: Variant in (hub.portals.values() if hub != null else []):
+		if String(target) == "learning_zone.history":
+			gates += 1
+	var has: bool = ids.has("learning_zone.history")
+	check("f071", "02_history_%s" % ("hidden" if expect_off else "back"), r.ok and has != expect_off,
+			"%d areas, history %s, gates to it %d, trace %s" % [ids.size(), "present" if has else "absent", gates, r.trace_id])
+	var map: Control = await open_screen(&"world_map")
+	await until(func() -> bool: return map != null and map.get("model") != null, 15.0)
+	await frames(20)
+	await shot("f071-02-world_map_history_%s" % ("off" if expect_off else "on"))
+	await close_screen(&"world_map")
+
+
+## F071 quickstart §2 #3: getWorldManifest (version, ETag, bundle sha256) and the name the world map shows for
+## learning_zone.math; the values are kept in <out>/f071_manifest.json so the run after the v2 publish compares them.
+func step_f071_manifest() -> void:
+	var w: WorldService = AppState.get_services().world
+	var m: ApiResult = await w.fetch_manifest()
+	var body: Dictionary = m.body()
+	var sha: int = 0
+	for b: Variant in body.get("bundles", []) as Array:
+		if b is Dictionary and String((b as Dictionary).get("sha256", "")).length() == 64:
+			sha += 1
+	await w.fetch_areas()
+	var math: WorldAreaModel = w.area("learning_zone.math")
+	var name_vi: String = String(math.name.get("vi", "")) if math != null else ""
+	var map: Control = await open_screen(&"world_map")
+	await until(func() -> bool: return map != null and map.get("model") != null, 15.0)
+	await frames(20)
+	var shown: PackedStringArray = []
+	for l: Node in map.find_children("*", "", true, false):
+		var text: String = String(l.get("text")) if (l is Label or l is Button) else ""
+		if (l as Control).is_visible_in_tree() and text.contains("Vương quốc Số"):
+			shown.append(text)
+	var now: Dictionary = {"manifest_version": int(body.get("manifest_version", 0)), "etag": String(m.headers.get("etag", "")),
+			"name_vi": name_vi, "map_labels": shown, "trace": m.trace_id}
+	var path: String = out_dir.path_join("f071_manifest.json")
+	var before: Dictionary = {}
+	if FileAccess.file_exists(path):
+		before = JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary
+	check("f071", "03_manifest_sha256", m.ok and sha > 0, "manifest_version %d, %d bundles with sha256, trace %s" % [now["manifest_version"], sha, m.trace_id])
+	check("f071", "03_manifest_etag_header", not String(now["etag"]).is_empty(), "ETag \"%s\" (response headers %s)" % [now["etag"], str(m.headers.keys())])
+	if before.is_empty() or String(opts.get("manifest", "before")) == "before":
+		check("f071", "03_name_before", not name_vi.is_empty(), "\"%s\", map labels %s" % [name_vi, str(shown)])
+		await shot("f071-03-world_map_v1")
+	else:
+		check("f071", "03_version_up", int(now["manifest_version"]) > int(before["manifest_version"]),
+				"%d → %d, ETag %s → %s" % [before["manifest_version"], now["manifest_version"], before["etag"], now["etag"]])
+		var expect: String = String(opts.get("name", ""))
+		check("f071", "03_new_name_on_next_screen", name_vi == expect and shown.size() > 0 and String(shown[0]).contains(expect),
+				"\"%s\" → \"%s\" (expected \"%s\"), map labels %s" % [before["name_vi"], name_vi, expect, str(shown)])
+		await shot("f071-03-world_map_v2")
+	await close_screen(&"world_map")
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(now))
+	f.close()
+
+
+## Diagnostic of F063 #3: the URL and HTTP status of the formula SVGs of the first formula question (no token sent:
+## math SVGs are public CDN content, ADR-0055).
+func step_f063_math() -> void:
+	var formula: Dictionary = await _assignment_intent(F063_FORMULA)
+	var h: Control = await _open_player(formula)
+	await frames(60)
+	var cache: MathSvgCache = AppState.get_services().math_svg
+	for n: Node in h.find_children("*", "MathInline", true, false):
+		var a: MathAssetRefModel = n.get("asset") as MathAssetRefModel
+		if a == null:
+			continue
+		var url: String = a.url(cache.cdn_base_url)
+		var r: HttpTransport.Response = await cache.transport.send(HTTPClient.METHOD_GET, url, PackedStringArray(["Accept: image/svg+xml"]), "")
+		var sha: String = MathSvgCache.sha256_hex(r.body) if r.body.size() > 0 else ""
+		check("f063", "03_math_asset", r.status == 200 and sha == a.sha256, "loaded=%s url %s → result %d status %d, %d bytes, sha match %s (math_ref \"%s\", svg_url \"%s\", cdn \"%s\")" % [
+				n.get("loaded"), url, r.result, r.status, r.body.size(), sha == a.sha256, a.math_ref, a.svg_url, cache.cdn_base_url])
+	await close_screen(&"activity_host")

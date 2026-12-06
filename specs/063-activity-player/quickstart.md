@@ -53,7 +53,18 @@ Stack compose local (`core-api`/`worker` build `da5fef14`, gateway `http://local
 | 11 | ✅ chiều ngược (cùng phép kiểm): `hs.dung.7a` (`pgd-demo`) đọc attempt của `hs.an.3a` → `404 ATTEMPT_NOT_FOUND`, `LearningService.attempt` rỗng. Lộ lỗi client: mã `ATTEMPT_NOT_FOUND` chưa có khóa dịch → thông báo chung + telemetry `i18n.missing_key`; sửa test-first (`L10n.CODE_ALIASES` → `ui.error.NOT_FOUND`) | `a426ebc71530d162ab16eb304244fdb8` |
 | 12 | ⏳ cần bản build thiếu renderer `simulation` | — |
 
-Còn chờ: các bước ⏳ ở trên (chạy seed §6 trên stack rồi chạy tay 2–5, 9, 10; cắt mạng, thiết bị Android), T034 (DEV-AND-MID1).
+**Lượt 3 — 2026-12-06 04:24–04:50 UTC, client Godot 4.7.2 thật nối stack `bd992c90`** (Compatibility/OpenGL 1280×720, driver TEST-ONLY `src/game/tools/live_world.gd` bước `f063`, `hs.an.3a` đăng nhập mật khẩu 1 lần 04:24:13, các lượt sau vào lại bằng refresh token; phiên lưu ngoài repo đã xóa). Bài giao seed §6: công thức `01a24983-24e5-7034-bd93-508bd51b7d74`, đủ dạng câu `01a24983-267a-7930-b749-2c4151e9bdc7`, manual `01a24983-2779-76b4-b6c5-bb2ae5600561`.
+
+| # | Kết quả | Bằng chứng (trace_id) |
+|---|---|---|
+| 2 | ✅ PC: bài "đủ dạng câu" — `fill_in_blank`, `short_answer`, `numeric` (đúng), `matching`, `ordering`, `drag_drop` (sai) đều gửi được, server chấm; bài công thức phủ `single_choice`, `multiple_choice`, `true_false` → 9/11 dạng trên stack (2 dạng còn lại chỉ có trong fixture/ảnh T035); ⏳ Android chạm-chạm cần thiết bị | submit `8574e69e99e6bed5fb877adc8a75c7b8` |
+| 3 | ❌ **backend**: khối công thức chỉ có `math_ref`, không có `svg_url` (contract `MathAssetRef.svg_url` bắt buộc) → client tự ghép `http://localhost:8090/math/<sha>.svg` → `404`; tệp có ở `/ew-media-public/math/<sha>.svg` (`200`). Cần learning `render_transform.go` điền `svg_url` từ `EW_CDN_BASE_URL` + bucket rồi rebuild; ảnh/audio chưa có trong seed | — |
+| 4 | ✅ "Gợi ý" 1/2 → 2/2, nút mờ, lần bấm thứ 3 không gửi request | hints:next `0d0b36f2dcdaef014f961bd7592f8e40`, `002620ca7e1afde0eb77d7842e830d5b` |
+| 5 | ✅ phản hồi phương án "Chưa đúng: 54 là 6 × 9. Em thử lại nhé."; ⏳ nút "Xem ví dụ mẫu": `worked_example_ref` rỗng ở build `bd992c90` — chờ bản sửa `ab489467` (coordinator rebuild) | submit bài công thức `5f0a875a16708ab09dadb1bd11eeca2e`, review `54bd605f036f652effc0650e700a9755` (Đúng 2/5) |
+| 9 | ❌ lượt đầu: (a) **backend**: `ActivityAttempt` (spec + `AttemptView`) không có `result_release` → client coi là công bố ngay; (b) **client**: review bị giữ (200, `score: null`, `items: []`) hiện "Kết quả học tập" rỗng; (c) **client**: nút "Gợi ý" hiện dù server chỉ cho gợi ý với FeedbackTiming `immediate`. (b), (c) đã sửa test-first ([STUDENT_GAME_UX_LEARNING §3.5](../../docs/05-ux/STUDENT_GAME_UX_LEARNING.md#35-trạng-thái); `test_activity_result`, `test_hint_panel` đỏ → xanh) | submit `5a73d470c5e2b042c58de1cb8652a19f`, review `37408d43f47cfb10507f8db9a613b0e5` |
+| 10 | ❌ **backend**: `attempt_commands.go displayLanguage()` lưu ngôn ngữ **đã phục vụ** nên `attemptview.Render(..., a.DisplayLanguage)` luôn `translation_missing=false` → ở `en` tiêu đề vẫn bản `vi` nhưng không có nhãn "Chưa có bản tiếng Anh"; cần sửa backend (lưu ngôn ngữ yêu cầu hoặc so với ngôn ngữ phục vụ) + test | — |
+
+Còn chờ: các bước ⏳ ở trên (chạy seed §6 trên stack rồi sửa backend cho 3, 9a, 10 rồi chạy lại; 5 sau bản sửa `ab489467`; cắt mạng, thiết bị Android), T034 (DEV-AND-MID1).
 
 ## 6. Dữ liệu seed DEV cho các kịch bản (2026-12-06)
 

@@ -3690,6 +3690,9 @@ msgstr ""
 msgid "ui.minigame.mark_saved"
 msgstr ""
 
+msgid "ui.minigame.not_available"
+msgstr ""
+
 msgid "ui.minigame.not_completed"
 msgstr ""
 
@@ -3766,6 +3769,9 @@ msgid "ui.notification.inbox.empty"
 msgstr ""
 
 msgid "ui.notification.inbox.empty.common"
+msgstr ""
+
+msgid "ui.notification.inbox.empty.no_assignments"
 msgstr ""
 
 msgid "ui.notification.inbox.load_failed"

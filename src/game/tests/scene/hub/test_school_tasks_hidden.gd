@@ -168,6 +168,39 @@ func test_inbox_lists_no_school_work_while_hidden() -> void:
 	inbox.call("close")
 
 
+## Live run 2026-12-06 (batch 3): with the flag off the empty inbox still said "…hoặc nhà trường giao bài". The empty
+## state follows the flag: off → only friends are named; on → the F123 sentence with school work.
+func _empty_inbox_text(on: Variant) -> String:
+	_set_flag(on)
+	h.http.clear(NotificationFixtures.ROUTE_LIST)
+	NotificationFixtures.script(h.http, true)
+	var runner: GdUnitSceneRunner = scene_runner(INBOX)
+	await runner.simulate_frames(2)
+	var inbox: Control = runner.scene() as Control
+	inbox.call("open", {})
+	await runner.simulate_frames(8)
+	var empty: Control = inbox.find_child("Empty", true, false) as Control
+	assert_bool(empty.visible).is_true()
+	var texts: PackedStringArray = []
+	for l: Node in empty.find_children("*", "Label", true, false):
+		texts.append(tr((l as Label).text))
+	inbox.call("close")
+	return " ".join(texts)
+
+
+func test_empty_inbox_does_not_mention_school_work_while_hidden() -> void:
+	for state: Variant in [false, null]:
+		var text: String = await _empty_inbox_text(state)
+		assert_str(text).override_failure_message("%s: %s" % [state, text]).is_equal(tr("ui.notification.inbox.empty.no_assignments"))
+		assert_str(text).not_contains("nhà trường")
+
+
+func test_empty_inbox_mentions_school_work_when_on() -> void:
+	var text: String = await _empty_inbox_text(true)
+	assert_str(text).is_equal(tr("ui.notification.inbox.empty"))
+	assert_str(text).contains("nhà trường giao bài")
+
+
 # ---------- Zone board (F141-AC-07) ----------
 
 func test_hub_board_is_hidden_and_no_refresh_while_hidden() -> void:

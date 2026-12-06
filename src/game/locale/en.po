@@ -1035,6 +1035,9 @@ msgstr "not yet"
 msgid "ui.minigame.mark_saved"
 msgstr "saved"
 
+msgid "ui.minigame.not_available"
+msgstr "This game isn't open for you yet. Come back later!"
+
 msgid "ui.minigame.not_completed"
 msgstr "Not completed yet, play again!"
 
@@ -1097,6 +1100,9 @@ msgstr "You have a new notification"
 
 msgid "ui.notification.inbox.empty"
 msgstr "No notifications yet. When a friend invites you or your school gives you a task, it will show up here."
+
+msgid "ui.notification.inbox.empty.no_assignments"
+msgstr "No notifications yet. When a friend invites you or there is news, it will show up here."
 
 msgid "ui.notification.inbox.load_failed"
 msgstr "Couldn't load your notifications. Tap Try again."

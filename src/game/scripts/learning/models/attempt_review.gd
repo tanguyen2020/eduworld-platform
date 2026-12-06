@@ -65,6 +65,12 @@ static func from_dict(data: Dictionary) -> AttemptReviewModel:
 	return r
 
 
+## The server holds the result back (results released later: 200 with no score and no item) — the screen says
+## "kết quả công bố sau", not an empty "Kết quả học tập" (STUDENT_GAME_UX_LEARNING §3.5, live run 2026-12-06).
+func is_withheld() -> bool:
+	return not has_score and items.is_empty()
+
+
 ## Items the server marked correct.
 func correct_count() -> int:
 	var n: int = 0

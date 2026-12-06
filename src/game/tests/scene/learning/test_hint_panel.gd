@@ -107,6 +107,31 @@ func test_exam_like_modes_have_no_hints() -> void:
 	assert_bool(AttemptModel.from_dict(LearningFixtures.fresh_attempt()).hints_allowed()).is_true()
 
 
+## Live run 2026-12-06 (F063 quickstart #9): the server opens hints only with immediate feedback (ACTIVITY_ENGINE §8.3,
+## domain `Attempt.HintsAllowed`); an assignment with `feedback_timing = after_submit`/`after_close` showed "Gợi ý"
+## and answered `403 HINTS_NOT_ALLOWED`. The button follows the feedback timing; an attempt without it (older server)
+## keeps the button and the server still decides.
+func test_hints_follow_the_feedback_timing() -> void:
+	for timing: String in ["after_submit", "after_close", "never"]:
+		var data: Dictionary = LearningFixtures.fresh_attempt()
+		data["feedback_timing"] = timing
+		assert_bool(AttemptModel.from_dict(data).hints_allowed()).override_failure_message(timing).is_false()
+	for timing: String in ["immediate", ""]:
+		var data: Dictionary = LearningFixtures.fresh_attempt()
+		data["feedback_timing"] = timing
+		assert_bool(AttemptModel.from_dict(data).hints_allowed()).override_failure_message(timing).is_true()
+
+
+func test_host_hides_hints_when_feedback_comes_later() -> void:
+	var data: Dictionary = LearningFixtures.fresh_attempt()
+	data["mode"] = "assignment"
+	data["feedback_timing"] = "after_submit"
+	var host: Control = await _host(data)
+	assert_bool((host.get_node("%HintPanel") as Control).visible).is_false()
+	assert_int(h.http.count(LearningFixtures.ROUTE_HINT)).is_equal(0)
+	host.call("close")
+
+
 func test_host_hint_flow_and_exhausted() -> void:
 	var host: Control = await _host(LearningFixtures.fresh_attempt())
 	var panel: VBoxContainer = host.get_node("%HintPanel") as VBoxContainer

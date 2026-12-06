@@ -161,6 +161,29 @@ func test_reopened_unreleased_attempt_asks_the_review_once() -> void:
 	host.call("close")
 
 
+## Live run 2026-12-06 (F063 quickstart #9): the attempt does not carry `result_release` (older server), so the host asks
+## the review; the server withholds it (200 with `score: null` and no item) — that is "kết quả công bố sau", never an
+## empty "Kết quả học tập" (STUDENT_GAME_UX_LEARNING §3.5).
+func test_withheld_review_shows_results_later() -> void:
+	var host: Control = await _host()
+	h.http.reply(LearningFixtures.ROUTE_START, 201, LearningFixtures.attempt_with_types(["true_false"]))
+	await host.call("open", {"activity_id": LearningFixtures.ACTIVITY_ID})
+	var done: Dictionary = LearningFixtures.submitted("submitted", "")
+	done.erase("result_release")
+	h.http.reply(LearningFixtures.ROUTE_SUBMIT, 200, done)
+	var withheld: Dictionary = LearningFixtures.review()
+	for key: String in ["score", "max_score", "score_scaled"]:
+		withheld[key] = null
+	for key: String in ["items", "weak_objectives", "recommendations", "section_scores"]:
+		withheld[key] = []
+	h.http.reply(LearningFixtures.ROUTE_REVIEW, 200, withheld)
+	await _finish(host)
+	assert_int(h.http.count(LearningFixtures.ROUTE_REVIEW)).is_equal(1)
+	assert_int(int(host.get("state"))).is_equal(7)
+	assert_bool(bool((host.get("result_view") as Control).get("results_later"))).is_true()
+	host.call("close")
+
+
 func test_immediate_release_shows_the_review_and_practice_starts_with_the_recommendation() -> void:
 	var host: Control = await _host()
 	h.http.reply(LearningFixtures.ROUTE_START, 201, LearningFixtures.attempt_with_types(["true_false"]))

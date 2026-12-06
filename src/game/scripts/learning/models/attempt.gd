@@ -9,6 +9,9 @@ const STATUS_SUBMITTED: String = "submitted"
 const STATUS_GRADED: String = "graded"
 const STATUS_EXPIRED: String = "expired"
 const RELEASE_IMMEDIATE: String = "immediate"
+## Hints open only with immediate feedback (ACTIVITY_ENGINE §8.3, domain `Attempt.HintsAllowed`); an empty value (older
+## server) keeps the button and the server still decides with `403 HINTS_NOT_ALLOWED`.
+const FEEDBACK_IMMEDIATE: String = "immediate"
 ## Modes without hints (ACTIVITY_ENGINE §8.3, F063-AC-16): the hint button is hidden.
 const NO_HINT_MODES: PackedStringArray = ["exam", "diagnostic", "competition"]
 ## `saved_responses[].hints_revealed` maximum (contract).
@@ -115,6 +118,8 @@ func results_immediate() -> bool:
 
 ## Hints may be asked in this mode (the server still decides with HINTS_NOT_ALLOWED / HINTS_EXHAUSTED).
 func hints_allowed() -> bool:
+	if not feedback_timing.is_empty() and feedback_timing != FEEDBACK_IMMEDIATE:
+		return false
 	return not mode in NO_HINT_MODES
 
 

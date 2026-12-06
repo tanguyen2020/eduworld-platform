@@ -118,6 +118,9 @@ func start(intent: Dictionary) -> void:
 		if service.last_error_code in LearningService.ACCESS_DENIED_CODES:
 			close()
 			return
+		if service.last_status == 404:
+			_show_not_available()
+			return
 		_show_error(service.last_error_code, start.bind(intent))
 		return
 	await play(s)
@@ -512,6 +515,19 @@ func _show_error(code: String, retry: Callable) -> void:
 	_set_state(State.ERROR)
 	_state_label.text = L10n.error_text(code) if not code.is_empty() else tr("ui.activity_player.error_load")
 	_retry.visible = retry.is_valid()
+
+
+## `startMiniGame` answered 404 (not given to the student, removed…): asking again gives the same answer, so there is
+## no "Thử lại" — only "Quay lại", focused (STUDENT_GAME_UX_LEARNING §3.5, MINIGAME_ENGINE §5).
+func _show_not_available() -> void:
+	_retry_action = Callable()
+	_set_state(State.ERROR)
+	_state_label.text = tr("ui.minigame.not_available")
+	_retry.visible = false
+	# Nothing was played: no "0 điểm" bar and no second way out next to "Quay lại".
+	_hud.visible = false
+	if _back.visible:
+		_back.grab_focus.call_deferred()
 
 
 func _show_fatal(code: String) -> void:

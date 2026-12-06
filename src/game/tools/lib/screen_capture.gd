@@ -68,6 +68,9 @@ const SCREENS: PackedStringArray = [
 	# F064 T029: the Exam Zone — rules (results after close), runner (question 1 answered, question 3 flagged), the
 	# submit confirmation, the released result and "results pending".
 	"exam_rules", "exam_runner", "exam_confirm", "exam_result", "exam_results_pending",
+	# Live run 2026-12-06 (batch 3): a mini-game that does not exist for the student (`404`) — "not available", only
+	# "Quay lại" (STUDENT_GAME_UX_LEARNING §3.5).
+	"minigame_not_available",
 ]
 ## F138: TEST-ONLY looks of the students around the player in `hub_crowd` (catalog codes; display only).
 const CROWD: Array = [
@@ -877,6 +880,20 @@ func _exam_after_submit(status: int, body: Dictionary) -> Node:
 
 func _screen_exam_result() -> Node:
 	return await _exam_after_submit(200, ExamFixtures.result())
+
+
+func _screen_minigame_not_available() -> Node:
+	await _sign_in()
+	var host: Control = (load("res://scenes/minigames/MiniGameHost.tscn") as PackedScene).instantiate() as Control
+	host.set("services", AppState.services)
+	host.set("grade_band", _band)
+	get_tree().root.add_child(host)
+	_harness.http.reply(MiniGameFixtures.ROUTE_START, 404, {"type": "about:blank", "title": "Not found", "status": 404,
+			"code": "NOT_FOUND", "trace_id": "0123456789abcdef0123456789abcdef"})
+	host.call("open", {"minigame_config_id": MiniGameFixtures.CONFIG_ID})
+	for i: int in 30:
+		await get_tree().process_frame
+	return host
 
 
 func _screen_exam_results_pending() -> Node:

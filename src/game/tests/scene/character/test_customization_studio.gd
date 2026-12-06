@@ -233,3 +233,37 @@ func test_close_emits_closed_and_drops_unsaved_changes() -> void:
 	assert_int(closed.size()).is_equal(1)
 	assert_bool(studio.visible).is_false()
 	assert_bool(model.has_changes()).is_false()
+
+
+## Live run 2026-12-06 (batch 3): the Wardrobe preview showed the character small (~a quarter of its stage). The camera
+## frames the chibi like AvatarPreview3D / the S02 stage (STUDENT_GAME_UX_CORE §6a "nhân vật chibi chiếm gần hết
+## khung"): the whole character is inside the preview and at least 60 % of its height, at PC and phone sizes.
+func test_preview_shows_the_character_large_and_whole() -> void:
+	var root_size: Vector2i = get_tree().root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(844, 390)]:
+		get_tree().root.size = size
+		var opened: Array = await _open("g1_3")
+		var runner: GdUnitSceneRunner = opened[0]
+		var studio: Control = opened[1]
+		await runner.simulate_frames(4)
+		var camera: Camera3D = studio.find_child("Camera3D", true, false) as Camera3D
+		var rig: Node3D = studio.find_child("AvatarRig", true, false) as Node3D
+		var view: Vector2 = Vector2(camera.get_viewport().get_visible_rect().size)
+		var box: AABB = AABB()
+		var first: bool = true
+		for node: Node in rig.find_children("*", "VisualInstance3D", true, false):
+			var vi: VisualInstance3D = node as VisualInstance3D
+			if not vi.is_visible_in_tree():
+				continue
+			var b: AABB = vi.global_transform * vi.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		assert_bool(first).override_failure_message("no mesh in the rig").is_false()
+		var top: Vector2 = camera.unproject_position(Vector3(0.0, box.end.y, 0.0))
+		var feet: Vector2 = camera.unproject_position(Vector3(0.0, box.position.y, 0.0))
+		var share: float = (feet.y - top.y) / view.y
+		var where: String = "%dx%d: character %.0f→%.0f px of %.0f (%.0f %%)" % [size.x, size.y, top.y, feet.y, view.y, share * 100.0]
+		assert_float(share).override_failure_message(where).is_greater_equal(0.6)
+		assert_bool(top.y >= 0.0 and feet.y <= view.y).override_failure_message(where).is_true()
+		studio.call("close")
+	get_tree().root.size = root_size

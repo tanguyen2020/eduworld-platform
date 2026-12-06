@@ -335,7 +335,7 @@ func _show_results(after_submit: bool) -> void:
 	var review: AttemptReviewModel = await service.review()
 	if not visible or result_view == null:
 		return
-	if review == null:
+	if review == null or review.is_withheld():
 		result_view.call("show_results_later", granted)
 		_set_state(State.RESULTS_LATER)
 		return

@@ -63,6 +63,9 @@ var pending: PendingWrites = PendingWrites.new()
 var offline: bool = false
 ## Code of the last failure (`NETWORK_ERROR`, `HTTP_503`, Problem code…), empty after a success.
 var last_error_code: String = ""
+## HTTP status of the last failure (0 = network or none); `404` tells "this does not exist for you" apart from a
+## refusal that may change on the next try (MiniGameHost "not available" state, STUDENT_GAME_UX_LEARNING §3.5).
+var last_status: int = 0
 ## Heartbeats on the wire. The submit waits until they are answered: a heartbeat and a submit racing on the same
 ## attempt made the server answer the submit `409 ATTEMPT_ALREADY_SUBMITTED` while it was still open (live 2026-12-05).
 var progress_in_flight: int = 0
@@ -510,6 +513,7 @@ func _queue(req: ApiRequest, position: int) -> void:
 ## Records a failure; a 404 or a session-ending 403 drops the attempt (no data of it may stay on screen).
 func _failed(result: ApiResult) -> void:
 	last_error_code = result.code if not result.code.is_empty() else ApiResult.CODE_INVALID_RESPONSE
+	last_status = result.status
 	last_trace_id = result.trace_id
 	if result.status == 404:
 		attempt = null

@@ -1035,6 +1035,9 @@ msgstr "chưa đúng"
 msgid "ui.minigame.mark_saved"
 msgstr "đã lưu"
 
+msgid "ui.minigame.not_available"
+msgstr "Trò chơi này chưa mở cho em. Em quay lại sau nhé!"
+
 msgid "ui.minigame.not_completed"
 msgstr "Chưa hoàn thành, em chơi lại nhé!"
 
@@ -1097,6 +1100,9 @@ msgstr "Em có một thông báo mới"
 
 msgid "ui.notification.inbox.empty"
 msgstr "Chưa có thông báo nào. Khi bạn bè mời em hoặc nhà trường giao bài, thông báo sẽ hiện ở đây."
+
+msgid "ui.notification.inbox.empty.no_assignments"
+msgstr "Chưa có thông báo nào. Khi bạn bè mời em hoặc có tin mới, thông báo sẽ hiện ở đây."
 
 msgid "ui.notification.inbox.load_failed"
 msgstr "Chưa tải được thông báo. Em bấm Thử lại nhé."
