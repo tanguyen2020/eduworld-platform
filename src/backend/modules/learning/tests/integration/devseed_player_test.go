@@ -61,6 +61,9 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 		strings.Contains(quiz.raw, `"latex"`) || strings.Contains(quiz.raw, "Em nhớ 7 × 7") || strings.Count(quiz.raw, `"math_ref":"math/`) < 9 {
 		t.Fatalf("formula quiz render (5 items, math_ref without LaTeX, no hint nor answer data): %s", quiz.raw)
 	}
+	if bad, seen := formulasWithoutSVGURL(quiz.raw); seen < 9 || len(bad) > 0 {
+		t.Fatalf("formula quiz items: %d math blocks, without their CDN svg_url: %v", seen, bad)
+	}
 	id := quiz.str("attempt_id")
 	// F063-AC-15, AC-16: 2 levels in order, then HINTS_EXHAUSTED.
 	for level := 1; level <= 2; level++ {
@@ -88,6 +91,8 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 		strings.Count(l.raw, "objective_ids") != 1 || len(answerKeysIn(l.raw)) > 0 {
 		// F149-AC-01, AC-02, AC-04, AC-14: the 3 steps of the seeded worked example, the formula of step 1 as math_ref.
 		t.Fatalf("student lesson worked examples: %s", l.raw)
+	} else if bad, seen := formulasWithoutSVGURL(l.raw); seen != 1 || len(bad) > 0 {
+		t.Fatalf("worked example formula without its CDN svg_url: %v", bad)
 	}
 	ex := must(t, c.start(t, hsAn, first.Activities["all-types"].String(), nil, nil), http.StatusCreated, "start all types")
 	types := map[string]bool{}

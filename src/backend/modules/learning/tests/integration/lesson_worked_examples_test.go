@@ -92,6 +92,9 @@ func TestStudentLessonWorkedExamples(t *testing.T) {
 	if ref, _ := m["math_ref"].(string); m["type"] != "math" || !strings.HasPrefix(ref, "math/") || m["speech_text"] != "ba phần tư" {
 		t.Fatalf("formula of step 2: %v", m)
 	}
+	if bad, seen := formulasWithoutSVGURL(g.raw); seen == 0 || len(bad) > 0 {
+		t.Fatalf("worked example formulas without their CDN svg_url (%d seen): %v", seen, bad)
+	}
 	vs, _ := wes[1]["steps"].([]any)
 	if len(vs) != 3 || vs[0].(map[string]any)["audio_ref"] != audio || vs[1].(map[string]any)["audio_ref"] != gone {
 		t.Fatalf("steps of we_voiced: %v", wes[1])

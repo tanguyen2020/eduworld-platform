@@ -8432,7 +8432,7 @@ components:
         worked_examples:
           type: array
           maxItems: 100
-          description: 'Ví dụ mẫu từng bước của chính version bài trả về (khối worked_example theo thứ tự khối; CONTENT_MODEL §9.2, F149) — an toàn hiển thị: công thức là `math_ref` + `speech_text`, không LaTeX, không objective_ids, không khối khác; vắng khi version không có ví dụ'
+          description: 'Ví dụ mẫu từng bước của chính version bài trả về (khối worked_example theo thứ tự khối; CONTENT_MODEL §9.2, F149) — an toàn hiển thị: công thức là `math_ref` + `svg_url` + `speech_text`, không LaTeX, không objective_ids, không khối khác; vắng khi version không có ví dụ'
           items:
             $ref: '#/components/schemas/WorkedExampleView'
       example:
@@ -8470,6 +8470,7 @@ components:
                       text: 'Số cam bằng 6 lấy 3 lần:'
                     - type: math
                       math_ref: math/5f2b0c3e8d1a4f6b9c7e2d0a1b3c5e7f9a8b6d4c2e0f1a3b5c7d9e8f6a4b2c0d.svg
+                      svg_url: https://cdn.example.invalid/ew-media-public/math/5f2b0c3e8d1a4f6b9c7e2d0a1b3c5e7f9a8b6d4c2e0f1a3b5c7d9e8f6a4b2c0d.svg
                       speech_text: sáu nhân ba bằng mười tám
               - content:
                   blocks:
@@ -8578,7 +8579,7 @@ components:
         - blocks
       description: |
         richContent cho người học (question.schema.json#/$defs/richContent, cùng hình dạng đề bài của render payload câu hỏi): `blocks[]` và
-        `audio_ref` tùy chọn. Khối `math` đã biến đổi thành `{type: math, math_ref: "math/<sha256>.svg", speech_text}` từ math_assets đã lưu
+        `audio_ref` tùy chọn. Khối `math` đã biến đổi thành `{type: math, math_ref: "math/<sha256>.svg", svg_url, speech_text}` (svg_url = URL CDN tuyệt đối của SVG, bucket ew-media-public) từ math_assets đã lưu
         của version — không có `latex` hay SVG gốc (ADR-0055); công thức thiếu bản render mất `latex` và không có `math_ref` (client bỏ qua khối).
       properties:
         blocks:

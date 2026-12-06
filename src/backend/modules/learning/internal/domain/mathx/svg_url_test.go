@@ -54,6 +54,13 @@ func TestWithSVGURL(t *testing.T) {
 	if WithSVGURL(nil, testURL) != nil {
 		t.Error("nil stays nil")
 	}
+	raw := RawWithSVGURL(json.RawMessage(`{"blocks":[{"type":"math","math_ref":"`+key+`"}]}`), testURL)
+	if !strings.Contains(string(raw), `"svg_url":"https://cdn.test/ew-media-public/`+key+`"`) {
+		t.Errorf("raw rich content: %s", raw)
+	}
+	if got := RawWithSVGURL(json.RawMessage(`{"blocks":[]}`), testURL); string(got) != `{"blocks":[]}` {
+		t.Errorf("content without formula changed: %s", got)
+	}
 }
 
 // ActivityRender.math_assets (MathAssetRef, ADR-0055): the stored formulas of the version ({latex, svg_asset,

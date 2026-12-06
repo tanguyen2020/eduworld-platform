@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/attemptview"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/command"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/query"
@@ -233,7 +234,7 @@ func newCurEnv(ctx context.Context, t *testing.T, opts ...envOpt) *curEnv {
 	handlers.ActivityTypes = query.ActivityTypes{Registry: registry}
 	// F030: the attempt engine with an adjustable clock (TEST clock, never in a binary).
 	clk := &testClock{t: time.Now().UTC()}
-	delivery := query.Delivery{Session: e.read, Reader: read.Delivery{}, Registry: question.Full(), Schema: schema}
+	delivery := query.Delivery{Session: e.read, Reader: read.Delivery{}, Registry: question.Full(), Schema: schema, MathURL: attemptview.MathURL(testSigner)}
 	att := command.Attempts{UoW: e.uow, Store: write.AttemptRepo{}, Learning: write.LearningEventWriter{}, Events: write.Publisher{W: e.writer},
 		Docs: write.DocRepo{}, Questions: write.QuestionRepo{}, Delivery: delivery, Students: read.SchoolSettings{}, Registry: registry,
 		Clock: clk.Now, Metrics: observability.AttemptCounter{}, Subjects: write.NewSubjectCodes(), Rate: o.rate, AnswerRate: o.answerRate,

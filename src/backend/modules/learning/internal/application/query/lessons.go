@@ -15,6 +15,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/read"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/lesson"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/media"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
@@ -118,12 +119,14 @@ func (q Lessons) workedExamples(ctx context.Context, body json.RawMessage) ([]dt
 		now = q.Clock()
 	}
 	assets := map[uuid.UUID]media.Asset{}
+	// Each formula also carries the CDN URL of its SVG in the public bucket (F063-AC-18, ADR-0055 §5), as the attempt items.
+	svg := attemptview.MathURL(q.Signer)
 	out := make([]dto.WorkedExampleView, 0, len(examples))
 	for _, e := range examples {
-		v := dto.WorkedExampleView{ID: e.ID, Title: e.Title, Problem: e.Problem, SelfExplainPrompt: e.SelfExplainPrompt,
-			Steps: make([]dto.WorkedExampleStepView, 0, len(e.Steps))}
+		v := dto.WorkedExampleView{ID: e.ID, Title: e.Title, Problem: mathx.RawWithSVGURL(e.Problem, svg),
+			SelfExplainPrompt: mathx.RawWithSVGURL(e.SelfExplainPrompt, svg), Steps: make([]dto.WorkedExampleStepView, 0, len(e.Steps))}
 		for _, s := range e.Steps {
-			v.Steps = append(v.Steps, dto.WorkedExampleStepView{Content: s.Content, AudioRef: s.AudioRef})
+			v.Steps = append(v.Steps, dto.WorkedExampleStepView{Content: mathx.RawWithSVGURL(s.Content, svg), AudioRef: s.AudioRef})
 		}
 		if q.Media != nil && q.Signer != nil {
 			keys := e.MediaKeys()

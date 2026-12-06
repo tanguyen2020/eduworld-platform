@@ -69,3 +69,20 @@ func AssetRefs(raw json.RawMessage, url func(key string) string) []AssetRef {
 	}
 	return out
 }
+
+// RawWithSVGURL is WithSVGURL on an encoded rich content (a worked example problem, step or prompt, F149): raw is
+// returned unchanged when it is empty, not JSON or has no stored formula.
+func RawWithSVGURL(raw json.RawMessage, url func(key string) string) json.RawMessage {
+	if len(raw) == 0 || url == nil || !strings.Contains(string(raw), `"math_ref"`) {
+		return raw
+	}
+	var v any
+	if json.Unmarshal(raw, &v) != nil {
+		return raw
+	}
+	b, err := json.Marshal(WithSVGURL(v, url))
+	if err != nil {
+		return raw
+	}
+	return b
+}

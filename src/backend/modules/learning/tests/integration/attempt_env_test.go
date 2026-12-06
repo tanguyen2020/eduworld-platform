@@ -152,3 +152,32 @@ func (c *curEnv) studentOf(ctx context.Context, sub string) context.Context {
 
 // authzPrincipal is the principal of a demo user of the test.
 func authzPrincipal(c *curEnv, sub string) authz.Principal { return authz.NewPrincipal(c.users[sub]) }
+
+// formulasWithoutSVGURL returns the math blocks (type math + math_ref) of a response whose svg_url is not the CDN URL of
+// their SVG in the public bucket (F063-AC-18, ADR-0055 §5: <EW_CDN_BASE_URL>/ew-media-public/math/<sha256>.svg), and the
+// number of math blocks seen.
+func formulasWithoutSVGURL(raw string) (bad []map[string]any, seen int) {
+	var v any
+	_ = json.Unmarshal([]byte(raw), &v)
+	var rec func(x any)
+	rec = func(x any) {
+		switch t := x.(type) {
+		case map[string]any:
+			if ref, ok := t["math_ref"].(string); ok && t["type"] == "math" {
+				seen++
+				if want, _ := testSigner.URL("ew-media-public", ref, time.Time{}); t["svg_url"] != want {
+					bad = append(bad, t)
+				}
+			}
+			for _, e := range t {
+				rec(e)
+			}
+		case []any:
+			for _, e := range t {
+				rec(e)
+			}
+		}
+	}
+	rec(v)
+	return bad, seen
+}

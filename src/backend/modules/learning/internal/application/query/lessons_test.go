@@ -142,6 +142,10 @@ func TestGetLessonWorkedExamples(t *testing.T) {
 	if !strings.Contains(string(we.Steps[0].Content), `"math_ref":"`+lsSVG+`"`) || !strings.Contains(string(we.Steps[0].Content), `"speech_text":"bảy nhân tám"`) {
 		t.Errorf("formula of step 1: %s", we.Steps[0].Content)
 	}
+	// F063-AC-18 (ADR-0055 §5): the formula also carries the CDN URL of its SVG in the public bucket.
+	if !strings.Contains(string(we.Steps[0].Content), `"svg_url":"https://cdn.example.invalid/`+lsSVG) {
+		t.Errorf("svg_url of the formula of step 1: %s", we.Steps[0].Content)
+	}
 	if !strings.Contains(string(we.SelfExplainPrompt), "Vì sao lại cộng thêm 7?") || !strings.Contains(string(we.Problem), "7 × 7 = 49") {
 		t.Errorf("problem %s / prompt %s", we.Problem, we.SelfExplainPrompt)
 	}
@@ -160,8 +164,12 @@ func TestGetLessonWorkedExamples(t *testing.T) {
 	if got := byID[lsImage]; got != "image https://cdn.example.invalid/media/b1/webp_1024.webp?exp="+exp+"&sig=x" {
 		t.Errorf("image entry %q", got)
 	}
-	if len(buckets) != 2 || buckets[0] != media.BucketPrivate {
-		t.Errorf("signed buckets %v", buckets)
+	count := map[string]int{}
+	for _, b := range buckets {
+		count[b]++
+	}
+	if count[media.BucketPrivate] != 2 || count[media.BucketPublic] != 1 {
+		t.Errorf("signed buckets %v, want the 2 private media and the public formula", buckets)
 	}
 	// AC-04: no answer field, LaTeX, block objective or other block reaches the response.
 	b, _ := json.Marshal(out)
