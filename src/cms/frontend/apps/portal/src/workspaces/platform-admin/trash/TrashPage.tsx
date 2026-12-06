@@ -2,7 +2,7 @@
 // `resource_type` and the tenant filter (`tenant_ids[]`), columns Tenant / deleted by / deleted at / reason; "Khôi phục"
 // asks for a reason (3–1000) then restoreTrashItem (Idempotency-Key, X-Tenant-Id = tenant of the item). A row with
 // `restorable = false` or a `409 CONFLICT` answer shows "Đã có bản ghi mới cùng mã". There is no "Xóa vĩnh viễn".
-import { Alert, App as AntApp, Button, Table, Tooltip, Typography } from 'antd';
+import { Alert, App as AntApp, Button, Table, theme, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +22,7 @@ import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
 export function TrashPage({ title, description }: { title: string; description?: string }) {
   const { t } = useTranslation();
   const { message } = AntApp.useApp();
+  const { token } = theme.useToken();
   const [resourceType, setResourceType] = useState<ResourceType>('question');
   const list = useTrash(resourceType);
   const directory = useTenantDirectory();
@@ -70,6 +71,9 @@ export function TrashPage({ title, description }: { title: string; description?:
       <ListToolbar label={t('platform.trash.toolbar')}>
         <SearchSelect
           aria-label={t('platform.trash.resourceType')}
+          // wide enough for the longest type label, popup sized to its labels: "Bài giao mẫu" is never cut while searching
+          style={{ minWidth: token.controlHeightLG * 6 }}
+          popupMatchSelectWidth={false}
           value={resourceType}
           onChange={setResourceType}
           options={TRASH_TYPES.map((x) => ({ value: x, label: t(`platform.resourceType.${x}`) }))}

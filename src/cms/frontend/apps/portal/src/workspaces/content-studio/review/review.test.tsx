@@ -40,6 +40,7 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     const req = backend.calls('GET', '/cms/learning/review-tasks')[0]!;
     expect(req.search).not.toContain('tenant_ids');
     expect(req.headers['x-tenant-id']).toBe(A);
+    expect(pageContent().queryByRole('columnheader', { name: 'Tenant' })).toBeNull(); // tenant staff: no Tenant column (§2.5)
     fireEvent.mouseDown(pageContent().getByRole('combobox', { name: 'Luồng duyệt' }));
     expect(await screen.findByTitle('Của trường / đơn vị')).toBeInTheDocument();
     expect(screen.queryByTitle('Nội dung EduWorld')).toBeNull();
@@ -94,6 +95,7 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     // "Tenant (đọc)", listContentReviewTasks): the tenant tasks are listed once a tenant is picked in the filter
     expect(await findInPage('button', { name: 'Bài platform' })).toBeInTheDocument();
     expect(pageContent().queryByRole('button', { name: 'Câu 1' })).toBeNull();
+    expect(pageContent().queryByRole('columnheader', { name: 'Tenant' })).toBeNull(); // platform lane only: no Tenant column
     const queue = () => backend.calls('GET', '/cms/learning/review-tasks');
     expect(queue().every((r) => !r.search.includes('tenant_ids') && !r.headers['x-tenant-id'])).toBe(true);
     tenantFilterStore.set([A]); // the System Admin picks TH Demo A in the topbar tenant filter
@@ -118,6 +120,19 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     expect(pageContent().getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ việc duyệt luồng Nội dung EduWorld.');
     tenantFilterStore.set([A]);
     await waitFor(() => expect(pageContent().queryByRole('note')).toBeNull());
+  });
+
+  it('ADMIN_PORTAL §2.5: a System Admin with a tenant filter sees a Tenant column with the tenant name (never the id); the tenant reviewer has none (AC-12/AC-15 test)', async () => {
+    const perms = [...TENANT_CONTENT_PERMS, 'platform.cross_tenant.read'];
+    const base = contentAccount('sa.admin', null, perms, '0193a4d2-1111-7000-8000-000000000003');
+    const account = { ...base, perms: { ...base.perms, [A]: { workspaces: ['content_studio' as const], permissions: perms } } };
+    tenantFilterStore.set([A]); // the topbar filter lists the tenant lane of TH Demo A
+    await renderPublishing('/content-studio/reviews', { account, setup: (m) => seed(m) });
+    const row = (await findInPage('button', { name: 'Câu 1' })).closest('tr')!;
+    expect(await findInPage('columnheader', { name: 'Tenant' })).toBeInTheDocument();
+    expect(await within(row).findByText('TH Demo A')).toBeInTheDocument();
+    expect(within(row).getByText('Trường')).toBeInTheDocument(); // tenant type next to the name
+    expect(row).not.toHaveTextContent(A);
   });
 
   it('AC-13: the author of the version gets no decision buttons', async () => {

@@ -4,14 +4,16 @@
 // Idempotency-Key and X-Tenant-Id = tenant of the item (none for platform data); restorable=false / 409 → "Đã có bản
 // ghi mới cùng mã"; no "Xóa vĩnh viễn" anywhere. Backend = MOCK (src/test/platform-backend.ts).
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { stopPortals, TENANTS } from '../../../test/portal-harness';
+import { findInPage, preloadWorkspaces, stopPortals, TENANTS } from '../../../test/portal-harness';
 import { IDS, renderPlatform } from '../../../test/platform-backend';
 
 // whole-portal flows with several Ant Design selects and dialogs are slow on the throttled shared CPU (2 workers max)
 vi.setConfig({ testTimeout: 300_000 });
 configure({ asyncUtilTimeout: 30_000 });
+// the Platform Administration chunk, cold, can keep the first test on the page skeleton under load (TEST_STRATEGY §3)
+beforeAll(() => preloadWorkspaces('platform_admin'));
 
 afterEach(() => {
   stopPortals();
@@ -78,6 +80,22 @@ describe('Thùng rác mọi tenant (F057-AC-09)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Xác nhận' }));
     await waitFor(() => expect(backend.calls('POST', `/admin/trash/question/${IDS.trashPlatform}:restore`)).toHaveLength(1));
     expect(backend.calls('POST', `/admin/trash/question/${IDS.trashPlatform}:restore`)[0]!.headers['x-tenant-id']).toBeUndefined();
+  });
+
+  it('resource-type filter: a token min width and a popup sized to its labels ("Bài giao mẫu" not cut while searching)', async () => {
+    await renderPlatform('/platform-admin/trash');
+    await findInPage('cell', { name: 'Câu hỏi bảng nhân 7' });
+    const combo = await findInPage('combobox', { name: 'Loại dữ liệu' });
+    const select = combo.closest<HTMLElement>('.ant-select')!;
+    // the width comes from the theme token (controlHeightLG × n), never a hard-coded px in the TSX
+    expect(select.style.minWidth).toMatch(/^\d+px$/);
+    expect(parseInt(select.style.minWidth, 10)).toBeGreaterThanOrEqual(200);
+    fireEvent.mouseDown(combo);
+    fireEvent.change(combo, { target: { value: 'bài giao' } });
+    const option = await screen.findByTitle('Bài giao mẫu');
+    const popup = option.closest<HTMLElement>('.ant-select-dropdown')!;
+    // popupMatchSelectWidth={false}: the popup is not forced to the select width, so long labels keep their full text
+    expect(popup.style.width).toBe('');
   });
 });
 

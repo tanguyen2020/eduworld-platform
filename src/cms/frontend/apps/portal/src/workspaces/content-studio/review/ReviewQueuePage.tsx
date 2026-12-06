@@ -2,17 +2,20 @@
 // content type and "giao cho tôi", with the submission time (ICT) and the overdue warning (`content_review_sla_days`);
 // selection → bulk approval (≤ `content_review_bulk_max`). A tenant reviewer sees exactly what the API returns for
 // the session tenant (no `tenant_ids`, no platform lane option); the System Admin filters tenants in the topbar (none
-// picked = lane `platform_learning` only, said by a scope note — ADMIN_PORTAL §2.5).
+// picked = lane `platform_learning` only, said by a scope note — ADMIN_PORTAL §2.5). With a tenant selection (tenant
+// lane of those tenants) the System Admin gets the Tenant column (name + type from listTenants, never the id).
 // Cards below 768 px (reading, opening a task and deciding work on every breakpoint).
 import { Button, Flex, Switch, Tag, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ActionGate } from '../../../permissions/ActionGate';
+import { useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
+import { useCrossTenantScope } from '../../../shared/tenancy/useCrossTenantScope';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ResponsiveTable } from '../../../shell/ResponsiveTable';
-import { TenantScopeHint } from '../../../shell/TenantControls';
+import { TenantScopeHint, useTenantColumn } from '../../../shell/TenantControls';
 import { formatIct } from '../release/releaseOptions';
 import { useContentAccess } from '../shared/access';
 import { ALL_CONTENT_TYPES, type ContentType } from '../shared/contentTypes';
@@ -30,6 +33,11 @@ function ReviewQueue({ title, description }: { title: string; description?: stri
   const { platform } = useContentAccess();
   const [f, setF] = useState<ReviewFilters>({});
   const q = useReviewTasks(f);
+  const scope = useCrossTenantScope();
+  const byTenant = scope.crossTenant && scope.filter.length > 0;
+  const tenants = useTenantOptions('', byTenant);
+  const tenantNames = useMemo(() => new Map((tenants.data ?? []).map((x) => [x.tenant_id, x])), [tenants.data]);
+  const tenantColumn = useTenantColumn<Row>(tenantNames);
   const [selected, setSelected] = useState<string[]>([]);
   // the tasks of a bulk run are frozen when the dialog opens (the queue refreshes while items get approved)
   const [bulk, setBulk] = useState<ReviewTask[] | null>(null);
@@ -51,6 +59,7 @@ function ReviewQueue({ title, description }: { title: string; description?: stri
     { key: 'type', title: t('content_studio.review.col.type'), render: (_, x) => t(`content_studio.contentType.${x.content_type}`) },
     { key: 'version', title: t('content_studio.release.col.version'), render: (_, x) => t('content_studio.release.v', { version: x.version }) },
     { key: 'lane', title: t('content_studio.review.col.lane'), render: (_, x) => t(`content_studio.review.lane.${x.lane}`) },
+    ...(byTenant && tenantColumn ? [tenantColumn] : []),
     { key: 'submitted', title: t('content_studio.review.col.submitted'), render: (_, x) => formatIct(x.submitted_at) },
     {
       key: 'due',
