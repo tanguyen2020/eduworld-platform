@@ -38,6 +38,11 @@ static func from_dict(data: Dictionary) -> ActivityRenderModel:
 	if payload is Dictionary:
 		r.render_payload = QuestionRenderModel.strip_answer_keys(payload) as Dictionary
 	r.math_assets = MathAssetRefModel.list_from(data.get("math_assets"))
+	# ADR-0111: the formulas written in the title and instructions (placeholders of `math_assets`) are read as their
+	# speech text — both are shown as plain labels.
+	var formulas: Dictionary = MathText.lookup_of(r.math_assets)
+	r.title = MathText.plain(r.title, formulas)
+	r.instructions = MathText.plain(r.instructions, formulas)
 	var raw_media: Variant = data.get("media", [])
 	if raw_media is Array:
 		for item: Variant in (raw_media as Array):

@@ -60,6 +60,9 @@ var grading: bool = false
 func setup(question: QuestionRenderModel, ctx: RendererContext) -> void:
 	item = question
 	context = ctx
+	# ADR-0111: the formula tables of the item (stem, options, payload) for the placeholders of its texts.
+	if ctx != null:
+		MathText.collect(question.render_payload, ctx.math_lookup)
 	answer = _make_answer()
 	answer.setup(question.render_payload)
 	answer.changed.connect(_on_answer_changed)
@@ -310,18 +313,29 @@ func _plain(rich: Variant) -> String:
 	return RichText.plain_text(rich, context)
 
 
-## A choice card for an option content (text in the attempt language; its first formula, if any, as the icon —
-## the speech text stands in until the SVG is ready). The tile's badge carries its keyboard number (`1–6`, F097).
+## A choice card for an option content (text in the attempt language; its first formula block, if any, as the icon —
+## the speech text stands in until the SVG is ready). A text that is one formula written inline is shown the same
+## way; formulas written among words are drawn at their place over the tile (MathTileLabel, ADR-0111). The tile's
+## badge carries its keyboard number (`1–6`, F097).
 func _make_choice(content: Variant, toggle: bool, index: int = -1) -> Button:
 	var b: Button = Button.new()
 	b.toggle_mode = toggle
 	_style_tile(b, maxi(index, 0), index >= 0)
-	var text: String = RichText.text_without_math(content, context)
+	var lookup: Dictionary = RichText.lookup_of(content, context)
+	var raw: String = RichText.text_without_math(content, context, true)
 	var formulas: Array[MathAssetRefModel] = RichText.math_of(content)
+	var alone: MathAssetRefModel = MathText.only_formula(raw, lookup)
+	if alone != null:
+		formulas.push_front(alone)
+		raw = ""
+	var text: String = MathText.plain(raw, lookup)
 	if text.is_empty() and not formulas.is_empty():
 		text = formulas[0].fallback_text()
 	b.text = text
-	if not formulas.is_empty() and context != null and context.math != null:
+	var math: MathSvgCache = context.math if context != null else null
+	if MathText.has_placeholder(raw):
+		MathTileLabel.attach(b, raw, lookup, math, text)
+	elif not formulas.is_empty() and math != null:
 		_load_icon(b, formulas[0])
 	return b
 

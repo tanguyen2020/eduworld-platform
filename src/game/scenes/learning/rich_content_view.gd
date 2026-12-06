@@ -14,6 +14,8 @@ var label_variation: StringName = &""
 var media_lookup: Callable = Callable()
 var formulas: Array[MathInline] = []
 var images: Array[TextureRect] = []
+## Texts whose formulas are drawn at their place (ADR-0111).
+var inline_labels: Array[RichTextLabel] = []
 
 
 func show_content(rich: Dictionary, ctx: RendererContext, item: QuestionRenderModel = null) -> void:
@@ -21,6 +23,9 @@ func show_content(rich: Dictionary, ctx: RendererContext, item: QuestionRenderMo
 		child.queue_free()
 	formulas.clear()
 	images.clear()
+	inline_labels.clear()
+	# ADR-0111: formulas written inside the texts are placeholders; their table is `math_assets` of the content.
+	MathText.collect(rich, ctx.math_lookup)
 	for block: Dictionary in RichText.blocks_of(rich):
 		_add_block(block, ctx, item)
 
@@ -28,13 +33,13 @@ func show_content(rich: Dictionary, ctx: RendererContext, item: QuestionRenderMo
 func _add_block(block: Dictionary, ctx: RendererContext, item: QuestionRenderModel) -> void:
 	match String(block.get("type", "")):
 		"paragraph", "callout":
-			_add_label(ctx.text(block.get("text")), label_variation)
+			_add_text(ctx.raw_text(block.get("text")), label_variation, ctx)
 		"heading":
-			_add_label(ctx.text(block.get("text")), &"HeadingLabel")
+			_add_text(ctx.raw_text(block.get("text")), &"HeadingLabel", ctx)
 		"list":
 			if block.get("items") is Array:
 				for entry: Variant in (block["items"] as Array):
-					_add_label("• " + ctx.text(entry), label_variation)
+					_add_text("• " + ctx.raw_text(entry), label_variation, ctx)
 		"table":
 			if block.get("rows") is Array:
 				for row: Variant in (block["rows"] as Array):
@@ -66,6 +71,32 @@ func _add_block(block: Dictionary, ctx: RendererContext, item: QuestionRenderMod
 			images.append(rect)
 			if not url.is_empty() and ctx.media != null:
 				_load_image(rect, url, ctx.media)
+
+
+## A text: a Label, or — when formulas are written inside it — a RichTextLabel that looks like that Label (same Theme
+## font, size and colour of the variation) with each formula's SVG at its place (ADR-0111).
+func _add_text(raw: String, variation: StringName, ctx: RendererContext) -> void:
+	if not MathText.has_placeholder(raw):
+		_add_label(raw, variation)
+		return
+	if MathText.plain(raw, ctx.math_lookup).is_empty():
+		return
+	var label: RichTextLabel = RichTextLabel.new()
+	label.fit_content = true
+	label.scroll_active = false
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.selection_enabled = false
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.tooltip_text = MathText.plain(raw, ctx.math_lookup)
+	add_child(label)
+	inline_labels.append(label)
+	_fill_inline(label, raw, ctx, MathText.style_of(self, "Label", variation))
+
+
+func _fill_inline(label: RichTextLabel, raw: String, ctx: RendererContext, style: Dictionary) -> void:
+	if not await MathText.append_to(label, raw, ctx.math_lookup, ctx.math, Callable(), style):
+		math_failed.emit()
 
 
 func _add_label(text: String, variation: StringName) -> void:

@@ -39,10 +39,15 @@ func show_formula(formula: MathAssetRefModel, cache: MathSvgCache) -> void:
 
 
 ## Coroutine: appends `formula` inline into `label` (SVG image, or its speech text on failure). Returns false on failure.
-static func append_to(label: RichTextLabel, formula: MathAssetRefModel, cache: MathSvgCache) -> bool:
+## `color` / `px` (optional): the colour and font size of the words around it when the label's text is styled from
+## another Theme type (MathText.style_of); by default the label's own Theme colour and size.
+static func append_to(label: RichTextLabel, formula: MathAssetRefModel, cache: MathSvgCache,
+		color: Color = Color(0, 0, 0, 0), px: int = 0) -> bool:
 	var tex: Texture2D = null
 	if cache != null:
-		tex = await cache.texture(formula, MathSvgCache.scale_for(font_px(label), screen_scale()), text_color(label))
+		var tint: Color = color if color.a > 0.0 else text_color(label)
+		var size: int = px if px > 0 else font_px(label)
+		tex = await cache.texture(formula, MathSvgCache.scale_for(size, screen_scale()), tint)
 	if not is_instance_valid(label):
 		return false
 	if tex == null:

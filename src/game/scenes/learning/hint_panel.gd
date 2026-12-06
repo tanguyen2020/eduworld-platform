@@ -63,8 +63,14 @@ func show_hint(hint: HintResultModel, math: MathSvgCache) -> void:
 	_intro.visible = true
 	_text.visible = true
 	_text.clear()
-	_text.add_text(hint.text)
 	_render()
+	# ADR-0111: the formulas of the hint are placeholders at their place, `math_assets` is their table.
+	if MathText.has_placeholder(hint.text) or hint.math_assets.is_empty():
+		if not await MathText.append_to(_text, hint.text, MathText.lookup_of(hint.math_assets), math):
+			math_failed.emit()
+		return
+	# A server before ADR-0111 sends the formulas after the text.
+	_text.add_text(hint.text)
 	for formula: MathAssetRefModel in hint.math_assets:
 		if formula.is_block():
 			_text.newline()

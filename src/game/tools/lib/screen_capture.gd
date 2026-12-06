@@ -18,7 +18,8 @@ const SIZES: Dictionary = {
 const SCREENS: PackedStringArray = [
 	"splash", "update_required", "update_required_web", "update_required_teacher", "login", "login_busy", "login_busy_cancel", "login_error_busy", "resume", "curfew", "character",
 	"hub", "hub_onboarding", "hub_onboarding_step2", "hub_offline", "journal", "activity", "activity_selected",
-	"activity_feedback", "activity_incorrect", "activity_feedback_math", "activity_hint", "activity_multiple", "activity_true_false",
+	"activity_feedback", "activity_incorrect", "activity_feedback_math", "activity_inline_math",
+	"activity_inline_math_feedback", "activity_hint", "activity_multiple", "activity_true_false",
 	"activity_fill_blank", "activity_numeric", "activity_matching", "activity_ordering", "activity_drag_drop",
 	# Phone layout of the question renderers (STUDENT_GAME_UX_LEARNING §3.3a): matching and ordering after one press of
 	# "Xem thêm" (the rest of the cards).
@@ -760,8 +761,13 @@ func _screen_about() -> Node:
 	return world
 
 
-func _activity_host(types: PackedStringArray = []) -> Control:
+## given (optional): the attempt to open instead of the contract example; its formula SVGs are served at once.
+func _activity_host(types: PackedStringArray = [], given: Dictionary = {}) -> Control:
 	await _sign_in()
+	if not given.is_empty():
+		var cdn: String = (AppState.services as ServiceLocator).math_svg.cdn_base_url
+		_harness.http.reply_bytes("GET %s/math/*" % cdn, 200, LearningFixtures.math_svg())
+		_harness.http.reply_bytes(LearningFixtures.ROUTE_MATH, 200, LearningFixtures.math_svg())
 	var host: Control = (load("res://scenes/learning/ActivityHost.tscn") as PackedScene).instantiate() as Control
 	host.set("services", AppState.services)
 	host.set("client_version", AuthHarness.VERSION)
@@ -769,6 +775,8 @@ func _activity_host(types: PackedStringArray = []) -> Control:
 	get_tree().root.add_child(host)
 	var attempt: Dictionary = LearningFixtures.fresh_attempt() if types.is_empty() \
 			else LearningFixtures.attempt_with_types(types)
+	if not given.is_empty():
+		attempt = given
 	_harness.http.reply(LearningFixtures.ROUTE_START, 201, attempt)
 	_harness.http.reply(LearningFixtures.ROUTE_HINT, 200, LearningFixtures.hint())
 	_harness.http.reply(LearningFixtures.ROUTE_RESPOND, 200, LearningFixtures.response_result_correct())
@@ -851,6 +859,58 @@ func _screen_activity_feedback_math() -> Node:
 	for i: int in 30:
 		await get_tree().process_frame
 	return host
+
+
+## ADR-0111: formulas written in the middle of a sentence (`[[math:<sha256>]]` + a `math_assets` table, no LaTeX) are
+## drawn at their place — in the stem and the answer tiles (the chosen tile in its "pressed" colour).
+func _screen_activity_inline_math() -> Node:
+	var host: Control = await _inline_math_host()
+	await _select(host, 1)
+	for i: int in 10:
+		await get_tree().process_frame
+	return host
+
+
+## ADR-0111: … and in the option feedback and the explanation after a wrong answer.
+func _screen_activity_inline_math_feedback() -> Node:
+	var sha: String = LearningFixtures.MATH_SHA
+	var host: Control = await _inline_math_host()
+	await _select(host, 3)
+	var data: Dictionary = LearningFixtures.response_result()
+	(data["feedback"] as Dictionary)["option_id"] = "o_d"
+	(data["feedback"] as Dictionary)["text"] = "Gần đúng rồi! [[math:%s]] là một phân số, em tính tiếp xem được mấy quả nhé." % sha
+	(data["feedback"] as Dictionary)["math_assets"] = _inline_math_table()
+	data["explanation"] = "Chia 8 quả thành 4 phần bằng nhau, mỗi phần 2 quả; [[math:%s]] là 3 phần nên được 6 quả." % sha
+	data["explanation_math_assets"] = _inline_math_table()
+	host.call("_apply_result", ResponseResultModel.from_dict(data))
+	for i: int in 30:
+		await get_tree().process_frame
+	return host
+
+
+func _inline_math_table() -> Array:
+	var sha: String = LearningFixtures.MATH_SHA
+	return [{"math_id": sha, "sha256": sha, "speech_text": "ba phần tư",
+		"svg_url": "https://cdn.example.invalid/math/%s.svg" % sha}]
+
+
+## One single_choice item: "Mẹ cho em [[math]] số cam đó" in the stem, a tile with words around a formula, a tile
+## that is the formula alone.
+func _inline_math_host() -> Control:
+	var sha: String = LearningFixtures.MATH_SHA
+	var table: Array = _inline_math_table()
+	var attempt: Dictionary = LearningFixtures.attempt_with_types(PackedStringArray(["single_choice"]))
+	var payload: Dictionary = ((attempt["items"] as Array)[0] as Dictionary)["render_payload"] as Dictionary
+	payload["stem"] = {"blocks": [{"type": "paragraph",
+		"text": "Mẹ có 8 quả cam. Mẹ cho em [[math:%s]] số cam đó. Em được mấy quả cam?" % sha}],
+		"math_assets": table}
+	payload["shuffle_options"] = false
+	var texts: PackedStringArray = ["6 quả", "Lấy [[math:%s]] của 8 là 6 quả" % sha, "4 quả", "[[math:%s]]" % sha]
+	var options: Array = payload["options"] as Array
+	for i: int in options.size():
+		(options[i] as Dictionary)["content"] = {"blocks": [{"type": "paragraph", "text": texts[i]}],
+			"math_assets": table}
+	return await _activity_host([], attempt)
 
 
 ## F149: a wrong answer, then "Xem ví dụ giải từng bước" with the getLesson example (`lesson` = {} → `404`).

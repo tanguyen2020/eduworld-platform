@@ -85,6 +85,12 @@ func verdict_icon() -> String:
 
 func _fill(label: RichTextLabel, text: String, formulas: Array[MathAssetRefModel], math: MathSvgCache) -> void:
 	label.clear()
+	# ADR-0111: the formulas are placeholders at their place in the text, `formulas` is their table.
+	if MathText.has_placeholder(text) or formulas.is_empty():
+		if not await MathText.append_to(label, text, MathText.lookup_of(formulas), math):
+			math_failed.emit()
+		return
+	# A server before ADR-0111 sends the formulas after the text.
 	label.add_text(text)
 	var started: bool = not text.is_empty()
 	for formula: MathAssetRefModel in formulas:
