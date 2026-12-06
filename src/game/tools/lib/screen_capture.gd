@@ -65,6 +65,9 @@ const SCREENS: PackedStringArray = [
 	# wording with school work on).
 	"f141_hub_off", "f141_hub_on", "f141_journal_off", "f141_journal_on", "f141_onboarding_off",
 	"f141_notifications_off", "f141_common_chat", "f141_common_journal_on",
+	# F064 T029: the Exam Zone — rules (results after close), runner (question 1 answered, question 3 flagged), the
+	# submit confirmation, the released result and "results pending".
+	"exam_rules", "exam_runner", "exam_confirm", "exam_result", "exam_results_pending",
 ]
 ## F138: TEST-ONLY looks of the students around the player in `hub_crowd` (catalog codes; display only).
 const CROWD: Array = [
@@ -816,6 +819,68 @@ func _screen_activity_ordering() -> Node:
 
 func _screen_activity_drag_drop() -> Node:
 	return await _one_type("drag_drop")
+
+
+# ---------- F064 T029: Exam Zone (ExamFixtures on FakeHttp) ----------
+
+func _exam_lobby(release: String = "after_close") -> Control:
+	await _sign_in()
+	var lobby: Control = (load("res://scenes/exam/ExamLobby.tscn") as PackedScene).instantiate() as Control
+	lobby.set("services", AppState.services)
+	lobby.set("grade_band", _band)
+	get_tree().root.add_child(lobby)
+	_harness.http.reply(ExamFixtures.ROUTE_SESSION, 200, ExamFixtures.session("free", release))
+	await lobby.call("open", {"exam_session_id": ExamFixtures.SESSION_ID, "assignment_id": ExamFixtures.ASSIGNMENT_ID})
+	return lobby
+
+
+func _exam_runner(release: String = "after_close") -> Control:
+	var lobby: Control = await _exam_lobby(release)
+	_harness.http.reply(ExamFixtures.ROUTE_START, 201,
+			ExamFixtures.attempt(5, [{"position": 1, "response": {"option_id": "o_b"}}]))
+	_harness.http.reply(ExamFixtures.ROUTE_SAVE, 204)
+	await lobby.call("start_exam")
+	var runner: Control = lobby.get("runner") as Control
+	if runner != null:
+		runner.call("go_to", 2)
+		runner.call("toggle_flag")
+	return lobby
+
+
+func _screen_exam_rules() -> Node:
+	return await _exam_lobby()
+
+
+func _screen_exam_runner() -> Node:
+	return await _exam_runner()
+
+
+func _screen_exam_confirm() -> Node:
+	var lobby: Control = await _exam_runner()
+	var runner: Control = lobby.get("runner") as Control
+	if runner != null:
+		runner.call("ask_submit")
+	return lobby
+
+
+func _exam_after_submit(status: int, body: Dictionary) -> Node:
+	var lobby: Control = await _exam_runner("immediate")
+	var runner: Control = lobby.get("runner") as Control
+	_harness.http.reply(ExamFixtures.ROUTE_SUBMIT, 200, ExamFixtures.submit_result("graded"))
+	_harness.http.reply(ExamFixtures.ROUTE_RESULT, status, body)
+	if runner != null:
+		(runner.find_child("SubmitConfirm", true, false) as Control).call("confirm")
+	for i: int in 40:
+		await get_tree().process_frame
+	return lobby
+
+
+func _screen_exam_result() -> Node:
+	return await _exam_after_submit(200, ExamFixtures.result())
+
+
+func _screen_exam_results_pending() -> Node:
+	return await _exam_after_submit(403, ExamFixtures.problem(403, ExamService.CODE_RESULTS_NOT_RELEASED))
 
 
 # ---------- F069: progression, economy, achievements, solo challenge ----------

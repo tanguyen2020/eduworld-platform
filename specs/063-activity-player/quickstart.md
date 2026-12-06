@@ -36,3 +36,21 @@ godot --headless --path src/game -s addons/gdUnit4/bin/GdUnitCmdTool.gd -a res:/
 ## 4. Bằng chứng cần nộp
 
 - Kết quả GdUnit4 (pass/fail), video/ảnh 11 dạng câu trên PC + mobile, ảnh công thức ở 2 DPI, trace_id của start/respond/submit, báo cáo FPS activity player trên DEV-AND-MID1.
+
+## 5. Bằng chứng chạy trên backend thật (2026-12-06)
+
+Stack compose local (`core-api`/`worker` build `da5fef14`, gateway `http://localhost:9080/api/v1`), Godot 4.7.2 headless, `EDUWORLD_IT_CLIENT_VERSION=0.1.0`, phiên lưu ngoài repo (`EDUWORLD_IT_SESSION_DIR`, đã xóa sau khi chạy). Lệnh: `godot --headless --path src/game -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -c -a res://tests/integration/learning/test_activity_flow.gd` → **1/1 PASSED** (T016). Đăng nhập mật khẩu: `hs.an.3a` 1 lần, `hs.dung.7a` 1 lần; các lượt sau vào lại bằng refresh token.
+
+| # | Kết quả | Bằng chứng (trace_id) |
+|---|---|---|
+| 1 | ✅ phần API: `listMyAssignments` → bài giao activity `quiz` "[DEV] Luyện bảng nhân" của `hs.an.3a` → `startActivityAttempt` (mode `assignment`) tiếp tục attempt đang làm; khung player + thế giới tạm dừng: scene test `test_activity_host.gd` (không có hình thật ở headless) | `d51c06fc381df376f66adbfb6a11a8c9` (list), `fcf8aedea89c4f9eb7cd53b43d525a22` (start) |
+| 2 | ✅ một phần: bài DEV có 3 câu `single_choice` — mọi câu gửi được, server chấm (`is_correct` từ server); 11 dạng câu chỉ có trong fixture (ảnh `screenshots/`, T035); ⏳ Android chạm-chạm cần thiết bị | `a4a1be841df02176936cecd9ebd24b0e`, `37294a43850f3d3590cb9f0e9f06fce7` (`responses` 200; một lượt `429 RATE_LIMITED` được ApiClient tự thử lại — test trả lời nhanh hơn học sinh thật) |
+| 3, 4, 5, 10 | ⏳ seed DEV chưa có câu công thức/ảnh/audio, câu 2 cấp gợi ý, phương án sai có `feedback`, bài chỉ có bản `vi` cho kịch bản này — phủ bằng scene test + ảnh fixture (T027, T035); chạy tay khi có nội dung | — |
+| 6 | ⏳ cắt mạng thật (toxiproxy/thiết bị) — phủ bằng `test_pending_writes.gd`, `test_activity_host.gd` | — |
+| 7 | ✅ một phần: attempt đang làm từ lượt trước được mở lại, câu đã lưu (vị trí 1) không gửi lại; thoát giữa chừng/`:pause` bằng tay ⏳ | `fcf8aedea89c4f9eb7cd53b43d525a22` |
+| 8 | ✅ nộp → `graded`; nộp lại (mô phỏng retry) → `409 ATTEMPT_ALREADY_SUBMITTED`, client đọc lại attempt và coi là thành công (F063-AC-21) | `5afb065914ba31a92593e3ee96e8ddfe` (submit 200), `45b6bd31f4566045670f90812f8dfddd` (409), `6bfa39aba5071442824bb23431ae060f` (GET) |
+| 9 | ⏳ bài DEV là `practice`/`immediate`; bài `manual` cần nhân sự giao | — |
+| 11 | ✅ chiều ngược (cùng phép kiểm): `hs.dung.7a` (`pgd-demo`) đọc attempt của `hs.an.3a` → `404 ATTEMPT_NOT_FOUND`, `LearningService.attempt` rỗng. Lộ lỗi client: mã `ATTEMPT_NOT_FOUND` chưa có khóa dịch → thông báo chung + telemetry `i18n.missing_key`; sửa test-first (`L10n.CODE_ALIASES` → `ui.error.NOT_FOUND`) | `a426ebc71530d162ab16eb304244fdb8` |
+| 12 | ⏳ cần bản build thiếu renderer `simulation` | — |
+
+Còn chờ: các bước ⏳ ở trên (nội dung DEV đủ dạng, cắt mạng, thiết bị Android), T034 (DEV-AND-MID1).
