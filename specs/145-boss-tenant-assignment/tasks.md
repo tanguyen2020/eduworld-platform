@@ -110,7 +110,7 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 |---|---|
 | F145-AC-01 | `TestRoutingBoss`, `TestRoutingCoversResourceTypeEnum` (identity domain), `TestBossTenantAssignmentsFacade` (game contract) |
 | F145-AC-02, AC-06 | `TestF145BossAssignments` (identity), `TestF145BossAssignmentThroughFacade` (game) |
-| F145-AC-03 | như trên (409 `CONTENT_NOT_PUBLISHED`; boss không tồn tại → 422 theo Clarification [Proposed]) |
+| F145-AC-03 | như trên (409 `CONTENT_NOT_PUBLISHED`; boss không tồn tại → 422 theo Clarification [Confirmed]) |
 | F145-AC-04, AC-05 | `TestF145BossAssignmentThroughFacade` (TC-TEN-019, TC-TEN-001) + `TestF145BossAssignments` |
 | F145-AC-07, AC-08 | `TestF145BossAssignments` |
 | F145-AC-09, AC-10 | `TestF145BossAssignmentsDenied` (TC-TEN-004) |
