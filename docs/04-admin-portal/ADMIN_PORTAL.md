@@ -462,7 +462,7 @@ Nguyên tắc bổ sung:
 | Hạng mục | Người dùng tenant | System Admin |
 |---|---|---|
 | Phạm vi | Luôn đúng **một** tenant của phiên; không có dropdown tenant; tham số `tenant_ids` gửi lên bị bỏ qua | Mọi tenant |
-| Bộ lọc tenant | — | **Dropdown tìm kiếm tenant** trên mọi màn hình có dữ liệu theo tenant: tìm theo mã/tên, **mặc định "Tất cả tenant"**, chọn **nhiều** tenant; lựa chọn lưu theo phiên làm việc (per-viewer) |
+| Bộ lọc tenant | — | **Dropdown tìm kiếm tenant** trên mọi màn hình có dữ liệu theo tenant: tìm theo mã/tên, **mặc định "Tất cả tenant"**, chọn **nhiều** tenant; lựa chọn lưu theo phiên làm việc (per-viewer). Ngoại lệ: màn **Người dùng** và **Nhật ký toàn hệ thống** chưa chọn tenant = chỉ bản ghi platform (nhân sự platform / audit `tenant_id IS NULL`, ghi rõ trên màn) vì API không có truy vấn "lấy tất cả" (AGENTS R8; ngữ nghĩa khi vắng `tenant_ids` của từng operation: [API_DESIGN](../07-backend/API_DESIGN.md)) |
 | Danh sách | Không có cột tenant | Luôn có cột **Tenant** (tên + loại `school`/`unit`/`common`); với tenant `unit` có thêm cột Trường |
 | Thao tác ghi | Ghi vào tenant của phiên | Luôn chọn **một tenant đích** (form bắt buộc trường "Tenant") hoặc phạm vi **Platform** cho dữ liệu dùng chung. Không có ghi hàng loạt "tất cả tenant" ngầm định |
 | API | Mọi request gửi `X-Tenant-Id` = tenant phiên (ADR-0065); `tenant_ids` bị bỏ qua; header hoặc `tenant_id` khác tenant phiên → `403 TENANT_MISMATCH` | List: **không** gửi `X-Tenant-Id`, nhận `tenant_ids[]`; ghi: `X-Tenant-Id` = tenant đích (thiếu → `400 TENANT_HEADER_REQUIRED`) |

@@ -1141,6 +1141,10 @@ paths:
             minLength: 2
             maxLength: 100
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (platform.cross_tenant.read) khi không gửi `X-Tenant-Id`: lọc theo một hoặc nhiều tenant (CrossTenantScope,
+            audit `cross_tenant.accessed`). Không có `X-Tenant-Id` thì **bắt buộc**: vắng mặt → `403 PERMISSION_DENIED` (không liệt kê
+            trường của mọi tenant, OQ F057-4). Người dùng tenant (và System Admin gửi `X-Tenant-Id`) gửi tham số này bị bỏ qua — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -1552,6 +1556,10 @@ paths:
       x-internal: true
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin (`platform.sis_connection.manage` + `platform.cross_tenant.read`): lọc theo một hoặc nhiều tenant
+            (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt = phạm vi platform (`tenant_id IS NULL`); SIS connection luôn thuộc
+            một tenant nên kết quả rỗng — không có truy vấn connection của mọi tenant (AGENTS R8).
         - name: provider_kind
           in: query
           schema:
@@ -1909,6 +1917,10 @@ paths:
       parameters:
         - $ref: '#/components/parameters/TenantIdHeaderOptional'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Nhân sự platform (`platform.sis_connection.manage` + `platform.cross_tenant.read`) không gửi `X-Tenant-Id`: lọc theo một hoặc
+            nhiều tenant (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt = phạm vi platform (`tenant_id IS NULL`); issue luôn
+            thuộc một tenant nên kết quả rỗng (AGENTS R8). Người dùng tenant gửi tham số này bị bỏ qua (luôn khóa vào tenant của phiên) — ADR-0027 §6.
         - name: school_id
           in: query
           schema:
@@ -2341,6 +2353,9 @@ paths:
           schema:
             $ref: '#/components/schemas/ResourceType'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Chỉ System Admin: lọc theo một hoặc nhiều tenant. Vắng mặt = mọi tenant `active` + dữ liệu platform, qua CrossTenantScope
+            tường minh có audit `cross_tenant.accessed` (F045-AC-01). Không có `X-Tenant-Id` trên route này — ADR-0027 §6.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -2669,6 +2684,10 @@ paths:
           schema:
             $ref: '#/components/schemas/AccountSource'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc người có membership trong một hoặc nhiều tenant (cần thêm `platform.cross_tenant.read`, thiếu → `403 PERMISSION_DENIED`;
+            CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt = **chỉ nhân sự platform** (`primary_tenant_id = null`), không phải
+            mọi tenant (AGENTS R8, OQ F059-1).
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -2844,6 +2863,9 @@ paths:
           schema:
             $ref: '#/components/schemas/PermissionScopeKind'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Thêm role tùy biến của một hoặc nhiều tenant (cần `platform.cross_tenant.read`, CrossTenantScope). Vắng mặt = chỉ role có
+            `tenant_id = null` (role platform và role tenant dùng chung), không gồm role tùy biến của tenant nào.
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -3036,6 +3058,9 @@ paths:
           schema:
             $ref: '#/components/schemas/Uuid'
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            UserRole role tenant trong một hoặc nhiều tenant (cần `platform.cross_tenant.read`, CrossTenantScope). Vắng mặt = chỉ UserRole
+            platform (`scope_type = platform`, `tenant_id = null`), không phải mọi tenant (AGENTS R8).
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -4480,6 +4505,9 @@ paths:
         - keycloakAdminBearer: []
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc lần chạy của một hoặc nhiều tenant (cần `platform.cross_tenant.read`; thiếu quyền này thì tham số bị bỏ qua).
+            Vắng mặt = lần chạy của mọi tenant (bản ghi vận hành của worker: số đếm và trạng thái, không có dữ liệu học sinh).
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -4755,6 +4783,9 @@ paths:
       summary: Truy vấn audit liên tenant (system_admin · platform.audit.read; gồm role.*, user_role.*, cross_tenant.accessed, moderation.*)
       parameters:
         - $ref: '#/components/parameters/TenantIds'
+          description: |
+            Lọc audit của một hoặc nhiều tenant (CrossTenantScope, audit `cross_tenant.accessed`). Vắng mặt = **chỉ bản ghi platform**
+            (`tenant_id IS NULL`), không phải mọi tenant (AGENTS R8).
         - name: actor_id
           in: query
           schema:
