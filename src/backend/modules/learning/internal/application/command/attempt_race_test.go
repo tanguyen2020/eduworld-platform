@@ -109,7 +109,7 @@ func problemCode(t *testing.T, err error) *problem.Error {
 // 409 ATTEMPT_ALREADY_SUBMITTED: it reloads the attempt and submits it on the new row version.
 func TestSubmitVersionMismatchWhileInProgressRetries(t *testing.T) {
 	ctx, h, st, u := raceFixture(1)
-	out, err := h.Submit(ctx, st.row.ID)
+	out, err := h.Submit(ctx, st.row.ID, "")
 	if err != nil {
 		t.Fatalf("submit lost one race with a heartbeat on an in_progress attempt: %v (code %s)", err, problemCode(t, err).Code)
 	}
@@ -125,7 +125,7 @@ func TestSubmitVersionMismatchWhileInProgressRetries(t *testing.T) {
 func TestSubmitVersionMismatchAfterConcurrentSubmitIsAlreadySubmitted(t *testing.T) {
 	ctx, h, st, _ := raceFixture(1)
 	st.onLose = func(s *raceStore) { s.row.Status = attempt.StatusGraded }
-	_, err := h.Submit(ctx, st.row.ID)
+	_, err := h.Submit(ctx, st.row.ID, "")
 	if pe := problemCode(t, err); pe.Code != problem.AttemptAlreadySubmitted {
 		t.Fatalf("want ATTEMPT_ALREADY_SUBMITTED after the reload, got %s", pe.Code)
 	}
@@ -138,7 +138,7 @@ func TestSubmitVersionMismatchAfterConcurrentSubmitIsAlreadySubmitted(t *testing
 // ATTEMPT_ALREADY_SUBMITTED for an attempt that is not submitted, and never an unbounded loop.
 func TestSubmitPersistentVersionMismatchIsRetryableConflict(t *testing.T) {
 	ctx, h, st, u := raceFixture(1000)
-	_, err := h.Submit(ctx, st.row.ID)
+	_, err := h.Submit(ctx, st.row.ID, "")
 	pe := problemCode(t, err)
 	if pe.Code != problem.Conflict || !pe.Retryable {
 		t.Fatalf("want retryable CONFLICT, got %s (retryable %v)", pe.Code, pe.Retryable)
@@ -151,7 +151,7 @@ func TestSubmitPersistentVersionMismatchIsRetryableConflict(t *testing.T) {
 // The same race on pause (and on every attempt command that saves the row version): reload and apply again.
 func TestPauseVersionMismatchRetries(t *testing.T) {
 	ctx, h, st, u := raceFixture(1)
-	if _, err := h.Pause(ctx, st.row.ID); err != nil {
+	if _, err := h.Pause(ctx, st.row.ID, ""); err != nil {
 		t.Fatalf("pause lost one race with a heartbeat: %v", err)
 	}
 	if u.runs != 2 || st.row.PausedAt == nil {

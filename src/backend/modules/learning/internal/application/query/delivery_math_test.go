@@ -22,7 +22,8 @@ func (directSession) Read(ctx context.Context, fn func(ctx context.Context) erro
 // deliverable is a fake read.DeliveryReader serving the render data of fixed versions (other methods panic).
 type deliverable struct {
 	read.DeliveryReader
-	cs []question.Content
+	cs  []question.Content
+	exp json.RawMessage
 }
 
 func (d deliverable) Deliverable(context.Context, []uuid.UUID) ([]question.Content, error) {
@@ -55,5 +56,35 @@ func TestDeliveryRenderMathSVGURL(t *testing.T) {
 	}
 	if strings.Contains(string(b), "frac") {
 		t.Errorf("LaTeX reached the client: %s", b)
+	}
+}
+
+func (d deliverable) Explanation(context.Context, uuid.UUID) (json.RawMessage, []question.MathAsset, error) {
+	return d.exp, d.cs[0].MathAssets, nil
+}
+
+// F063-AC-18 (ADR-0055 §5): the explanation of a graded item (review, immediate feedback, exam analysis) shows its
+// formulas as math_ref + speech_text with the CDN URL of the SVG (svg_url), as the stem; the LaTeX stays on the server.
+func TestDeliveryExplanationMathSVGURL(t *testing.T) {
+	key := mathx.Key(strings.Repeat("f", 64))
+	c := question.Content{VersionID: uuid.New(), Language: "vi",
+		MathAssets: []question.MathAsset{{Latex: `\frac{3}{4}`, SVGAsset: key, SpeechText: "ba phần tư"}}}
+	exp := json.RawMessage(`{"blocks":[{"type":"paragraph","text":{"vi":"Vì","en":"Because"}},{"type":"math","latex":"\\frac{3}{4}"}]}`)
+	d := Delivery{Session: directSession{}, Reader: deliverable{cs: []question.Content{c}, exp: exp},
+		MathURL: func(key string) string { return "https://cdn.test/ew-media-public/" + key }}
+	out, err := d.Explanation(context.Background(), c.VersionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), `"math_ref":"`+key+`"`) || !strings.Contains(string(out), `"svg_url":"https://cdn.test/ew-media-public/`+key+`"`) ||
+		!strings.Contains(string(out), `"speech_text":"ba phần tư"`) || !strings.Contains(string(out), `"en":"Because"`) {
+		t.Errorf("explanation formula: %s", out)
+	}
+	if strings.Contains(string(out), "frac") || strings.Contains(string(out), "latex") {
+		t.Errorf("LaTeX reached the client: %s", out)
+	}
+	none, err := (Delivery{Session: directSession{}, Reader: deliverable{cs: []question.Content{c}}}).Explanation(context.Background(), c.VersionID)
+	if err != nil || len(none) != 0 {
+		t.Errorf("no explanation: %s %v", none, err)
 	}
 }

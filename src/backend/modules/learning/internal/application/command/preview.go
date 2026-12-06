@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/attemptview"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/read"
@@ -45,7 +46,8 @@ type Preview struct {
 	Docs             read.DocReadModel
 	Activities       *activity.Registry
 	QuestionVersions read.QuestionVersionLookup
-	// Signer builds the CDN URL of the formula SVGs of an activity preview (MathAssetRef.svg_url); nil = no formula.
+	// Signer builds the CDN URL of the formula SVGs of a preview (MathAssetRef.svg_url, svg_url of the math blocks of the
+	// items, explanations, feedback and hints — F063-AC-18); nil = no svg_url.
 	Signer port.URLSigner
 }
 
@@ -164,8 +166,9 @@ func (h Preview) render(v dto.QuestionVersion, position int, seed uint64, lang s
 	if err != nil {
 		return PreviewItem{}, err
 	}
-	payload, _ := preview.Localize(r.Payload, lang).(map[string]any)
-	return PreviewItem{Position: position, QuestionVersionID: v.ID, Type: r.Type, Stem: preview.Localize(r.Stem, lang), RenderPayload: payload,
+	url := attemptview.MathURL(h.Signer)
+	payload, _ := preview.Localize(mathx.WithSVGURL(r.Payload, url), lang).(map[string]any)
+	return PreviewItem{Position: position, QuestionVersionID: v.ID, Type: r.Type, Stem: preview.Localize(mathx.WithSVGURL(r.Stem, url), lang), RenderPayload: payload,
 		MaxScore: r.MaxScore}, nil
 }
 
@@ -255,6 +258,7 @@ func (h Preview) SubmitResponse(ctx context.Context, in PreviewResponseInput) (o
 	for i, a := range c.MathAssets {
 		rendered[i] = mathx.Rendered{Latex: a.Latex, SVGAsset: a.SVGAsset, SpeechText: a.SpeechText}
 	}
+	url := attemptview.MathURL(h.Signer)
 	rich := func(raw json.RawMessage) any {
 		if isNull(raw) {
 			return nil
@@ -263,7 +267,7 @@ func (h Preview) SubmitResponse(ctx context.Context, in PreviewResponseInput) (o
 		if json.Unmarshal(raw, &x) != nil {
 			return nil
 		}
-		return preview.Localize(mathx.Transform(x, rendered, false), s.DisplayLanguage)
+		return preview.Localize(mathx.WithSVGURL(mathx.Transform(x, rendered, false), url), s.DisplayLanguage)
 	}
 	out = PreviewResult{Position: in.Position, QuestionVersionID: v.ID, IsCorrect: g.IsCorrect, Score: g.Score, MaxScore: g.MaxScore, Parts: g.Parts,
 		Explanation: rich(v.Explanation)}

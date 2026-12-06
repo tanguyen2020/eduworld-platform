@@ -7,7 +7,6 @@ import (
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/attempt"
-	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/i18ntext"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/idempotency"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/ids"
@@ -127,7 +126,7 @@ func (h Attempts) startAssignmentSet(ctx context.Context, p authz.Principal, in 
 		}
 		a := attempt.New(attempt.Start{ID: id, TenantID: *p.TenantID, SchoolID: school, StudentID: p.UserID, Mode: attempt.ModeAssignment,
 			ContextType: "assignment", ContextID: adm.AssignmentID, ActivityType: adHocType(items), SourceKind: "question_set",
-			SourceVersionID: version, Seed: seed, Now: now, ActivityFeedback: adm.FeedbackTiming, DisplayLanguage: i18ntext.Locale(in.AcceptLanguage),
+			SourceVersionID: version, Seed: seed, Now: now, ActivityFeedback: adm.FeedbackTiming, DisplayLanguage: itemsLanguage(in.AcceptLanguage, rendered),
 			IdempotencyKey: key, Items: items})
 		if err := h.Store.InsertAttempt(ctx, a); err != nil {
 			return err

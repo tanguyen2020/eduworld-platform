@@ -84,3 +84,24 @@ func TestAssetRefs(t *testing.T) {
 		t.Fatal("no formula → nil")
 	}
 }
+
+// F063-AC-18: an explanation (stored with the LaTeX of its formulas) reaches a student or a preview with math_ref,
+// speech_text and svg_url instead of the LaTeX; a content without formula is unchanged.
+func TestStudentRaw(t *testing.T) {
+	key := Key(strings.Repeat("c", 64))
+	rendered := []Rendered{{Latex: `x^2`, SVGAsset: key, SpeechText: "x bình phương"}}
+	raw := StudentRaw(json.RawMessage(`{"blocks":[{"type":"paragraph","text":"Ta có"},{"type":"math","latex":"x^2"}]}`), rendered, testURL)
+	for _, want := range []string{`"math_ref":"` + key + `"`, `"svg_url":"https://cdn.test/ew-media-public/` + key + `"`, `"speech_text":"x bình phương"`, `"text":"Ta có"`} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("no %s in %s", want, raw)
+		}
+	}
+	if strings.Contains(string(raw), "latex") {
+		t.Errorf("LaTeX kept: %s", raw)
+	}
+	for _, in := range []string{``, `null`, `{"blocks":[]}`} {
+		if got := StudentRaw(json.RawMessage(in), rendered, testURL); string(got) != in {
+			t.Errorf("%q changed: %s", in, got)
+		}
+	}
+}

@@ -22,8 +22,8 @@ type AttemptCommands interface {
 	Branch(ctx context.Context, in command.BranchInput) (dto.ResponseResultView, error)
 	ReportProgress(ctx context.Context, in command.ProgressInput) (dto.ProgressStateView, error)
 	SubmitSimulationRun(ctx context.Context, in command.SimulationRunInput) (dto.SimulationRunResultView, error)
-	Pause(ctx context.Context, id uuid.UUID) (dto.AttemptView, error)
-	Submit(ctx context.Context, id uuid.UUID) (dto.AttemptView, error)
+	Pause(ctx context.Context, id uuid.UUID, acceptLanguage string) (dto.AttemptView, error)
+	Submit(ctx context.Context, id uuid.UUID, acceptLanguage string) (dto.AttemptView, error)
 }
 
 // AttemptQueries are the reads of the attempt engine (query.Attempts, F030).
@@ -265,13 +265,14 @@ func (h Handlers) submitActivityAttempt(w http.ResponseWriter, r *http.Request) 
 	h.attemptAction(w, r, h.Attempts.Submit)
 }
 
-func (h Handlers) attemptAction(w http.ResponseWriter, r *http.Request, fn func(context.Context, uuid.UUID) (dto.AttemptView, error)) {
+// attemptAction runs pause or submit; translation_missing of the answer compares with its Accept-Language (F063-AC-13).
+func (h Handlers) attemptAction(w http.ResponseWriter, r *http.Request, fn func(context.Context, uuid.UUID, string) (dto.AttemptView, error)) {
 	id, err := pathUUID(r, "attempt_id")
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
-	v, err := fn(r.Context(), id)
+	v, err := fn(r.Context(), id, r.Header.Get("Accept-Language"))
 	if err != nil {
 		fail(w, r, err)
 		return

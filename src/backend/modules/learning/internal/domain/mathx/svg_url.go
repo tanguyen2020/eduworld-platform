@@ -86,3 +86,22 @@ func RawWithSVGURL(raw json.RawMessage, url func(key string) string) json.RawMes
 	}
 	return b
 }
+
+// StudentRaw turns an encoded rich content stored with the LaTeX of its formulas (an explanation, a feedback, a hint)
+// into what a student or a preview receives (F063-AC-18, ADR-0055 §5): every math block becomes math_ref + speech_text
+// with the CDN URL of its SVG (svg_url, when url is set) and loses its LaTeX. raw is returned unchanged when it is
+// empty, not JSON or has no math block.
+func StudentRaw(raw json.RawMessage, rendered []Rendered, url func(key string) string) json.RawMessage {
+	if len(raw) == 0 || !strings.Contains(string(raw), `"math"`) {
+		return raw
+	}
+	var v any
+	if json.Unmarshal(raw, &v) != nil {
+		return raw
+	}
+	b, err := json.Marshal(WithSVGURL(Transform(v, rendered, false), url))
+	if err != nil {
+		return raw
+	}
+	return b
+}

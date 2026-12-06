@@ -84,7 +84,7 @@ func newMediaKit(ctx context.Context, t *testing.T, e *env, codec *page.Codec, s
 	k.math = command.MathAssets{Store: write.MathRepo{}, Storage: s3, Metrics: observability.MediaCounter{}}
 	k.qry = query.MediaLibrary{Session: e.read, Model: read.MediaModel{}, Signer: k.signer, Cursors: codec}
 	k.preview = command.Preview{UoW: e.uow, Session: e.read, Questions: read.QuestionModel{}, Registry: question.Full(), Schema: schema, Store: k.store,
-		Docs: read.DocModel{}, Activities: plugins.Registry(), QuestionVersions: read.QuestionModel{}}
+		Docs: read.DocModel{}, Activities: plugins.Registry(), QuestionVersions: read.QuestionModel{}, Signer: testSigner}
 	return k
 }
 

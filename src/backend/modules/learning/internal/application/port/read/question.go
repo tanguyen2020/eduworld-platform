@@ -64,8 +64,9 @@ type DeliveryReader interface {
 	Deliverable(ctx context.Context, versionIDs []uuid.UUID) ([]question.Content, error)
 	// Grading returns a published version with its answer key and scoring rule (grader only).
 	Grading(ctx context.Context, versionID uuid.UUID) (question.Content, error)
-	// Explanation returns the explanation of a published version (sent after grading, FeedbackTiming of F030).
-	Explanation(ctx context.Context, versionID uuid.UUID) (json.RawMessage, error)
+	// Explanation returns the explanation of a published version (sent after grading, FeedbackTiming of F030) with the
+	// rendered formulas of the version (math_assets): the caller replaces the LaTeX before it leaves the server.
+	Explanation(ctx context.Context, versionID uuid.UUID) (json.RawMessage, []question.MathAsset, error)
 	// Feedback returns the feedback of each option and the worked_example_ref of a version (sent after grading only,
 	// ACTIVITY_ENGINE §8.2).
 	Feedback(ctx context.Context, versionID uuid.UUID) (question.Feedback, error)

@@ -176,10 +176,8 @@ func (h Exams) StartExamAttempt(ctx context.Context, in StartExamInput) (out dto
 		for i := range items {
 			items[i].MaxScore = ordered[i].Points
 		}
-		lang := "vi"
-		if displayLanguage(in.AcceptLanguage, json.RawMessage(`{"vi":"x","en":"x"}`), "vi") == "en" {
-			lang = "en"
-		}
+		// ADR-0056 §3: the language the questions of the paper are displayed in, kept for the whole attempt.
+		lang := itemsLanguage(in.AcceptLanguage, rendered)
 		a := attempt.New(attempt.Start{ID: ids.New(), TenantID: s.TenantID, SchoolID: s.SchoolID, StudentID: p.UserID, Mode: attempt.ModeExam,
 			ContextType: examContextType, ContextID: s.ID, ActivityType: examActivityType, SourceKind: examSourceKind,
 			SourceVersionID: s.BlueprintVersionID, Seed: seed, Now: now, ActivityFeedback: s.FeedbackTiming, DisplayLanguage: lang,

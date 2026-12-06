@@ -146,9 +146,32 @@ func TestAttemptTranslationMissing(t *testing.T) {
 	if g := must(t, c.do(t, http.MethodGet, path, hsBinh, hdr{"Accept-Language": "vi-VN"}, nil), http.StatusOK, "resume vi"); g.str("render", "translation_missing") != "false" {
 		t.Fatalf("resume vi: %s", g.raw)
 	}
+	// Pause and submit compare with their own Accept-Language too (not with the recorded display_language).
+	if p := must(t, c.do(t, http.MethodPost, path+":pause", hsBinh, merge(idem(), en), nil), http.StatusOK, "pause en"); p.str("render", "translation_missing") != "true" ||
+		p.str("display_language") != "vi-VN" || p.header.Get("Content-Language") != "vi" {
+		t.Fatalf("pause en: %s", p.raw)
+	}
+	if s := must(t, c.do(t, http.MethodPost, path+":submit", hsBinh, merge(idem(), en), nil), http.StatusOK, "submit en"); s.str("render", "translation_missing") != "true" ||
+		s.str("display_language") != "vi-VN" {
+		t.Fatalf("submit en: %s", s.raw)
+	}
 	vi := must(t, c.start(t, hsAn, s.activityID, hdr{"Accept-Language": "vi-VN"}, nil), http.StatusCreated, "start vi")
 	if vi.str("render", "translation_missing") != "false" || vi.str("display_language") != "vi-VN" {
 		t.Fatalf("start vi: %s", vi.raw)
+	}
+	vpath := "/learning/activity-attempts/" + vi.str("attempt_id")
+	if p := must(t, c.do(t, http.MethodPost, vpath+":pause", hsAn, merge(idem(), hdr{"Accept-Language": "vi-VN"}), nil), http.StatusOK, "pause vi"); p.str("render", "translation_missing") != "false" {
+		t.Fatalf("pause vi: %s", p.raw)
+	}
+	// ADR-0056 §3: an ad-hoc practice on Vietnamese-only questions asked in English records the language it displays (vi).
+	adhoc := must(t, c.do(t, http.MethodPost, "/learning/activity-attempts", hsBinh, merge(idem(), en), map[string]any{"mode": "practice",
+		"source": map[string]any{"kind": "selection", "topic_id": s.qc.topic, "question_count": 3}}), http.StatusCreated, "ad-hoc en")
+	if adhoc.str("display_language") != "vi-VN" || adhoc.header.Get("Content-Language") != "vi" {
+		t.Fatalf("ad-hoc en on vi questions: %s", adhoc.raw)
+	}
+	if n := count(ctx, t, c.platform, `SELECT count(*) FROM assessment.attempts WHERE attempt_id = $1 AND display_language = 'vi'`,
+		adhoc.str("attempt_id")); n != 1 {
+		t.Fatal("ad-hoc display_language stored")
 	}
 }
 

@@ -352,10 +352,16 @@ func (Delivery) Feedback(ctx context.Context, versionID uuid.UUID) (question.Fee
 }
 
 // Explanation implements read.DeliveryReader.
-func (Delivery) Explanation(ctx context.Context, versionID uuid.UUID) (json.RawMessage, error) {
+func (Delivery) Explanation(ctx context.Context, versionID uuid.UUID) (json.RawMessage, []question.MathAsset, error) {
 	r, err := client(ctx).QuestionVersion.Query().Where(entqv.ID(versionID), entqv.StatusIn(pinnable...)).Only(ctx)
 	if err != nil {
-		return nil, notFound(err)
+		return nil, nil, notFound(err)
 	}
-	return r.Explanation, nil
+	var assets []question.MathAsset
+	if len(r.MathAssets) > 0 {
+		if err := json.Unmarshal(r.MathAssets, &assets); err != nil {
+			return nil, nil, err
+		}
+	}
+	return r.Explanation, assets, nil
 }

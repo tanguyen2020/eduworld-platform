@@ -187,7 +187,7 @@ Resume trả về item (render payload + `presentation`), phản hồi đã lưu
 | Content version | `attempts.source_version_id`, `attempt_items.question_version_id` (ghim lúc start) |
 | Learning Objective | `attempt_items.objective_ids` (snapshot) |
 | Tín hiệu toàn vẹn | `assessment.integrity_signals` (`signal_type`, `score`, `evidence`), bảng tạo cùng attempt API; các loại hoạt động sau (video, mô phỏng) chỉ thêm `signal_type` — không tự động phạt ([ANTI_CHEAT](../10-security/ANTI_CHEAT.md)) |
-| Ngôn ngữ đã hiển thị | `attempts.display_language` (`vi`/`en`, ghi lúc start theo ngôn ngữ học sinh chọn và bản dịch có sẵn; không đổi trong attempt kể cả khi học sinh đổi ngôn ngữ giữa chừng — ADR-0056) |
+| Ngôn ngữ đã hiển thị | `attempts.display_language` (`vi`/`en`, ghi lúc start theo ngôn ngữ học sinh chọn và bản dịch có sẵn; không đổi trong attempt kể cả khi học sinh đổi ngôn ngữ giữa chừng — ADR-0056). Attempt trên activity: ngôn ngữ của `Accept-Language` nếu tiêu đề activity có bản đó, không thì `content_language`. Attempt chỉ gồm câu hỏi (ad-hoc, bài giao bộ câu hỏi, đề thi) [Proposed]: ngôn ngữ yêu cầu nếu **mọi** câu đã ghim có bản đó (đề + render payload), không thì ngôn ngữ còn lại (ngôn ngữ gốc mà câu thiếu bản dịch rơi về) — không bao giờ ghi thẳng ngôn ngữ yêu cầu |
 
 DDL đầy đủ: [DATABASE_DESIGN](../07-backend/DATABASE_DESIGN.md).
 

@@ -458,10 +458,12 @@ func (h Attempts) answerFeedback(ctx context.Context, versionID uuid.UUID, selec
 	return attemptview.AnswerFeedback(fb, option, lang, wrong), nil
 }
 
-// Pause sets paused_at of an in-progress attempt (F030-AC-17).
-func (h Attempts) Pause(ctx context.Context, id uuid.UUID) (out dto.AttemptView, err error) {
+// Pause sets paused_at of an in-progress attempt (F030-AC-17). The texts stay in the language the attempt displays;
+// translation_missing compares with acceptLanguage, as on start and get (F063-AC-13).
+func (h Attempts) Pause(ctx context.Context, id uuid.UUID, acceptLanguage string) (out dto.AttemptView, err error) {
 	ctx, done := observability.UseCase(ctx, "learning.command.PauseActivityAttempt")
 	defer func() { done(err) }()
+	ctx = withRequestedLanguage(ctx, acceptLanguage)
 	p, err := student(ctx)
 	if err != nil {
 		return out, err
@@ -496,9 +498,11 @@ func (h Attempts) Pause(ctx context.Context, id uuid.UUID) (out dto.AttemptView,
 // ATTEMPT_ALREADY_SUBMITTED; the same key replays the stored answer (pkg/httpx). A save that loses the row version to
 // another request of the student (the last heartbeat) reloads and submits again (retryAttemptWrite): 409
 // ATTEMPT_ALREADY_SUBMITTED only when the reloaded attempt is submitted, 409 CONFLICT retryable when every run loses.
-func (h Attempts) Submit(ctx context.Context, id uuid.UUID) (out dto.AttemptView, err error) {
+// translation_missing of the response compares with acceptLanguage (F063-AC-13).
+func (h Attempts) Submit(ctx context.Context, id uuid.UUID, acceptLanguage string) (out dto.AttemptView, err error) {
 	ctx, done := observability.UseCase(ctx, "learning.command.SubmitActivityAttempt")
 	defer func() { done(err) }()
+	ctx = withRequestedLanguage(ctx, acceptLanguage)
 	// MONITORING §3: every student submit by mode and result; a completion once the transaction committed.
 	mode := labelUnknown
 	var completion *[4]string

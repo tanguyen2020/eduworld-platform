@@ -164,6 +164,9 @@ type Rendered struct {
 	MaxScore          float64        `json:"max_score"`
 	// HintCount is the number of hint levels of the version (QuestionRender.hint_count, 0–5); never the hints.
 	HintCount int `json:"hint_count"`
+	// Language is the content_language of the version: server side only, the language an attempt on questions
+	// displays is chosen from it (ADR-0056 §3); never part of the payload or its hash.
+	Language string `json:"-"`
 }
 
 var itemIDRe = regexp.MustCompile(`^[a-z]_[a-z0-9_]{1,24}$`)

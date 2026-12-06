@@ -225,8 +225,9 @@ func TestAssignmentQuestionSet(t *testing.T) {
 	}
 	body := map[string]any{"mode": "assignment", "source": map[string]any{"kind": "question_set", "question_set_id": set},
 		"context_type": "assignment", "context_id": id}
-	a := must(t, c.do(t, http.MethodPost, "/learning/activity-attempts", hsAn, idem(), body), http.StatusCreated, "start set")
-	if a.str("mode") != "assignment" || a.str("context_id") != id || len(a.items("items")) != len(k.s.questions) {
+	// ADR-0056 §3: asked in English, the Vietnamese-only questions of the set are displayed — and recorded — in vi.
+	a := must(t, c.do(t, http.MethodPost, "/learning/activity-attempts", hsAn, merge(idem(), hdr{"Accept-Language": "en-US"}), body), http.StatusCreated, "start set")
+	if a.str("mode") != "assignment" || a.str("context_id") != id || len(a.items("items")) != len(k.s.questions) || a.str("display_language") != "vi-VN" {
 		t.Fatalf("set attempt: %s", a.raw)
 	}
 	c.submitAll(t, hsAn, a)

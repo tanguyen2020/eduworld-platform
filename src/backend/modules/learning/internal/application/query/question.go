@@ -326,13 +326,22 @@ func (d Delivery) Feedback(ctx context.Context, versionID uuid.UUID) (out questi
 	return out, err
 }
 
-// Explanation returns the explanation of a published version (given after grading by F030).
+// Explanation returns the explanation of a published version (given after grading by F030) as a student receives it:
+// its formulas are math_ref + speech_text with the CDN URL of the SVG (svg_url), never the LaTeX (F063-AC-18, ADR-0055 §5).
 func (d Delivery) Explanation(ctx context.Context, versionID uuid.UUID) (out json.RawMessage, err error) {
+	var assets []question.MathAsset
 	err = d.Session.Read(ctx, func(ctx context.Context) error {
-		out, err = d.Reader.Explanation(ctx, versionID)
+		out, assets, err = d.Reader.Explanation(ctx, versionID)
 		return err
 	})
-	return out, err
+	if err != nil || len(out) == 0 {
+		return out, err
+	}
+	rendered := make([]mathx.Rendered, len(assets))
+	for i, a := range assets {
+		rendered[i] = mathx.Rendered{Latex: a.Latex, SVGAsset: a.SVGAsset, SpeechText: a.SpeechText}
+	}
+	return mathx.StudentRaw(out, rendered, d.MathURL), nil
 }
 
 // CorrectOptions returns the correct option ids of a choice question (single_choice, multiple_choice), shown by the exam

@@ -58,7 +58,7 @@ func TestLearningRecordWithoutValkey(t *testing.T) {
 			t.Fatalf("respond with Valkey down: %v", err)
 		}
 	}
-	if _, err := att.Submit(sctx, v.AttemptID); err != nil {
+	if _, err := att.Submit(sctx, v.AttemptID, ""); err != nil {
 		t.Fatalf("submit with Valkey down: %v", err)
 	}
 	k.deliver(ctx, t, k.graded(ctx, t, v.AttemptID.String()))

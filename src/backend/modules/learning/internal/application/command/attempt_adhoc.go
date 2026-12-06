@@ -12,7 +12,6 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/write"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/activity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/attempt"
-	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/i18ntext"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mastery"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question/selection"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
@@ -234,7 +233,7 @@ func (h Attempts) StartAdHoc(ctx context.Context, in StartAdHocInput) (out dto.A
 		}
 		a := attempt.New(attempt.Start{ID: id, TenantID: *p.TenantID, SchoolID: school, StudentID: p.UserID, Mode: mode,
 			ContextType: ctxType, ContextID: ctxID, ActivityType: adHocType(items), SourceKind: sourceKind, SourceVersionID: sourceVersion, Seed: seed,
-			Now: now, DisplayLanguage: i18ntext.Locale(in.AcceptLanguage), RecommendationID: recommendationID(rec), IdempotencyKey: key, Items: items})
+			Now: now, DisplayLanguage: itemsLanguage(in.AcceptLanguage, rendered), RecommendationID: recommendationID(rec), IdempotencyKey: key, Items: items})
 		if err := h.Store.InsertAttempt(ctx, a); err != nil {
 			return err
 		}
