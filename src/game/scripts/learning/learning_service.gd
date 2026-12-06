@@ -179,6 +179,18 @@ func start_minigame(config_id: String, context_type: String = "free_play", conte
 	if session == null:
 		_failed(ApiResult.failure(ApiResult.CODE_INVALID_RESPONSE))
 		return null
+	if session.items().is_empty() and not session.attempt.is_finished():
+		# startMiniGame returns the attempt without its questions: they are read from getActivityAttempt (render
+		# payload, no answer key; contract game.v1 startMiniGame). A failed read is an error, never an empty play.
+		var loaded: ApiResult = await _send(ApiRequest.make_get("%s/%s" % [PATH_ATTEMPTS, session.attempt.attempt_id]))
+		if not loaded.ok:
+			_failed(loaded)
+			return null
+		var full: AttemptModel = AttemptModel.from_dict(loaded.body(), _now_unix())
+		if full == null:
+			_failed(ApiResult.failure(ApiResult.CODE_INVALID_RESPONSE))
+			return null
+		session.attempt = full
 	if attempt == null or attempt.attempt_id != session.attempt.attempt_id:
 		pending.clear()
 		_set_offline(false)

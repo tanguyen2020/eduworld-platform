@@ -45,10 +45,16 @@ func open(args: Dictionary = {}) -> void:
 		_on_notice(FALLBACK_KEY)
 		return
 	_npc_name = result.body().get("npc_name", {}) as Dictionary if result.body().get("npc_name") is Dictionary else {}
+	apply_player_facts()
+	await runner.start()
+
+
+## The facts the display conditions need, from the bootstrap (PlayerBootstrap, F061): the level of `game_profile` and the
+## grade of `student.grade_level` (ADR-0095).
+func apply_player_facts() -> void:
 	var profile: Dictionary = AppState.player.get("game_profile", {}) as Dictionary if AppState.player.get("game_profile") is Dictionary else {}
 	runner.player_level = int(profile.get("level", 1))
-	runner.grade_level = int(AppState.player.get("grade_level", 0)) if AppState.player.get("grade_level") is float or AppState.player.get("grade_level") is int else 0
-	await runner.start()
+	runner.grade_level = CompetitionPlayer.grade_level(AppState)
 
 
 func close() -> void:

@@ -1301,3 +1301,45 @@ func step_f063_math() -> void:
 		check("f063", "03_math_asset", r.status == 200 and sha == a.sha256, "loaded=%s url %s → result %d status %d, %d bytes, sha match %s (math_ref \"%s\", svg_url \"%s\", cdn \"%s\")" % [
 				n.get("loaded"), url, r.result, r.status, r.body.size(), sha == a.sha256, a.math_ref, a.svg_url, cache.cdn_base_url])
 	await close_screen(&"activity_host")
+
+
+
+## F071 #13 / F073 diagnostic (batch 3): what `startMiniGame` returns for `--opt.config=<id>` (items, deadline, keys).
+func step_f073_start() -> void:
+	var svc: LearningService = AppState.get_services().learning
+	var req: ApiRequest = ApiRequest.make_post(LearningService.PATH_MINIGAME_START % String(opts.get("config",
+			"01936b2e-7c4a-7d10-9a3e-5b1c2d3e5a01")), {"context_type": "free_play"})
+	req.idempotency_key = Uuid.v7()
+	var res: ApiResult = await svc.call("_send", req)
+	var b: Dictionary = res.body()
+	var a: Dictionary = b.get("attempt", {}) as Dictionary if b.get("attempt") is Dictionary else {}
+	var render: Variant = a.get("render", a.get("render_payload"))
+	var s: MiniGameSessionModel = MiniGameSessionModel.from_dict(b, Time.get_unix_time_from_system()) if res.ok else null
+	check("f073", "start", res.ok, "status %d trace %s; %s %s; keys %s; attempt keys %s; status %s; deadline %s server %s; render %s; parsed items %d" % [
+			res.status, res.trace_id, b.get("code"), b.get("detail"), str(b.keys()), str(a.keys()), a.get("status"), b.get("deadline_at"), b.get("server_time"),
+			JSON.stringify(render).left(600), s.items().size() if s != null else -1])
+
+
+## F063 #5 recheck (lesson v2 with a summary, 2026-12-06 07:28 UTC): the attempt of the assignment is resumed past
+## question 1, so the worked example of `--opt.lesson` (the `worked_example_ref` recorded on the first run) is opened
+## through the host's own handler (`_on_worked_example_requested` → `getLesson` → overlay title + summary).
+func step_f063_worked_summary() -> void:
+	var intent: Dictionary = await _assignment_intent(String(opts.get("title", "[DEV] Công thức, gợi ý và phản hồi (bản mới nhất)")))
+	if intent.is_empty():
+		check("f063", "05_assignment_listed", false, "-")
+		return
+	var h: Control = await _open_player(intent)
+	var ref: String = String(opts.get("lesson", "01a24a09-f0dc-76c1-9922-03d68dbcd777"))
+	await h.call("_on_worked_example_requested", ref)
+	var worked: Control = h.get("_worked") as Control
+	await until(func() -> bool: return worked.visible, 15.0)
+	await frames(20)
+	var texts: PackedStringArray = []
+	for n: Node in worked.find_children("*", "Label", true, false) + worked.find_children("*", "RichTextLabel", true, false):
+		var t: String = (n as Label).text if n is Label else (n as RichTextLabel).get_parsed_text()
+		if (n as CanvasItem).is_visible_in_tree() and not t.strip_edges().is_empty():
+			texts.append(t.strip_edges())
+	check("f063", "05_worked_example_summary", worked.visible and " | ".join(texts).contains("49 + 7 = 56"),
+			"lesson %s: %s" % [ref, " | ".join(texts)])
+	await shot("f063-05-worked_example_summary")
+	await close_screen(&"activity_host")
