@@ -52,7 +52,8 @@ func pending_leader(quest_id: String, step_id: String) -> bool:
 
 
 ## `quest.roles.assigned` / `QuestStepRoles`: replaces the roles of the step. Returns the roles this student holds now
-## and did not hold before (a member past the grace left them: "Em giữ thêm vai…", F110-AC-18).
+## on top of the ones held before (a member past the grace left them: "Em giữ thêm vai…", F110-AC-18; a leader swap
+## is none).
 func apply_roles(payload: Dictionary, self_id: String) -> PackedStringArray:
 	var quest_id: String = DataRead.str_of(payload, "quest_id")
 	var step_id: String = DataRead.str_of(payload, "step_id")
@@ -76,7 +77,9 @@ func apply_roles(payload: Dictionary, self_id: String) -> PackedStringArray:
 	_my_roles[k] = mine
 	_pending_leader[k] = DataRead.bool_of(payload, "pending_leader")
 	var added: PackedStringArray = []
-	if had and not before.is_empty():
+	# Only roles on top of the ones held before are "extra" (a member past the grace left them); the leader moving the
+	# roles round (assignQuestStepRoles) gives as many roles as before and is no "Em giữ thêm vai…".
+	if had and not before.is_empty() and mine.size() > before.size():
 		for role: String in mine:
 			if not role in before:
 				added.append(role)

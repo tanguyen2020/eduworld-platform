@@ -45,6 +45,22 @@ func test_start_sends_the_intent_body_with_a_v7_key_and_tenant() -> void:
 	})
 
 
+## F072 / F110-AC-13, AC-17 (found by the live co-op run, T035): `startQuestActivity` already created the quest attempt
+## and QuestService opens ActivityHost with its `attempt_id` and `activity_id`; the host loads THAT attempt
+## (`getActivityAttempt`) and never starts a new practice attempt of the activity, which would not count for the step.
+func test_an_attempt_the_server_created_is_loaded_not_replaced_by_a_practice_attempt() -> void:
+	h.http.reply(LearningFixtures.ROUTE_GET, 200, LearningFixtures.attempt())
+	h.http.reply(LearningFixtures.ROUTE_START, 201, LearningFixtures.fresh_attempt())
+	var attempt: AttemptModel = await service.start({
+		"attempt_id": LearningFixtures.ATTEMPT_ID, "activity_id": LearningFixtures.ACTIVITY_ID, "mode": "quest",
+		"context_type": "quest_step", "context_id": LearningFixtures.ASSIGNMENT_ID,
+	})
+	assert_object(attempt).is_not_null()
+	assert_str(attempt.attempt_id).is_equal(LearningFixtures.ATTEMPT_ID)
+	assert_int(h.http.count(LearningFixtures.ROUTE_GET)).is_equal(1)
+	assert_int(h.http.count(LearningFixtures.ROUTE_START)).is_equal(0)
+
+
 func test_question_set_assignment_starts_an_ad_hoc_attempt() -> void:
 	h.http.reply(LearningFixtures.ROUTE_ADHOC, 201, LearningFixtures.fresh_attempt())
 	var attempt: AttemptModel = await service.start({

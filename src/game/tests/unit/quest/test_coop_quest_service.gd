@@ -117,3 +117,43 @@ func test_a_gone_step_closes_the_panel_and_reads_the_quests_again() -> void:
 	assert_array(closed).is_equal(["%s|%s" % [F110Fixtures.QUEST_ID, F110Fixtures.STEP_ID]])
 	assert_int(s.h.http.count("GET /game/quests")).is_greater_equal(1)
 	assert_array(notices).is_empty()
+
+
+## F110-AC-14, AC-18 (found by the live co-op run, T035): the leader moving the roles round (`assignQuestStepRoles`)
+## is not "Em giữ thêm vai…" — only a role this student holds ON TOP of the roles it had (a member left past the grace)
+## is an extra role.
+func test_a_leader_swap_is_not_an_extra_role_but_a_role_on_top_is() -> void:
+	var extra: Array[String] = []
+	coop.extra_role_taken.connect(func(_q: String, _st: String, role: String) -> void: extra.append(role))
+	await _roles([F110Fixtures.ROLE_MEASURE])
+	await _roles([F110Fixtures.ROLE_MAP])
+	assert_array(coop.store.my_roles(F110Fixtures.QUEST_ID, F110Fixtures.STEP_ID)).is_equal([F110Fixtures.ROLE_MAP])
+	assert_array(extra).is_empty()
+	await _roles([F110Fixtures.ROLE_MAP, F110Fixtures.ROLE_MEASURE])
+	assert_array(extra).is_equal([F110Fixtures.ROLE_MEASURE])
+
+
+## Pushes `quest.roles.assigned` with `mine` and answers the clue reload it triggers with the cards of `mine`.
+func _roles(mine: Array[String]) -> void:
+	var cards: Array = []
+	for role: String in mine:
+		cards.append(F110Fixtures.clue(role, false))
+	s.h.http.clear(F110Fixtures.ROUTE_CLUES).reply(F110Fixtures.ROUTE_CLUES, 200, F110Fixtures.clues(PackedStringArray(mine), cards))
+	s.push("quest.roles.assigned", F110Fixtures.roles(s.self_id, PackedStringArray(mine)))
+	await s.settle(3)
+
+
+## F110-AC-15 (found by the live co-op run, T035): `QuestStepClue.content` is the learning material render of module
+## learning (`{title, blocks: [{kind, content: {blocks: [{type, text}]}}]}`); the card shows the words of every block
+## (a rich-text block keeps its paragraphs under `content`), never an empty body.
+func test_the_card_reads_the_words_of_a_learning_material_render() -> void:
+	var c: ClueCardModel = ClueCardModel.from_dict({
+		"role": F110Fixtures.ROLE_MEASURE, "title": {"vi": "Người đo", "en": "Measurer"}, "shared": false,
+		"content": {"title": {"vi": "[TEST] Thẻ", "en": "[TEST] Card"}, "blocks": [
+			{"kind": "rich_text", "content": {"blocks": [{"type": "paragraph", "text": "[TEST] dữ kiện một"}]}},
+			{"kind": "rich_text", "content": {"blocks": [{"type": "paragraph", "text": "[TEST] dữ kiện hai"}]}},
+		]},
+	})
+	assert_object(c).is_not_null()
+	assert_str(c.body_text()).contains("[TEST] dữ kiện một")
+	assert_str(c.body_text()).contains("[TEST] dữ kiện hai")

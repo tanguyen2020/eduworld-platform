@@ -91,8 +91,13 @@ func _init(rest: RestApiClient = null, telemetry_service: TelemetryService = nul
 ##   (`source.kind = question_set`, default mode `assignment` for a school assignment);
 ## - `{objective_id, mode?, context_type?}` → `startAdHocAttempt` (`source.kind = selection`; "Luyện LO này" of an
 ##   exam result, F064-AC-19);
-## - `{attempt_id}` → `getActivityAttempt` (resume). Null when the intent has none of these ids.
+## - `{attempt_id}` → `getActivityAttempt` (resume). An `attempt_id` wins over every other id: the server already
+##   created that attempt (quest step `startQuestActivity`, challenge) and a new practice attempt of its activity would
+##   not count for it (F072, F110-AC-13/17). Null when the intent has none of these ids.
 static func start_request(args: Dictionary) -> ApiRequest:
+	var attempt_id: String = _uuid(args, "attempt_id")
+	if not attempt_id.is_empty():
+		return ApiRequest.make_get("%s/%s" % [PATH_ATTEMPTS, attempt_id])
 	var activity_id: String = _uuid(args, "activity_id")
 	var set_id: String = _uuid(args, "question_set_id")
 	if not activity_id.is_empty():
@@ -115,9 +120,6 @@ static func start_request(args: Dictionary) -> ApiRequest:
 		_put_enum(practice, "mode", args, ADHOC_MODES)
 		_put_enum(practice, "context_type", args, ADHOC_CONTEXTS)
 		return ApiRequest.make_post(PATH_ATTEMPTS, practice)
-	var attempt_id: String = _uuid(args, "attempt_id")
-	if not attempt_id.is_empty():
-		return ApiRequest.make_get("%s/%s" % [PATH_ATTEMPTS, attempt_id])
 	return null
 
 

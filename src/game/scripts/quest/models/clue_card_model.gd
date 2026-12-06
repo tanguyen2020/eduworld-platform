@@ -35,7 +35,8 @@ func display_title(locale: String = "") -> String:
 	return L10n.pick(title, locale)
 
 
-## Plain words of the render blocks (`text`/`body`/`value` of the blocks, a `LocalizedText`), for the card body.
+## Plain words of the render blocks (`text`/`body`/`value` of the blocks and of their `content`, a `LocalizedText`),
+## for the card body.
 func body_text(locale: String = "") -> String:
 	var parts: PackedStringArray = []
 	_collect(content, parts, locale)
@@ -57,8 +58,9 @@ static func _collect(v: Variant, parts: PackedStringArray, locale: String) -> vo
 				parts.append(String(d[k]).left(400))
 			elif d.get(k) is Dictionary:
 				_collect(d[k], parts, locale)
-		for k: String in ["blocks", "items"]:
-			if d.get(k) is Array:
+		# A material block keeps its display blocks under `content` (`{kind: rich_text, content: {blocks: […]}}`).
+		for k: String in ["content", "blocks", "items"]:
+			if d.get(k) is Array or (k == "content" and d.get(k) is Dictionary):
 				_collect(d[k], parts, locale)
 	elif v is Array:
 		for item: Variant in v as Array:
