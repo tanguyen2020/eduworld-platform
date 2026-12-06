@@ -105,3 +105,22 @@ func TestStudentRaw(t *testing.T) {
 		}
 	}
 }
+
+// F063-AC-18: a student math block becomes a MathAssetRef shown on its own line; a block without a stored key or
+// without svg_url (a MathAssetRef always has one) is not a formula reference.
+func TestBlockRef(t *testing.T) {
+	sha := strings.Repeat("d", 64)
+	r, ok := BlockRef(map[string]any{"type": "math", "math_ref": Key(sha), "svg_url": "https://cdn.test/x.svg", "speech_text": "một phần hai"})
+	if !ok || r.MathID != sha || r.SHA256 != sha || r.SVGURL != "https://cdn.test/x.svg" || r.SpeechText != "một phần hai" || r.Display != DisplayBlock {
+		t.Fatalf("ref: %+v %v", r, ok)
+	}
+	for _, b := range []map[string]any{
+		{"type": "math", "math_ref": Key(sha)},
+		{"type": "math", "math_ref": "../../secret.svg", "svg_url": "https://cdn.test/x.svg"},
+		{"type": "paragraph", "math_ref": Key(sha), "svg_url": "https://cdn.test/x.svg"},
+	} {
+		if _, ok := BlockRef(b); ok {
+			t.Errorf("accepted %v", b)
+		}
+	}
+}

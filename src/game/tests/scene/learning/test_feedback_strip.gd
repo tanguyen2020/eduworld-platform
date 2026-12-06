@@ -76,3 +76,49 @@ func test_clear_hides_the_strip() -> void:
 	await _show(LearningFixtures.response_result())
 	strip.call("clear")
 	assert_bool(strip.visible).is_false()
+
+
+## F063-AC-18: the formulas of the explanation come as `explanation_math_assets` (svg_url + speech_text, no LaTeX).
+func _formula() -> Dictionary:
+	return {"math_id": LearningFixtures.MATH_SHA, "sha256": LearningFixtures.MATH_SHA, "speech_text": "sáu nhân ba bằng mười tám",
+		"svg_url": "https://cdn.example.invalid/math/%s.svg" % LearningFixtures.MATH_SHA, "display": "block"}
+
+
+func test_explanation_formula_is_drawn_from_the_cdn_svg() -> void:
+	var http: FakeHttp = FakeHttp.new()
+	http.reply_bytes(LearningFixtures.ROUTE_MATH, 200, LearningFixtures.math_svg())
+	var cache: MathSvgCache = MathSvgCache.new(http, "https://cdn.example.invalid")
+	cache.cache_dir = "user://test_feedback_strip_math"
+	var failed: Array[bool] = []
+	strip.connect("math_failed", func() -> void: failed.append(true))
+	var data: Dictionary = LearningFixtures.response_result()
+	data["explanation"] = "Có 3 túi, mỗi túi 6 quả nên lấy"
+	data["explanation_math_assets"] = [_formula()]
+	await strip.call("show_result", ResponseResultModel.from_dict(data), cache)
+	var explanation: RichTextLabel = _node("Explanation") as RichTextLabel
+	assert_bool(explanation.visible).is_true()
+	assert_str(explanation.get_parsed_text()).contains("Có 3 túi, mỗi túi 6 quả nên lấy")
+	# Drawn as an image: the speech text fallback is not printed.
+	assert_str(explanation.get_parsed_text()).not_contains("sáu nhân ba")
+	assert_int(http.count(LearningFixtures.ROUTE_MATH)).is_equal(1)
+	assert_array(failed).is_empty()
+	var dir: DirAccess = DirAccess.open(cache.cache_dir)
+	if dir != null:
+		for f: String in dir.get_files():
+			DirAccess.remove_absolute(cache.cache_dir.path_join(f))
+		DirAccess.remove_absolute(cache.cache_dir)
+
+
+func test_explanation_that_is_only_a_formula_is_shown() -> void:
+	var failed: Array[bool] = []
+	strip.connect("math_failed", func() -> void: failed.append(true))
+	var data: Dictionary = LearningFixtures.response_result_correct()
+	data.erase("explanation")
+	data["explanation_math_assets"] = [_formula()]
+	await _show(data)
+	var explanation: RichTextLabel = _node("Explanation") as RichTextLabel
+	assert_bool(explanation.visible).is_true()
+	# No cache here: the formula falls back to its speech text, never an empty strip.
+	assert_str(explanation.get_parsed_text().strip_edges()).is_equal("sáu nhân ba bằng mười tám")
+	assert_array(failed).has_size(1)
+	assert_bool(_node("Saved").visible).is_false()

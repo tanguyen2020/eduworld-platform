@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 // F063-AC-18, F027-AC-16/18 (ADR-0055 §5): the formulas of a question carry svg_url — the CDN URL of their SVG in the
@@ -49,7 +50,20 @@ func TestMathExplanationSVGURL(t *testing.T) {
 	check("attempt items", r.raw, 1)
 	aid := r.str("attempt_id")
 	right, _ := correctOption()
-	must(t, c.answer(t, hsAn, aid, 1, map[string]any{"option_id": right}, nil), http.StatusOK, "answer")
+	ans := must(t, c.answer(t, hsAn, aid, 1, map[string]any{"option_id": right}, nil), http.StatusOK, "answer")
+	// Immediate feedback: the plain explanation keeps its text, its formula comes as explanation_math_assets.
+	if ans.str("explanation") != "Ta có" || strings.Contains(ans.raw, "latex") || strings.Contains(ans.raw, "frac") {
+		t.Fatalf("answer explanation: %s", ans.raw)
+	}
+	assets := ans.items("explanation_math_assets")
+	if len(assets) != 1 {
+		t.Fatalf("explanation_math_assets: %s", ans.raw)
+	}
+	sha, _ := assets[0]["sha256"].(string)
+	if want, _ := testSigner.URL("ew-media-public", "math/"+sha+".svg", time.Time{}); len(sha) != 64 || assets[0]["math_id"] != sha ||
+		assets[0]["svg_url"] != want || assets[0]["speech_text"] != "ba phần tư" || assets[0]["display"] != "block" {
+		t.Fatalf("explanation formula: %v", assets[0])
+	}
 	must(t, c.do(t, http.MethodPost, "/learning/activity-attempts/"+aid+":submit", hsAn, idem(), nil), http.StatusOK, "submit")
 	rv := must(t, c.do(t, http.MethodGet, "/learning/activity-attempts/"+aid+"/review", hsAn, nil, nil), http.StatusOK, "review")
 	if !strings.Contains(rv.raw, `"explanation":{`) {

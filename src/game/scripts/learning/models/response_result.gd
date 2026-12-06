@@ -85,4 +85,4 @@ static func from_dict(data: Dictionary) -> ResponseResultModel:
 
 ## Anything to show in the feedback strip besides "answer saved".
 func has_feedback_content() -> bool:
-	return has_verdict or not explanation.is_empty() or feedback != null
+	return has_verdict or not explanation.is_empty() or not explanation_math.is_empty() or feedback != null

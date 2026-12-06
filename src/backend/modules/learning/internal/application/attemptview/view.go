@@ -259,3 +259,41 @@ func RichText(raw json.RawMessage, lang string) string {
 	rec(v)
 	return strings.TrimSpace(strings.Join(parts, " "))
 }
+
+// RichMath returns, in reading order and at most limit, the formulas of a learning text as a student receives it
+// (math blocks already turned into math_ref + speech_text + svg_url by mathx.StudentRaw): the MathAssetRef list that
+// goes with the plain text of RichText (ActivityResponseResult.explanation_math_assets, F063-AC-18). A block without
+// svg_url is skipped; the LaTeX never reaches this point. Nil when there is none.
+func RichMath(raw json.RawMessage, lang string, limit int) []mathx.AssetRef {
+	if len(raw) == 0 || string(raw) == "null" || !strings.Contains(string(raw), `"math"`) {
+		return nil
+	}
+	resolved, _ := i18ntext.Resolve(raw, lang, lang)
+	var v any
+	if json.Unmarshal(resolved, &v) != nil {
+		return nil
+	}
+	var out []mathx.AssetRef
+	var rec func(x any)
+	rec = func(x any) {
+		if len(out) >= limit {
+			return
+		}
+		switch t := x.(type) {
+		case map[string]any:
+			if r, ok := mathx.BlockRef(t); ok {
+				out = append(out, r)
+				return
+			}
+			if b, ok := t["blocks"]; ok {
+				rec(b)
+			}
+		case []any:
+			for _, e := range t {
+				rec(e)
+			}
+		}
+	}
+	rec(v)
+	return out
+}

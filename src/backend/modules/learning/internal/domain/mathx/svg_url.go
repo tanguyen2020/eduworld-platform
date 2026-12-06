@@ -42,6 +42,24 @@ type AssetRef struct {
 	SVGURL     string `json:"svg_url"`
 	SHA256     string `json:"sha256,omitempty"`
 	SpeechText string `json:"speech_text,omitempty"`
+	// Display is "block" for a math block of a rich content (its own line); empty (inline) for the formulas of a version.
+	Display string `json:"display,omitempty"`
+}
+
+// DisplayBlock is MathAssetRef.display of a formula shown on its own line.
+const DisplayBlock = "block"
+
+// BlockRef is the MathAssetRef of a student math block ({type: math, math_ref, svg_url, speech_text}, StudentRaw):
+// ok is false when the block has no stored formula key or no svg_url (a MathAssetRef always has svg_url).
+func BlockRef(block map[string]any) (AssetRef, bool) {
+	ref, _ := block["math_ref"].(string)
+	u, _ := block["svg_url"].(string)
+	if block["type"] != "math" || !SVGKeyPattern.MatchString(ref) || u == "" {
+		return AssetRef{}, false
+	}
+	speech, _ := block["speech_text"].(string)
+	sha := strings.TrimSuffix(strings.TrimPrefix(ref, "math/"), ".svg")
+	return AssetRef{MathID: sha, SVGURL: u, SHA256: sha, SpeechText: speech, Display: DisplayBlock}, true
 }
 
 // AssetRefs turns the stored formulas of a version (math_assets: [{latex, svg_asset, speech_text}],

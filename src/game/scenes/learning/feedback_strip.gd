@@ -56,7 +56,8 @@ func show_result(graded: ResponseResultModel, math: MathSvgCache) -> void:
 	_worked.visible = not worked_example_ref.is_empty()
 	_saved.visible = not graded.has_feedback_content()
 	_feedback.visible = fb != null and not fb.text.is_empty()
-	_explanation.visible = not graded.explanation.is_empty()
+	# An explanation may be a formula alone (`explanation` empty, `explanation_math_assets` set, F063-AC-18).
+	_explanation.visible = not graded.explanation.is_empty() or not graded.explanation_math.is_empty()
 	_details.visible = _feedback.visible or _explanation.visible or _saved.visible or _worked.visible
 	if _feedback.visible:
 		await _fill(_feedback, fb.text, fb.math_assets, math)
@@ -84,9 +85,11 @@ func verdict_icon() -> String:
 func _fill(label: RichTextLabel, text: String, formulas: Array[MathAssetRefModel], math: MathSvgCache) -> void:
 	label.clear()
 	label.add_text(text)
+	var started: bool = not text.is_empty()
 	for formula: MathAssetRefModel in formulas:
-		if formula.is_block():
+		if formula.is_block() and started:
 			label.newline()
+		started = true
 		var ok: bool = await MathInline.append_to(label, formula, math)
 		if not ok:
 			math_failed.emit()

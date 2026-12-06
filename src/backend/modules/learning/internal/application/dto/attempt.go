@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 )
 
 // Views of the attempt API (specs/openapi Attempt, AttemptSummary, ActivityRender, ActivityResponseResult, AttemptReview,
@@ -158,13 +160,16 @@ type AnswerFeedbackView struct {
 
 // ResponseResultView is ActivityResponseResult.
 type ResponseResultView struct {
-	Accepted    bool                `json:"accepted"`
-	Position    int                 `json:"position"`
-	IsCorrect   *bool               `json:"is_correct"`
-	Score       *float64            `json:"score"`
-	Explanation string              `json:"explanation,omitempty"`
-	Feedback    *AnswerFeedbackView `json:"feedback"`
-	HintsUsed   int                 `json:"hints_used"`
+	Accepted    bool     `json:"accepted"`
+	Position    int      `json:"position"`
+	IsCorrect   *bool    `json:"is_correct"`
+	Score       *float64 `json:"score"`
+	Explanation string   `json:"explanation,omitempty"`
+	// ExplanationMathAssets are the formulas of the explanation in reading order (F063-AC-18): the plain explanation
+	// cannot carry them, the client shows them after its text.
+	ExplanationMathAssets []mathx.AssetRef    `json:"explanation_math_assets,omitempty"`
+	Feedback              *AnswerFeedbackView `json:"feedback"`
+	HintsUsed             int                 `json:"hints_used"`
 	// NextSegmentID is the segment to play after a branch choice (F065-AC-24).
 	NextSegmentID string `json:"next_segment_id,omitempty"`
 	// GamePoints and Streak are the game points of this answer and the current correct streak of a mini-game attempt
