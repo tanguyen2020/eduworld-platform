@@ -144,7 +144,8 @@ services:
       - |
         set -e
         S3="aws --endpoint-url http://floci:4566"
-        for b in ew-media-quarantine ew-media-public ew-media-private ew-game-bundles ew-exports ew-sis-imports; do
+        # ew-chat-assets: sticker/GIF library uploads of module chat (EW_CHAT_ASSET_BUCKET default, F118), private.
+        for b in ew-media-quarantine ew-media-public ew-media-private ew-game-bundles ew-exports ew-sis-imports ew-chat-assets; do
           $$S3 s3api head-bucket --bucket "$$b" 2>/dev/null || $$S3 s3 mb "s3://$$b"
         done
         for b in ew-media-public ew-media-private ew-game-bundles; do
@@ -152,8 +153,8 @@ services:
         done
         # Public buckets (ADR-0044 §2, DEPLOYMENT §9): anonymous read of objects through the CDN, nothing else. floci,
         # like S3, blocks public policies by default, so only the policy part of the block is lifted on these two
-        # buckets; ew-media-private, ew-media-quarantine, ew-exports, ew-sis-imports keep the full block (the CDN reads
-        # ew-media-private with a signed origin request, deploy/cdn/s3_origin.js).
+        # buckets; ew-media-private, ew-media-quarantine, ew-exports, ew-sis-imports, ew-chat-assets keep the full block
+        # (the CDN reads ew-media-private with a signed origin request, deploy/cdn/s3_origin.js).
         for b in ew-media-public ew-game-bundles; do
           $$S3 s3api put-public-access-block --bucket "$$b" \
             --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=false,RestrictPublicBuckets=false
