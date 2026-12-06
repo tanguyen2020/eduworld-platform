@@ -439,7 +439,7 @@ func (q Exams) Result(ctx context.Context, id uuid.UUID) (out dto.ReviewView, la
 			Score: it.FinalScore, ObjectiveIDs: nonNil(it.ObjectiveIDs)}
 		if r, ok := l.answers[it.Position]; ok {
 			item.Response = r
-			if fb, err := q.optionFeedback(ctx, l, it.QuestionVersionID, r); err != nil {
+			if fb, err := q.answerFeedback(ctx, l, it.QuestionVersionID, r, it.FinalIsCorrect == nil || !*it.FinalIsCorrect); err != nil {
 				return out, "", err
 			} else {
 				item.Feedback = fb
@@ -486,20 +486,17 @@ func (q Exams) explanation(ctx context.Context, l examAttempt, versionID uuid.UU
 	return node, nil
 }
 
-// optionFeedback is the feedback of the chosen option when the session shows the correct answers.
-func (q Exams) optionFeedback(ctx context.Context, l examAttempt, versionID uuid.UUID, resp json.RawMessage) (*dto.AnswerFeedbackView, error) {
+// answerFeedback is the feedback of the chosen option and, after a wrong answer, the worked example of the pinned
+// version (F063-AC-17), when the session shows the correct answers.
+func (q Exams) answerFeedback(ctx context.Context, l examAttempt, versionID uuid.UUID, resp json.RawMessage, wrong bool) (*dto.AnswerFeedbackView, error) {
 	if !l.s.ShowCorrect || l.s.FeedbackTiming == exam.FeedbackNever {
 		return nil, nil
 	}
-	opt := attemptview.SelectedOption(resp)
-	if opt == "" {
-		return nil, nil
-	}
-	fbs, err := q.Attempts.Delivery.OptionFeedback(ctx, versionID)
+	fb, err := q.Attempts.Delivery.Feedback(ctx, versionID)
 	if err != nil {
 		return nil, err
 	}
-	return attemptview.OptionFeedback(fbs, opt, l.a.DisplayLanguage), nil
+	return attemptview.AnswerFeedback(fb, attemptview.SelectedOption(resp), l.a.DisplayLanguage, wrong), nil
 }
 
 // Analysis is getExamAttemptAnalysis (F042-AC-22, EXAM_ENGINE §10): correct/total per objective, the wrong items with
@@ -548,7 +545,7 @@ func (q Exams) Analysis(ctx context.Context, id uuid.UUID) (out dto.ExamAnalysis
 		w := dto.ExamWrongItemView{Position: it.Position, QuestionVersionID: it.QuestionVersionID, Question: &q2, ObjectiveIDs: nonNil(it.ObjectiveIDs)}
 		if r, ok := l.answers[it.Position]; ok {
 			w.Response = r
-			if w.Feedback, err = q.optionFeedback(ctx, l, it.QuestionVersionID, r); err != nil {
+			if w.Feedback, err = q.answerFeedback(ctx, l, it.QuestionVersionID, r, true); err != nil {
 				return out, "", err
 			}
 		}

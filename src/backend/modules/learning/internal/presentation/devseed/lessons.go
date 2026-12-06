@@ -33,8 +33,22 @@ type LessonFile struct {
 	TenantCodes       []string         `json:"tenant_codes,omitempty"`
 	OwnerTenantCode   string           `json:"owner_tenant_code,omitempty"`
 	Media             []MediaSeed      `json:"media"`
+	Lessons           []LessonDoc      `json:"lessons,omitempty"`
 	Questions         []LessonQuestion `json:"questions"`
 	Activities        []LessonActivity `json:"activities"`
+}
+
+// LessonDoc is a lesson of the file, published before the questions so that a question may point to one of its
+// worked examples: "worked_example_ref": {"content_item_id": "{{lesson:<key>}}", "block_id": "<block id>"} (QUESTION_BANK
+// §2, F063-AC-17). A worked_example block without objective_ids gets the objectives of the lesson (F024-AC-08 asks for
+// one shared with the question). Found again by its title.
+type LessonDoc struct {
+	Key            string   `json:"key"`
+	Title          string   `json:"title"`
+	TopicCode      string   `json:"topic_code"`
+	ObjectiveCodes []string `json:"objective_codes"`
+	CompletionRule string   `json:"completion_rule"`
+	Blocks         []any    `json:"blocks"`
 }
 
 // LessonQuestion is a question of a topic; Versions are merge patches (QuestionAuthoringInput) of versions 2, 3, …
@@ -62,13 +76,13 @@ type LessonActivity struct {
 
 var (
 	seedKey     = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
-	placeholder = regexp.MustCompile(`^\{\{(media|question):([a-z0-9][a-z0-9_-]{0,62})(?:@([1-9][0-9]?))?\}\}$`)
+	placeholder = regexp.MustCompile(`^\{\{(media|question|lesson):([a-z0-9][a-z0-9_-]{0,62})(?:@([1-9][0-9]?))?\}\}$`)
 	// activityTypes are the registered activity types a lesson file may create (listActivityTypes, F030).
 	activityTypes = []string{"quiz", "interactive_exercise", "video_lesson", "audio_lesson", "simulation"}
 )
 
 // Validate checks the file before any call: unique keys, known activity types, [DEV] titles, placeholders that name a
-// media or question of the file (and an existing version).
+// media, lesson or question of the file (and an existing version); a question may only name a lesson or a media.
 func (f LessonFile) Validate() error {
 	switch {
 	case f.CurriculumCode == "" || f.SubjectCode == "":
@@ -90,12 +104,30 @@ func (f LessonFile) Validate() error {
 		}
 		media[m.Key] = true
 	}
+	lessons := map[string]bool{}
+	for _, l := range f.Lessons {
+		if !seedKey.MatchString(l.Key) || lessons[l.Key] || !strings.HasPrefix(l.Title, "[DEV] ") || l.TopicCode == "" || len(l.ObjectiveCodes) == 0 ||
+			l.CompletionRule == "" || len(l.Blocks) == 0 {
+			return fmt.Errorf("devseed: lesson %q: unique key, [DEV] title, topic_code, objective_codes, completion_rule and blocks required", l.Key)
+		}
+		lessons[l.Key] = true
+	}
 	versions := map[string]int{}
 	for _, q := range f.Questions {
 		if !seedKey.MatchString(q.Key) || versions[q.Key] > 0 || q.Body["type"] == nil || q.TopicCode == "" || len(q.ObjectiveCodes) == 0 {
 			return fmt.Errorf("devseed: question %q: unique key, body.type, topic_code and objective_codes required", q.Key)
 		}
 		versions[q.Key] = 1 + len(q.Versions)
+	}
+	for _, q := range f.Questions {
+		if err := walkPlaceholders(q.Body, func(kind, key string, _ int) error {
+			if (kind == "lesson" && !lessons[key]) || (kind == "media" && !media[key]) || kind == "question" {
+				return fmt.Errorf("devseed: question %q: placeholder %s:%s names no lesson or media of the file", q.Key, kind, key)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
 	}
 	seen := map[string]bool{}
 	for _, a := range f.Activities {
@@ -111,7 +143,7 @@ func (f LessonFile) Validate() error {
 		}
 		seen[a.Key] = true
 		if err := walkPlaceholders(a.Config, func(kind, key string, n int) error {
-			if (kind == "media" && !media[key]) || (kind == "question" && n > versions[key]) {
+			if (kind == "media" && !media[key]) || (kind == "lesson" && !lessons[key]) || (kind == "question" && n > versions[key]) {
 				return fmt.Errorf("devseed: activity %q: placeholder %s:%s@%d names nothing of the file", a.Key, kind, key, n)
 			}
 			return nil
@@ -122,7 +154,7 @@ func (f LessonFile) Validate() error {
 	return nil
 }
 
-// walkPlaceholders calls fn for every placeholder string of v (n = version, 1 when absent; 0 for media).
+// walkPlaceholders calls fn for every placeholder string of v (n = version, 1 when absent; 0 for media and lessons).
 func walkPlaceholders(v any, fn func(kind, key string, n int) error) error {
 	switch x := v.(type) {
 	case map[string]any:
@@ -140,7 +172,7 @@ func walkPlaceholders(v any, fn func(kind, key string, n int) error) error {
 	case string:
 		if m := placeholder.FindStringSubmatch(x); m != nil {
 			n := 1
-			if m[1] == "media" {
+			if m[1] != "question" {
 				n = 0
 			} else if m[3] != "" {
 				n, _ = strconv.Atoi(m[3])
@@ -160,13 +192,13 @@ func sortedKeys(m map[string]any) []string {
 	return keys
 }
 
-// resolve returns a deep copy of v with every placeholder replaced by its id.
-func resolve(v any, media map[string]uuid.UUID, versions map[string][]string) (any, error) {
+// resolve returns a deep copy of v with every placeholder replaced by its id (lessons: the lesson ids by key).
+func resolve(v any, media map[string]uuid.UUID, versions map[string][]string, lessons map[string]uuid.UUID) (any, error) {
 	switch x := v.(type) {
 	case map[string]any:
 		out := make(map[string]any, len(x))
 		for k, e := range x {
-			r, err := resolve(e, media, versions)
+			r, err := resolve(e, media, versions, lessons)
 			if err != nil {
 				return nil, err
 			}
@@ -176,7 +208,7 @@ func resolve(v any, media map[string]uuid.UUID, versions map[string][]string) (a
 	case []any:
 		out := make([]any, len(x))
 		for i, e := range x {
-			r, err := resolve(e, media, versions)
+			r, err := resolve(e, media, versions, lessons)
 			if err != nil {
 				return nil, err
 			}
@@ -195,6 +227,13 @@ func resolve(v any, media map[string]uuid.UUID, versions map[string][]string) (a
 			}
 			return id.String(), nil
 		}
+		if m[1] == "lesson" {
+			id, ok := lessons[m[2]]
+			if !ok {
+				return nil, fmt.Errorf("devseed: lesson %s not seeded", m[2])
+			}
+			return id.String(), nil
+		}
 		n := 1
 		if m[3] != "" {
 			n, _ = strconv.Atoi(m[3])
@@ -208,6 +247,29 @@ func resolve(v any, media map[string]uuid.UUID, versions map[string][]string) (a
 	return v, nil
 }
 
+// workedExampleObjectives returns a copy of blocks where a worked_example block without objective_ids has the objectives
+// of its lesson.
+func workedExampleObjectives(blocks []any, objectives []string) []any {
+	out := make([]any, len(blocks))
+	for i, b := range blocks {
+		out[i] = b
+		m, ok := b.(map[string]any)
+		if !ok || m["kind"] != "worked_example" {
+			continue
+		}
+		if ids, _ := m["objective_ids"].([]any); len(ids) > 0 {
+			continue
+		}
+		c := make(map[string]any, len(m)+1)
+		for k, v := range m {
+			c[k] = v
+		}
+		c["objective_ids"] = slices.Clone(objectives)
+		out[i] = c
+	}
+	return out
+}
+
 // LessonResult lists what RunLessons found or created.
 type LessonResult struct {
 	SubjectID string
@@ -215,6 +277,7 @@ type LessonResult struct {
 	Questions map[string]uuid.UUID // question key → content id
 	// Versions are the published version ids of each question key (index 0 = version 1).
 	Versions   map[string][]string
+	Lessons    map[string]uuid.UUID // lesson key → lesson id
 	Activities map[string]uuid.UUID // activity key → activity id
 	Published  int                  // workflow publishes done by this run (0 on a second run)
 	Uploaded   int                  // media uploaded by this run (0 on a second run)
@@ -230,11 +293,12 @@ func (r LessonResult) QuestionKeyOf(versionID string) string {
 	return ""
 }
 
-// RunLessons seeds f: media through m (nil when the file has no media), questions version 1, activities (published),
-// then the corrected question versions, and assigns everything to the tenants of a (nil = no assignment).
+// RunLessons seeds f: media through m (nil when the file has no media), lessons (published), questions version 1,
+// activities (published), then the corrected question versions, and assigns everything to the tenants of a (nil = no
+// assignment).
 func RunLessons(ctx context.Context, c Client, m *MediaClient, a Assigner, f LessonFile) (LessonResult, error) {
 	out := LessonResult{Media: map[string]uuid.UUID{}, Questions: map[string]uuid.UUID{}, Versions: map[string][]string{},
-		Activities: map[string]uuid.UUID{}}
+		Activities: map[string]uuid.UUID{}, Lessons: map[string]uuid.UUID{}}
 	if err := f.Validate(); err != nil {
 		return out, err
 	}
@@ -263,13 +327,34 @@ func RunLessons(ctx context.Context, c Client, m *MediaClient, a Assigner, f Les
 		}
 		return r, err
 	}
+	for _, l := range f.Lessons {
+		r, err := refsOf(l.TopicCode, l.ObjectiveCodes)
+		if err != nil {
+			return out, err
+		}
+		body := map[string]any{"title": map[string]any{"vi": l.Title}, "subject_id": r.subject, "grade_level": f.GradeLevel,
+			"curriculum_version_id": r.version, "topic_id": r.topic, "objective_ids": r.objectives, "owner_scope": c.owner(),
+			"content_language": "vi", "completion_rule": l.CompletionRule, "blocks": workedExampleObjectives(l.Blocks, r.objectives)}
+		if f.AudioExemptReason != "" {
+			body["audio_exempt_reason"] = f.AudioExemptReason
+		}
+		id, err := c.doc(ctx, "lesson", "/cms/learning/lessons", l.Title, body, &out.Published)
+		if err != nil {
+			return out, fmt.Errorf("lesson %s: %w", l.Key, err)
+		}
+		out.Lessons[l.Key] = id
+	}
 	for _, q := range f.Questions {
 		r, err := refsOf(q.TopicCode, q.ObjectiveCodes)
 		if err != nil {
 			return out, err
 		}
 		out.SubjectID = r.subject
-		id, vid, n, err := c.question(ctx, f.GradeLevel, f.AudioExemptReason, r, QuestionSeed{Key: q.Key, Body: q.Body})
+		qb, err := resolve(q.Body, out.Media, nil, out.Lessons)
+		if err != nil {
+			return out, fmt.Errorf("question %s: %w", q.Key, err)
+		}
+		id, vid, n, err := c.question(ctx, f.GradeLevel, f.AudioExemptReason, r, QuestionSeed{Key: q.Key, Body: qb.(map[string]any)})
 		if err != nil {
 			return out, fmt.Errorf("question %s: %w", q.Key, err)
 		}
@@ -297,7 +382,7 @@ func RunLessons(ctx context.Context, c Client, m *MediaClient, a Assigner, f Les
 			return out, err
 		}
 		out.SubjectID = r.subject
-		cfg, err := resolve(act.Config, out.Media, out.Versions)
+		cfg, err := resolve(act.Config, out.Media, out.Versions, out.Lessons)
 		if err != nil {
 			return out, fmt.Errorf("activity %s: %w", act.Key, err)
 		}
@@ -334,6 +419,9 @@ func RunLessons(ctx context.Context, c Client, m *MediaClient, a Assigner, f Les
 	var all []res
 	for _, ms := range f.Media {
 		all = append(all, res{"media", out.Media[ms.Key]})
+	}
+	for _, l := range f.Lessons {
+		all = append(all, res{"lesson", out.Lessons[l.Key]})
 	}
 	for _, q := range f.Questions {
 		all = append(all, res{"question", out.Questions[q.Key]})

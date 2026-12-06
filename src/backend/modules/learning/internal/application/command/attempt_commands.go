@@ -427,7 +427,7 @@ func (h Attempts) Respond(ctx context.Context, in RespondInput) (out dto.Respons
 				}
 				out.Explanation = attemptview.Truncate(attemptview.RichText(exp, a.DisplayLanguage), 4000)
 			}
-			fb, err := h.optionFeedback(ctx, it.QuestionVersionID, g.SelectedOptionIDs, a.DisplayLanguage)
+			fb, err := h.answerFeedback(ctx, it.QuestionVersionID, g.SelectedOptionIDs, a.DisplayLanguage, !g.IsCorrect)
 			if err != nil {
 				return err
 			}
@@ -443,16 +443,18 @@ func (h Attempts) Respond(ctx context.Context, in RespondInput) (out dto.Respons
 	return out, err
 }
 
-// optionFeedback is the feedback of the (first) option chosen, when the question has one (ACTIVITY_ENGINE §8.2).
-func (h Attempts) optionFeedback(ctx context.Context, versionID uuid.UUID, selected []string, lang string) (*dto.AnswerFeedbackView, error) {
-	if len(selected) == 0 {
-		return nil, nil
-	}
-	fbs, err := h.Delivery.OptionFeedback(ctx, versionID)
+// answerFeedback is the feedback of the (first) option chosen, when the question has one, and after a wrong answer the
+// worked example of the pinned version (ACTIVITY_ENGINE §8.2, F063-AC-17).
+func (h Attempts) answerFeedback(ctx context.Context, versionID uuid.UUID, selected []string, lang string, wrong bool) (*dto.AnswerFeedbackView, error) {
+	fb, err := h.Delivery.Feedback(ctx, versionID)
 	if err != nil {
 		return nil, err
 	}
-	return attemptview.OptionFeedback(fbs, selected[0], lang), nil
+	var option string
+	if len(selected) > 0 {
+		option = selected[0]
+	}
+	return attemptview.AnswerFeedback(fb, option, lang, wrong), nil
 }
 
 // Pause sets paused_at of an in-progress attempt (F030-AC-17).

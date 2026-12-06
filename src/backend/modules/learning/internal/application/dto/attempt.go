@@ -146,6 +146,8 @@ type AttemptSummaryView struct {
 type AnswerFeedbackView struct {
 	OptionID string `json:"option_id,omitempty"`
 	Text     string `json:"text"`
+	// WorkedExampleRef is the lesson/learning material of the worked example to review after a wrong answer (F063-AC-17).
+	WorkedExampleRef *uuid.UUID `json:"worked_example_ref,omitempty"`
 }
 
 // ResponseResultView is ActivityResponseResult.

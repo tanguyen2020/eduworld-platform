@@ -29,7 +29,7 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := len(f.Questions) + len(f.Activities); first.Published != want || len(first.Activities) != len(f.Activities) {
+	if want := len(f.Lessons) + len(f.Questions) + len(f.Activities); first.Published != want || len(first.Activities) != len(f.Activities) {
 		t.Fatalf("player seed: published %d (want %d), activities %v", first.Published, want, first.Activities)
 	}
 	second, err := devseed.RunLessons(ctx, cl, nil, as, f)
@@ -39,6 +39,11 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 	for k, id := range first.Activities {
 		if second.Activities[k] != id {
 			t.Fatalf("player seed second run: activity %s %s ≠ %s", k, second.Activities[k], id)
+		}
+	}
+	for k, id := range first.Lessons {
+		if second.Lessons[k] != id {
+			t.Fatalf("player seed second run: lesson %s %s ≠ %s", k, second.Lessons[k], id)
 		}
 	}
 	if second.Published != 0 {
@@ -67,10 +72,16 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 	if h := c.do(t, http.MethodPost, hintPath(id, 1), hsAn, idem(), nil); h.status != http.StatusConflict || h.str("code") != "HINTS_EXHAUSTED" {
 		t.Fatalf("third hint: %d %s", h.status, h.raw)
 	}
-	// F063-AC-14: the wrong option 54 of 7 × 8 returns its own feedback.
+	// F063-AC-14, AC-17: the wrong option 54 of 7 × 8 returns its own feedback and the lesson of the worked example of the
+	// question, which the student reads with getLesson (the "Xem ví dụ mẫu" overlay).
+	lesson := first.Lessons["worked-mul7"].String()
 	if r := must(t, c.answer(t, hsAn, id, 1, map[string]any{"option_id": "o_f1a"}, nil), http.StatusOK, "wrong answer"); r.str("is_correct") != "false" ||
-		r.str("feedback", "option_id") != "o_f1a" || !strings.HasPrefix(r.str("feedback", "text"), "Chưa đúng: 54 là 6 × 9") {
-		t.Fatalf("option feedback: %s", r.raw)
+		r.str("feedback", "option_id") != "o_f1a" || !strings.HasPrefix(r.str("feedback", "text"), "Chưa đúng: 54 là 6 × 9") ||
+		r.str("feedback", "worked_example_ref") != lesson {
+		t.Fatalf("option feedback with the worked example %s: %s", lesson, r.raw)
+	}
+	if l := must(t, c.do(t, http.MethodGet, "/learning/lessons/"+lesson, hsAn, nil, nil), http.StatusOK, "student lesson"); l.str("title", "vi") != f.Lessons[0].Title && l.str("title") != f.Lessons[0].Title {
+		t.Fatalf("student lesson: %s", l.raw)
 	}
 	ex := must(t, c.start(t, hsAn, first.Activities["all-types"].String(), nil, nil), http.StatusCreated, "start all types")
 	types := map[string]bool{}

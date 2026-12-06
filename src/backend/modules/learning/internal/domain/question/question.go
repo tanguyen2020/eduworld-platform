@@ -83,6 +83,20 @@ type OptionFeedback struct {
 	MisconceptionTag string          `json:"misconception_tag,omitempty"`
 }
 
+// WorkedExampleRef is worked_example_ref of a version (QUESTION_BANK §2, CONTENT_MODEL §9.2): a worked_example block of
+// a lesson or learning material.
+type WorkedExampleRef struct {
+	ContentItemID uuid.UUID `json:"content_item_id"`
+	BlockID       string    `json:"block_id"`
+}
+
+// Feedback is the answer side of a version given after grading only (ACTIVITY_ENGINE §8.2): the feedback of each
+// option and the worked example to review after a wrong answer (nil when the version has none).
+type Feedback struct {
+	Options       map[string]OptionFeedback
+	WorkedExample *WorkedExampleRef
+}
+
 // Content is what the scorers and renderers read of a version: the render payload is the stored one (server-only
 // parts already removed).
 type Content struct {

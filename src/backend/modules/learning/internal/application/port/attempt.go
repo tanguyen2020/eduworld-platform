@@ -20,7 +20,8 @@ type QuestionDelivery interface {
 	Render(ctx context.Context, versionIDs []uuid.UUID, seed uint64) ([]question.Rendered, []question.Presentation, error)
 	Grade(ctx context.Context, versionID uuid.UUID, pres question.Presentation, response json.RawMessage) (question.GradeResult, error)
 	Explanation(ctx context.Context, versionID uuid.UUID) (json.RawMessage, error)
-	OptionFeedback(ctx context.Context, versionID uuid.UUID) (map[string]question.OptionFeedback, error)
+	// Feedback is the answer side of a pinned version: option feedback and worked_example_ref (after grading only).
+	Feedback(ctx context.Context, versionID uuid.UUID) (question.Feedback, error)
 }
 
 // StudentDirectory tells where a student studies (projection ref.students of F020): school and grade, nil when the

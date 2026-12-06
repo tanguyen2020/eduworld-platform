@@ -262,6 +262,8 @@ Mini-game có thêm thuộc tính hiển thị `feedback_display: end_of_round |
 
 Khi `FeedbackTiming` cho phép, kết quả chấm một câu (`ActivityResponseResult`) có trường `feedback`: phản hồi riêng cho phương án học sinh đã chọn (`options[].feedback` của câu hỏi, [QUESTION_BANK §2](QUESTION_BANK.md#2-cấu-trúc-một-question-version)), ví dụ "Em đang cộng thay vì nhân". `options[].feedback` thuộc phần đáp án: **không bao giờ** có trong render payload, chỉ trả trong kết quả chấm và trong màn xem lại theo `ResultRelease`.
 
+Sau một câu trả lời **sai** (`is_correct = false`), nếu version câu hỏi đã ghim có `worked_example_ref` ([QUESTION_BANK §2](QUESTION_BANK.md#2-cấu-trúc-một-question-version)), `feedback.worked_example_ref` mang `content_item_id` (id lesson/learning material chứa khối ví dụ mẫu) để game hiện nút "Xem ví dụ mẫu"; câu đúng không có trường này. Cùng cổng với `feedback`: chỉ trong kết quả chấm khi `FeedbackTiming = immediate`, trong màn xem lại (`getActivityAttemptReview`, kết quả/phân tích đề khi được hiện đáp án) — không bao giờ sớm hơn. Câu không có phương án (hoặc phương án không có `feedback`) vẫn nhận `feedback` với `text` rỗng và `worked_example_ref`. Hợp đồng `AnswerFeedback` chỉ có uuid nên `block_id` không gửi xuống (2026-12-06).
+
 ### 8.3. Gợi ý trong attempt [Confirmed]
 
 - Học sinh xin gợi ý cấp tiếp theo của một item bằng `POST /api/v1/learning/activity-attempts/{attempt_id}/items/{position}/hints:next`; server trả `{level, total_levels, hint}` lấy từ `hints[]` của version đã ghim ([QUESTION_BANK §2](QUESTION_BANK.md#2-cấu-trúc-một-question-version)). Gợi ý mở tuần tự, không nhảy cấp.

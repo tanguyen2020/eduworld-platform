@@ -76,6 +76,22 @@ func TestPlayerSeedFilesValid(t *testing.T) {
 	if formulas < 5 {
 		t.Fatalf("formulas in the quiz: %d", formulas)
 	}
+	// F063-AC-17 (scenario 5): question 1 of the quiz points to a worked example of a [DEV] lesson of the file that
+	// shares its objective (the lesson objectives are given to the block, F024-AC-08).
+	if err := f.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	ref, _ := questions["devseed-pl-f1"]["worked_example_ref"].(map[string]any)
+	if len(f.Lessons) != 1 || ref == nil || ref["content_item_id"] != "{{lesson:"+f.Lessons[0].Key+"}}" ||
+		!slices.Equal(f.Lessons[0].ObjectiveCodes, f.Questions[0].ObjectiveCodes) || f.Lessons[0].TopicCode != f.Questions[0].TopicCode {
+		t.Fatalf("worked example of devseed-pl-f1: ref %v, lessons %+v", ref, f.Lessons)
+	}
+	if !slices.ContainsFunc(f.Lessons[0].Blocks, func(b any) bool {
+		m, _ := b.(map[string]any)
+		return m["kind"] == "worked_example" && m["id"] == ref["block_id"]
+	}) {
+		t.Fatalf("lesson %s has no worked_example block %v", f.Lessons[0].Key, ref["block_id"])
+	}
 	types := []string{}
 	for _, key := range activityQuestions(t, acts["all-types"]) {
 		types = append(types, questions[key]["type"].(string))

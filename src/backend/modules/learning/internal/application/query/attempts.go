@@ -404,13 +404,12 @@ func (q Attempts) Review(ctx context.Context, id uuid.UUID) (out dto.ReviewView,
 		}
 		if s, ok := answers[it.Position]; ok {
 			item.Response = s.Response
-			if opt := attemptview.SelectedOption(s.Response); opt != "" {
-				fbs, err := q.Delivery.OptionFeedback(ctx, it.QuestionVersionID)
-				if err != nil {
-					return out, "", err
-				}
-				item.Feedback = attemptview.OptionFeedback(fbs, opt, l.a.DisplayLanguage)
+			fb, err := q.Delivery.Feedback(ctx, it.QuestionVersionID)
+			if err != nil {
+				return out, "", err
 			}
+			wrong := it.FinalIsCorrect == nil || !*it.FinalIsCorrect
+			item.Feedback = attemptview.AnswerFeedback(fb, attemptview.SelectedOption(s.Response), l.a.DisplayLanguage, wrong)
 		}
 		if showExplanation {
 			exp, err := q.Delivery.Explanation(ctx, it.QuestionVersionID)

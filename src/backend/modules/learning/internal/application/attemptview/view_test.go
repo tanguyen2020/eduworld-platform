@@ -1,0 +1,82 @@
+package attemptview
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question"
+)
+
+// F063-AC-17 (server side, F030-AC-08/AC-15, QUESTION_BANK §2): the answer feedback carries the lesson/learning material
+// of the question's worked example after a wrong answer only; the option feedback is unchanged.
+func TestAnswerFeedbackWorkedExample(t *testing.T) {
+	lesson := uuid.MustParse("0f630000-0000-4000-8000-0000000000d1")
+	opts := map[string]question.OptionFeedback{
+		"o_a": {Feedback: json.RawMessage(`"Em đang cộng thay vì nhân."`)},
+		"o_b": {Feedback: json.RawMessage(`"Đúng rồi."`)},
+		"o_c": {MisconceptionTag: "add_for_mul"},
+	}
+	withRef := question.Feedback{Options: opts, WorkedExample: &question.WorkedExampleRef{ContentItemID: lesson, BlockID: "we_mul7"}}
+	noRef := question.Feedback{Options: opts}
+
+	cases := []struct {
+		name     string
+		fb       question.Feedback
+		option   string
+		wrong    bool
+		wantNil  bool
+		wantText string
+		wantRef  *uuid.UUID
+	}{
+		{name: "wrong option with feedback and a worked example", fb: withRef, option: "o_a", wrong: true, wantText: "Em đang cộng thay vì nhân.", wantRef: &lesson},
+		{name: "correct option: no worked example", fb: withRef, option: "o_b", wantText: "Đúng rồi."},
+		{name: "wrong option without feedback text still points to the worked example", fb: withRef, option: "o_c", wrong: true, wantRef: &lesson},
+		{name: "wrong answer of a type without options", fb: withRef, option: "", wrong: true, wantRef: &lesson},
+		{name: "wrong answer, no worked example, no option feedback", fb: noRef, option: "o_c", wrong: true, wantNil: true},
+		{name: "wrong option without a worked example", fb: noRef, option: "o_a", wrong: true, wantText: "Em đang cộng thay vì nhân."},
+		{name: "correct answer without options", fb: withRef, option: "", wantNil: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := AnswerFeedback(tc.fb, tc.option, "vi", tc.wrong)
+			if tc.wantNil {
+				if got != nil {
+					t.Fatalf("want nil, got %+v", *got)
+				}
+				return
+			}
+			if got == nil {
+				t.Fatal("want a feedback, got nil")
+			}
+			if got.Text != tc.wantText || got.OptionID != tc.option {
+				t.Fatalf("feedback %+v, want text %q option %q", *got, tc.wantText, tc.option)
+			}
+			switch {
+			case tc.wantRef == nil && got.WorkedExampleRef != nil:
+				t.Fatalf("unexpected worked_example_ref %s", got.WorkedExampleRef)
+			case tc.wantRef != nil && (got.WorkedExampleRef == nil || *got.WorkedExampleRef != *tc.wantRef):
+				t.Fatalf("worked_example_ref %v, want %s", got.WorkedExampleRef, tc.wantRef)
+			}
+		})
+	}
+}
+
+// The AnswerFeedback JSON (learning.v1.yaml#/components/schemas/AnswerFeedback): worked_example_ref is the uuid of the
+// lesson/learning material, omitted when there is none; text is always present.
+func TestAnswerFeedbackJSON(t *testing.T) {
+	lesson := uuid.MustParse("0f630000-0000-4000-8000-0000000000d1")
+	fb := question.Feedback{WorkedExample: &question.WorkedExampleRef{ContentItemID: lesson, BlockID: "we_mul7"}}
+	b, err := json.Marshal(AnswerFeedback(fb, "", "vi", true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b) != `{"text":"","worked_example_ref":"0f630000-0000-4000-8000-0000000000d1"}` {
+		t.Fatalf("json %s", b)
+	}
+	b, _ = json.Marshal(AnswerFeedback(question.Feedback{Options: map[string]question.OptionFeedback{"o_a": {Feedback: json.RawMessage(`"x"`)}}}, "o_a", "vi", true))
+	if string(b) != `{"option_id":"o_a","text":"x"}` {
+		t.Fatalf("json without ref %s", b)
+	}
+}

@@ -164,8 +164,11 @@ func TestExtraSeedFilesValid(t *testing.T) {
 
 func TestLessonFileValidateRejects(t *testing.T) {
 	ok := LessonFile{CurriculumCode: "C", SubjectCode: "math", GradeLevel: 3, TenantCodes: []string{"t"},
-		Media:     []MediaSeed{{Key: "sub", Kind: "subtitle", Filename: "devseed-a.vtt", MIME: "text/vtt", License: "CC0", File: "a.vtt"}},
-		Questions: []LessonQuestion{{Key: "q1", TopicCode: "T", ObjectiveCodes: []string{"O"}, Body: map[string]any{"type": "single_choice"}}},
+		Media: []MediaSeed{{Key: "sub", Kind: "subtitle", Filename: "devseed-a.vtt", MIME: "text/vtt", License: "CC0", File: "a.vtt"}},
+		Lessons: []LessonDoc{{Key: "l1", Title: "[DEV] L", TopicCode: "T", ObjectiveCodes: []string{"O"}, CompletionRule: "view_only",
+			Blocks: []any{map[string]any{"kind": "worked_example", "id": "we_a"}}}},
+		Questions: []LessonQuestion{{Key: "q1", TopicCode: "T", ObjectiveCodes: []string{"O"}, Body: map[string]any{"type": "single_choice",
+			"worked_example_ref": map[string]any{"content_item_id": "{{lesson:l1}}", "block_id": "we_a"}}}},
 		Activities: []LessonActivity{{Key: "a", ActivityType: "quiz", TopicCode: "T", ObjectiveCodes: []string{"O"}, Title: "[DEV] A",
 			Config: map[string]any{"x": []any{"{{question:q1}}", "{{media:sub}}"}}}}}
 	if err := ok.Validate(); err != nil {
@@ -178,8 +181,17 @@ func TestLessonFileValidateRejects(t *testing.T) {
 			f.Media[0] = MediaSeed{Key: "v", Kind: "video", Filename: "devseed-v.mp4", MIME: "video/mp4", License: "x", File: "v.mp4"}
 		},
 		"not a dev title": func(f *LessonFile) { f.Activities[0].Title = "Quiz" },
-		"unknown type":    func(f *LessonFile) { f.Activities[0].ActivityType = "written_response" },
-		"two owners":      func(f *LessonFile) { f.OwnerTenantCode = "t" },
+		"unknown lesson": func(f *LessonFile) {
+			f.Questions[0].Body = map[string]any{"type": "single_choice", "worked_example_ref": map[string]any{"content_item_id": "{{lesson:l2}}"}}
+		},
+		"question placeholder in a question": func(f *LessonFile) {
+			f.Questions[0].Body = map[string]any{"type": "single_choice", "x": "{{question:q1}}"}
+		},
+		"lesson not a dev title": func(f *LessonFile) { f.Lessons[0].Title = "L" },
+		"duplicate lesson":       func(f *LessonFile) { f.Lessons = append(f.Lessons, f.Lessons[0]) },
+		"lesson without blocks":  func(f *LessonFile) { f.Lessons[0].Blocks = nil },
+		"unknown type":           func(f *LessonFile) { f.Activities[0].ActivityType = "written_response" },
+		"two owners":             func(f *LessonFile) { f.OwnerTenantCode = "t" },
 		"odd video size": func(f *LessonFile) {
 			f.Media[0] = MediaSeed{Key: "v", Kind: "video", Filename: "devseed-v.mp4", MIME: "video/mp4", License: "x",
 				Generate: &MediaGenerate{DurationS: 10, Width: 641, Height: 360, FPS: 15, ToneHz: 440}}
@@ -188,6 +200,8 @@ func TestLessonFileValidateRejects(t *testing.T) {
 	for name, mutate := range cases {
 		f := ok
 		f.Media = slices.Clone(ok.Media)
+		f.Lessons = slices.Clone(ok.Lessons)
+		f.Questions = slices.Clone(ok.Questions)
 		f.Activities = slices.Clone(ok.Activities)
 		mutate(&f)
 		if f.Validate() == nil {
@@ -195,15 +209,33 @@ func TestLessonFileValidateRejects(t *testing.T) {
 		}
 	}
 	got, err := resolve(map[string]any{"a": []any{"{{question:q1@2}}", "{{media:sub}}", "keep"}}, map[string]uuid.UUID{"sub": uuid.Nil},
-		map[string][]string{"q1": {"v1", "v2"}})
+		map[string][]string{"q1": {"v1", "v2"}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := json.Marshal(got); string(b) != `{"a":["v2","00000000-0000-0000-0000-000000000000","keep"]}` {
 		t.Fatalf("resolve: %s", b)
 	}
-	if _, err := resolve("{{question:q1@2}}", nil, map[string][]string{"q1": {"v1", ""}}); err == nil {
+	if _, err := resolve("{{question:q1@2}}", nil, map[string][]string{"q1": {"v1", ""}}, nil); err == nil {
 		t.Fatal("an unpublished version resolved")
+	}
+	lesson := uuid.MustParse("0f630000-0000-4000-8000-0000000000d1")
+	got, err = resolve(map[string]any{"content_item_id": "{{lesson:l1}}", "block_id": "we_a"}, nil, nil, map[string]uuid.UUID{"l1": lesson})
+	if b, _ := json.Marshal(got); err != nil || string(b) != `{"block_id":"we_a","content_item_id":"`+lesson.String()+`"}` {
+		t.Fatalf("resolve lesson: %s %v", b, err)
+	}
+	if _, err := resolve("{{lesson:l2}}", nil, nil, map[string]uuid.UUID{"l1": lesson}); err == nil {
+		t.Fatal("an unknown lesson resolved")
+	}
+	// A worked_example block without objective_ids gets those of its lesson; other blocks and given objectives are kept.
+	blocks := []any{map[string]any{"kind": "worked_example", "id": "we_a"}, map[string]any{"kind": "worked_example", "id": "we_b",
+		"objective_ids": []any{"x"}}, map[string]any{"kind": "rich_text"}}
+	out := workedExampleObjectives(blocks, []string{"o1"})
+	if b, _ := json.Marshal(out); string(b) != `[{"id":"we_a","kind":"worked_example","objective_ids":["o1"]},{"id":"we_b","kind":"worked_example","objective_ids":["x"]},{"kind":"rich_text"}]` {
+		t.Fatalf("worked example objectives: %s", b)
+	}
+	if _, ok := blocks[0].(map[string]any)["objective_ids"]; ok {
+		t.Fatal("the seed file blocks were changed")
 	}
 }
 
