@@ -1,8 +1,10 @@
 // Package devseed loads the DEV-ONLY published learning content of LOCAL_DEVELOPMENT §5 (seed/content/*.dev.json)
 // through the public CMS API of module learning — the same use cases as Content Studio (create, submit_review, approve,
 // publish), never SQL — and assigns it with the curriculum to the demo tenants through the System Admin API of
-// ADR-0029 (data assignment only; nothing of a student is ever copied, AGENTS R22). Running it again creates nothing:
-// every item is found again by its seed tag or title and only the missing workflow steps run.
+// ADR-0029 (data assignment only; nothing of a student is ever copied, AGENTS R22). Running it again converges on the
+// seed files: every item is found again by its seed tag or title, only the missing workflow steps run, and an item that
+// differs from its seed file gets a new published version through the same workflow (converge.go; a published version
+// is never edited, R11); an unchanged item gets no write.
 package devseed
 
 import (
@@ -182,7 +184,7 @@ func Run(ctx context.Context, c Client, a Assigner, f File) (Result, error) {
 	out.ObjectiveIDs = refs.objectives
 	var versions []string
 	for _, q := range f.Questions {
-		id, vid, n, err := c.question(ctx, f.GradeLevel, f.AudioExemptReason, refs, q)
+		id, vid, n, err := c.question(ctx, f.GradeLevel, f.AudioExemptReason, refs, q, true)
 		if err != nil {
 			return out, fmt.Errorf("question %s: %w", q.Key, err)
 		}
@@ -191,7 +193,7 @@ func Run(ctx context.Context, c Client, a Assigner, f File) (Result, error) {
 		out.Published += n
 	}
 	for _, q := range f.PoolQuestions {
-		id, _, n, err := c.question(ctx, f.GradeLevel, f.AudioExemptReason, refs, q)
+		id, _, n, err := c.question(ctx, f.GradeLevel, f.AudioExemptReason, refs, q, true)
 		if err != nil {
 			return out, fmt.Errorf("pool question %s: %w", q.Key, err)
 		}
@@ -351,9 +353,11 @@ func (c Client) curriculum(ctx context.Context, f File) (curriculumRefs, error) 
 	return r, nil
 }
 
-// question finds the question tagged q.Key (or creates it) and publishes version 1; it returns the content id, the
-// published version id and the number of publishes done.
-func (c Client) question(ctx context.Context, grade int, audioExempt string, r curriculumRefs, q QuestionSeed) (uuid.UUID, string, int, error) {
+// question finds the question tagged q.Key (or creates it and publishes version 1); with converge an existing question
+// is brought to the seed body (converge.go), without it only version 1 is published (a question whose later versions
+// are corrections of the file, LessonQuestion.Versions). It returns the content id, the current published version id
+// and the number of publishes done.
+func (c Client) question(ctx context.Context, grade int, audioExempt string, r curriculumRefs, q QuestionSeed, converge bool) (uuid.UUID, string, int, error) {
 	// Found again by its tag among the questions of the topic, type and grade (every page; no full-text search: the stem
 	// may hold characters the search ignores). Several matches (a duplicate of an interrupted run): the oldest (UUIDv7).
 	typ, _ := q.Body["type"].(string)
@@ -385,15 +389,16 @@ func (c Client) question(ctx context.Context, grade int, audioExempt string, r c
 		}
 		cursor = *found.Page.NextCursor
 	}
-	if item == nil {
-		body := map[string]any{"owner_scope": c.owner(), "grade_levels": []int{grade}, "subject_id": r.subject, "topic_id": r.topic,
-			"curriculum_version_id": r.version, "objective_ids": r.objectives, "content_language": "vi", "tags": []string{q.Key}}
-		if audioExempt != "" {
-			body["audio_exempt_reason"] = audioExempt
-		}
-		for k, v := range q.Body {
-			body[k] = v
-		}
+	body := map[string]any{"owner_scope": c.owner(), "grade_levels": []int{grade}, "subject_id": r.subject, "topic_id": r.topic,
+		"curriculum_version_id": r.version, "objective_ids": r.objectives, "content_language": "vi", "tags": []string{q.Key}}
+	if audioExempt != "" {
+		body["audio_exempt_reason"] = audioExempt
+	}
+	for k, v := range q.Body {
+		body[k] = v
+	}
+	created := item == nil
+	if created {
 		if err := c.send(ctx, c.Author, http.MethodPost, "/cms/learning/questions", nil, body, &item); err != nil {
 			return uuid.Nil, "", 0, err
 		}
@@ -402,6 +407,10 @@ func (c Client) question(ctx context.Context, grade int, audioExempt string, r c
 	if err != nil {
 		return uuid.Nil, "", 0, fmt.Errorf("question without content_id: %w", err)
 	}
+	if converge && !created {
+		vid, n, err := c.converge(ctx, target{ctype: "question", id: id.String(), body: body, legacy: authoredQuestion(q.Body)})
+		return id, vid, n, err
+	}
 	v, n, err := c.publish(ctx, "question", id.String(), 1)
 	if err != nil {
 		return id, "", n, err
@@ -409,7 +418,8 @@ func (c Client) question(ctx context.Context, grade int, audioExempt string, r c
 	return id, str(v, "content_version_id"), n, nil
 }
 
-// doc finds the item of type ctype titled title in list (or creates it from body) and publishes version 1.
+// doc finds the item of type ctype titled title in list and brings it to body (converge.go), or creates it from body
+// and publishes version 1.
 func (c Client) doc(ctx context.Context, ctype, list, title string, body map[string]any, published *int) (uuid.UUID, error) {
 	idKey := "content_id"
 	query := "?limit=100&q=" + url.QueryEscape(title)
@@ -437,10 +447,10 @@ func (c Client) doc(ctx context.Context, ctype, list, title string, body map[str
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("%s without %s: %w", ctype, idKey, err)
 	}
-	if !created && ctype == "activity" {
-		if err := c.refreshDraft(ctx, list, id.String(), body); err != nil {
-			return id, err
-		}
+	if !created {
+		_, n, err := c.converge(ctx, target{ctype: ctype, id: id.String(), body: body, legacy: authoredDoc(body)})
+		*published += n
+		return id, err
 	}
 	_, n, err := c.publish(ctx, ctype, id.String(), 1)
 	*published += n
@@ -449,7 +459,7 @@ func (c Client) doc(ctx context.Context, ctype, list, title string, body map[str
 
 // refreshDraft brings an activity whose version 1 was never published (a run stopped by a refused publish) back to the
 // body of the seed file: approved/rejected → revise (author), then updateCmsActivityDraft. A published version is never
-// touched (R11: change the seed file with a new title instead).
+// touched (R11): a changed published activity gets a new version (converge).
 func (c Client) refreshDraft(ctx context.Context, list, id string, body map[string]any) error {
 	v, err := c.version(ctx, "activity", id, 1)
 	if err != nil || v == nil {

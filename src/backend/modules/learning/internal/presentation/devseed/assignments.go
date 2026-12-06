@@ -30,7 +30,9 @@ type AssignmentFile struct {
 // activity:<key> for an activity of a lesson file (LessonFile), or assessment_blueprint:<key> for a blueprint of the
 // content seed (delivered as an exam session, F042-AC-31). ExcludeUsernames are students of the grade left out of the
 // grade target (exclude_student_ids, ADR-0095 §3), resolved through listTenantGradeStudents. ResultRelease (optional)
-// is the release policy of the assignment (default of its mode, F041-AC-06).
+// is the release policy of the assignment (default of its mode, F041-AC-06). FollowLatest (practice only, SCHOOL_LMS
+// §4.1) gives every new attempt the current release of the content instead of the version published when it was
+// assigned (CONTENT_MODEL §5.2), so a version a later seed run publishes reaches students through it.
 type AssignmentSeed struct {
 	Title            string   `json:"title"`
 	Instructions     string   `json:"instructions"`
@@ -39,6 +41,7 @@ type AssignmentSeed struct {
 	GradeLevel       int      `json:"grade_level"`
 	MaxAttempts      int      `json:"max_attempts"`
 	ResultRelease    string   `json:"result_release,omitempty"`
+	FollowLatest     bool     `json:"follow_latest,omitempty"`
 	ExcludeUsernames []string `json:"exclude_usernames,omitempty"`
 }
 
@@ -97,6 +100,8 @@ func (f AssignmentFile) Validate() error {
 			return fmt.Errorf("devseed: assignment %q: at most 200 exclude_usernames", a.Title)
 		case a.Mode != "practice" && a.Mode != "graded":
 			return fmt.Errorf("devseed: assignment %q: mode must be practice or graded", a.Title)
+		case a.FollowLatest && a.Mode != "practice":
+			return fmt.Errorf("devseed: assignment %q: follow_latest only for a practice assignment", a.Title)
 		case a.GradeLevel < 1 || a.GradeLevel > 9 || a.MaxAttempts < 1 || a.MaxAttempts > 10 || len([]rune(a.Instructions)) > 2000:
 			return fmt.Errorf("devseed: assignment %q: grade_level 1..9, max_attempts 1..10, instructions ≤ 2000", a.Title)
 		}
@@ -279,6 +284,9 @@ func (c AssignmentClient) assignment(ctx context.Context, h map[string]string, s
 		}
 		if a.ResultRelease != "" {
 			body["result_release"] = a.ResultRelease
+		}
+		if a.FollowLatest {
+			body["follow_latest"] = true
 		}
 		tag, err := Do(ctx, c.HTTP, c.BaseURL, c.Token, http.MethodPost, "/lms/assignments", h, body, &item)
 		if err != nil {

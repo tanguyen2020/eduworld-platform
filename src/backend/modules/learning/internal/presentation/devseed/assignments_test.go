@@ -158,7 +158,7 @@ func TestRunAssignmentsIsIdempotent(t *testing.T) {
 	now := time.Date(2026, 11, 24, 7, 30, 0, 0, time.UTC)
 	c := AssignmentClient{BaseURL: srv.URL + "/api/v1", HTTP: srv.Client(), Token: "tok-ad", Now: func() time.Time { return now }}
 	f := AssignmentFile{TenantCode: "th-demo-a", SchoolCode: "DEMOA1", Author: "ad.truong.a", WindowDays: 365, Assignments: []AssignmentSeed{
-		{Title: "[DEV] A", Content: "activity", Mode: "practice", GradeLevel: 3, MaxAttempts: 3},
+		{Title: "[DEV] A", Content: "activity", Mode: "practice", GradeLevel: 3, MaxAttempts: 3, FollowLatest: true},
 		{Title: "[DEV] Q", Content: "question_set", Mode: "practice", GradeLevel: 3, MaxAttempts: 3},
 		{Title: "[DEV] E", Content: "assessment_blueprint:exam", Mode: "graded", GradeLevel: 3, MaxAttempts: 5, ResultRelease: "after_close"},
 	}}
@@ -174,11 +174,12 @@ func TestRunAssignmentsIsIdempotent(t *testing.T) {
 	ref, _ := a["content_ref"].(map[string]any)
 	targets, _ := a["targets"].([]any)
 	if ref["content_type"] != "activity" || ref["content_id"] != res.Activity.String() || len(targets) != 1 ||
-		a["open_at"] != "2026-11-24T06:30:00Z" || a["due_at"] != "2027-11-24T06:30:00Z" {
+		a["open_at"] != "2026-11-24T06:30:00Z" || a["due_at"] != "2027-11-24T06:30:00Z" || a["follow_latest"] != true {
 		t.Fatalf("activity assignment body %v", a)
 	}
 	q, _ := store[first.Assignments[1].String()].body["content_ref"].(map[string]any)
-	if q["content_type"] != "question_set" || q["content_id"] != res.QuestionSet.String() || store[first.Assignments[1].String()].body["result_release"] != nil {
+	if q["content_type"] != "question_set" || q["content_id"] != res.QuestionSet.String() || store[first.Assignments[1].String()].body["result_release"] != nil ||
+		store[first.Assignments[1].String()].body["follow_latest"] != nil {
 		t.Fatalf("question set assignment ref %v", q)
 	}
 	e := store[first.Assignments[2].String()].body
@@ -201,5 +202,19 @@ func TestRunAssignmentsIsIdempotent(t *testing.T) {
 	}
 	if _, err := RunAssignments(ctx, c, fixedTenant(tenant), f, Result{}); err == nil {
 		t.Fatal("missing content result accepted")
+	}
+}
+
+// follow_latest (SCHOOL_LMS §4.1, CONTENT_MODEL §5.2): new attempts of a practice assignment take the current release of
+// its content; a graded assignment always pins the version published when it was assigned.
+func TestAssignmentFollowLatestPracticeOnly(t *testing.T) {
+	f := AssignmentFile{TenantCode: "th-demo-a", SchoolCode: "DEMOA1", Author: "ad.truong.a", WindowDays: 30, Assignments: []AssignmentSeed{
+		{Title: "[DEV] P", Content: "activity", Mode: "practice", GradeLevel: 3, MaxAttempts: 3, FollowLatest: true}}}
+	if err := f.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	f.Assignments[0].Mode = "graded"
+	if f.Validate() == nil {
+		t.Fatal("graded assignment with follow_latest accepted")
 	}
 }

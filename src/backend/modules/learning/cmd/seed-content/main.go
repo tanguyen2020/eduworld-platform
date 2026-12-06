@@ -9,7 +9,9 @@
 // seed/content/player_g3.dev.json, empty = skip), the content of the live runs of the F063 activity player (formulas,
 // 2 hint levels, per-option feedback, every auto-graded type but image_based/interactive) is published the same way and
 // assigned to th-demo-a, and the school assignments of -player-assignments (default
-// seed/assignments/demoa1_g3_player.dev.json, empty = skip) are created and published. Running it again creates nothing.
+// seed/assignments/demoa1_g3_player.dev.json, empty = skip) are created and published. Running it again converges on the
+// seed files (seed/README.md): an unchanged item gets no write, an item that differs gets a new published version through
+// the same workflow and accounts (a published version is never edited, R11); assignments are only created when missing.
 //
 // Configuration (no default URL in code, AGENTS R3): EW_SEED_API_URL (public gateway, …/api/v1),
 // EW_SEED_INTERNAL_API_URL (internal gateway, …/api/v1), EW_SEED_PASSWORD (demo password, never logged), EW_ENV=local.

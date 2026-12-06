@@ -119,9 +119,16 @@ func TestPlayerSeedFilesValid(t *testing.T) {
 		if release == "" {
 			release = "immediate"
 		}
-		seen[key+"/"+a.Mode+"/"+release] = true
+		latest := ""
+		if a.FollowLatest {
+			latest = "/latest"
+		}
+		seen[key+"/"+a.Mode+"/"+release+latest] = true
 	}
-	for _, want := range []string{"formula-quiz/practice/immediate", "all-types/practice/immediate", "formula-quiz/graded/manual"} {
+	// The pinned practice quiz keeps the version it was assigned with (CONTENT_MODEL §5.2); the follow_latest one gives
+	// every new attempt the current version, so a corrected seed (seed/README, re-run) reaches students through it.
+	for _, want := range []string{"formula-quiz/practice/immediate", "formula-quiz/practice/immediate/latest", "all-types/practice/immediate",
+		"formula-quiz/graded/manual"} {
 		if !seen[want] {
 			t.Fatalf("assignment %s missing (got %v)", want, seen)
 		}

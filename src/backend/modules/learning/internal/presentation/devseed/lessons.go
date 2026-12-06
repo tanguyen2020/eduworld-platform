@@ -18,12 +18,14 @@ import (
 // §5): media that goes through the real media pipeline (F027: presign → PUT → complete-upload → worker transcode),
 // questions (optionally with corrected later versions, R11: a published version is never edited, a correction is a new
 // version), and activities of any registered type whose config references the media and questions of the file through
-// placeholders — "{{media:<key>}}" (asset id), "{{question:<key>}}" (version 1 id), "{{question:<key>@<n>}}" (version n
-// id). Everything goes through the public CMS API with the same workflow as seed/content/math_g3.dev.json (author ≠
+// placeholders — "{{media:<key>}}" (asset id), "{{question:<key>}}" (the current version id; version 1 for a question
+// with corrections), "{{question:<key>@<n>}}" (version n id of a question with corrections). Everything goes through the public CMS API with the same workflow as seed/content/math_g3.dev.json (author ≠
 // reviewer) and is either platform content assigned to TenantCodes (ADR-0029) or, with OwnerTenantCode, tenant content
 // of that tenant (the media lessons are tenant content; since 2026-11-28 platform media is assigned like the rest —
 // resource_type media — so such a file may also be platform content with TenantCodes). Running it again creates
-// nothing: media is found by file name, questions by tag, activities by type and title.
+// nothing new: media is found by file name, questions by tag, lessons and activities by type and title; a lesson,
+// question (without corrections) or activity that differs from the file gets a new published version (converge.go) and
+// an unchanged one no write.
 type LessonFile struct {
 	Comment           json.RawMessage  `json:"$comment,omitempty"`
 	CurriculumCode    string           `json:"curriculum_code"`
@@ -275,7 +277,8 @@ type LessonResult struct {
 	SubjectID string
 	Media     map[string]uuid.UUID // media key → asset id
 	Questions map[string]uuid.UUID // question key → content id
-	// Versions are the published version ids of each question key (index 0 = version 1).
+	// Versions are the published version ids of each question key: index 0 = the current version (version 1 for a
+	// question with corrections, whose index n-1 is version n).
 	Versions   map[string][]string
 	Lessons    map[string]uuid.UUID // lesson key → lesson id
 	Activities map[string]uuid.UUID // activity key → activity id
@@ -354,7 +357,8 @@ func RunLessons(ctx context.Context, c Client, m *MediaClient, a Assigner, f Les
 		if err != nil {
 			return out, fmt.Errorf("question %s: %w", q.Key, err)
 		}
-		id, vid, n, err := c.question(ctx, f.GradeLevel, f.AudioExemptReason, r, QuestionSeed{Key: q.Key, Body: qb.(map[string]any)})
+		// A question with corrections (Versions) keeps its numbered versions: the file pins them ({{question:<key>@<n>}}).
+		id, vid, n, err := c.question(ctx, f.GradeLevel, f.AudioExemptReason, r, QuestionSeed{Key: q.Key, Body: qb.(map[string]any)}, len(q.Versions) == 0)
 		if err != nil {
 			return out, fmt.Errorf("question %s: %w", q.Key, err)
 		}
