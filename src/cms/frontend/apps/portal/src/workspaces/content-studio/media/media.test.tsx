@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { findInPage, findTextInPage, P, pageContent, preloadWorkspaces, renderPublishing, stopPortals, TENANTS, type MockPublishing } from '../../../test/publishing-harness';
+import { findInPage, findTextInPage, P, PAGE_LOAD, pageContent, preloadWorkspaces, renderPublishing, stopPortals, TENANTS, type MockPublishing } from '../../../test/publishing-harness';
 
 // the Content Studio chunk, cold, was transformed inside the first test's findBy* on a loaded CPU: load it before the
 // first render; ByRole queries run inside the page, not the whole document (TEST_STRATEGY §3)
@@ -29,8 +29,7 @@ const file = (name: string, size = 100, type = 'image/png') => new File([new Uin
 describe('Thư viện media (F054 US3)', () => {
   it('ADMIN_PORTAL §2.5: System Admin without a tenant picked reads a scope note (platform media only); none for platform staff without the tenant filter', async () => {
     await renderPublishing('/content-studio/media', { as: 'sa.admin', setup: seed });
-    // first wait of the file: its first render also builds the Ant Design styles of the page (TEST_STRATEGY §3)
-    expect(await findTextInPage('phan-so.png', { timeout: 90_000 })).toBeInTheDocument();
+    expect(await findTextInPage('phan-so.png', PAGE_LOAD)).toBeInTheDocument();
     expect(pageContent().getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ nội dung EduWorld (platform).');
     tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
     await waitFor(() => expect(pageContent().queryByRole('note')).toBeNull());
@@ -38,13 +37,13 @@ describe('Thư viện media (F054 US3)', () => {
     cleanup(); // the second render must not see the first one's DOM
     tenantFilterStore.reset();
     await renderPublishing('/content-studio/media', { setup: seed });
-    expect(await screen.findByText('phan-so.png')).toBeInTheDocument();
+    expect(await findTextInPage('phan-so.png', PAGE_LOAD)).toBeInTheDocument();
     expect(pageContent().queryByRole('note')).toBeNull();
   });
 
   it('AC-16/AC-18: filters, rejection reason, variants; detail shows the versions using it and no overwrite', async () => {
     const { backend } = await renderPublishing('/content-studio/media', { setup: seed });
-    expect(await screen.findByText('phan-so.png')).toBeInTheDocument();
+    expect(await findTextInPage('phan-so.png', PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText('type_mismatch')).toBeInTheDocument();
     fireEvent.mouseDown(pageContent().getByRole('combobox', { name: 'Trạng thái' }));
     fireEvent.click(await screen.findByTitle('Bị từ chối'));
@@ -59,8 +58,8 @@ describe('Thư viện media (F054 US3)', () => {
     stopPortals();
     document.body.innerHTML = '';
     await renderPublishing('/content-studio/media', { setup: seed });
-    fireEvent.click(await findInPage('button', { name: 'phan-so.png' }));
-    const detail = await screen.findByTestId('media-detail');
+    fireEvent.click(await findInPage('button', { name: 'phan-so.png' }, PAGE_LOAD));
+    const detail = await screen.findByTestId('media-detail', undefined, PAGE_LOAD);
     expect(within(detail).getByTestId('media-used-in')).toHaveTextContent(`Câu hỏi ${P(1)} · v2`);
     expect(within(detail).getByText(/Không ghi đè tệp đã tải lên/)).toBeInTheDocument();
     expect(within(detail).queryByRole('button', { name: /Thay|Ghi đè|Tải lên/ })).toBeNull();
@@ -70,7 +69,7 @@ describe('Thư viện media (F054 US3)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 200 }))); // MOCK object storage PUT
     const { backend } = await renderPublishing('/content-studio/media', { setup: seed });
     // the empty library offers the same upload in its empty state (F144): use the one of the page header
-    fireEvent.click(within(await screen.findByTestId('page-header')).getByRole('button', { name: 'Tải lên' }));
+    fireEvent.click(within(await screen.findByTestId('page-header', undefined, PAGE_LOAD)).getByRole('button', { name: 'Tải lên' }));
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file('ok.png'), file('renamed-exe.png'), file('tool.exe', 10, 'application/octet-stream'), file('huge.png', 11 * 1024 * 1024)] } });
     const rows = await screen.findByTestId('upload-rows');
@@ -95,7 +94,7 @@ describe('Thư viện media (F054 US3)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 200 })));
     await renderPublishing('/content-studio/media', { setup: seed });
     // the empty library offers the same upload in its empty state (F144): use the one of the page header
-    fireEvent.click(within(await screen.findByTestId('page-header')).getByRole('button', { name: 'Tải lên' }));
+    fireEvent.click(within(await screen.findByTestId('page-header', undefined, PAGE_LOAD)).getByRole('button', { name: 'Tải lên' }));
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([new Uint8Array(10)], 'clip.mp4.bat.mp3', { type: 'audio/mpeg' })] } });
     await screen.findByTestId('upload-rows');

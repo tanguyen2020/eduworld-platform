@@ -7,7 +7,7 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { findDialog, findInPage, findTextInPage, noOpenDialog, pageContent, preloadWorkspaces, problem, stopPortals, TENANTS } from '../../../test/portal-harness';
+import { findDialog, findInPage, findTextInPage, noOpenDialog, PAGE_LOAD, pageContent, preloadWorkspaces, problem, stopPortals, TENANTS } from '../../../test/portal-harness';
 import { accessState, AIDS, renderAccess } from '../../../test/platform-access-backend';
 
 // whole-portal flows with several Ant Design selects and dialogs are slow on the throttled shared CPU (2 workers max)
@@ -29,8 +29,7 @@ const rowOf = (text: string) => screen.getByText(text).closest('tr')!;
 describe('Permission catalog (F059-AC-01)', () => {
   it('grouped by group_code with catalog_version and holding roles; scope filter; no write action', async () => {
     const { user } = await renderAccess('/platform-admin/access-control?tab=permissions');
-    // first wait of the file: its first render also builds the Ant Design styles of the page (TEST_STRATEGY §3)
-    expect(await findTextInPage('platform.role.read', { timeout: 90_000 })).toBeInTheDocument();
+    expect(await findTextInPage('platform.role.read', PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText('Phiên bản catalog: 2026.11.19.1')).toBeInTheDocument();
     expect(screen.getByText('platform_access (2)')).toBeInTheDocument();
     expect(within(rowOf('game.quest.write')).getByText('liveops')).toBeInTheDocument();
@@ -52,7 +51,7 @@ describe('Permission catalog theo trang cursor (owner 2026-11-23, API_DESIGN §5
     const state = accessState();
     state.extraPermissions = extra(60);
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=permissions', { state });
-    expect(await screen.findByText('platform.role.read')).toBeInTheDocument();
+    expect(await findTextInPage('platform.role.read', PAGE_LOAD)).toBeInTheDocument();
     const pages = () => backend.calls('GET', '/admin/permissions').filter((r) => new URLSearchParams(r.search).get('limit') === '50');
     expect(pages().map((r) => new URLSearchParams(r.search).get('cursor'))).toEqual([null]);
     expect(screen.queryByText('zz.extra.p059')).toBeNull();
@@ -67,7 +66,7 @@ describe('Permission catalog theo trang cursor (owner 2026-11-23, API_DESIGN §5
     const state = accessState();
     state.extraPermissions = extra(150);
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=roles', { state });
-    await user.click(await findInPage('button', { name: 'Tạo role' }));
+    await user.click(await findInPage('button', { name: 'Tạo role' }, PAGE_LOAD));
     const dialog = await findDialog();
     expect(await within(dialog).findByText('zz.extra.p149 — Quyền 149')).toBeInTheDocument();
     const all = backend.calls('GET', '/admin/permissions').filter((r) => new URLSearchParams(r.search).get('limit') === '100');
@@ -78,7 +77,7 @@ describe('Permission catalog theo trang cursor (owner 2026-11-23, API_DESIGN §5
 describe('Role platform / dùng chung (F059-AC-02…05)', () => {
   it('ADMIN_PORTAL §2.5: no tenant picked → scope note "chỉ role dùng chung", gone once a tenant is picked', async () => {
     await renderAccess('/platform-admin/access-control?tab=roles');
-    await screen.findByText('liveops_lead');
+    await findTextInPage('liveops_lead', PAGE_LOAD);
     expect(pageContent().getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ role dùng chung.');
     tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
     await waitFor(() => expect(pageContent().queryByRole('note')).toBeNull());
@@ -86,7 +85,7 @@ describe('Role platform / dùng chung (F059-AC-02…05)', () => {
 
   it('list without X-Tenant-Id: "Hệ thống", "Dùng chung", user count; tenant role read only; system role only "Nhân bản"', async () => {
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=roles');
-    await screen.findByText('liveops_lead');
+    await findTextInPage('liveops_lead', PAGE_LOAD);
     const req = backend.calls('GET', '/admin/roles').at(-1)!;
     expect(req.headers['x-tenant-id']).toBeUndefined();
     expect(req.gateway).toBe('internal');
@@ -107,7 +106,7 @@ describe('Role platform / dùng chung (F059-AC-02…05)', () => {
 
   it('create: picker of the role scope only, schema limits, Idempotency-Key, success message with principal_cache_ttl', async () => {
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=roles');
-    await user.click(await findInPage('button', { name: 'Tạo role' }));
+    await user.click(await findInPage('button', { name: 'Tạo role' }, PAGE_LOAD));
     const dialog = await findDialog();
     const code = within(dialog).getByLabelText('Mã role');
     expect(code).toHaveAttribute('maxlength', '64');
@@ -145,7 +144,7 @@ describe('Role platform / dùng chung (F059-AC-02…05)', () => {
         ? ((first = false), problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'permission_codes[0]', code: 'PERMISSION_NOT_ALLOWED_FOR_SCOPE' }] }))
         : undefined,
     );
-    await user.click(await findInPage('button', { name: 'Tạo role' }));
+    await user.click(await findInPage('button', { name: 'Tạo role' }, PAGE_LOAD));
     const dialog = await findDialog();
     fireEvent.change(within(dialog).getByLabelText('Mã role'), { target: { value: 'gv_bo_mon' } });
     fireEvent.change(within(dialog).getByLabelText('Tên (tiếng Việt)'), { target: { value: 'Giáo viên bộ môn' } });
@@ -163,7 +162,7 @@ describe('Role platform / dùng chung (F059-AC-02…05)', () => {
 
   it('edit: getPlatformRole then If-Match + mandatory reason; 412 and 403 shown by code keeping the form', async () => {
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=roles');
-    await screen.findByText('liveops_lead');
+    await findTextInPage('liveops_lead', PAGE_LOAD);
     await user.click(within(rowOf('liveops_lead')).getByRole('button', { name: 'Sửa' }));
     const dialog = await findDialog();
     await waitFor(() => expect(within(dialog).getByLabelText('Mã role')).toHaveValue('liveops_lead'));
@@ -189,7 +188,7 @@ describe('Role platform / dùng chung (F059-AC-02…05)', () => {
 
   it('a role deleted meanwhile (404) closes the editor with a message', async () => {
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=roles');
-    await screen.findByText('qa_reader');
+    await findTextInPage('qa_reader', PAGE_LOAD);
     backend.overrides.unshift((r) => (r.method === 'GET' && r.path === `/admin/roles/${AIDS.roleUnused}` ? problem(404, 'NOT_FOUND') : undefined));
     await user.click(within(rowOf('qa_reader')).getByRole('button', { name: 'Sửa' }));
     expect(await screen.findByText('Role không còn tồn tại (đã bị xóa). Quay về danh sách.')).toBeInTheDocument();
@@ -198,7 +197,7 @@ describe('Role platform / dùng chung (F059-AC-02…05)', () => {
 
   it('delete: confirmation with the user count + reason; 409 when in use; If-Match and reason sent', async () => {
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=roles');
-    await screen.findByText('liveops_lead');
+    await findTextInPage('liveops_lead', PAGE_LOAD);
     await user.click(within(rowOf('liveops_lead')).getByRole('button', { name: 'Xóa' }));
     let dialog = await findDialog();
     expect(within(dialog).getByText(/Role đang được gán cho 1 người/)).toBeInTheDocument();
@@ -220,7 +219,7 @@ describe('Role platform / dùng chung (F059-AC-02…05)', () => {
 
   it('clone a system role into a custom role (create prefilled, scope fixed)', async () => {
     const { backend, user } = await renderAccess('/platform-admin/access-control?tab=roles');
-    await screen.findByText('system_admin');
+    await findTextInPage('system_admin', PAGE_LOAD);
     await user.click(within(rowOf('system_admin')).getByRole('button', { name: 'Nhân bản thành role tùy biến' }));
     const dialog = await findDialog('Nhân bản role hệ thống thành role tùy biến');
     expect(within(dialog).getByLabelText('Mã role')).toHaveValue('system_admin_custom');

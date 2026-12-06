@@ -6,7 +6,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { contentAccount, findDialog, findInPage, findTextInPage, P, pageContent, preloadWorkspaces, renderPublishing, stopPortals, TENANTS, tenantUser, TENANT_CONTENT_PERMS, type MockPublishing } from '../../../test/publishing-harness';
+import { contentAccount, findDialog, findInPage, findTextInPage, P, PAGE_LOAD, pageContent, preloadWorkspaces, renderPublishing, stopPortals, TENANTS, tenantUser, TENANT_CONTENT_PERMS, type MockPublishing } from '../../../test/publishing-harness';
 
 // the Content Studio and school LMS chunks, cold, were transformed inside the first test's findBy* on a loaded CPU:
 // load them before the first render; ByRole queries run inside the page or the dialog, not the whole document
@@ -35,8 +35,7 @@ describe('Danh sách theo trang cursor (owner 2026-11-23, API_DESIGN §5)', () =
         for (let i = 0; i < 3; i++) m.add({ id: P(400 + i), type: 'question', tenant_id: A, title: { vi: `Câu số ${String(i).padStart(2, '0')}` }, versions: [{ status: 'draft', content: { type: 'single_choice' } }] });
       },
     });
-    // first wait of the file: its first render also builds the Ant Design styles of the page (TEST_STRATEGY §3)
-    expect(await findTextInPage('Câu số 00', { timeout: 90_000 })).toBeInTheDocument();
+    expect(await findTextInPage('Câu số 00', PAGE_LOAD)).toBeInTheDocument();
     expect(screen.getByText('Câu số 01')).toBeInTheDocument();
     expect(screen.queryByText('Câu số 02')).toBeNull();
     expect(new URLSearchParams(backend.calls('GET', '/cms/learning/questions').at(-1)!.search).get('cursor')).toBeNull();
@@ -51,7 +50,7 @@ describe('Danh sách theo trang cursor (owner 2026-11-23, API_DESIGN §5)', () =
 describe('Danh sách, tìm kiếm, xóa mềm (F054 US5)', () => {
   it('AC-24: search without diacritics and filters build the query; no tenant_ids for a tenant user; no "show deleted"', async () => {
     const { backend } = await renderPublishing('/content-studio/question-bank', { account: tenantUser(), setup: (m) => seed(m) });
-    expect(await screen.findByText('Phân số bằng nhau')).toBeInTheDocument();
+    expect(await findTextInPage('Phân số bằng nhau', PAGE_LOAD)).toBeInTheDocument();
     expect(screen.queryByText('Câu trường B')).toBeNull();
     const search = screen.getByLabelText('Tìm theo từ khóa (không cần dấu)');
     expect(search).toHaveAttribute('maxlength', '200');
@@ -107,14 +106,14 @@ describe('Danh sách, tìm kiếm, xóa mềm (F054 US5)', () => {
 
   it('AC-24 (TC-CMS-TEN-02): System Admin — Tenant column, tenant filter → tenant_ids[]', async () => {
     const { backend } = await renderPublishing('/content-studio/question-bank', { as: 'sa.admin', setup: (m) => seed(m) });
-    expect(await screen.findByText('Câu trường B')).toBeInTheDocument();
+    expect(await findTextInPage('Câu trường B', PAGE_LOAD)).toBeInTheDocument();
     expect(pageContent().getAllByRole('columnheader').map((c) => c.textContent)).toContain('Tenant');
     expect(backend.calls('GET', '/cms/learning/questions')[0]!.headers['x-tenant-id']).toBeUndefined();
   });
 
   it('ADMIN_PORTAL §2.5: System Admin without a tenant picked reads a scope note (platform content only); gone once a tenant is picked; none for a tenant user', async () => {
     await renderPublishing('/content-studio/question-bank', { as: 'sa.admin', setup: (m) => seed(m) });
-    expect(await screen.findByText('Câu trường B')).toBeInTheDocument();
+    expect(await findTextInPage('Câu trường B', PAGE_LOAD)).toBeInTheDocument();
     expect(pageContent().getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ nội dung EduWorld (platform).');
     tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
     await waitFor(() => expect(pageContent().queryByRole('note')).toBeNull());
@@ -122,13 +121,13 @@ describe('Danh sách, tìm kiếm, xóa mềm (F054 US5)', () => {
     cleanup(); // the second render must not see the first one's DOM
     tenantFilterStore.reset();
     await renderPublishing('/content-studio/question-bank', { account: tenantUser(), setup: (m) => seed(m) });
-    expect(await screen.findByText('Phép cộng')).toBeInTheDocument();
+    expect(await findTextInPage('Phép cộng', PAGE_LOAD)).toBeInTheDocument();
     expect(pageContent().queryByRole('note')).toBeNull();
   });
 
   it('AC-25: delete a published item needs a reason, sends If-Match, then the row is gone (soft delete)', async () => {
     const { backend, mock } = await renderPublishing('/content-studio/question-bank', { account: tenantUser(), setup: (m) => seed(m) });
-    const row = (await screen.findByText('Phân số bằng nhau')).closest('tr')!;
+    const row = (await findTextInPage('Phân số bằng nhau', PAGE_LOAD)).closest('tr')!;
     fireEvent.click(within(row).getByRole('button', { name: 'Xóa' }));
     const dialog = await findDialog('Xóa nội dung');
     expect(within(dialog).getByText(/đã từng xuất bản: bắt buộc nhập lý do/)).toBeInTheDocument();
@@ -147,7 +146,7 @@ describe('Danh sách, tìm kiếm, xóa mềm (F054 US5)', () => {
   it('AC-28: no Import / Tạo mới / Xóa without learning_content.import / write; AC-30 cards < 768 px', async () => {
     const perms = TENANT_CONTENT_PERMS.filter((p) => p !== 'learning_content.import' && p !== 'learning_content.write');
     await renderPublishing('/content-studio/question-bank', { account: tenantUser(perms), width: 390, setup: (m) => seed(m) });
-    expect(await screen.findByTestId('responsive-cards')).toBeInTheDocument();
+    expect(await screen.findByTestId('responsive-cards', undefined, PAGE_LOAD)).toBeInTheDocument();
     expect(await findInPage('button', { name: 'Phân số bằng nhau' })).toBeInTheDocument();
     expect(pageContent().queryByRole('button', { name: 'Nhập từ Excel/CSV' })).toBeNull();
     expect(pageContent().queryByRole('button', { name: 'Tạo mới' })).toBeNull();
@@ -167,7 +166,7 @@ describe('Thùng rác của tenant (F054-AC-26)', () => {
 
   it('lists by resource type, restores with a reason (3–1000) and Idempotency-Key; restorable=false and 409 explained', async () => {
     const { backend } = await renderPublishing('/school-lms/trash', { account: tenantUser(), setup: trash });
-    expect(await screen.findByText('Câu đã xóa')).toBeInTheDocument();
+    expect(await findTextInPage('Câu đã xóa', PAGE_LOAD)).toBeInTheDocument();
     expect(screen.queryByText('Bài đã xóa')).toBeNull();
     expect(backend.calls('GET', '/tenant/trash')[0]!.search).toContain('resource_type=question');
     const blocked = screen.getByText('Câu trùng mã').closest('tr')!;
@@ -197,13 +196,13 @@ describe('Thùng rác của tenant (F054-AC-26)', () => {
   it('AC-28: no Thùng rác menu without tenant.trash.read; restore hidden without tenant.trash.restore', async () => {
     const noRead = TENANT_CONTENT_PERMS.filter((p) => !p.startsWith('tenant.trash.'));
     await renderPublishing('/school-lms/students', { account: tenantUser(noRead) });
-    await screen.findAllByText(/Học sinh theo khối/);
+    await screen.findAllByText(/Học sinh theo khối/, undefined, PAGE_LOAD);
     expect(within(screen.getByLabelText('Menu điều hướng')).queryByRole('menuitem', { name: /Thùng rác/ })).toBeNull();
     stopPortals();
     document.body.innerHTML = '';
     const readOnly = TENANT_CONTENT_PERMS.filter((p) => p !== 'tenant.trash.restore');
     await renderPublishing('/school-lms/trash', { account: contentAccount('qlcm.a', TENANTS.thDemoA, readOnly), setup: trash });
-    expect(await screen.findByText('Câu đã xóa')).toBeInTheDocument();
+    expect(await findTextInPage('Câu đã xóa', PAGE_LOAD)).toBeInTheDocument();
     expect(pageContent().queryByRole('button', { name: 'Khôi phục' })).toBeNull();
   });
 });

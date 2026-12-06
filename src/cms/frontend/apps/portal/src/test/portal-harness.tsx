@@ -93,10 +93,13 @@ export function findDialog(name?: string | RegExp, waitOptions?: waitForOptions)
 }
 
 /**
- * findByText inside the page content (no ByRole). The first render of a test file also generates the Ant Design styles
- * of every component on the page (cold style cache): give that first wait of the file its own longer `timeout` rather
- * than raising the timeout of the whole file.
+ * Wait options for the one signal that a test's page has loaded its data (first row, first button). Rendering a whole
+ * portal page (and, first in a file, building the Ant Design styles of its components) took 30–90 s on a loaded shared
+ * CPU: only that wait gets the longer timeout; the queries after it keep the file's asyncUtilTimeout.
  */
+export const PAGE_LOAD: waitForOptions = { timeout: 90_000 };
+
+/** findByText inside the page content (no ByRole); pass PAGE_LOAD when it waits for the page to load. */
 export function findTextInPage(text: string | RegExp, waitOptions?: waitForOptions): Promise<HTMLElement> {
   return waitFor(() => pageContent().getByText(text), waitOptions);
 }

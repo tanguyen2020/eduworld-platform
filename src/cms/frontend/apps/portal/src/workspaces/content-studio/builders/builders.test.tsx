@@ -5,7 +5,7 @@
 //   · AC-27 import: formula errors by row before sending, dry run with row errors, real run.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { findInPage, P, pageContent, preloadWorkspaces, problem, renderPublishing, stopPortals, tenantUser, TENANT_CONTENT_PERMS, type MockPublishing } from '../../../test/publishing-harness';
+import { findInPage, findTextInPage, P, PAGE_LOAD, pageContent, preloadWorkspaces, problem, renderPublishing, stopPortals, tenantUser, TENANT_CONTENT_PERMS, type MockPublishing } from '../../../test/publishing-harness';
 
 // the Content Studio chunk, cold, was transformed inside the first test's findBy* on a loaded CPU: load it before the
 // first render (TEST_STRATEGY §3)
@@ -41,8 +41,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
         ];
       },
     });
-    // first wait of the file: its first render also builds the Ant Design styles of the page (TEST_STRATEGY §3)
-    expect(await screen.findByTestId('pool-0', undefined, { timeout: 90_000 })).toHaveTextContent('Pool 12/5');
+    expect(await screen.findByTestId('pool-0', undefined, PAGE_LOAD)).toHaveTextContent('Pool 12/5');
     expect(screen.getByTestId('pool-1')).toHaveTextContent('Pool 3/10');
     expect(screen.getByTestId('pool-1').className).toContain('error');
     fireEvent.change(field('Số câu của luật 2'), { target: { value: '3' } });
@@ -54,7 +53,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
 
   it('AC-21: Lesson Builder — add blocks, mark required, completion rule; create sends blocks + math_assets', async () => {
     const { backend } = await renderPublishing('/content-studio/lessons/new', { account: tenantUser() });
-    fireEvent.change(await waitFor(() => field('Tiêu đề (Tiếng Việt)')), { target: { value: 'Bài 1: Nhân 2' } });
+    fireEvent.change(await waitFor(() => field('Tiêu đề (Tiếng Việt)'), PAGE_LOAD), { target: { value: 'Bài 1: Nhân 2' } });
     const blocks = screen.getByTestId('lesson-blocks');
     fireEvent.click(button('+ Ví dụ mẫu', blocks));
     fireEvent.click(button('+ Hoạt động', blocks));
@@ -84,7 +83,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
         m.items.get(BP)!.pool = [{ section_id: 'sec_main', rule_index: 1, required: 3, available: 1, insufficient: true, warning: true }];
       },
     });
-    expect(await screen.findByTestId('blueprint-totals')).toHaveTextContent('Tổng: 7 câu · 10 điểm (cần 10)');
+    expect(await screen.findByTestId('blueprint-totals', undefined, PAGE_LOAD)).toHaveTextContent('Tổng: 7 câu · 10 điểm (cần 10)');
     fireEvent.change(field('Tổng điểm'), { target: { value: '12' } });
     expect(await screen.findAllByText('Tổng điểm của ma trận (10) khác tổng điểm đề (12).')).not.toHaveLength(0);
     fireEvent.change(field('Tổng điểm'), { target: { value: '10' } });
@@ -109,7 +108,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
         m.add({ id: BP, type: 'assessment_blueprint', tenant_id: null, title: { vi: 'Đề đo đầu kỳ' }, versions: [{ status: 'draft', content: { title: { vi: 'Đề đo đầu kỳ' }, subject_id: P(10), grade_levels: [4], efficacy_instrument: true, definition: { duration_sec: 1800, total_points: 4, variants: { strategy: 'fixed' }, sections: [{ id: 'sec_main', title: { vi: 'P1' }, rules }], attempt_policy: { max_attempts: 1, score_policy: 'first' }, result_release: { mode: 'manual' } } } }] });
       },
     });
-    const list = await screen.findByTestId('fixed-items');
+    const list = await screen.findByTestId('fixed-items', undefined, PAGE_LOAD);
     expect(within(list).getByText('Câu 3 · …' + Q3.slice(-8))).toBeInTheDocument();
     expect(screen.getByTestId('fixed-totals')).toHaveTextContent('Tổng: 3 câu · 4 điểm (cần 4)');
     expect(document.querySelector('[data-cell]')).toBeNull();
@@ -136,7 +135,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
         m.fail.push({ method: 'PATCH', path: /lessons\/.+\/versions\/1$/, response: () => problem(409, 'CONTENT_NOT_EDITABLE') });
       },
     });
-    fireEvent.change(await waitFor(() => field('Thời lượng dự kiến (phút)')), { target: { value: '20' } });
+    fireEvent.change(await waitFor(() => field('Thời lượng dự kiến (phút)'), PAGE_LOAD), { target: { value: '20' } });
     fireEvent.click(await waitFor(() => button('Lưu')));
     expect((await screen.findAllByText('Phiên bản này không còn sửa được. Hãy tạo bản nháp mới.')).length).toBeGreaterThan(0);
     fireEvent.click(await waitFor(() => button('Tạo bản nháp từ phiên bản v1')));
@@ -145,7 +144,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
     document.body.innerHTML = '';
     const reviewer = TENANT_CONTENT_PERMS.filter((p) => p !== 'learning_content.write');
     await renderPublishing('/content-studio/lessons', { account: tenantUser(reviewer) });
-    expect(await findInPage('heading', { level: 1 })).toBeInTheDocument();
+    expect(await findInPage('heading', { level: 1 }, PAGE_LOAD)).toBeInTheDocument();
     expect(pageContent().queryByRole('button', { name: 'Tạo mới' })).toBeNull();
   });
 });
@@ -159,7 +158,7 @@ describe('Nhập câu hỏi (F054-AC-27)', () => {
   it('formula errors are listed by row before anything is sent', async () => {
     const { backend } = await renderPublishing('/content-studio/question-bank/import', { account: tenantUser() });
     const csv = [header, line(stem('Tính \\(\\frac{1}{2}\\)')), line(stem('Sai \\(\\href{a}{b}\\)'))].join('\n');
-    await screen.findByText('Kéo thả hoặc bấm để chọn tệp .xlsx hoặc .csv');
+    await findTextInPage('Kéo thả hoặc bấm để chọn tệp .xlsx hoặc .csv', PAGE_LOAD);
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([csv], 'cau-hoi.csv', { type: 'text/csv' })] } });
     const issues = await screen.findByTestId('import-math-issues');
@@ -178,7 +177,7 @@ describe('Nhập câu hỏi (F054-AC-27)', () => {
       },
     });
     const csv = [header, line(stem('Tính \\(2 \\times 3\\)')), line(stem('Câu 2'))].join('\n');
-    await screen.findByText('Kéo thả hoặc bấm để chọn tệp .xlsx hoặc .csv');
+    await findTextInPage('Kéo thả hoặc bấm để chọn tệp .xlsx hoặc .csv', PAGE_LOAD);
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([csv], 'cau-hoi.csv', { type: 'text/csv' })] } });
     expect(await screen.findByTestId('import-math-summary')).toHaveTextContent('Đã đọc 2 dòng, 1 công thức, 0 lỗi');
@@ -209,6 +208,6 @@ describe('Nhập câu hỏi (F054-AC-27)', () => {
 
   it('import needs ≥ 1024 px (AC-30)', async () => {
     await renderPublishing('/content-studio/question-bank/import', { account: tenantUser(), width: 900 });
-    expect(await screen.findByText('Tác vụ này cần màn hình lớn hơn')).toBeInTheDocument();
+    expect(await findTextInPage('Tác vụ này cần màn hình lớn hơn', PAGE_LOAD)).toBeInTheDocument();
   });
 });

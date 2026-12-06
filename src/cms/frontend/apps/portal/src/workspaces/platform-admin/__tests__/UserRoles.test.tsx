@@ -6,7 +6,7 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { findDialog, findInPage, findTextInPage, pageContent, preloadWorkspaces, problem, stopPortals, TENANTS } from '../../../test/portal-harness';
+import { findDialog, findInPage, findTextInPage, PAGE_LOAD, pageContent, preloadWorkspaces, problem, stopPortals, TENANTS } from '../../../test/portal-harness';
 import { AIDS, renderAccess } from '../../../test/platform-access-backend';
 
 // whole-portal flows with several Ant Design selects and dialogs are slow on the throttled shared CPU (2 workers max);
@@ -44,8 +44,7 @@ function option(title: string): Promise<HTMLElement> {
 describe('UserRole list (F059-AC-06/09)', () => {
   it('ADMIN_PORTAL §2.5: no tenant picked → scope note "chỉ gán role platform", gone once a tenant is picked', async () => {
     await renderAccess(URL_UR);
-    // first wait of the file: its first render also builds the Ant Design styles of the page (TEST_STRATEGY §3)
-    await findTextInPage('liveops_lead', { timeout: 90_000 });
+    await findTextInPage('liveops_lead', PAGE_LOAD);
     expect(pageContent().getByRole('note')).toHaveTextContent('Chưa chọn tenant: chỉ gán role platform.');
     tenantFilterStore.set([TENANTS.pgdDemo.tenant_id]);
     await waitFor(() => expect(pageContent().queryByRole('note')).toBeNull());
@@ -53,7 +52,8 @@ describe('UserRole list (F059-AC-06/09)', () => {
 
   it('columns, filters user_id / role_id / tenant_ids[] without X-Tenant-Id', async () => {
     const { backend, user } = await renderAccess(URL_UR);
-    expect((await screen.findAllByText('tenant_admin')).length).toBe(2);
+    await findTextInPage('liveops_lead', PAGE_LOAD);
+    expect(screen.getAllByText('tenant_admin').length).toBe(2);
     const sis = screen.getByText('SIS').closest('tr')!;
     expect(within(sis).getByText('TH Demo A')).toBeInTheDocument();
     expect(within(sis).getByText(/30\/06\/2027/)).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('UserRole list (F059-AC-06/09)', () => {
 
   it('revoke: confirmation + reason, X-Tenant-Id = tenant of the UserRole; platform UserRole without header', async () => {
     const { backend, user } = await renderAccess(URL_UR);
-    await screen.findByText(AIDS.school);
+    await findTextInPage(AIDS.school, PAGE_LOAD);
     await user.click(within(screen.getByText(AIDS.school).closest('tr')!).getByRole('button', { name: 'Thu hồi' }));
     let dialog = await findDialog();
     expect(within(dialog).getByText('Người dùng mất quyền của role này trong ≤ 60 giây.')).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('Gán UserRole (F059-AC-07/08/10/26)', () => {
     const { backend, user } = await renderAccess(URL_UR);
     let first = true;
     backend.overrides.unshift((r) => (r.method === 'POST' && r.path === '/admin/user-roles' && first ? ((first = false), Promise.reject(new TypeError('Failed to fetch'))) : undefined));
-    await user.click(await findInPage('button', { name: 'Gán role' }));
+    await user.click(await findInPage('button', { name: 'Gán role' }, PAGE_LOAD));
     const dialog = await findDialog();
     fireEvent.change(within(dialog).getByLabelText('Mã người dùng (UUID)'), { target: { value: AIDS.cmDuyet } });
     await user.click(within(dialog).getByRole('combobox', { name: 'Role' }));
@@ -136,7 +136,7 @@ describe('Gán UserRole (F059-AC-07/08/10/26)', () => {
 
   it('staff with a home tenant: target tenant, tenant roles of that tenant, scope school + id, X-Tenant-Id = target', async () => {
     const { backend, user } = await renderAccess(URL_UR);
-    await user.click(await findInPage('button', { name: 'Gán role' }));
+    await user.click(await findInPage('button', { name: 'Gán role' }, PAGE_LOAD));
     const dialog = await findDialog();
     await user.click(within(dialog).getByLabelText('Nhân sự trường (có tenant gốc)'));
     await pick(user, dialog, 'Tenant', 'Phòng GD Demo (pgd-demo)');
@@ -160,7 +160,7 @@ describe('Gán UserRole (F059-AC-07/08/10/26)', () => {
 
   it('safety_moderator needs the training date (sent as training_completed_at); 422 ROLE_NOT_FOUND by code', async () => {
     const { backend, user } = await renderAccess(URL_UR);
-    await user.click(await findInPage('button', { name: 'Gán role' }));
+    await user.click(await findInPage('button', { name: 'Gán role' }, PAGE_LOAD));
     const dialog = await findDialog();
     fireEvent.change(within(dialog).getByLabelText('Mã người dùng (UUID)'), { target: { value: AIDS.cmDuyet } });
     await pick(user, dialog, 'Role', 'safety_moderator — Role safety_moderator');
