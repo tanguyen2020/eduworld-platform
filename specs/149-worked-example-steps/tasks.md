@@ -1,0 +1,86 @@
+# Tasks: F149 — Ví dụ mẫu giải từng bước tới tay học sinh: `getLesson` trả khối `worked_example` an toàn hiển thị và overlay Godot từng bước
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [data-model.md](data-model.md), [contracts/](contracts/README.md), [quickstart.md](quickstart.md) · **Prerequisites**: F024, F027, F030, F031, F063 · ADR-0043, ADR-0044, ADR-0055
+
+Quy ước: test của mỗi story viết trước phần code của story và phải FAIL trên code hiện tại (constitution điều IX), ghi lần FAIL đầu vào bảng Bằng chứng; read model/FakeHttp giả gắn nhãn TEST FAKE (R17); không sửa `src/cms/**`; client Godot chỉ bắt đầu khi không có agent khác đang sửa `src/game/scenes/learning/` (rebase lên `main` mới nhất trước T011).
+
+## Phase 1: Setup
+
+- [ ] T001 Worktree riêng, `npm ci --prefix scripts`, Godot `--import` hai lần; xác nhận hiện trạng: `Lesson` không có khối, `AnswerFeedback` không có `block_id`, overlay chỉ tiêu đề + `summary`; chạy quickstart bước 1 (đếm câu trỏ learning material) — file: `specs/149-worked-example-steps/quickstart.md`
+
+## Phase 2: Foundational (chặn mọi user story)
+
+- [ ] T002 Contract (cộng thêm, không breaking) theo [contracts §6](contracts/README.md#6-delta-cần-thực-hiện): `Lesson.worked_examples`, `WorkedExampleView`, `DisplayRichContent`, `AnswerFeedback.worked_example_block_id`, example `getLesson` + `ActivityResponseResult`; `node scripts/openapi/split-public.mjs`; kiểm `make specs-lint`, `node scripts/specs/check-enums.mjs`, `make specs-breaking` (0 breaking) — file: `specs/openapi/eduworld-api.v1.yaml`, `specs/openapi/modules/learning.v1.yaml` — F149-AC-07
+- [ ] T003 `make gen MOD=learning`, `make gen-check MOD=learning`; thêm `'Lesson'` vào danh sách của `src/game/tools/gen_fixtures.mjs`, chạy lại (sinh `openapi/Lesson.json`, cập nhật `ActivityResponseResult.json`, `AttemptReview.json`, `manifest.json`), `--check` sạch — file: `src/backend/modules/learning/api/`, `src/game/tools/gen_fixtures.mjs`, `src/game/tests/fixtures/contract/` — F149-AC-07
+
+**Checkpoint**: contract và mã sinh khớp; fixture game có `Lesson` với ví dụ mẫu.
+
+## Phase 3: User Story 1 — Server giao ví dụ mẫu từng bước, không lộ đáp án (Priority: P1) 🎯 MVP
+
+**Goal**: `getLesson` trả `worked_examples[]` an toàn hiển thị; `AnswerFeedback` có `worked_example_block_id`.
+
+**Independent Test**: như spec.md.
+
+### Tests cho User Story 1
+
+- [ ] T004 [P] [US1] Unit domain F149-AC-01, F149-AC-02, F149-AC-04: `TestWorkedExamples` — body mẫu (rich_text, worked_example ×2 có `objective_ids`, `audio_ref`, `math`, khối activity) → đúng 2 ví dụ theo thứ tự, bước giữ thứ tự, không `objective_ids`/khối khác; body không có ví dụ → rỗng; body hỏng → lỗi; `MediaKeys` gom `audio_ref`/`media_ref` không trùng — file: `src/backend/modules/learning/internal/domain/lesson/worked_examples_test.go` — phải FAIL
+- [ ] T005 [P] [US1] Unit query F149-AC-01, F149-AC-02, F149-AC-03, F149-AC-04, F149-AC-05: `Lessons.Get` với read model giả (TEST FAKE): ví dụ của version ghim (session) khác version phát hành; khối `math` thành `math_ref` + `speech_text`, không `latex`; asset `ready` có URL ký (signer giả ghi TTL), asset chưa sẵn sàng bị bỏ; quét JSON không có khóa cấm; lesson không có ví dụ → không trường `worked_examples` — file: `src/backend/modules/learning/internal/application/query/lessons_test.go` — phải FAIL
+- [ ] T006 [P] [US1] Unit view F149-AC-06: `AnswerFeedback` sai + ref → `WorkedExampleBlockID = we_…`; đúng hoặc không ref → trống — file: `src/backend/modules/learning/internal/application/attemptview/view_test.go` — phải FAIL
+- [ ] T007 [US1] Integration F149-AC-01, F149-AC-03, F149-AC-04, F149-AC-05, F149-AC-06 (TC-LRN-001, TC-LRN-007, TC-TEN-001): `TestStudentLessonWorkedExamples` — publish lesson có 2 ví dụ (một có công thức + `math_assets`, một có `audio_ref` media `ready`) và câu hỏi trỏ ví dụ thứ hai; học sinh tenant A đọc (`worked_examples` đúng, URL có chữ ký), tenant B `404`, nhân sự bị từ chối; publish version 2 khi học sinh đã có lesson session → vẫn thấy ví dụ của version 1; trả lời sai → `worked_example_block_id`; xem lại activity cũng có — file: `src/backend/modules/learning/tests/integration/lesson_worked_examples_test.go` (mới) — phải FAIL
+
+### Implementation cho User Story 1
+
+- [ ] T008 [US1] Domain `lesson.WorkedExamples`, kiểu `WorkedExample`/`Step`, `MediaKeys` (Go thuần, comment nguồn CONTENT_MODEL §9.2) — file: `src/backend/modules/learning/internal/domain/lesson/worked_examples.go`
+- [ ] T009 [US1] DTO `LessonView.WorkedExamples`, `WorkedExampleView`, `WorkedExampleStepView`; `query.Lessons.Get` trích → `mathx.Transform(…, false)` với `math_assets` của version → đọc asset qua port + `Signer` (TTL `media_signed_url_ttl` từ cấu hình) → view; thuộc tính span `worked_examples.count`; nối port trong `module.go` — file: `src/backend/modules/learning/internal/application/dto/lesson.go`, `src/backend/modules/learning/internal/application/query/lessons.go`, `src/backend/modules/learning/module.go`
+- [ ] T010 [US1] `attemptview.AnswerFeedback` điền `WorkedExampleBlockID`; DTO `AnswerFeedbackView` thêm trường — file: `src/backend/modules/learning/internal/application/attemptview/view.go`, `src/backend/modules/learning/internal/application/dto/attempt.go`
+- [ ] T011 [US1] Seed dev F149-AC-14: bước 1 của "worked-mul7" thêm khối `math` `7 \times 8` + `math_assets` (SVG đơn sắc đã có của quiz `formula-quiz`); `TestPlayerSeedFilesValid` kiểm công thức bước (dùng `checkFormulas`); `checkPlayerSeed` kiểm `worked_examples` tới `getLesson`; `TestDevSeedConverges` kiểm lần chạy lại chỉ thêm đúng một version lesson — file: `src/backend/modules/learning/seed/content/player_g3.dev.json`, `src/backend/modules/learning/internal/presentation/devseed/player_test.go`, `src/backend/modules/learning/tests/integration/devseed_player_test.go`, `src/backend/modules/learning/tests/integration/devseed_converge_test.go`
+- [ ] T012 [US1] Chạy lại: `go test ./modules/learning/...` (unit), integration T007 + `TestDevSeedContent` + `TestDevSeedConverges` (một tiến trình testcontainers, ≤ 6 core), `make lint MOD=learning`, `go vet -tags integration`, `make arch-check`; `go clean -cache` — file: `src/backend/modules/learning/`
+
+**Checkpoint**: backend giao ví dụ đúng version, không lộ đáp án; test US1 xanh.
+
+## Phase 4: User Story 2 — Overlay Godot hiện ví dụ từng bước (Priority: P1)
+
+**Goal**: overlay mở đúng ví dụ, từng bước với "Tiếp"/"Đóng", công thức SVG, lồng tiếng `g1_3`, trạng thái chưa xem được.
+
+### Tests cho User Story 2
+
+- [ ] T013 [P] [US2] Unit model F149-AC-08: parse fixture `Lesson.json`; `WorkedExample.pick` khớp `id`, không khớp → đầu tiên, danh sách rỗng → `null`; `media_url` — file: `src/game/tests/unit/learning/test_worked_example_model.gd` — phải FAIL
+- [ ] T014 [P] [US2] Scene F149-AC-08, F149-AC-09, F149-AC-10, F149-AC-12: mở theo `worked_example_block_id`; "Bước 1/3", "Tiếp" ×2 cộng dồn + cuộn, hết "Tiếp", hiện `self_explain_prompt`, "Đóng" phát `closed`; khối `math` vẽ bằng `MathSvgCache` (FakeHttp SVG); lesson không ví dụ → tiêu đề + `summary`; `getLesson` `404` → `ui.worked_example.unavailable`, 0 request thử lại; FakeHttp ghi nhận chỉ một request `getLesson` — file: `src/game/tests/scene/learning/test_worked_example.gd` — phải FAIL
+- [ ] T015 [P] [US2] Scene F149-AC-11: khối `g1_3` tự phát audio bước mới (VoiceOverPlayer, stream giả TEST FAKE), bước mới dừng audio cũ, đóng dừng audio; `g8_9` không tự phát, nút loa có khi có audio; tắt tiếng → chữ + icon — file: `src/game/tests/scene/learning/test_worked_example_voice.gd` — phải FAIL
+
+### Implementation cho User Story 2
+
+- [ ] T016 [US2] Model `WorkedExample` + `response_result.gd` đọc `worked_example_block_id`; `feedback_strip.gd` phát signal kèm block id — file: `src/game/scripts/learning/models/worked_example.gd`, `src/game/scripts/learning/models/response_result.gd`, `src/game/scenes/learning/feedback_strip.gd`
+- [ ] T017 [US2] `WorkedExampleOverlay.tscn` + `worked_example_overlay.gd`: đề bài (`RichContentView`), danh sách bước, nhãn bước, "Tiếp" (`ui.activity_player.next`), "Đóng" (`ui.common.close`), `self_explain_prompt`, `VoiceOverPlayer`; trạng thái chưa xem được; `activity_host.gd` truyền block id, mở trạng thái lỗi khi `get_lesson` rỗng; chỉ Theme/token (theme type variation có sẵn), không chuỗi cứng — file: `src/game/scenes/learning/WorkedExampleOverlay.tscn`, `src/game/scenes/learning/worked_example_overlay.gd`, `src/game/scenes/learning/activity_host.gd`
+- [ ] T018 [US2] Khóa dịch `ui.worked_example.problem` ("Đề bài"), `ui.worked_example.step` ("Bước {n}/{total}"), `ui.worked_example.think` ("Em thử nghĩ:"), `ui.worked_example.unavailable` ("Ví dụ này chưa xem được. Em quay lại sau nhé!") bản `vi`, `en`, `xx_PS` + `messages.pot` — file: `src/game/locale/vi.po`, `src/game/locale/en.po`, `src/game/locale/xx_PS.po`, `src/game/locale/messages.pot` — F149-AC-13
+- [ ] T019 [US2] Chạy lại: `make godot-lint`, `make godot-test` (F063 + F149) — file: `src/game/`
+
+**Checkpoint**: overlay từng bước kiểm độc lập được với FakeHttp + fixture hợp đồng.
+
+## Phase 5: Polish & Cross-Cutting
+
+- [ ] T020 [P] Tài liệu sở hữu: CONTENT_MODEL §9.2 (giao cho học sinh qua `getLesson.worked_examples`, công thức như render payload, không `objective_ids`; [Proposed] ghi nhãn), STUDENT_GAME_UX_LEARNING §4.8 (overlay từng bước, cộng dồn, "Em thử nghĩ:", chưa xem được), GODOT_ARCHITECTURE §6.2 nếu liệt kê thành phần player; ngày cập nhật đầu file — file: `docs/02-learning/CONTENT_MODEL.md`, `docs/05-ux/STUDENT_GAME_UX_LEARNING.md`, `docs/08-game-client/GODOT_ARCHITECTURE.md`
+- [ ] T021 [P] CHANGELOG (một dòng `### Added` của `[Unreleased]`) + trạng thái F149 trong CODE_PLAN; F063 quickstart kịch bản 5 trỏ F149 — file: `CHANGELOG.md`, `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md`, `specs/063-activity-player/quickstart.md`
+- [ ] T022 Ảnh F149-AC-15 (`tools/capture_screens.gd`, màn overlay bước 1/bước cuối/chưa xem được, 844×390 + 1280×720, `g1_3`/`g6_7`/`g8_9`, `vi`/`en`/`xx_PS`), tự xem và sửa lỗi hiển thị; ảnh chọn lọc vào `specs/149-worked-example-steps/screenshots/` — file: `src/game/tools/capture_screens.gd`
+- [ ] T023 Chạy [quickstart.md](quickstart.md) trên stack local (9 kịch bản, F149-AC-16), ghi bằng chứng (trace_id, số câu trỏ learning material) — file: `specs/149-worked-example-steps/quickstart.md`
+- [ ] T024 Kiểm toàn bộ: `node scripts/specs/check-features.mjs`, `node scripts/specs/check-cross-features.mjs`, `node scripts/docs/check-links.mjs`, `node scripts/docs/build-rtm.mjs --check`, `make specs-breaking` — file: `specs/149-worked-example-steps/tasks.md`
+
+## Dependencies & Execution Order
+
+- Setup (T001) → Foundational (T002 → T003) → US1 (T004–T012) → US2 (T013–T019) → Polish (T020–T024).
+- Trong US1: T004–T007 đỏ trước T008–T010; T011 sau T009 (cần `worked_examples` để kiểm seed). US2 cần fixture của T003 và trường `worked_example_block_id` của T010 (client chạy được với fixture trước khi backend xong).
+- Không facade/event nên không có thứ tự module nhận → module gọi.
+
+## Definition of Done
+
+- [ ] Mọi tiêu chí F149-AC-01…F149-AC-16 có test/bằng chứng pass (ghi mã test/TC)
+- [ ] `go test` learning (unit + integration liên quan), `make gen-check`, `make specs-lint`, `make specs-breaking`, `make godot-lint`, `make godot-test` xanh
+- [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
+- [ ] Tài liệu sở hữu (CONTENT_MODEL §9.2, STUDENT_GAME_UX_LEARNING §4.8), CHANGELOG cập nhật
+- [ ] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
+
+## Bằng chứng
+
+| Task | Lệnh | Kết quả |
+|---|---|---|
+| — | (điền khi triển khai) | — |
