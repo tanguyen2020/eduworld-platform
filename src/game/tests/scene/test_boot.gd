@@ -7,6 +7,9 @@ const EXPECTED_ORDER: PackedStringArray = [
 	"Config", "Log", "EventBus", "AppState", "AuthService", "ApiClient", "RealtimeClient", "SceneRouter", "AudioDirector",
 	"Settings", "QualityManager", "ActivityRendererRegistry", "OrientationGuard",
 ]
+const SPLASH_SCENE: String = "res://scenes/bootstrap/Splash.tscn"
+## Wall-clock cap of the Boot → Splash wait (the threaded load takes well under a second on an idle machine).
+const BOOT_TIMEOUT_MS: int = 10_000
 
 var _autostart: bool = true
 
@@ -40,8 +43,10 @@ func test_boot_reaches_splash_headless() -> void:
 	SceneRouter.scene_changed.connect(on_changed)
 	var runner: GdUnitSceneRunner = scene_runner("res://scenes/bootstrap/Boot.tscn")
 	await runner.simulate_frames(30)
-	await await_millis(200)
+	# SceneRouter loads Splash on a loader thread: wait (wall clock, frame by frame) for the change itself. The former
+	# `await_millis(200)` counted the frame delta, so one slow frame could end it before the thread had finished.
+	await AwaitUntil.wall(func() -> bool: return changed.has(SPLASH_SCENE), BOOT_TIMEOUT_MS)
 	SceneRouter.scene_changed.disconnect(on_changed)
 	assert_bool(Config.is_valid()).is_true()
-	assert_array(changed).contains(["res://scenes/bootstrap/Splash.tscn"])
+	assert_array(changed).contains([SPLASH_SCENE])
 	assert_object(get_tree().root.theme).is_not_null()

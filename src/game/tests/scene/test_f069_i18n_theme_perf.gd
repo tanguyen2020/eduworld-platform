@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 
 const ThemeRules := preload("res://tools/lib/theme_rules.gd")
 const I18nRules := preload("res://tools/lib/i18n_rules.gd")
+const PerfTiming := preload("res://tests/perf/perf_timing.gd")
 const SCREENS: PackedStringArray = [
 	"res://scenes/inventory/InventoryShopScreen.tscn", "res://scenes/achievement/AchievementCollectionScreen.tscn",
 	"res://scenes/challenge/ChallengeBoard.tscn", "res://scenes/progression/JourneyScreen.tscn",
@@ -120,17 +121,23 @@ func test_grid_of_500_items_keeps_a_small_pool_while_scrolling() -> void:
 	assert_int(screen.find_children("Cell*", "Button", true, false).size()).is_equal(pool)
 
 
+## Best of PerfTiming.SAMPLES opens per panel (PERFORMANCE_BUDGET §15 step 8), each on a fresh instance so every sample
+## builds the panel from scratch; one open was at the mercy of the other processes of the machine.
 func test_panels_open_within_200_ms() -> void:
 	for path: String in SCREENS:
-		var runner: GdUnitSceneRunner = scene_runner(path)
-		await runner.simulate_frames(1)
-		var screen: Control = runner.scene() as Control
-		var started: int = Time.get_ticks_msec()
-		screen.call("open", {})
-		await get_tree().process_frame
-		var elapsed: int = Time.get_ticks_msec() - started
-		assert_bool(screen.visible).override_failure_message(path).is_true()
-		assert_int(elapsed).override_failure_message(path).is_less_equal(PANEL_OPEN_MAX_MS)
+		var samples: Array[float] = []
+		for k: int in PerfTiming.SAMPLES:
+			var runner: GdUnitSceneRunner = scene_runner(path)
+			await runner.simulate_frames(1)
+			var screen: Control = runner.scene() as Control
+			var started: int = Time.get_ticks_usec()
+			screen.call("open", {})
+			await get_tree().process_frame
+			samples.append(float(Time.get_ticks_usec() - started) / 1000.0)
+			assert_bool(screen.visible).override_failure_message(path).is_true()
+		var elapsed: float = PerfTiming.best(samples)
+		prints("f069 panel open ms:", path.get_file(), samples)
+		assert_float(elapsed).override_failure_message("%s %.1f ms" % [path, elapsed]).is_less_equal(float(PANEL_OPEN_MAX_MS))
 
 
 static func _scan(dir: String) -> PackedStringArray:

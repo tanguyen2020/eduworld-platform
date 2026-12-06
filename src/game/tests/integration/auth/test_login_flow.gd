@@ -11,8 +11,10 @@ func test_student_login_sends_the_tenant_header_after_login(do_skip: bool = Live
 	var live: LiveBackend = LiveBackend.create(self, Uuid.v4())
 	await live.auth.login("hs.an.3a", LiveBackend.student_password())
 	assert_int(live.last_state()).is_equal(GameStateMachine.State.IN_WORLD)
-	live.api.send(ApiRequest.make_get("/game/content-manifest"))
-	await await_millis(1500)
+	# Await the request itself (recorded when sent) instead of a frame-delta timer that one slow frame can end early.
+	await live.api.send(ApiRequest.make_get("/game/content-manifest"))
+	assert_bool(live.transport.sent.any(func(rec: Dictionary) -> bool: return rec["path"] == "/game/content-manifest")) \
+			.is_true()
 	var after_login: bool = false
 	for rec: Dictionary in live.transport.sent:
 		var path: String = String(rec["path"])

@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 ## Android device (SC-004) is a lab measurement recorded in the quickstart when it is run.
 
 const BenchmarkScript := preload("res://tests/perf/main_hub_benchmark.gd")
+const PerfTiming := preload("res://tests/perf/perf_timing.gd")
 
 var s: F110SceneHarness = null
 
@@ -56,10 +57,23 @@ func test_boss_screen_is_2d_light_and_event_driven() -> void:
 	for i: int in 120:
 		await get_tree().process_frame
 	assert_int(s.h.http.requests.size()).override_failure_message("REST polled during a phase").is_equal(requests)
-	var started: int = Time.get_ticks_usec()
-	s.push("boss.encounter.updated", F110Fixtures.updated(3, 60.0, members))
-	var update_ms: float = float(Time.get_ticks_usec() - started) / 1000.0
-	prints("boss_arena budget:", JSON.stringify({"controls": controls, "update_ms": update_ms}))
+	# A server message stays inside the UI update budget: best of PerfTiming.SAMPLES (PERFORMANCE_BUDGET §15 step 8; one
+	# sample was at the mercy of the other processes of the machine), each the next `state_version` with a new energy so
+	# the store applies it and the bar redraws (never a dropped or equal version, never a gap asking REST).
+	var samples: Array[float] = []
+	for k: int in PerfTiming.SAMPLES:
+		var version: int = 3 + k
+		var energy: float = 60.0 - 5.0 * float(k)
+		await get_tree().process_frame
+		var started: int = Time.get_ticks_usec()
+		s.push("boss.encounter.updated", F110Fixtures.updated(version, energy, members))
+		samples.append(float(Time.get_ticks_usec() - started) / 1000.0)
+		var applied: BossEncounterModel = s.services.boss.store.encounter
+		assert_int(applied.state_version).override_failure_message("sample %d was not applied" % k).is_equal(version)
+		assert_float(applied.energy_remaining_pct).override_failure_message("sample %d energy" % k).is_equal(energy)
+	assert_int(s.h.http.requests.size()).override_failure_message("a sample asked REST").is_equal(requests)
+	var update_ms: float = PerfTiming.best(samples)
+	prints("boss_arena budget:", JSON.stringify({"controls": controls, "update_ms": update_ms, "samples_ms": samples}))
 	assert_int(controls).is_less_equal(BenchmarkScript.BUDGET_HUD_CONTROLS)
 	assert_float(update_ms).is_less_equal(BenchmarkScript.BUDGET_HUD_MS * BenchmarkScript.TOLERANCE)
 	# Particles by preset: ≤ 200, none at Low.

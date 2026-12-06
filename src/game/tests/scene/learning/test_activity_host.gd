@@ -50,11 +50,8 @@ func _state() -> int:
 
 
 ## Waits (frames, not a frame-delta timer) until the player emitted `closed` or `max_frames` went by.
-func _until_closed(max_frames: int = 120) -> void:
-	for i: int in max_frames:
-		if closed > 0:
-			return
-		await await_idle_frame()
+func _until_closed(max_frames: int = AwaitUntil.MAX_FRAMES) -> void:
+	await AwaitUntil.frames(func() -> bool: return closed > 0, max_frames)
 
 
 ## Waits until the player is no longer waiting for the server (FakeHttp answers after a few frames, retries included).
