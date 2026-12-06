@@ -1,0 +1,131 @@
+# Mounted public operations of core-api still without their authztest.Cover cases when the role/tenant matrix moved
+# to the real routes of pkg/module.Registry (F002 T060, OQ F011-3; TestRouteMatrixCoversMountedOperations in
+# cmd/internal/wiring). Debt to pay down: only ever remove lines (a covered or unmounted entry fails the test).
+# Format: <operationId> <module> <missing cases>
+approveMatchVoid competition cross_tenant role_denied
+createIntegrityReview competition cross_tenant role_denied
+createMatchVoid competition cross_tenant role_denied
+dismissIntegrityReview competition cross_tenant role_denied
+getIntegrityReview competition cross_tenant role_denied
+getMatchVoid competition cross_tenant role_denied
+listChallengeTemplates competition cross_tenant role_denied
+listIntegrityReviews competition role_denied
+listMatchVoids competition role_denied
+rejectMatchVoid competition cross_tenant role_denied
+createGameAnalyticsExport game cross_tenant
+exportGameTranslations game role_denied
+getGameFunnel game cross_tenant
+getGameTranslationJob game cross_tenant role_denied
+importGameTranslations game role_denied
+approveStudentCleanupRun identity cross_tenant role_denied
+approveTenantSchool identity cross_tenant role_denied
+assignToTenants identity cross_tenant
+cancelStudentCleanupRun identity cross_tenant role_denied
+checkSisConnectionHealth identity cross_tenant
+createAdminTenantSchool identity cross_tenant role_denied
+createCommonTenantStudents identity cross_tenant role_denied
+createCountry identity cross_tenant role_denied
+createPlatformRole identity cross_tenant role_denied
+createPlatformSisImport identity cross_tenant role_denied
+createProvince identity cross_tenant role_denied
+createProvinceSuccession identity cross_tenant role_denied
+createSisConnection identity cross_tenant role_denied
+createSisImport identity cross_tenant role_denied
+createStudentCleanupExclusions identity cross_tenant role_denied
+createTenant identity role_denied
+createTenantClone identity cross_tenant
+createTenantRole identity cross_tenant role_denied
+createTenantUser identity cross_tenant role_denied
+deactivateUser identity cross_tenant role_denied
+deletePlatformRole identity cross_tenant role_denied
+deleteStudentCleanupExclusions identity cross_tenant role_denied
+deleteTenantRole identity cross_tenant role_denied
+gameLogout identity cross_tenant role_denied
+getChatRetentionSettings identity role_denied
+getMe identity cross_tenant role_denied
+getMyPermissions identity cross_tenant role_denied
+getMyStudentProfile identity cross_tenant role_denied
+getPlatformCurfewSettings identity role_denied
+getPlatformRole identity cross_tenant role_denied
+getSchoolSettings identity cross_tenant role_denied
+getSelfRegistrationSettings identity role_denied
+getSisImport identity cross_tenant role_denied
+getSisSyncRun identity cross_tenant role_denied
+getStudentCleanupSettings identity role_denied
+getStudentProfile identity cross_tenant role_denied
+getTenantClone identity cross_tenant
+getTenantRole identity cross_tenant role_denied
+getTenantSettings identity cross_tenant role_denied
+getUserMerge identity cross_tenant
+grantPlatformUserRole identity cross_tenant role_denied
+grantSchoolUserRole identity cross_tenant role_denied
+grantTenantUserRole identity cross_tenant role_denied
+listAdminTenantSchools identity cross_tenant role_denied
+listAllPermissions identity role_denied
+listAllUserRoles identity role_denied
+listCatalogSchools identity cross_tenant role_denied
+listCountries identity cross_tenant role_denied
+listFeatureFlags identity role_denied
+listMyTenants identity role_denied
+listPlatformAuditLogs identity role_denied
+listPlatformRoles identity role_denied
+listPortalMenuCatalog identity role_denied
+listProvinces identity cross_tenant role_denied
+listSchoolUserRoles identity cross_tenant role_denied
+listSisConnectionSchools identity cross_tenant role_denied
+listSisConnections identity role_denied
+listSisReconciliationIssues identity cross_tenant role_denied
+listSisSyncRunErrors identity cross_tenant role_denied
+listSisSyncRuns identity cross_tenant role_denied
+listStudentCleanupRuns identity role_denied
+listTenantAuditLogs identity cross_tenant role_denied
+listTenantPermissions identity cross_tenant role_denied
+listTenantRoles identity cross_tenant role_denied
+listTenantUserRoles identity cross_tenant role_denied
+listTenantUsers identity cross_tenant role_denied
+listTenants identity role_denied
+lockTenantUser identity cross_tenant role_denied
+lockUser identity cross_tenant role_denied
+previewTenantStudentCleanup identity cross_tenant role_denied
+putChatRetentionSettings identity cross_tenant role_denied
+putFeatureFlag identity cross_tenant role_denied
+putPlatformCurfewSettings identity role_denied
+putSelfRegistrationSettings identity role_denied
+putStudentCleanupSettings identity cross_tenant role_denied
+resetStudentPassword identity cross_tenant role_denied
+resolveSisReconciliationIssue identity cross_tenant role_denied
+restoreTrashItem identity cross_tenant
+revokePlatformUserRole identity cross_tenant role_denied
+revokeTenantUserRole identity cross_tenant role_denied
+setSisConnectionSchools identity cross_tenant role_denied
+unassignFromTenants identity cross_tenant
+unlockTenantUser identity cross_tenant role_denied
+unlockUser identity cross_tenant role_denied
+updateAdminTenantSchool identity cross_tenant role_denied
+updateCountry identity cross_tenant role_denied
+updatePlatformRole identity cross_tenant role_denied
+updateProvince identity cross_tenant role_denied
+updateSchoolSettings identity cross_tenant role_denied
+updateSisConnection identity cross_tenant
+updateTenant identity cross_tenant role_denied
+updateTenantRole identity cross_tenant role_denied
+updateTenantSchool identity cross_tenant role_denied
+updateTenantSettings identity cross_tenant role_denied
+updateTenantUser identity cross_tenant role_denied
+acceptCalibrationProposal learning cross_tenant role_denied
+createLmsReport learning cross_tenant role_denied
+createPlatformReport learning cross_tenant role_denied
+createTenantReport learning cross_tenant role_denied
+deleteCmsQuestionSet learning cross_tenant role_denied
+dismissCalibrationProposal learning cross_tenant role_denied
+getCmsQuestionSet learning cross_tenant role_denied
+getExamSessionReport learning cross_tenant role_denied
+getLmsReport learning cross_tenant role_denied
+getPlatformReport learning cross_tenant role_denied
+getQuestionStats learning cross_tenant role_denied
+getRegulationReferenceReport learning cross_tenant role_denied
+getTenantReport learning cross_tenant role_denied
+listActivityTypes learning cross_tenant
+listCalibrationProposals learning cross_tenant role_denied
+listCmsQuestionSets learning cross_tenant role_denied
+listSimulationTemplates learning cross_tenant

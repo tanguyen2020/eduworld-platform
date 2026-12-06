@@ -122,7 +122,10 @@ type bypassKey struct{}
 
 // Bypass lifts the tenant/soft-delete filter for ctx after validating the reason, recording audit
 // cross_tenant.accessed and incrementing eduworld_tenant_filter_bypass_total{module,reason}.
-// It fails closed: an audit failure denies the bypass.
+// It fails closed: an audit failure denies the bypass. Exception (ADR-0089 §3, OQ F010-3): reason platform_job
+// inside a scheduled job run (StartJob) defers the audit to JobRun.End, which records it once per run and only
+// when the run handled at least one row; the metric still counts every bypass, and the bypass is still denied
+// when no audit recorder is configured.
 func Bypass(ctx context.Context, reason BypassReason, opts ...BypassOption) (context.Context, error) {
 	if !reason.Valid() {
 		return ctx, fmt.Errorf("%w: %q", ErrBypassReason, string(reason))
@@ -131,7 +134,12 @@ func Bypass(ctx context.Context, reason BypassReason, opts ...BypassOption) (con
 	for _, f := range opts {
 		f(&o)
 	}
-	if err := recordCrossTenant(ctx, reason, o.tenantIDs, o.mode); err != nil {
+	if run := jobRunFrom(ctx); run != nil && reason == ReasonPlatformJob {
+		if currentHooks().Recorder == nil {
+			return ctx, errors.New("tenancy: no audit recorder configured; bypass denied")
+		}
+		run.deferBypass(o.tenantIDs, o.mode)
+	} else if err := recordCrossTenant(ctx, reason, o.tenantIDs, o.mode); err != nil {
 		return ctx, err
 	}
 	BypassCounter().WithLabelValues(ModuleFrom(ctx), string(reason)).Inc()
@@ -170,19 +178,29 @@ func recordCrossTenant(ctx context.Context, reason BypassReason, ids []uuid.UUID
 	if rec == nil {
 		return errors.New("tenancy: no audit recorder configured; bypass denied")
 	}
+	return recordAudit(ctx, rec, reason, ids, mode, nil)
+}
+
+// recordAudit writes one cross_tenant.accessed (reason, tenant_ids, mode, plus the extra metadata).
+func recordAudit(ctx context.Context, rec audit.Recorder, reason BypassReason, ids []uuid.UUID, mode Mode,
+	extra map[string]any) error {
 	strIDs := make([]string, 0, len(ids))
 	for _, id := range ids {
 		strIDs = append(strIDs, id.String())
 	}
+	meta := map[string]any{
+		"reason":     string(reason),
+		"tenant_ids": strIDs,
+		"mode":       string(mode),
+	}
+	for k, v := range extra {
+		meta[k] = v
+	}
 	err := rec.Record(ctx, audit.Event{
-		Action: audit.ActionCrossTenantAccessed,
-		Result: audit.ResultSuccess,
-		Reason: string(reason),
-		Metadata: map[string]any{
-			"reason":     string(reason),
-			"tenant_ids": strIDs,
-			"mode":       string(mode),
-		},
+		Action:   audit.ActionCrossTenantAccessed,
+		Result:   audit.ResultSuccess,
+		Reason:   string(reason),
+		Metadata: meta,
 	})
 	if err != nil {
 		return fmt.Errorf("tenancy: audit cross_tenant.accessed: %w", err)

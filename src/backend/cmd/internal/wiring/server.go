@@ -107,7 +107,12 @@ func NewPublicServer(ctx context.Context, r *module.Registry, o PublicOptions) (
 		}
 		return (&natsx.PrincipalInvalidator{JS: js, Cache: resolver, Logger: slog.Default()}).Run(ctx)
 	})
-	deps := httpx.Deps{Auth: auth, Keys: jwks, Resolver: resolver, Registerer: reg, Spec: spec, IdempotencyStores: r.IdempotencyStores()}
+	proxies, err := httpx.ParseTrustedProxies(cfg.String("EW_TRUSTED_PROXY_CIDRS")) // default "": trust no proxy
+	if err != nil {
+		return nil, err
+	}
+	deps := httpx.Deps{Auth: auth, Keys: jwks, Resolver: resolver, Registerer: reg, Spec: spec, IdempotencyStores: r.IdempotencyStores(),
+		TrustedProxies: proxies}
 	if o.Toggles != nil {
 		catalog, err := featuregate.LoadCatalog(cfg.String("EW_PORTAL_MENU_CATALOG"))
 		if err != nil {

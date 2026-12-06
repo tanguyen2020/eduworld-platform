@@ -3,6 +3,7 @@ package module
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -293,17 +294,7 @@ func (r *Registry) Job(module, name string, interval time.Duration, run JobFunc)
 		t := time.NewTicker(interval)
 		defer t.Stop()
 		for {
-			ctx := tenancy.WithModule(ctx, module)
-			n, err := run(ctx)
-			jobRuns.WithLabelValues(module, name, result(err)).Inc()
-			if err != nil {
-				slog.WarnContext(ctx, "job failed", "module", module, "job", name, "error", err)
-			} else {
-				slog.DebugContext(ctx, "job tick", "module", module, "job", name, "count", n)
-				if n > 0 {
-					slog.InfoContext(ctx, "job done", "module", module, "job", name, "count", n)
-				}
-			}
+			_, _ = RunJobOnce(tenancy.WithModule(ctx, module), module, name, run) // logged and counted inside
 			select {
 			case <-ctx.Done():
 				return nil
@@ -311,6 +302,27 @@ func (r *Registry) Job(module, name string, interval time.Duration, run JobFunc)
 			}
 		}
 	})
+}
+
+// RunJobOnce runs one tick of a job as a tenancy job run (Registry.Job, tests): its platform_job bypasses are audited
+// once, at the end, and only when the job reports at least one handled row (ADR-0089 §3, OQ F010-3); a failed audit
+// fails the run. It returns the reported count and the error of the run.
+func RunJobOnce(ctx context.Context, module, name string, run JobFunc) (int, error) {
+	ctx, jr := tenancy.StartJob(ctx)
+	n, err := run(ctx)
+	if aerr := jr.End(ctx, n, err); aerr != nil {
+		err = errors.Join(err, aerr)
+	}
+	jobRuns.WithLabelValues(module, name, result(err)).Inc()
+	if err != nil {
+		slog.WarnContext(ctx, "job failed", "module", module, "job", name, "error", err)
+		return n, err
+	}
+	slog.DebugContext(ctx, "job tick", "module", module, "job", name, "count", n)
+	if n > 0 {
+		slog.InfoContext(ctx, "job done", "module", module, "job", name, "count", n)
+	}
+	return n, nil
 }
 
 var jobRuns = prometheus.NewCounterVec(prometheus.CounterOpts{

@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -304,16 +303,6 @@ func deviceID(r *http.Request) (uuid.UUID, error) {
 	return id, nil
 }
 
-// clientIP is the address of the client as seen by the server (the gateway's X-Forwarded-For is not trusted
-// here: the deployment configures the real-IP middleware). It is only hashed, never kept.
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
-}
-
 func (h Handlers) createGameSession(w http.ResponseWriter, r *http.Request) {
 	device, err := deviceID(r)
 	if err != nil {
@@ -333,7 +322,7 @@ func (h Handlers) createGameSession(w http.ResponseWriter, r *http.Request) {
 	in := command.StartInput{DeviceID: device, Platform: b.ClientPlatform, ClientVersion: b.ClientVersion,
 		DeviceModel: b.DeviceModel, Takeover: b.Takeover}
 	if h.IPHasher != nil {
-		in.IPHash = h.IPHasher.Hash(clientIP(r))
+		in.IPHash = h.IPHasher.Hash(httpx.ClientIP(r)) // client address behind trusted proxies (F002 T061); only hashed, never kept
 	}
 	out, err := h.Sessions.Start(r.Context(), in)
 	if err != nil {

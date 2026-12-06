@@ -138,7 +138,7 @@ func (c MasteryProjection) Handle(ctx context.Context, e outbox.Envelope) error 
 		if c.Now != nil {
 			now = c.Now
 		}
-		observability.ProjectionLag().WithLabelValues("mastery_summary").Observe(now().Sub(e.OccurredAt).Seconds())
+		observability.ProjectionLag("mastery_summary", now().Sub(e.OccurredAt))
 	}
 	if errors.Is(err, errPayload) {
 		return reject(messaging.MasteryProjectionName, err)

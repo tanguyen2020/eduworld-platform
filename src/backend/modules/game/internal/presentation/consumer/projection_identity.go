@@ -56,7 +56,7 @@ func (c IdentityProjection) Handle(ctx context.Context, e outbox.Envelope) error
 			if c.Now != nil {
 				now = c.Now
 			}
-			observability.ProjectionLag().WithLabelValues(table).Observe(now().Sub(e.OccurredAt).Seconds())
+			observability.ProjectionLag(table, now().Sub(e.OccurredAt))
 		}
 		return nil
 	case errors.Is(err, errPayload):

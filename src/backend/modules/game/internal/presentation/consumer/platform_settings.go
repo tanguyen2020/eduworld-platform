@@ -86,7 +86,7 @@ func (c PlatformSettings) Handle(ctx context.Context, e outbox.Envelope) error {
 		if c.Now != nil {
 			now = c.Now
 		}
-		observability.ProjectionLag().WithLabelValues("platform_settings").Observe(now().Sub(e.OccurredAt).Seconds())
+		observability.ProjectionLag("platform_settings", now().Sub(e.OccurredAt))
 	}
 	return nil
 }

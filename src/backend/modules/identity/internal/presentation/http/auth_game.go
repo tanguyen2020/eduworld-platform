@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"net"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -66,15 +65,13 @@ func RegisterGameAuth(s *httpx.Server, h GameAuthHandlers) error {
 	return nil
 }
 
-// ipHash is the HMAC-SHA-256 of the client address (never the raw IP, ADR-0046 §8, AGENTS R23).
+// ipHash is the HMAC-SHA-256 of the client address (never the raw IP, ADR-0046 §8, AGENTS R23): httpx.ClientIP,
+// i.e. the X-Forwarded-For client only behind a trusted proxy of EW_TRUSTED_PROXY_CIDRS (F002 T061, OQ F013-5).
 func (h GameAuthHandlers) ipHash(r *http.Request) []byte {
 	if len(h.IPHashKey) == 0 {
 		return nil
 	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
+	host := httpx.ClientIP(r)
 	m := hmac.New(sha256.New, h.IPHashKey)
 	_, _ = m.Write([]byte(host))
 	return m.Sum(nil)

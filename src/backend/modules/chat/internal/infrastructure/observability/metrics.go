@@ -1,5 +1,5 @@
-// Package observability holds the metrics of module chat (F095 T026). Labels never carry ids or PII. Projection lag
-// carries the module in its name (one registry per binary, OQ F014-6).
+// Package observability holds the metrics of module chat (F095 T026). Labels never carry ids or PII. Projection lag is
+// the shared eduworld_projection_lag_seconds{module, projection} of pkg/projection (OQ F014-6).
 package observability
 
 import (
@@ -9,6 +9,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/application/port"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/projection"
 )
 
 var (
@@ -20,9 +21,6 @@ var (
 		Help: "Blocks created by students."})
 	presenceFanout = prometheus.NewCounter(prometheus.CounterOpts{Name: "eduworld_social_presence_fanout_total",
 		Help: "presence.friend.updated messages sent to online friends."})
-	projectionLag = prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "eduworld_chat_projection_lag_seconds",
-		Help: "Delay between an event and its projection in module chat.", Buckets: prometheus.ExponentialBuckets(0.01, 4, 8)},
-		[]string{"table"})
 )
 
 // Register registers the metrics once (nil: nothing registered).
@@ -31,9 +29,10 @@ func Register(reg prometheus.Registerer) {
 		if reg == nil {
 			return
 		}
-		for _, c := range []prometheus.Collector{friendRequests, blocks, presenceFanout, projectionLag} {
+		for _, c := range []prometheus.Collector{friendRequests, blocks, presenceFanout} {
 			_ = reg.Register(c)
 		}
+		projection.RegisterLag(reg)
 	})
 }
 
@@ -51,7 +50,6 @@ func (Social) Block() { blocks.Inc() }
 // PresenceFanout implements port.Metrics.
 func (Social) PresenceFanout(n int) { presenceFanout.Add(float64(n)) }
 
-// ProjectionLag observes the lag of a projection.
-func ProjectionLag(table string, d time.Duration) {
-	projectionLag.WithLabelValues(table).Observe(d.Seconds())
-}
+// ProjectionLag records the lag of the projection ref.<table> on the shared
+// eduworld_projection_lag_seconds{module="chat", projection} (pkg/projection, OQ F014-6).
+func ProjectionLag(table string, d time.Duration) { projection.ObserveLag("chat", table, d) }

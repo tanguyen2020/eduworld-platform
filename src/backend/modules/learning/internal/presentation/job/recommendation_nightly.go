@@ -19,8 +19,9 @@ type RecommendationNightly struct {
 	Batch  int
 }
 
-// RunOnce recomputes up to Batch students and returns how many were recomputed.
+// RunOnce recomputes up to Batch students and returns how many it handled, failed ones included (the rows the run
+// read, which decide its platform_job audit — OQ F010-3).
 func (w RecommendationNightly) RunOnce(ctx context.Context) (int, error) {
 	rep, err := w.Runner.RunNightly(ctx, w.Batch)
-	return rep.Students, err
+	return rep.Students + rep.Failed, err
 }

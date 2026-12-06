@@ -1,8 +1,8 @@
 // Package observability holds the metrics of module game (MONITORING §3, plan F014 "Quan sát"): game logins,
 // active sessions, takeovers, ends and access denials (names of MONITORING), the createGameSession outcome and
-// duration (login_slo), projection lag and consumer rejections. The projection and consumer metrics carry the
-// module in their name because every binary registers all modules in one registry and module learning already
-// registers eduworld_projection_lag_seconds{table} (OQ F014-6).
+// duration (login_slo), projection lag and consumer rejections. The projection lag is the shared
+// eduworld_projection_lag_seconds{module, projection} of pkg/projection (OQ F014-6); the consumer metric carries the
+// module in its name because every binary registers all modules in one registry.
 package observability
 
 import (
@@ -12,6 +12,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/application/port"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/projection"
 )
 
 var (
@@ -44,11 +45,6 @@ var (
 		Help:    "Duration of createGameSession (login_slo).",
 		Buckets: []float64{.01, .025, .05, .1, .25, .5, 1, 2.5, 5},
 	})
-	projectionLag = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "eduworld_game_projection_lag_seconds",
-		Help:    "Delay between an identity event and its projection into ref.* of eduworld_game.",
-		Buckets: []float64{.05, .1, .25, .5, 1, 2, 5, 10, 30, 60, 300},
-	}, []string{"table"})
 	consumerRejected = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "eduworld_game_consumer_rejected_total",
 		Help: "Events refused by a consumer of module game (sent to DLQ_GAME) by reason.",
@@ -59,8 +55,9 @@ var (
 	}, []string{"platform", "client_version"})
 )
 
-// ProjectionLag is eduworld_game_projection_lag_seconds{table}.
-func ProjectionLag() *prometheus.HistogramVec { return projectionLag }
+// ProjectionLag records the lag of the projection ref.<table> on the shared
+// eduworld_projection_lag_seconds{module="game", projection} (pkg/projection, OQ F014-6).
+func ProjectionLag(table string, d time.Duration) { projection.ObserveLag("game", table, d) }
 
 // ConsumerRejected is eduworld_game_consumer_rejected_total{consumer,reason}.
 func ConsumerRejected() *prometheus.CounterVec { return consumerRejected }
@@ -77,9 +74,10 @@ func ActiveSessions() *prometheus.GaugeVec { return active }
 // Register adds the metrics to r (composition root); already registered collectors are ignored.
 func Register(r prometheus.Registerer) {
 	for _, c := range []prometheus.Collector{logins, active, takeovers, ended, denied, sessionStart, sessionStartDuration,
-		projectionLag, consumerRejected, clientSessions} {
+		consumerRejected, clientSessions} {
 		_ = r.Register(c)
 	}
+	projection.RegisterLag(r)
 }
 
 // SessionMetrics implements port.SessionMetrics.

@@ -1,6 +1,6 @@
 // Package observability holds the metrics of module competition (MULTIPLAYER_GAMEPLAY §12, REALTIME_ARCHITECTURE §8,
-// §12, F091 T032). Labels never carry ids or PII. Projection lag carries the module in its name (one registry per
-// binary, OQ F014-6).
+// §12, F091 T032). Labels never carry ids or PII. Projection lag is the shared
+// eduworld_projection_lag_seconds{module, projection} of pkg/projection (OQ F014-6).
 package observability
 
 import (
@@ -10,6 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/domain/hub"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/projection"
 )
 
 var (
@@ -34,9 +35,6 @@ var (
 		Help: "Hub moves faster than the area max speed (× tolerance), corrected by the room host (speed hack signal)."})
 	snapshotBytes = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "eduworld_room_snapshot_bytes_total",
 		Help: "Bytes of snapshot payloads published per room type (bandwidth budget hub_sync_bandwidth)."}, []string{"room_type"})
-	projectionLag = prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "eduworld_competition_projection_lag_seconds",
-		Help: "Delay between an event and its projection in module competition.", Buckets: prometheus.ExponentialBuckets(0.01, 4, 8)},
-		[]string{"table"})
 )
 
 // Register registers the metrics once (nil: process default registry not used).
@@ -46,9 +44,10 @@ func Register(reg prometheus.Registerer) {
 			return
 		}
 		for _, c := range []prometheus.Collector{roomsActive, roomPlayers, assignDuration, tickDuration, joinFriend, violations,
-			speedViolations, snapshotBytes, projectionLag} {
+			speedViolations, snapshotBytes} {
 			_ = reg.Register(c)
 		}
+		projection.RegisterLag(reg)
 	})
 }
 
@@ -86,7 +85,6 @@ func (Hub) SnapshotBytes(roomType string, n int) {
 	snapshotBytes.WithLabelValues(roomType).Add(float64(n))
 }
 
-// ProjectionLag observes the lag of a projection.
-func ProjectionLag(table string, d time.Duration) {
-	projectionLag.WithLabelValues(table).Observe(d.Seconds())
-}
+// ProjectionLag records the lag of the projection ref.<table> on the shared
+// eduworld_projection_lag_seconds{module="competition", projection} (pkg/projection, OQ F014-6).
+func ProjectionLag(table string, d time.Duration) { projection.ObserveLag("competition", table, d) }

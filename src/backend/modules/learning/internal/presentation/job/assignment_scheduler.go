@@ -18,8 +18,9 @@ type AssignmentScheduler struct {
 	Batch  int
 }
 
-// RunOnce opens and closes up to Batch assignments of each kind and returns how many changed.
+// RunOnce opens and closes up to Batch assignments of each kind and returns how many changed (released results
+// included: the count is the rows the run handled, which decides its platform_job audit — OQ F010-3).
 func (w AssignmentScheduler) RunOnce(ctx context.Context) (int, error) {
 	rep, err := w.Runner.RunScheduler(ctx, w.Batch)
-	return rep.Opened + rep.Closed, err
+	return rep.Opened + rep.Closed + rep.Released, err
 }

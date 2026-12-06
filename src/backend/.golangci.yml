@@ -15,7 +15,15 @@ linters:
     - sqlclosecheck
     - rowserrcheck
     - noctx
+    - forbidigo
   settings:
+    forbidigo:
+      forbid:
+        # F003 T078 (OQ F020-4, ADR-0039): ent UpdateOne/UpdateOneID open their own transaction and panic under
+        # entx.Driver (the driver bound to the transaction of the context); repositories use
+        # Update().Where(<entity>.ID(id)) instead.
+        - pattern: '\.UpdateOne(ID)?$'
+          msg: "ent UpdateOne/UpdateOneID is not supported by entx (OQ F020-4): use Update().Where(<entity>.ID(id))"
     errcheck:
       exclude-functions:
         # Builder methods returning *problem.Error for chaining.

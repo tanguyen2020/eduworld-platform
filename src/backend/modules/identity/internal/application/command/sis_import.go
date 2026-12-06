@@ -354,6 +354,7 @@ func (h WatchSisImports) RunOnce(ctx context.Context) (int, error) {
 	}); err != nil {
 		return 0, err
 	}
+	tenancy.AddJobRows(ctx, len(rows)) // pending uploads read under the bypass: the run is audited (OQ F010-3)
 	now := time.Now().UTC()
 	if h.Clock != nil {
 		now = h.Clock().UTC()

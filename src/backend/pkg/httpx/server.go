@@ -149,6 +149,9 @@ type Deps struct {
 	// FeatureGate blocks Admin Portal operations whose x-portal-action (or parent menu) is turned off
 	// (ADR-0090 §3, F012 US9). Optional: nil = off. It needs Spec, which carries x-portal-action.
 	FeatureGate *featuregate.Gate
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For gives the client address (EW_TRUSTED_PROXY_CIDRS,
+	// ClientIP); zero = trust none, the connection address is the client.
+	TrustedProxies TrustedProxies
 }
 
 // Server is the public HTTP server: chi router + per-operation middleware chain.
@@ -191,6 +194,7 @@ func NewServer(d Deps) (*Server, error) {
 	}
 	s := &Server{d: d, verifier: v, log: d.Logger, ops: map[string]Operation{}, routed: map[string]*routedOp{}}
 	r := chi.NewRouter()
+	r.Use(ClientIPMiddleware(d.TrustedProxies))
 	for _, m := range d.Middlewares {
 		r.Use(m)
 	}

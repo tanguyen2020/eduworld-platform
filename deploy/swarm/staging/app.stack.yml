@@ -59,6 +59,7 @@ services:
       EW_GAME_LOGIN_TICKET_KEY_FILE: /run/secrets/identity_login_ticket_key
       EW_LOGIN_IP_HASH_KEY_FILE: /run/secrets/identity_login_ip_hash_key
       EW_GAME_IP_HASH_KEY_FILE: /run/secrets/game_ip_hash_key
+      EW_TRUSTED_PROXY_CIDRS: ${EW_TRUSTED_PROXY_CIDRS:-}               # APISIX node networks (OQ F013-5); empty = trust none
       EW_ANALYTICS_PLAYER_KEYS_FILE: /run/secrets/game_analytics_player_keys
       EW_PAGE_CURSOR_KEY_FILE: /run/secrets/shared_page_cursor_key
       EW_CDN_SIGNING_KEY_FILE: /run/secrets/shared_cdn_signing_key

@@ -53,6 +53,8 @@ x-module-env: &module-env
   EW_GAME_LOGIN_TICKET_KEY: ${EW_GAME_LOGIN_TICKET_KEY:-}
   EW_LOGIN_IP_HASH_KEY: ${EW_LOGIN_IP_HASH_KEY:-change-me-local-login-ip-hash-key-0123}
   EW_GAME_IP_HASH_KEY: ${EW_GAME_IP_HASH_KEY:-change-me-local-game-ip-hash-key-01234}
+  # Networks of the reverse proxies whose X-Forwarded-For gives the client IP (only hashed, OQ F013-5); empty = trust none.
+  EW_TRUSTED_PROXY_CIDRS: ${EW_TRUSTED_PROXY_CIDRS:-}
   # F135 self-registration: HMAC key ring "v:base64[,v:base64]" (≥ 32 bytes) and AES-256 key (32 bytes) of the
   # birth date / parent email columns. Local placeholders only; unset in an environment = self-registration disabled.
   EW_IDENTITY_DEVICE_HASH_KEY: ${EW_IDENTITY_DEVICE_HASH_KEY:-1:text:change-me-local-selfreg-device-hash-key-0123}

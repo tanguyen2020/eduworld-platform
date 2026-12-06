@@ -1,3 +1,4 @@
+func AddJobRows(ctx context.Context, n int)
 func Bypass(ctx context.Context, reason BypassReason, opts ...BypassOption) (context.Context, error)
 func BypassCounter() *github.com/prometheus/client_golang/prometheus.CounterVec
 type BypassOption func(*bypassOptions)
@@ -16,6 +17,9 @@ type Hooks struct{Recorder github.com/tanguyen2020/eduworld-platform/src/backend
   field Recorder github.com/tanguyen2020/eduworld-platform/src/backend/pkg/audit.Recorder
   field Registerer github.com/prometheus/client_golang/prometheus.Registerer
 func HybridResource(resourceType string, idColumn string) RLSOption
+type JobRun struct{mu sync.Mutex; bypassed bool; rows int; mode Mode; tenants map[github.com/google/uuid.UUID]struct{}; order []github.com/google/uuid.UUID}
+  func (*JobRun).Bypassed() bool
+  func (*JobRun).End(ctx context.Context, rows int, runErr error) error
 const KindH TableKind
 const KindT TableKind
 const KindTA TableKind
@@ -53,6 +57,7 @@ func RecordCrossTenantScope(ctx context.Context, s CrossTenantScope, mode Mode) 
 func RecordTenantAccess(ctx context.Context, reason BypassReason, tenantID github.com/google/uuid.UUID, mode Mode) error
 type Scope interface{PlatformOnly() bool; SessionTenantID() (github.com/google/uuid.UUID, bool); TenantIDs() []github.com/google/uuid.UUID; Valid() bool; sealed()}
 func ScopeFrom(ctx context.Context) (Scope, bool)
+func StartJob(ctx context.Context) (context.Context, *JobRun)
 type TableKind string
 type TenantScope struct{id github.com/google/uuid.UUID}
   func (TenantScope).Valid() bool
