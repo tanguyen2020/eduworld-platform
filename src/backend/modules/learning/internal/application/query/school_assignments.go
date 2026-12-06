@@ -318,3 +318,13 @@ func (q SchoolAssignments) ResultsVisible(ctx context.Context, assignmentID uuid
 	}
 	return assignment.ResultsVisible(release, assignment.Status(status)), nil
 }
+
+// ResultRelease is the result release of an assignment for the attempts of its students (F063-AC-23); "" when the
+// assignment is not found.
+func (q SchoolAssignments) ResultRelease(ctx context.Context, assignmentID uuid.UUID) (string, error) {
+	release, _, ok, err := q.Model.Release(ctx, assignmentID)
+	if err != nil || !ok {
+		return "", err
+	}
+	return release, nil
+}

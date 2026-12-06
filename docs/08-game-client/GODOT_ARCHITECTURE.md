@@ -339,7 +339,7 @@ Release 1.0 không có renderer cho loại activity ngoài version này (ADR-008
 ### 6.3. Hiển thị công thức Toán, Lý, Hóa (ADR-0055)
 
 - Game **chỉ hiển thị** công thức, **không nhập** (không có bàn phím toán).
-- Render payload chứa khối `math` với `math_ref` (`math/<sha256>.svg`, SVG đã render bằng MathJax 4 trên portal và sanitize ở server) và `speech_text`.
+- Render payload chứa khối `math` với `math_ref` (`math/<sha256>.svg`, SVG đã render bằng MathJax 4 trên portal và sanitize ở server), `svg_url` (URL CDN tuyệt đối do server dựng, bucket `ew-media-public`) và `speech_text`; client tải theo `svg_url`, vắng thì ghép `cdn_base_url` + `math_ref`.
 - `MathInline` tải SVG qua CDN, cache bất biến `user://cache/math/<sha256>.svg` (`math_svg_cache.gd`), tạo texture bằng `Image.load_svg_from_string()` với **scale theo DPI màn hình và cỡ chữ** (density theo grade band), tô màu theo Theme game, chèn vào `RichTextLabel` bằng `add_image()` (inline) hoặc khối riêng (block). Texture được cache theo `(sha256, scale, màu)`.
 - Trợ năng: `speech_text` dùng cho TTS và mô tả thay thế; khi SVG lỗi, hiển thị `speech_text` dạng chữ làm fallback (`MathAssetRef` không chứa `latex`).
 - Lựa chọn đáp án, thẻ kéo thả, cặp ghép có thể chứa công thức (đều là SVG đã render).

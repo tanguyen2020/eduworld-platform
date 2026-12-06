@@ -13,6 +13,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/read"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/scope"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question/params"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question/selection"
@@ -149,6 +150,8 @@ type Delivery struct {
 	Registry *question.Registry
 	Schema   port.QuestionSchema
 	Metrics  DeliveryMetrics
+	// MathURL builds the CDN URL of a stored formula SVG (svg_url of the math blocks, F063-AC-18); nil = math_ref only.
+	MathURL func(key string) string
 }
 
 // DeliveryMetrics counts grades and selections (eduworld_qb_grade_total, eduworld_qb_grade_invalid_response_total,
@@ -265,6 +268,8 @@ func (d Delivery) Render(ctx context.Context, versionIDs []uuid.UUID, seed uint6
 			if err != nil {
 				return err
 			}
+			r.Stem = mathx.WithSVGURL(r.Stem, d.MathURL)
+			mathx.WithSVGURL(r.Payload, d.MathURL)
 			out, pres = append(out, r), append(pres, p)
 		}
 		return nil

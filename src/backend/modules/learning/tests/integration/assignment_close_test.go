@@ -40,12 +40,17 @@ func TestAssignmentCloseAndRelease(t *testing.T) {
 	sched := c.openAsg(t, k, map[string]any{"open_at": now.Add(time.Hour).Format(time.RFC3339), "due_at": now.Add(5 * time.Hour).Format(time.RFC3339)})
 	// An answered attempt of An on the manual assignment; Bình is excused on it.
 	a := must(t, asgStart(c, t, hsAn, k.s.activityID, manual), http.StatusCreated, "start manual")
+	// F063-AC-23: the attempt carries the result release of its assignment (the client shows "results later").
+	if a.str("result_release") != "manual" || a.str("feedback_timing") != "after_close" {
+		t.Fatalf("attempt of a manual assignment: %s", a.raw)
+	}
 	c.submitAll(t, hsAn, a)
 	c.deliverAttempts(ctx, t, a.str("attempt_id"), false)
 	must(t, c.do(t, http.MethodPost, assignmentsPath+"/"+manual+"/students/"+c.users[hsBinh].UserID.String()+":excuse", adA, idem(),
 		map[string]any{"reason": "Ốm dài ngày"}), http.StatusOK, "excuse")
 	// AC-19: no score nor answer before the release.
-	if v := must(t, c.do(t, http.MethodGet, "/learning/activity-attempts/"+a.str("attempt_id"), hsAn, nil, nil), http.StatusOK, "attempt"); v.body["evaluation"] != nil {
+	if v := must(t, c.do(t, http.MethodGet, "/learning/activity-attempts/"+a.str("attempt_id"), hsAn, nil, nil), http.StatusOK, "attempt"); v.body["evaluation"] != nil ||
+		v.str("result_release") != "manual" {
 		t.Fatalf("evaluation before release: %s", v.raw)
 	}
 	rv := must(t, c.do(t, http.MethodGet, "/learning/activity-attempts/"+a.str("attempt_id")+"/review", hsAn, nil, nil), http.StatusOK, "review before")

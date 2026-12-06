@@ -108,6 +108,7 @@ func (h Attempts) savedResponses(ctx context.Context, a attempt.Attempt) ([]dto.
 func (h Attempts) StartActivity(ctx context.Context, in StartActivityInput) (out dto.AttemptView, err error) {
 	ctx, done := observability.UseCase(ctx, "learning.command.StartActivityAttempt")
 	defer func() { done(err) }()
+	ctx = withRequestedLanguage(ctx, in.AcceptLanguage)
 	p, err := student(ctx)
 	if err != nil {
 		return out, err

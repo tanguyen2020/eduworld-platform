@@ -28,7 +28,7 @@ type AttemptCommands interface {
 
 // AttemptQueries are the reads of the attempt engine (query.Attempts, F030).
 type AttemptQueries interface {
-	Get(ctx context.Context, id uuid.UUID) (dto.AttemptView, string, error)
+	Get(ctx context.Context, id uuid.UUID, acceptLanguage string) (dto.AttemptView, string, error)
 	ListMine(ctx context.Context, in query.ListMineInput) (query.Page[dto.AttemptSummaryView], error)
 	Review(ctx context.Context, id uuid.UUID) (dto.ReviewView, string, error)
 	Activity(ctx context.Context, id uuid.UUID, acceptLanguage string) (dto.ActivityRenderView, error)
@@ -172,7 +172,7 @@ func (h Handlers) getActivityAttempt(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	v, lang, err := h.AttemptQueries.Get(r.Context(), id)
+	v, lang, err := h.AttemptQueries.Get(r.Context(), id, r.Header.Get("Accept-Language"))
 	if err != nil {
 		fail(w, r, err)
 		return

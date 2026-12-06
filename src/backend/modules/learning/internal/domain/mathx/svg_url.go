@@ -1,0 +1,71 @@
+package mathx
+
+import (
+	"encoding/json"
+	"strings"
+)
+
+// WithSVGURL adds svg_url — the absolute CDN URL of the stored SVG given by url(math_ref) — to every math block of a
+// decoded student payload whose math_ref is a stored formula key (F063-AC-18, ADR-0055 §5), in place; nil stays nil.
+// The game downloads the formula by svg_url and never has to know the bucket of the CDN.
+func WithSVGURL(v any, url func(key string) string) any {
+	if url == nil {
+		return v
+	}
+	var rec func(any)
+	rec = func(x any) {
+		switch t := x.(type) {
+		case map[string]any:
+			if t["type"] == "math" {
+				if ref, ok := t["math_ref"].(string); ok && SVGKeyPattern.MatchString(ref) {
+					if u := url(ref); u != "" {
+						t["svg_url"] = u
+					}
+				}
+			}
+			for _, val := range t {
+				rec(val)
+			}
+		case []any:
+			for _, val := range t {
+				rec(val)
+			}
+		}
+	}
+	rec(v)
+	return v
+}
+
+// AssetRef is MathAssetRef of the learning contract: a pre-rendered formula for the student (no LaTeX).
+type AssetRef struct {
+	MathID     string `json:"math_id"`
+	SVGURL     string `json:"svg_url"`
+	SHA256     string `json:"sha256,omitempty"`
+	SpeechText string `json:"speech_text,omitempty"`
+}
+
+// AssetRefs turns the stored formulas of a version (math_assets: [{latex, svg_asset, speech_text}],
+// question.schema.json#/$defs/mathDisplay) into MathAssetRef for the student: math_id = sha256 of the SVG, svg_url =
+// url(svg_asset); an entry without a stored key or URL is skipped and the LaTeX never leaves the server. Nil when none.
+func AssetRefs(raw json.RawMessage, url func(key string) string) []AssetRef {
+	if len(raw) == 0 || url == nil {
+		return nil
+	}
+	var stored []Rendered
+	if json.Unmarshal(raw, &stored) != nil {
+		return nil
+	}
+	var out []AssetRef
+	for _, r := range stored {
+		if !SVGKeyPattern.MatchString(r.SVGAsset) {
+			continue
+		}
+		u := url(r.SVGAsset)
+		if u == "" {
+			continue
+		}
+		sha := strings.TrimSuffix(strings.TrimPrefix(r.SVGAsset, "math/"), ".svg")
+		out = append(out, AssetRef{MathID: sha, SVGURL: u, SHA256: sha, SpeechText: r.SpeechText})
+	}
+	return out
+}

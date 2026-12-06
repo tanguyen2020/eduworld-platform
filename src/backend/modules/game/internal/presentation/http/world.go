@@ -52,6 +52,13 @@ func (h Handlers) getWorldManifest(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	// F071-AC-05: the ETag changes with every world version and every change of the areas the student may enter.
+	w.Header().Set("ETag", `"`+m.ETag+`"`)
+	w.Header().Set("Cache-Control", "private, no-cache")
+	if inm := r.Header.Get("If-None-Match"); inm != "" && etagMatches(inm, m.ETag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
 	writeJSON(w, http.StatusOK, m)
 }
 

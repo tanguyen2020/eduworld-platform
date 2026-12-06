@@ -15,6 +15,7 @@ import (
 	"github.com/valkey-io/valkey-go"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/api"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/attemptview"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/command"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/query"
@@ -390,7 +391,7 @@ func build(r *module.Registry) (*wiring, error) {
 	reader := query.ContentReader{Questions: read.QuestionModel{}, Docs: read.DocModel{}, Cache: snapshots}
 	docQueries := query.Docs{Session: core.ReadSession, Model: read.DocModel{}, Pool: read.Delivery{}, Cursors: cursors}
 	delivery := query.Delivery{Session: core.ReadSession, Reader: read.Delivery{}, Cache: cache.Pool{C: vk}, Registry: registry, Schema: schema,
-		Metrics: observability.QuestionCounter{}}
+		Metrics: observability.QuestionCounter{}, MathURL: attemptview.MathURL(signer)}
 	subjectCodes := write.NewSubjectCodes() // subject label of the learning metrics (MONITORING §3)
 	att := command.Attempts{UoW: core.UoW, Store: write.AttemptRepo{}, Learning: write.LearningEventWriter{}, Events: events,
 		Docs: write.DocRepo{}, Questions: write.QuestionRepo{}, Delivery: delivery, Students: read.SchoolSettings{}, Registry: activities,
@@ -440,7 +441,7 @@ func build(r *module.Registry) (*wiring, error) {
 		QuestionCommands: qcmd, QuestionQueries: query.Questions{Session: core.ReadSession, Model: read.QuestionModel{}, Cursors: cursors},
 		Media: media, MediaQueries: query.MediaLibrary{Session: core.ReadSession, Model: read.MediaModel{}, Signer: signer, Cursors: cursors},
 		Preview: command.Preview{UoW: core.UoW, Session: core.ReadSession, Questions: read.QuestionModel{}, Registry: registry, Schema: schema,
-			Store: cache.PreviewStore{C: vk}, Docs: read.DocModel{}, Activities: activities, QuestionVersions: read.QuestionModel{}},
+			Store: cache.PreviewStore{C: vk}, Docs: read.DocModel{}, Activities: activities, QuestionVersions: read.QuestionModel{}, Signer: signer},
 		Docs: dcmd, DocQueries: docQueries,
 		Widgets:  query.QuestionWidgets{Widgets: registry.Widgets()},
 		Workflow: wf, Reviews: query.ReviewTasks{Session: core.ReadSession, Model: read.ReviewTaskModel{}, Cursors: cursors},

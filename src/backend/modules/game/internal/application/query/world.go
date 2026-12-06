@@ -2,6 +2,8 @@ package query
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"strconv"
 	"time"
@@ -149,11 +151,23 @@ func (h World) ListAreas(ctx context.Context) (out []AreaView, err error) {
 	return s.views(), nil
 }
 
-// ManifestView is WorldManifest.
+// ManifestView is WorldManifest; ETag is the header of the response.
 type ManifestView struct {
 	ManifestVersion string           `json:"manifest_version"`
 	Areas           []AreaView       `json:"areas"`
 	Bundles         []map[string]any `json:"bundles"`
+	ETag            string           `json:"-"`
+}
+
+// manifestETag is the entity tag of the manifest a student receives (F071-AC-05): its manifest_version and the hash of
+// the body, so a new world version and a change of the areas the student may enter both change it.
+func manifestETag(m ManifestView) (string, error) {
+	b, err := json.Marshal(m)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(b)
+	return "w" + m.ManifestVersion + "-" + hex.EncodeToString(sum[:12]), nil
 }
 
 // Manifest implements getWorldManifest (F071-AC-04): the visible areas with their scene and the bundle of their level
@@ -177,7 +191,8 @@ func (h World) Manifest(ctx context.Context) (out ManifestView, err error) {
 		out.Bundles = append(out.Bundles, map[string]any{"bundle_id": l.Level.BundleID, "version": strconv.Itoa(l.VersionNo),
 			"url": l.Level.BundleURL, "sha256": l.Level.BundleSHA256, "size_bytes": l.Level.SizeBytes})
 	}
-	return out, nil
+	out.ETag, err = manifestETag(out)
+	return out, err
 }
 
 // ExplorationView is one AreaExploration.

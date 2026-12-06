@@ -3,6 +3,7 @@ package query
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -89,6 +90,8 @@ func (q Attempts) reviewRecommendations(ctx context.Context, studentID uuid.UUID
 // AssignmentResults tells whether the results of a school assignment are visible to its students (SchoolAssignments).
 type AssignmentResults interface {
 	ResultsVisible(ctx context.Context, assignmentID uuid.UUID) (bool, error)
+	// ResultRelease is the result release of the assignment ("" when it is not found).
+	ResultRelease(ctx context.Context, assignmentID uuid.UUID) (string, error)
 }
 
 func (q Attempts) now() time.Time {
@@ -226,8 +229,9 @@ func (q Attempts) rendered(ctx context.Context, a attempt.Attempt) ([]question.R
 
 // Get returns an attempt of the student for resume (F030-AC-16): items rendered on the pinned versions with the same
 // presentation, the saved responses, the deadline and server time, the effective evaluation once graded. An abandoned
-// attempt is 410 ATTEMPT_EXPIRED (F030-AC-18).
-func (q Attempts) Get(ctx context.Context, id uuid.UUID) (out dto.AttemptView, lang string, err error) {
+// attempt is 410 ATTEMPT_EXPIRED (F030-AC-18). The texts stay in the language the attempt displays; translation_missing
+// compares with acceptLanguage (F063-AC-13); result_release is the one of its assignment (F063-AC-23).
+func (q Attempts) Get(ctx context.Context, id uuid.UUID, acceptLanguage string) (out dto.AttemptView, lang string, err error) {
 	ctx, done := observability.UseCase(ctx, "learning.query.GetActivityAttempt")
 	defer func() { done(err) }()
 	l, err := q.load(ctx, id)
@@ -251,23 +255,37 @@ func (q Attempts) Get(ctx context.Context, id uuid.UUID) (out dto.AttemptView, l
 	}
 	var render *dto.ActivityRenderView
 	if l.src != nil {
-		r := attemptview.Render(*l.src, q.Registry, l.a.DisplayLanguage)
+		requested := ""
+		if strings.TrimSpace(acceptLanguage) != "" {
+			requested = i18ntext.Locale(acceptLanguage)
+		}
+		r := attemptview.AttemptRender(*l.src, q.Registry, l.a.DisplayLanguage, requested, attemptview.MathURL(q.Signer))
 		render = &r
 	}
-	if l.ev != nil && l.a.ContextType == "assignment" && q.Assignments != nil {
+	release := "immediate"
+	if l.a.ContextType == "assignment" && q.Assignments != nil {
 		visible := false
 		if err := q.Session.Read(ctx, func(ctx context.Context) error {
-			var err error
-			visible, err = q.Assignments.ResultsVisible(ctx, l.a.ContextID)
+			r, err := q.Assignments.ResultRelease(ctx, l.a.ContextID)
+			if err != nil {
+				return err
+			}
+			if r != "" {
+				release = r
+			}
+			if l.ev != nil {
+				visible, err = q.Assignments.ResultsVisible(ctx, l.a.ContextID)
+			}
 			return err
 		}); err != nil {
 			return out, "", err
 		}
-		if !visible {
+		if l.ev != nil && !visible {
 			l.ev = nil // F041-AC-19: no result before the assignment releases it
 		}
 	}
 	v := attemptview.Attempt(l.a, attemptview.Items(l.a.Items, rendered), saved, render, l.ev, q.now())
+	v.ResultRelease = release
 	if l.video != nil {
 		v = attemptview.WithTimeline(v, *l.video, l.assets, q.Signer, l.progress, q.now())
 	}
@@ -456,7 +474,7 @@ func (q Attempts) Activity(ctx context.Context, id uuid.UUID, acceptLanguage str
 		if err != nil {
 			return err
 		}
-		out = attemptview.Render(src, q.Registry, i18ntext.Locale(acceptLanguage))
+		out = attemptview.Render(src, q.Registry, i18ntext.Locale(acceptLanguage), attemptview.MathURL(q.Signer))
 		return nil
 	})
 	return out, err

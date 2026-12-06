@@ -263,3 +263,15 @@ func ContentMedia(ids []uuid.UUID, assets map[uuid.UUID]media.Asset, signer port
 	}
 	return out
 }
+
+// MathURL builds the CDN URL of a stored formula SVG (math/<sha256>.svg, always in ew-media-public, ADR-0044 §2 and
+// ADR-0055 §4) with the signer of the module (no signature for the public bucket); nil signer = no URL.
+func MathURL(s port.URLSigner) func(key string) string {
+	if s == nil {
+		return nil
+	}
+	return func(key string) string {
+		u, _ := s.URL(media.BucketPublic, key, time.Time{})
+		return u
+	}
+}

@@ -222,6 +222,9 @@ func Resolve(doc json.RawMessage, want, lang string) (json.RawMessage, string) {
 		return doc, lang
 	}
 	served := want
+	if s, ok := v.(string); ok && s != "" && want != lang {
+		served = lang // a plain string document (a title, instructions) is written in content_language (F063-AC-13)
+	}
 	var rec func(x any) any
 	rec = func(x any) any {
 		switch t := x.(type) {

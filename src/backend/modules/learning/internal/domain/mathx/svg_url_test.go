@@ -1,0 +1,79 @@
+package mathx
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func testURL(key string) string { return "https://cdn.test/ew-media-public/" + key }
+
+// F063-AC-18 (ADR-0055 §5): every math block of a student payload carries the absolute CDN URL of its SVG (svg_url)
+// next to math_ref, so the game downloads the formula without guessing the bucket; a block whose math_ref is not a
+// stored key gets no URL.
+func TestWithSVGURL(t *testing.T) {
+	key := Key(strings.Repeat("a", 64))
+	var doc any
+	_ = json.Unmarshal([]byte(`{"stem":{"blocks":[{"type":"paragraph","text":"Tính"},{"type":"math","math_ref":"`+key+`","speech_text":"ba phần tư"}]},`+
+		`"options":[{"id":"o_a","content":{"blocks":[{"type":"math","math_ref":"../../secret.svg"}]}}]}`), &doc)
+	out := WithSVGURL(doc, testURL)
+	b, _ := json.Marshal(out)
+	var blocks []map[string]any
+	var rec func(any)
+	rec = func(x any) {
+		switch v := x.(type) {
+		case map[string]any:
+			if v["type"] == "math" {
+				blocks = append(blocks, v)
+			}
+			for _, e := range v {
+				rec(e)
+			}
+		case []any:
+			for _, e := range v {
+				rec(e)
+			}
+		}
+	}
+	rec(out)
+	if len(blocks) != 2 {
+		t.Fatalf("blocks: %s", b)
+	}
+	for _, m := range blocks {
+		switch m["math_ref"] {
+		case key:
+			if m["svg_url"] != "https://cdn.test/ew-media-public/"+key || m["speech_text"] != "ba phần tư" {
+				t.Errorf("stored formula: %v", m)
+			}
+		default:
+			if _, ok := m["svg_url"]; ok {
+				t.Errorf("URL for a key that is not a stored formula: %v", m)
+			}
+		}
+	}
+	if WithSVGURL(nil, testURL) != nil {
+		t.Error("nil stays nil")
+	}
+}
+
+// ActivityRender.math_assets (MathAssetRef, ADR-0055): the stored formulas of the version ({latex, svg_asset,
+// speech_text}) reach the student as {math_id, svg_url, sha256, speech_text} — never the LaTeX.
+func TestAssetRefs(t *testing.T) {
+	sha := strings.Repeat("b", 64)
+	raw := json.RawMessage(`[{"latex":"\\frac{3}{4}","svg_asset":"math/` + sha + `.svg","speech_text":"ba phần tư"},{"latex":"x","svg_asset":"bad"}]`)
+	refs := AssetRefs(raw, testURL)
+	if len(refs) != 1 {
+		t.Fatalf("refs: %+v", refs)
+	}
+	r := refs[0]
+	if r.MathID != sha || r.SHA256 != sha || r.SVGURL != "https://cdn.test/ew-media-public/math/"+sha+".svg" || r.SpeechText != "ba phần tư" {
+		t.Fatalf("ref: %+v", r)
+	}
+	b, _ := json.Marshal(refs)
+	if strings.Contains(string(b), "latex") || strings.Contains(string(b), "frac") {
+		t.Fatalf("LaTeX reached the client: %s", b)
+	}
+	if AssetRefs(nil, testURL) != nil || AssetRefs(json.RawMessage(`null`), testURL) != nil {
+		t.Fatal("no formula → nil")
+	}
+}

@@ -168,6 +168,7 @@ type adHocPlan struct {
 func (h Attempts) StartAdHoc(ctx context.Context, in StartAdHocInput) (out dto.AttemptView, err error) {
 	ctx, done := observability.UseCase(ctx, "learning.command.StartAdHocAttempt")
 	defer func() { done(err) }()
+	ctx = withRequestedLanguage(ctx, in.AcceptLanguage)
 	p, err := student(ctx)
 	if err != nil {
 		return out, err

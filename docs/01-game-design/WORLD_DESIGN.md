@@ -270,7 +270,7 @@ DDL: [DATABASE_DESIGN](../07-backend/DATABASE_DESIGN.md) §2.8a.
 
 | Method | Path | Mô tả |
 |---|---|---|
-| GET | `/api/v1/game/world/manifest` | Danh sách area, version, bundle (content manifest) |
+| GET | `/api/v1/game/world/manifest` | Danh sách area, version, bundle (content manifest); `ETag` = `manifest_version` + băm manifest của học sinh (đổi khi publish nội dung thế giới hoặc khi quyền vào area đổi), `If-None-Match` khớp → `304` (F071-AC-05) |
 | GET | `/api/v1/game/world/areas` | Area học sinh thấy, trạng thái mở khóa |
 | POST | `/api/v1/game/world/areas/{area_id}:enter` | Xin vào area, nhận instance + spawn (`403 AREA_LOCKED` nếu chưa mở) |
 | GET | `/api/v1/game/world/exploration` | Tiến độ khám phá từng area, chương truyện, điều kiện mở vùng tiếp |

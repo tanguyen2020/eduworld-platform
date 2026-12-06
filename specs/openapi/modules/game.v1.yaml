@@ -443,9 +443,14 @@ paths:
         - game
       operationId: getWorldManifest
       summary: Manifest thế giới (area, scene, asset bundle PCK, checksum, URL CDN)
+      description: |
+        ETag là bản băm của manifest học sinh nhận được (gồm `manifest_version`, area hiển thị/mở khóa, bundle) nên đổi
+        ở mỗi lần publish nội dung thế giới và khi quyền vào area của học sinh đổi; `If-None-Match` khớp → `304` không
+        body (F071-AC-05).
       parameters:
         - $ref: '#/components/parameters/TenantIdHeader'
         - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: OK
@@ -454,8 +459,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/WorldManifest'
           headers:
+            ETag:
+              schema:
+                type: string
+                maxLength: 128
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+        '304':
+          $ref: '#/components/responses/NotModified'
         '401':
           $ref: '#/components/responses/Unauthenticated'
   /game/world/areas:
@@ -7814,6 +7825,7 @@ components:
                     text: Tính
                   - type: math
                     math_ref: math/a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1.svg
+                    svg_url: https://cdn.example.invalid/ew-media-public/math/a5099375262cf82eb71a0aa9ecc4c61135a9e3f7fbbf335f0ee4527fcc2bf5e1.svg
                     speech_text: ba phần tư
                   - type: paragraph
                     text: của 8 quả cam.
@@ -8069,6 +8081,8 @@ components:
           description: |
             Phần render của specs/schemas/question.schema.json theo `type` (options/blanks/zones… không có trường đáp án; options[].feedback
             và misconception_tag bị loại khỏi DTO). Server kiểm tra bằng schema render đóng chặt; OpenAPI chặn thêm các khóa đáp án ở cấp gốc (TC-LRN-007).
+            Công thức (đề, phương án) là khối `{type: math, math_ref, svg_url, speech_text}` không LaTeX (ADR-0055): `math_ref` = khóa bất biến
+            `math/<sha256>.svg`, `svg_url` = URL CDN tuyệt đối của SVG (ew-media-public, cùng cách dựng `MathAssetRef.svg_url`); client tải theo `svg_url`.
           additionalProperties: true
           not:
             anyOf:
@@ -8511,7 +8525,7 @@ components:
           description: true khi học sinh chọn ngôn ngữ chưa có bản dịch — hiển thị ngôn ngữ gốc kèm nhãn "Chưa có bản tiếng Anh"
     MathAssetRef:
       type: object
-      description: Công thức đã render sẵn thành SVG (ADR-0055) — game chỉ hiển thị
+      description: Công thức đã render sẵn thành SVG (ADR-0055) — game chỉ hiển thị; không bao giờ chứa LaTeX
       required:
         - math_id
         - svg_url
@@ -8519,10 +8533,12 @@ components:
         math_id:
           type: string
           maxLength: 64
+          description: Định danh công thức; với `ActivityRender.math_assets` (dựng từ `math_assets` của version) là `sha256` của SVG
         svg_url:
           type: string
           maxLength: 2048
           format: uri
+          description: URL CDN tuyệt đối `<EW_CDN_BASE_URL>/ew-media-public/math/<sha256>.svg` (ADR-0044 §2, SVG công thức luôn ở bucket public)
         sha256:
           type: string
           maxLength: 64

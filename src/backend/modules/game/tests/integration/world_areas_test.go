@@ -147,6 +147,19 @@ func TestWorldManifest(t *testing.T) {
 	if !strings.HasPrefix(b["url"].(string), "https://") || len(b["sha256"].(string)) != 64 || b["size_bytes"] == nil {
 		t.Fatalf("bundle: %v", b)
 	}
+	// F071-AC-05: an ETag on the manifest; If-None-Match with it → 304 without a body.
+	etag := r.header.Get("ETag")
+	if etag == "" {
+		t.Fatalf("manifest without ETag: %v", r.header)
+	}
+	manifest := func(inm string) resp {
+		h := th(an)
+		h["If-None-Match"] = inm
+		return e.do(t, http.MethodGet, "/game/world/manifest", e.gtoken(an), h, nil)
+	}
+	if nm := manifest(etag); nm.status != http.StatusNotModified || nm.raw != "" {
+		t.Fatalf("If-None-Match: %d %s", nm.status, nm.raw)
+	}
 	if _, err := e.publish(ctx, t, []command.ContentItem{seedItem(t, write.ItemWorldArea, "area_id", "learning_zone.math", func(m map[string]any) {
 		m["name"] = map[string]any{"vi": "Vương quốc Số Mới", "en": "New Math Kingdom"}
 	})}, "rename"); err != nil {
@@ -154,6 +167,12 @@ func TestWorldManifest(t *testing.T) {
 	}
 	if a := e.listAreas(t, an)["learning_zone.math"]; a["name"].(map[string]any)["vi"] != "Vương quốc Số Mới" || a["version"] != float64(2) {
 		t.Fatalf("renamed area: %v", a)
+	}
+	// A new world version changes the ETag: the old one is answered with the new manifest.
+	e.rebuildManifests(ctx, t)
+	r2 := manifest(etag)
+	if r2.status != http.StatusOK || r2.header.Get("ETag") == "" || r2.header.Get("ETag") == etag || r2.body["manifest_version"] == "1" {
+		t.Fatalf("manifest after publish: %d %q %s", r2.status, r2.header.Get("ETag"), r2.raw)
 	}
 }
 

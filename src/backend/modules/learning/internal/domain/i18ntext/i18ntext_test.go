@@ -76,6 +76,13 @@ func TestResolve(t *testing.T) {
 	if _, lang := Resolve(full, VI, VI); lang != VI {
 		t.Fatalf("vi %s", lang)
 	}
+	// A plain string title/instructions (the whole document) is written in content_language (F063-AC-13).
+	if out, lang := Resolve(json.RawMessage(`"Luyện bảng nhân"`), EN, VI); lang != VI || string(out) != `"Luyện bảng nhân"` {
+		t.Fatalf("plain string document served as %s: %s", lang, out)
+	}
+	if _, lang := Resolve(json.RawMessage(`"Luyện bảng nhân"`), VI, VI); lang != VI {
+		t.Fatalf("plain string in its language: %s", lang)
+	}
 	for in, want := range map[string]string{"en-US,en;q=0.9": EN, "vi-VN": VI, "": VI, "fr-FR, en;q=0.5": EN} {
 		if got := Locale(in); got != want {
 			t.Fatalf("Locale(%q) = %s", in, got)

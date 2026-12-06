@@ -45,6 +45,8 @@ type Preview struct {
 	Docs             read.DocReadModel
 	Activities       *activity.Registry
 	QuestionVersions read.QuestionVersionLookup
+	// Signer builds the CDN URL of the formula SVGs of an activity preview (MathAssetRef.svg_url); nil = no formula.
+	Signer port.URLSigner
 }
 
 // PreviewInput is LearningPreviewRequest.

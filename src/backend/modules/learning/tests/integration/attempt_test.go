@@ -33,7 +33,7 @@ func TestAttemptStart(t *testing.T) {
 	id := r.str("attempt_id")
 	if r.str("status") != "in_progress" || r.str("mode") != "practice" || r.str("feedback_timing") != "immediate" ||
 		r.str("display_language") != "vi-VN" || r.str("server_time") == "" || r.str("render", "activity_type") != "quiz" ||
-		r.str("activity_version_id") == "" || r.header.Get("Content-Language") != "vi" {
+		r.str("activity_version_id") == "" || r.header.Get("Content-Language") != "vi" || r.str("result_release") != "immediate" {
 		t.Fatalf("start: %s", r.raw)
 	}
 	items := r.items("items")
@@ -122,6 +122,33 @@ func TestAttemptStart(t *testing.T) {
 	_, err := limited.StartActivity(binh, command.StartActivityInput{ActivityID: aid, Mode: "minigame"})
 	if code(err) != problem.RateLimited {
 		t.Fatalf("start rate: %v", err)
+	}
+}
+
+// F063-AC-13 (ADR-0056, live run 2026-12-06 quickstart step 10): a student who asks for English on a Vietnamese-only
+// activity gets the Vietnamese text with render.translation_missing = true, at start and on resume with the same
+// Accept-Language; the attempt records the language it displays (ADR-0056 §3, TC-I18N-003: vi) and keeps it.
+func TestAttemptTranslationMissing(t *testing.T) {
+	ctx := context.Background()
+	c := newCurEnv(ctx, t)
+	s := c.attemptSetup(ctx, t, nil)
+	en := hdr{"Accept-Language": "en-US,en;q=0.9"}
+	r := must(t, c.start(t, hsBinh, s.activityID, en, nil), http.StatusCreated, "start en")
+	if r.str("render", "translation_missing") != "true" || r.str("render", "title") != "Luyện bảng nhân" ||
+		r.str("render", "display_language") != "vi-VN" || r.str("render", "content_language") != "vi" || r.str("display_language") != "vi-VN" {
+		t.Fatalf("start en on a vi activity: %s", r.raw)
+	}
+	path := "/learning/activity-attempts/" + r.str("attempt_id")
+	if g := must(t, c.do(t, http.MethodGet, path, hsBinh, en, nil), http.StatusOK, "resume en"); g.str("render", "translation_missing") != "true" ||
+		g.str("render", "title") != "Luyện bảng nhân" || g.str("display_language") != "vi-VN" {
+		t.Fatalf("resume en: %s", g.raw)
+	}
+	if g := must(t, c.do(t, http.MethodGet, path, hsBinh, hdr{"Accept-Language": "vi-VN"}, nil), http.StatusOK, "resume vi"); g.str("render", "translation_missing") != "false" {
+		t.Fatalf("resume vi: %s", g.raw)
+	}
+	vi := must(t, c.start(t, hsAn, s.activityID, hdr{"Accept-Language": "vi-VN"}, nil), http.StatusCreated, "start vi")
+	if vi.str("render", "translation_missing") != "false" || vi.str("display_language") != "vi-VN" {
+		t.Fatalf("start vi: %s", vi.raw)
 	}
 }
 

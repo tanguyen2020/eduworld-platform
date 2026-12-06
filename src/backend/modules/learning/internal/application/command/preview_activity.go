@@ -40,7 +40,7 @@ func (h Preview) activitySession(ctx context.Context, p authz.Principal, in Prev
 			return err
 		}
 		lang = preview.Language(in.DisplayLanguage, src.Version.ContentLanguage)
-		render = attemptview.Render(src, h.Activities, lang)
+		render = attemptview.Render(src, h.Activities, lang, attemptview.MathURL(h.Signer))
 		qids, err := h.fixedQuestions(ctx, src)
 		if err != nil {
 			return err

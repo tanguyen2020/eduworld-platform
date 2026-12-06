@@ -103,26 +103,29 @@ type EvaluationView struct {
 
 // AttemptView is Attempt.
 type AttemptView struct {
-	AttemptID         uuid.UUID            `json:"attempt_id"`
-	ActivityID        *uuid.UUID           `json:"activity_id,omitempty"`
-	ActivityVersionID *uuid.UUID           `json:"activity_version_id,omitempty"`
-	ActivityType      string               `json:"activity_type"`
-	Mode              string               `json:"mode"`
-	Status            string               `json:"status"`
-	ContextType       string               `json:"context_type"`
-	ContextID         uuid.UUID            `json:"context_id"`
-	StartedAt         time.Time            `json:"started_at"`
-	DeadlineAt        *time.Time           `json:"deadline_at,omitempty"`
-	SubmittedAt       *time.Time           `json:"submitted_at,omitempty"`
-	ServerTime        time.Time            `json:"server_time"`
-	FeedbackTiming    string               `json:"feedback_timing"`
-	PausedAt          *time.Time           `json:"paused_at,omitempty"`
-	RecommendationID  *uuid.UUID           `json:"recommendation_id,omitempty"`
-	DisplayLanguage   string               `json:"display_language"`
-	Items             []QuestionRenderView `json:"items"`
-	SavedResponses    []SavedResponseView  `json:"saved_responses"`
-	Render            *ActivityRenderView  `json:"render,omitempty"`
-	Evaluation        *EvaluationView      `json:"evaluation,omitempty"`
+	AttemptID         uuid.UUID  `json:"attempt_id"`
+	ActivityID        *uuid.UUID `json:"activity_id,omitempty"`
+	ActivityVersionID *uuid.UUID `json:"activity_version_id,omitempty"`
+	ActivityType      string     `json:"activity_type"`
+	Mode              string     `json:"mode"`
+	Status            string     `json:"status"`
+	ContextType       string     `json:"context_type"`
+	ContextID         uuid.UUID  `json:"context_id"`
+	StartedAt         time.Time  `json:"started_at"`
+	DeadlineAt        *time.Time `json:"deadline_at,omitempty"`
+	SubmittedAt       *time.Time `json:"submitted_at,omitempty"`
+	ServerTime        time.Time  `json:"server_time"`
+	FeedbackTiming    string     `json:"feedback_timing"`
+	// ResultRelease is the result release of the assignment or exam session of the attempt, immediate otherwise
+	// (F063-AC-23).
+	ResultRelease    string               `json:"result_release,omitempty"`
+	PausedAt         *time.Time           `json:"paused_at,omitempty"`
+	RecommendationID *uuid.UUID           `json:"recommendation_id,omitempty"`
+	DisplayLanguage  string               `json:"display_language"`
+	Items            []QuestionRenderView `json:"items"`
+	SavedResponses   []SavedResponseView  `json:"saved_responses"`
+	Render           *ActivityRenderView  `json:"render,omitempty"`
+	Evaluation       *EvaluationView      `json:"evaluation,omitempty"`
 	// ResumePositionMS and Progress are set for the media activities (F065-AC-12).
 	ResumePositionMS *int64             `json:"resume_position_ms,omitempty"`
 	Progress         *ProgressStateView `json:"progress,omitempty"`

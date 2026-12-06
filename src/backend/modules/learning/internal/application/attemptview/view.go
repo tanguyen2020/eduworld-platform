@@ -13,6 +13,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/activity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/attempt"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/i18ntext"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/question"
 )
 
@@ -74,16 +75,18 @@ func plainString(raw json.RawMessage) string {
 	return ""
 }
 
-// Render builds the ActivityRender of a version for a display language (no answer, scoring or option feedback).
-func Render(src Source, reg *activity.Registry, want string) dto.ActivityRenderView {
+// Render builds the ActivityRender of a version for a display language (no answer, scoring or option feedback):
+// title and instructions in want (else content_language), translation_missing when want has no translation, the
+// formulas of the version as MathAssetRef with their CDN URL mathURL(math/<sha256>.svg) (ADR-0055, never the LaTeX).
+func Render(src Source, reg *activity.Registry, want string, mathURL func(key string) string) dto.ActivityRenderView {
 	lang := src.Version.ContentLanguage
 	title, served := i18ntext.Resolve(src.Version.Title, want, lang)
 	r := dto.ActivityRenderView{ActivityID: src.Doc.ID, ActivityVersionID: src.Version.ID, Version: src.Version.VersionNo,
 		ActivityType: src.Body.ActivityType, Title: plainString(title), TimeLimitSeconds: src.TimeLimit(),
 		RenderPayload: src.Plugin.BuildRenderPayload(src.DomainVersion()), MinClientVersion: reg.MinClientVersion(src.Body.ActivityType),
 		ContentLanguage: lang}
-	if len(src.Body.MathAssets) > 0 && string(src.Body.MathAssets) != "null" {
-		r.MathAssets = src.Body.MathAssets
+	if refs := mathx.AssetRefs(src.Body.MathAssets, mathURL); len(refs) > 0 {
+		r.MathAssets, _ = json.Marshal(refs)
 	}
 	if len(src.Body.Instructions) > 0 {
 		ins, s := i18ntext.Resolve(src.Body.Instructions, want, lang)
@@ -94,6 +97,31 @@ func Render(src Source, reg *activity.Registry, want string) dto.ActivityRenderV
 	}
 	r.DisplayLanguage = dto.LocaleOf(served)
 	r.TranslationMissing = served != want
+	return r
+}
+
+// TranslationMissing reports whether the version has no translation of its title or instructions into requested
+// (F063-AC-13): an attempt keeps the language it displayed (ADR-0056 §3), the label compares with the language the
+// student asks for now.
+func TranslationMissing(src Source, requested string) bool {
+	if _, served := i18ntext.Resolve(src.Version.Title, requested, src.Version.ContentLanguage); served != requested {
+		return true
+	}
+	if len(src.Body.Instructions) > 0 {
+		if _, served := i18ntext.Resolve(src.Body.Instructions, requested, src.Version.ContentLanguage); served != requested {
+			return true
+		}
+	}
+	return false
+}
+
+// AttemptRender is the ActivityRender of an attempt: the texts in the language the attempt displays (pinned at start),
+// translation_missing against requested (the Accept-Language of the request; "" = the pinned language).
+func AttemptRender(src Source, reg *activity.Registry, pinned, requested string, mathURL func(key string) string) dto.ActivityRenderView {
+	r := Render(src, reg, pinned, mathURL)
+	if requested != "" {
+		r.TranslationMissing = TranslationMissing(src, requested)
+	}
 	return r
 }
 

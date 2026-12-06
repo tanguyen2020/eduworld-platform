@@ -279,7 +279,7 @@ Khóa ngôn ngữ trong dữ liệu luôn là `vi`/`en` (không dùng `vi-VN`/`e
 **Phục vụ và fallback**
 
 - API nhận `Accept-Language`; với snapshot nội dung game và content manifest (cache dài, §5.3–5.4) **trả cả hai ngôn ngữ** để client đổi ngôn ngữ không phải tải lại; với API học tập trả bản theo ngôn ngữ yêu cầu, thiếu thì bản `content_language`.
-- Client hiển thị nhãn "Chưa có bản tiếng Anh" / "No Vietnamese version yet" khi rơi về ngôn ngữ gốc (chỉ nội dung học tập; nội dung game không thể thiếu vì đã chặn publish).
+- Client hiển thị nhãn "Chưa có bản tiếng Anh" / "No Vietnamese version yet" khi rơi về ngôn ngữ gốc (chỉ nội dung học tập; nội dung game không thể thiếu vì đã chặn publish) — tín hiệu là `ActivityRender.translation_missing`: version không có bản dịch (tiêu đề, hướng dẫn) cho ngôn ngữ của `Accept-Language` request, so với ngôn ngữ yêu cầu chứ không với `display_language` đã ghi; văn bản thuần (chuỗi) tính là viết bằng `content_language`.
 - Attempt ghi `display_language` (ngôn ngữ thực tế đã hiển thị) — [ACTIVITY_ENGINE](ACTIVITY_ENGINE.md).
 - Âm thanh đọc đề và hướng dẫn là `media_ref` gắn với `stem.audio_ref` / `instructions_audio_ref`, mỗi ngôn ngữ một bản; bắt buộc với nhóm `g1_3` (§8.1).
 - Chuẩn hóa Unicode NFC khi lưu mọi text tiếng Việt.
@@ -327,7 +327,7 @@ Khối hỗ trợ: `paragraph` (inline bold/italic/underline, công thức inlin
 | Render SVG | Khi lưu/publish, **portal render trên trình duyệt** bằng MathJax 4 mỗi công thức thành **SVG + speech text**, gửi kèm nội dung. Không có worker render chạy thường trực |
 | Kiểm tra phía server | module learning kiểm tra LaTeX theo allowlist, **sanitize SVG** (chỉ phần tử/thuộc tính an toàn, ≤ 256 KB [Confirmed]), LaTeX ≤ 2.000 ký tự và độ sâu lồng ≤ 20, lưu `math/<sha256>.svg` trên object storage/CDN (ADR-0044). Thiếu SVG, SVG không hợp lệ, LaTeX ngoài allowlist → `422 MATH_RENDER_FAILED` |
 | Import hàng loạt | Qua màn Import của portal (render trên trình duyệt) hoặc công cụ dòng lệnh dùng cùng MathJax 4 chạy trong CI/vận hành [Confirmed] |
-| Hiển thị game | Render payload thay LaTeX bằng khối `{ "math_ref": "math/<sha256>.svg", "speech_text": "...", "latex": "..." }`; Godot hiển thị SVG inline ([GODOT_ARCHITECTURE](../08-game-client/GODOT_ARCHITECTURE.md)). **Game chỉ hiển thị, không nhập công thức** |
+| Hiển thị game | Render payload thay LaTeX bằng khối `{ "type": "math", "math_ref": "math/<sha256>.svg", "svg_url": "<EW_CDN_BASE_URL>/ew-media-public/math/<sha256>.svg", "speech_text": "..." }` (payload học sinh không có `latex` — chỉ view CMS/snapshot giữ `latex`); `ActivityRender.math_assets` là `MathAssetRef` cùng `svg_url`; Godot hiển thị SVG inline ([GODOT_ARCHITECTURE](../08-game-client/GODOT_ARCHITECTURE.md)). **Game chỉ hiển thị, không nhập công thức** |
 | Trả lời của học sinh | Không gõ biểu thức; dùng chọn đáp án, đúng/sai, nhập số, điền số/từ, ghép, sắp xếp, kéo thả ([QUESTION_BANK §3.6.1](QUESTION_BANK.md#361-câu-hỏi-có-công-thức-adr-0055)) |
 | Trợ năng | Portal: đọc công thức của MathJax 4; game: `speech_text` cho TTS/mô tả thay thế |
 | Phiên bản | Ghim MathJax 4.x và MathLive trong `package.json` của portal; nâng cấp phải qua visual regression bộ công thức mẫu Toán/Lý/Hóa. SVG đã publish không render lại (bất biến theo version, ADR-0043) |

@@ -622,11 +622,15 @@ func (h Attempts) view(ctx context.Context, a attempt.Attempt, rendered []questi
 	}
 	var render *dto.ActivityRenderView
 	if src != nil {
-		r := attemptview.Render(*src, h.Registry, a.DisplayLanguage)
+		r := attemptview.AttemptRender(*src, h.Registry, a.DisplayLanguage, requestedLanguage(ctx), attemptview.MathURL(h.Signer))
 		render = &r
 	}
 	v, err := h.withTimeline(ctx, a, src, attemptview.Attempt(a, attemptview.Items(a.Items, rendered), saved, render, ev, h.now()))
 	if err != nil {
+		return v, err
+	}
+	// F063-AC-23: the client shows "results later" from the result release of the assignment or exam session.
+	if v.ResultRelease, _, err = h.resultRelease(ctx, a, h.now()); err != nil {
 		return v, err
 	}
 	return h.simulationView(ctx, a, v)

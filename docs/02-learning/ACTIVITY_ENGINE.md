@@ -257,6 +257,7 @@ Mini-game có thêm thuộc tính hiển thị `feedback_display: end_of_round |
 - Thử lại câu sai trong practice/quest/challenge: lần thử lại có `is_scored=false`; lần đầu tính điểm và evidence. Số lượt thử theo khối lớp do [LEARNING_EXPERIENCE §4.2](LEARNING_EXPERIENCE.md#42-số-lượt-thử-confirmed) quy định; cách trình bày phản hồi (NPC, hiệu ứng, gợi ý nhiều cấp) ở [LEARNING_EXPERIENCE §4](LEARNING_EXPERIENCE.md#4-phản-hồi-đúngsai-thân-thiện).
 - `feedback_timing` trong activity definition (§4) ghi đè mặc định của mode trong phạm vi ràng buộc trên.
 - Hành vi client (F098, không đổi luật ở bảng trên): khi `Attempt` có `feedback_timing = immediate`, `result_release` rỗng/`immediate` và mode ∉ {`exam`, `diagnostic`, `competition`}, game gửi câu một bước (chọn một, đúng/sai một mệnh đề) ngay khi học sinh chạm đáp án, không qua nút "Kiểm tra"; đáp án đúng chỉ hiện từ `ActivityResponseResult.correct_response` server gửi. Quy tắc tương tác: [STUDENT_GAME_UX_LEARNING §4.1b](../05-ux/STUDENT_GAME_UX_LEARNING.md#41b-chạm-là-trả-lời-f098-confirmed--owner-duyệt-2026-11-26). `competition` giữ luồng trận riêng dù phản hồi `immediate` sau khi câu khóa.
+- `Attempt.result_release` có trong mọi response attempt (start, resume, pause, submit, `getActivityAttempt`): bài giao → `result_release` của bài giao, đề → của phiên thi, còn lại `immediate`; game dựa vào đó để hiện "Kết quả sẽ có khi nhà trường công bố" mà không gọi review ngay (F063-AC-23).
 
 ### 8.2. Phản hồi theo phương án nhiễu [Confirmed]
 
