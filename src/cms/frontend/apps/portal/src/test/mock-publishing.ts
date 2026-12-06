@@ -49,11 +49,22 @@ export interface PItem {
 
 export interface PreviewItem {
   type: string;
+  /** Served stem (default: "Câu n (vi)" / "Question n (en)"). */
+  stem?: Record<string, unknown>;
   render_payload: Record<string, unknown>;
   correct: unknown;
+  /** Option feedback per option id: a bilingual text, or a served `{text, math_assets}` (ADR-0111). */
   feedback?: Record<string, unknown>;
   hints?: Record<string, unknown>[];
   explanation?: Record<string, unknown>;
+}
+
+/** A bilingual text as module learning serves it: `{text, math_assets}` in the display language. */
+function servedText(v: unknown, lang: 'vi' | 'en'): { text: string; math_assets?: unknown[] } {
+  const o = (v ?? {}) as Record<string, unknown>;
+  if (typeof o.text === 'string') return o as { text: string; math_assets?: unknown[] };
+  if (typeof v === 'string') return { text: v };
+  return { text: String(o[lang] ?? o.vi ?? o.en ?? '') };
 }
 
 const DOC_BASES: Record<string, string> = { question_set: '/cms/learning/question-sets', lesson: '/cms/learning/lessons', assessment_blueprint: '/cms/learning/assessment-blueprints', question: '/cms/learning/questions' };
@@ -81,7 +92,7 @@ export class MockPublishing {
   reviewTasks: Record<string, unknown>[] = [];
   media: Record<string, unknown>[] = [];
   previewItems: PreviewItem[] = [];
-  readonly sessions = new Map<string, PreviewItem[]>();
+  readonly sessions = new Map<string, { items: PreviewItem[]; lang: 'vi' | 'en' }>();
   /** Attempts / learning events created by preview (must stay 0, ADR-0031). */
   attempts = 0;
   trash: Record<string, unknown>[] = [];
@@ -283,18 +294,18 @@ export class MockPublishing {
       if (!this.visible(r, it)) return problem(404, 'NOT_FOUND');
       if (it.type === 'assessment_blueprint' && it.pool?.some((x) => x.insufficient)) return problem(422, 'QUESTION_POOL_INSUFFICIENT');
       const id = P(this.n++);
-      this.sessions.set(id, this.previewItems);
       const lang = body.display_language === 'en-US' ? 'en' : 'vi';
+      this.sessions.set(id, { items: this.previewItems, lang });
       return json(201, {
         preview_session_id: id,
         expires_at: '2026-11-20T04:00:00Z',
         // QuestionRender as module learning sends it (command.PreviewItem): the stem next to render_payload, not inside it
-        items: this.previewItems.map((x, i) => ({ position: i + 1, question_version_id: P(800 + i), type: x.type, stem: { blocks: [{ type: 'paragraph', text: { vi: `Câu ${i + 1} (vi)`, en: `Question ${i + 1} (en)` }[lang] }] }, render_payload: { ...x.render_payload } })),
+        items: this.previewItems.map((x, i) => ({ position: i + 1, question_version_id: P(800 + i), type: x.type, stem: x.stem ?? { blocks: [{ type: 'paragraph', text: { vi: `Câu ${i + 1} (vi)`, en: `Question ${i + 1} (en)` }[lang] }] }, render_payload: { ...x.render_payload } })),
       });
     }
     if ((m = p.match(/^\/cms\/learning\/preview\/sessions\/([^/]+)\/responses$/)) && r.method === 'POST') {
-      const items = this.sessions.get(m[1]!);
-      const item = items?.[(body.position as number) - 1];
+      const session = this.sessions.get(m[1]!);
+      const item = session?.items[(body.position as number) - 1];
       if (!item) return problem(404, 'NOT_FOUND');
       const resp = body.response as Record<string, unknown>;
       const ok = JSON.stringify(resp) === JSON.stringify(item.correct);
@@ -305,7 +316,8 @@ export class MockPublishing {
         is_correct: ok,
         score: ok ? 1 : 0,
         max_score: 1,
-        ...(item.feedback?.[chosen] ? { feedback: [{ option_id: chosen, feedback: item.feedback[chosen] }] } : {}),
+        // PreviewResponseResult.feedback[].feedback = {text, math_assets} in the display language (ADR-0111).
+        ...(item.feedback?.[chosen] ? { feedback: [{ option_id: chosen, feedback: servedText(item.feedback[chosen], session!.lang) }] } : {}),
         hint_levels: (item.hints ?? []).map((h, i) => ({ level: i + 1, hint: h })),
         ...(item.explanation ? { explanation: item.explanation } : {}),
       });

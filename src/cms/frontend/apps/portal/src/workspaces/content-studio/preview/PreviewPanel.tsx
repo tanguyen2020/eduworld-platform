@@ -1,7 +1,8 @@
 // PreviewPanel (F054-AC-10, US-CMS-002, ADMIN_PORTAL §5): "Xem trước" of a chosen version — vi / en / side by side
 // (one server preview session per display language, created on demand) rendered with the shared web renderer
-// (ops-ui QuestionPreview, MathJax 4), and "Thử làm" (TryOutRunner) scored by the server without an attempt.
-import { QuestionPreview } from '@eduworld/ops-ui/content';
+// (ops-ui QuestionPreview), and "Thử làm" (TryOutRunner) scored by the server without an attempt. The server sends no
+// LaTeX (ADR-0111): the formulas of the activity title / instructions are placeholders of `render.math_assets`.
+import { MathText, QuestionPreview, formulaTable } from '@eduworld/ops-ui/content';
 import { Alert, Button, Card, Col, Flex, Row, Segmented, Skeleton, Switch, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,12 +24,17 @@ function PreviewColumn({ item, version, lang, contentLanguage, tryOut }: { item:
   if (s.isPending) return <Skeleton active />;
   if (s.error) return <ProblemMessage error={s.error} />;
   const { items = [], render } = s.data;
+  const formulas = formulaTable(render?.math_assets ? { math_assets: render.math_assets } : undefined);
   return (
     <Flex vertical gap="middle" data-testid={`preview-${lang}`}>
       {render?.translation_missing && <Alert type="info" showIcon message={t('content_studio.preview.translationMissing')} />}
       {render && (
-        <Card size="small" title={render.title}>
-          {render.instructions ? <Typography.Paragraph>{render.instructions}</Typography.Paragraph> : null}
+        <Card size="small" title={<MathText text={render.title} language={lang} formulas={formulas} />}>
+          {render.instructions ? (
+            <Typography.Paragraph>
+              <MathText text={render.instructions} language={lang} formulas={formulas} />
+            </Typography.Paragraph>
+          ) : null}
         </Card>
       )}
       {items.length === 0 && !render && <Typography.Text type="secondary">{t('content_studio.preview.empty')}</Typography.Text>}

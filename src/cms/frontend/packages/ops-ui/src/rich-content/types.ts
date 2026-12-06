@@ -1,6 +1,7 @@
 // Rich content of learning items (question.schema.json `$defs/richContent`, `richBlock`; CONTENT_MODEL §9.2 for
 // `worked_example`). Structured blocks only — never free HTML (F053 T013).
 import type { I18nTextValue } from '../i18n-field/translationStatus';
+import type { ServedFormula } from '../math/servedMath';
 
 export type RichBlockType = 'paragraph' | 'heading' | 'list' | 'math' | 'image' | 'audio' | 'video' | 'table' | 'callout';
 
@@ -9,6 +10,9 @@ export interface RichBlock {
   text?: I18nTextValue;
   /** Block formula (`math`), maxLength 1000 (richBlock.latex). */
   latex?: string;
+  /** Served math block (preview, ADR-0055 §5): the SVG and its speech text instead of `latex`. */
+  svg_url?: string;
+  speech_text?: string;
   media_ref?: string;
   /** Alternative text of an image (required, maxLength 1000). */
   alt?: string;
@@ -21,6 +25,8 @@ export interface RichContent {
   blocks: RichBlock[];
   /** Spoken stem (grades 1–3, CONTENT_MODEL §8.1). */
   audio_ref?: string;
+  /** Served content (ADR-0111): table of the formula placeholders written in its texts. */
+  math_assets?: ServedFormula[];
 }
 
 export interface WorkedExampleStep {
