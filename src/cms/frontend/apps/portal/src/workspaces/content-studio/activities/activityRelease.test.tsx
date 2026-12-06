@@ -4,10 +4,13 @@
 // duyệt / Duyệt / Từ chối with If-Match + Idempotency-Key, reason required, no Duyệt for the author (TC-CMS-001…004) ·
 // AC-14 the publish dialog says running attempts keep their version; a double click makes one release (TC-ACT-005).
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MockActivities } from '../../../test/mock-activities';
 import type { PVersion } from '../../../test/mock-publishing';
-import { P, renderPublishing, stopPortals, TENANT_CONTENT_PERMS, TENANTS, tenantUser, type MockPublishing } from '../../../test/publishing-harness';
+import { findDialog, findInPage, P, pageContent, preloadWorkspaces, renderPublishing, stopPortals, TENANT_CONTENT_PERMS, TENANTS, tenantUser, type MockPublishing } from '../../../test/publishing-harness';
+
+// the content-studio chunk, cold, kept the page on its skeleton past the 30 s waits under load
+beforeAll(() => preloadWorkspaces('content_studio'));
 
 afterEach(() => {
   stopPortals();
@@ -50,10 +53,12 @@ const seed = (id: string, versions: V[], current?: number) => (m: MockPublishing
 };
 /** learning_content.activity.review gates Duyệt / Từ chối of an activity (ADMIN_PORTAL §3.13); the catalog-derived set lacks it. */
 const reviewer = () => tenantUser([...TENANT_CONTENT_PERMS, 'learning_content.activity.review']);
-const btn = (name: string) => screen.queryAllByRole('button', { name }).at(0) ?? null;
+/** First button of that name in the page (status bar), queried in the page content only (see pageContent). */
+const btn = (name: string) => pageContent().queryAllByRole('button', { name }).at(0) ?? null;
+/** The workflow button once it can be clicked: a click on a still-disabled button is lost (no transition, no dialog). */
 const findBtn = (name: string) => waitFor(() => {
   const b = btn(name);
-  expect(b).not.toBeNull();
+  expect(b).toBeEnabled();
   return b!;
 }, { timeout: 30_000 });
 const transitions = (backend: { requests: { method: string; path: string }[] }) => backend.requests.filter((r) => r.method === 'POST' && r.path.endsWith(':transition'));
@@ -62,8 +67,8 @@ describe('Activity Builder — preview and workflow (F058 US2)', () => {
   it('AC-10, AC-11: preview session of the activity version in vi / en, no answer in the student frame, no attempt', async () => {
     const ID = P(321);
     const { backend, mock } = await renderPublishing(`/content-studio/activities/${ID}`, { account: tenantUser(), setup: seed(ID, [{ status: 'published', author_id: OTHER }], 1) });
-    fireEvent.click(await screen.findByRole('tab', { name: 'Xem trước' }, { timeout: 30_000 }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Xem trước v1' }));
+    fireEvent.click(await findInPage('tab', { name: 'Xem trước' }, { timeout: 30_000 }));
+    fireEvent.click(await findInPage('button', { name: 'Xem trước v1' }));
     expect(await screen.findByTestId('preview-vi')).toHaveTextContent('Câu 1 (vi)');
     const panel = screen.getByTestId('preview-panel');
     fireEvent.click(within(panel).getByText('Song song'));
@@ -101,7 +106,7 @@ describe('Activity Builder — preview and workflow (F058 US2)', () => {
     const ID = P(324);
     const { backend } = await renderPublishing(`/content-studio/activities/${ID}`, { account: reviewer(), setup: seed(ID, [{ status: 'in_review', author_id: OTHER }]) });
     fireEvent.click(await findBtn('Từ chối'));
-    const dialog = await screen.findByRole('dialog', { name: 'Lý do từ chối' });
+    const dialog = await findDialog('Lý do từ chối');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận' }));
     expect(await within(dialog).findByText('Vui lòng nhập lý do.')).toBeInTheDocument();
     expect(transitions(backend)).toHaveLength(0);
@@ -113,10 +118,11 @@ describe('Activity Builder — preview and workflow (F058 US2)', () => {
 
   it('AC-12: the author of the version has no Duyệt / Từ chối', async () => {
     const ID = P(325);
-    await renderPublishing(`/content-studio/activities/${ID}`, { account: reviewer(), setup: seed(ID, [{ status: 'in_review', author_id: ME }]) });
+    const { runtime } = await renderPublishing(`/content-studio/activities/${ID}`, { account: reviewer(), setup: seed(ID, [{ status: 'in_review', author_id: ME }]) });
     await waitFor(() => expect(screen.getByLabelText('Tiêu đề (Tiếng Việt)')).toHaveValue('Luyện bảng nhân 7'), { timeout: 30_000 });
-    await new Promise((r) => setTimeout(r, 500));
-    expect(btn('Duyệt')).toBeNull();
+    // "author" is known once the principal (getMe) has loaded: wait for it instead of a fixed pause
+    await waitFor(() => expect(runtime.queryClient.getQueryCache().findAll({ queryKey: ['me', 'principal'] }).some((q) => q.state.status === 'success')).toBe(true));
+    await waitFor(() => expect(btn('Duyệt')).toBeNull());
     expect(btn('Từ chối')).toBeNull();
   });
 
@@ -124,14 +130,15 @@ describe('Activity Builder — preview and workflow (F058 US2)', () => {
     const ID = P(326);
     const { backend } = await renderPublishing(`/content-studio/activities/${ID}`, { account: tenantUser(), setup: seed(ID, [{ status: 'published', author_id: OTHER }, { status: 'approved', author_id: OTHER }], 1) });
     fireEvent.click(await findBtn('Xuất bản ngay'));
-    const dialog = await screen.findByRole('dialog', { name: 'Xuất bản phiên bản v2' });
+    const dialog = await findDialog('Xuất bản phiên bản v2');
     expect(within(dialog).getByTestId('publish-notice')).toHaveTextContent('Học sinh đang làm giữ phiên bản cũ tới khi xong lượt; lượt mới nhận phiên bản mới.');
     const ok = within(dialog).getByRole('button', { name: 'Xuất bản ngay' });
     fireEvent.click(ok);
     fireEvent.click(ok);
     const publishes = () => backend.requests.filter((r) => r.method === 'POST' && r.path.endsWith(':publish'));
-    await waitFor(() => expect(publishes().length).toBeGreaterThan(0), { timeout: 30_000 });
-    await new Promise((r) => setTimeout(r, 500));
+    // both clicks call publish synchronously: once the success message shows, every request of the double click was sent
+    expect(await screen.findByText(/^Đã xuất bản\. /)).toBeInTheDocument();
+    expect(publishes().length).toBeGreaterThan(0);
     const keys = new Set(publishes().map((r) => r.headers['idempotency-key']));
     expect(keys.size).toBe(1);
     expect([...keys][0]).toBeTruthy();

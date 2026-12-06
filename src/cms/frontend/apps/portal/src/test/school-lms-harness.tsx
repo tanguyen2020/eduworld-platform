@@ -35,4 +35,4 @@ export async function renderSchoolLms(url: string, opts: RenderSchoolLmsOptions 
 }
 
 export { IDS, accountWith, mockSchool, READ_ONLY_PERMS, SCHOOL_PERMS } from './school-lms-mock';
-export { onePerPage, stopPortals, TENANTS, problem } from './portal-harness';
+export { findDialog, findInPage, onePerPage, pageContent, preloadWorkspaces, stopPortals, TENANTS, problem } from './portal-harness';

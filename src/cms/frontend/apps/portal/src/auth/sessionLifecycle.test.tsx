@@ -3,9 +3,12 @@
 // storage); idle longer than the limit → sign-out and /login keeping the URL; refresh failure → "Phiên làm việc đã
 // hết" → /login → back to the same URL; staff-only answer after sign-in → student page + sign-out; sign-out clears
 // token, cache and tab tenant even when the network fails; blocked storage does not break sign-in. MOCK backend.
-import { screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MockPortalBackend, problem, renderPortal, signIn, stopPortals, TENANTS } from '../test/portal-harness';
+import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { findInPage, MockPortalBackend, preloadWorkspaces, problem, renderPortal, signIn, stopPortals, TENANTS } from '../test/portal-harness';
+
+// the school-lms chunk, cold, kept the page on its skeleton past the 10 s findBy under load
+beforeAll(() => preloadWorkspaces('school_lms'));
 
 afterEach(() => {
   stopPortals();
@@ -24,11 +27,11 @@ describe('reload while the session is valid (F051-AC-28)', () => {
     const csrf = backend.csrf;
     window.sessionStorage.setItem('ew.portal.sessionTenantId', TENANTS.pgdDemo.tenant_id);
     const { router, runtime } = await renderPortal({ url: '/school-lms/students?page=2', backend });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Học sinh theo khối' })).toBeInTheDocument();
+    expect(await findInPage('heading', { level: 1, name: 'Học sinh theo khối' })).toBeInTheDocument();
     expect(router.state.location.pathname + router.state.location.search).toBe('/school-lms/students?page=2');
     expect(backend.calls('POST', '/auth/portal/token:refresh')[0]!.headers['x-ew-csrf']).toBe(csrf);
     expect(backend.calls('GET', '/me/permissions')[0]!.headers['x-tenant-id']).toBe(TENANTS.pgdDemo.tenant_id);
-    expect(screen.queryByRole('heading', { name: 'Welcome back, teachers' })).toBeNull();
+    expect(screen.queryByText('Welcome back, teachers')).toBeNull();
     expect(storageDump()).not.toContain(runtime.tokens.get()!.token);
   });
 
@@ -55,7 +58,7 @@ describe('idle limit (F051-AC-29)', () => {
   it('idle detected while working → sign-out, "session ended" notice on /login', async () => {
     const backend = new MockPortalBackend().withSession('ad.truong.a');
     const { router, runtime } = await renderPortal({ url: '/school-lms/students', backend });
-    await screen.findByRole('heading', { level: 1, name: 'Học sinh theo khối' });
+    await findInPage('heading', { level: 1, name: 'Học sinh theo khối' });
     window.localStorage.setItem('ew.portal.lastActivityAt', new Date(Date.now() - 31 * 60 * 1000).toISOString());
     // run the idle check now instead of waiting for the interval
     (runtime.idle as unknown as { memory: number | null }).memory = null;
@@ -63,8 +66,9 @@ describe('idle limit (F051-AC-29)', () => {
     (runtime.idle as unknown as { onIdle: () => void }).onIdle();
     expect(await screen.findByText('Your session has ended, please sign in again.')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
-    expect(backend.calls('POST', '/auth/portal/logout')).toHaveLength(1);
     expect(runtime.tokens.get()).toBeNull();
+    // onIdle fires portalLogout without awaiting it and the MOCK records a POST only after reading its body
+    await waitFor(() => expect(backend.calls('POST', '/auth/portal/logout')).toHaveLength(1));
   });
 
   it('blocked localStorage: sign-in still works (spec edge case)', async () => {
@@ -74,9 +78,11 @@ describe('idle limit (F051-AC-29)', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    const { user } = await renderPortal({ url: '/login' });
+    const { router, user } = await renderPortal({ url: '/login' });
     await signIn(user, 'ad.truong.a');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Trường' })).toBeInTheDocument();
+    // since F143 a workspace URL opens the workspace home (greeting + "Bắt đầu"), no longer its first menu "Trường"
+    expect(await screen.findByTestId('workspace-home')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/school-lms');
   });
 });
 
@@ -84,7 +90,7 @@ describe('session expired while working (F051-AC-07)', () => {
   it('refresh fails on TOKEN_EXPIRED → dialog → /login → back to the same URL', async () => {
     const backend = new MockPortalBackend().withSession('ad.truong.a');
     const { router, runtime, user } = await renderPortal({ url: '/school-lms/students', backend });
-    await screen.findByRole('heading', { level: 1, name: 'Học sinh theo khối' });
+    await findInPage('heading', { level: 1, name: 'Học sinh theo khối' });
     backend.expiredTokens.add(runtime.tokens.get()!.token);
     backend.refreshAlive = false;
     await runtime.queryClient.refetchQueries({ queryKey: ['me', 'permissions'] });
@@ -118,11 +124,12 @@ describe('sign-out (F051-AC-08)', () => {
   ])('%s: portalLogout with X-EW-CSRF, token + cache + tab tenant cleared, /login', async (_label, offline) => {
     const backend = new MockPortalBackend().withSession('ad.truong.a');
     const { router, runtime, user } = await renderPortal({ url: '/school-lms/schools', backend });
-    await screen.findByRole('heading', { level: 1, name: 'Trường' });
+    await findInPage('heading', { level: 1, name: 'Trường' });
     const csrf = backend.csrf;
     if (offline) backend.overrides.push((r) => (r.path === '/auth/portal/logout' ? Promise.reject(new TypeError('offline')) : undefined));
-    await user.click(screen.getByRole('button', { name: /^Tài khoản/ }));
-    await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }));
+    await user.click(within(document.querySelector('header')!).getByRole('button', { name: /^Tài khoản/ }));
+    // the account popover is portaled outside the page: look for its button there only (see pageContent)
+    await user.click(await waitFor(() => within(document.querySelector<HTMLElement>('.ant-popover:not(.ant-popover-hidden)')!).getByRole('button', { name: 'Đăng xuất' })));
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
     const logout = backend.calls('POST', '/auth/portal/logout');
     expect(logout).toHaveLength(1);

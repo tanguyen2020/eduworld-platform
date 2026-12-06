@@ -1,6 +1,6 @@
 // MOCK (test only, AGENTS R17): renders the whole portal against the MOCK backend of mock-backend.ts.
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within, type ByRoleMatcher, type ByRoleOptions, type waitForOptions } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -52,6 +52,41 @@ export function spyLoaders(): WorkspaceLoaders & Record<WorkspaceKey, ReturnType
   const out = {} as Record<WorkspaceKey, ReturnType<typeof vi.fn>>;
   for (const k of Object.keys(workspaceLoaders) as WorkspaceKey[]) out[k] = vi.fn(workspaceLoaders[k]);
   return out as never;
+}
+
+/**
+ * Imports workspace chunks once, before the tests of a file (call in beforeAll). A workspace is a lazy chunk
+ * (F050-AC-02): cold, its first import transforms the whole workspace, and on a loaded CPU that took longer than the
+ * first findBy* of a test (the page stayed on the `page-skeleton` Suspense fallback). Preloaded, each findBy* only
+ * measures the page. Uses the real loaders, so spied loaders of a test (spyLoaders) still record nothing.
+ */
+export async function preloadWorkspaces(...keys: WorkspaceKey[]): Promise<void> {
+  await Promise.all(keys.map((k) => workspaceLoaders[k]()));
+}
+
+/**
+ * Queries of the page content: `<main data-testid="portal-content">`, without the header and the sidebar menu. A
+ * ByRole query computes the style of every candidate element and its ancestors, and jsdom resolves each style against
+ * all ~1 700 Ant Design CSS rules: over the whole portal one getByRole took 1.3–7.3 s on a loaded CPU, scoped to the
+ * page ~30 ms. findBy* and waitFor re-run their query on every DOM change, so a whole-document role query starved the
+ * render it waited for and timed out although the page was right.
+ */
+export const pageContent = () => within(screen.getByTestId('portal-content'));
+
+/** findByRole inside the page content; `main` is looked up on every try, so a remounted layout is followed. */
+export function findInPage(role: ByRoleMatcher, options?: ByRoleOptions, waitOptions?: waitForOptions): Promise<HTMLElement> {
+  return waitFor(() => pageContent().getByRole(role, options), waitOptions);
+}
+
+/** An open Ant Design dialog (portaled outside `main`), looked up inside the modal roots only (see pageContent). */
+export function findDialog(name?: string | RegExp, waitOptions?: waitForOptions): Promise<HTMLElement> {
+  return waitFor(() => {
+    for (const root of [...document.querySelectorAll<HTMLElement>('.ant-modal-root')].reverse()) {
+      const dialog = within(root).queryByRole('dialog', name === undefined ? {} : { name });
+      if (dialog) return dialog;
+    }
+    throw new Error(`no open dialog ${name === undefined ? '' : String(name)}`);
+  }, waitOptions);
 }
 
 const mounted: PortalRuntime[] = [];

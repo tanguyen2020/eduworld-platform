@@ -3,9 +3,12 @@
 // read-only, approve locked until a province is chosen, out-of-scope school → "Không tìm thấy", System Admin must pick
 // one tenant. Backend = MOCK (src/test/school-lms-mock.ts).
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { accountWith, IDS, renderSchoolLms, SCHOOL_PERMS, stopPortals, TENANTS } from '../../../test/school-lms-harness';
+import { accountWith, findDialog, findInPage, IDS, preloadWorkspaces, renderSchoolLms, SCHOOL_PERMS, stopPortals, TENANTS } from '../../../test/school-lms-harness';
+
+// the school-lms chunk, cold, kept the page on its skeleton past the 30 s findBy under load
+beforeAll(() => preloadWorkspaces('school_lms'));
 import { readOnlyFields, updateBody } from './schoolForm';
 import { pendingReasons } from './ApproveSchoolDialog';
 import type { School } from './useSchools';
@@ -48,7 +51,7 @@ describe('Trường screen', () => {
 
   it('edit sends If-Match, offers active provinces only, keeps SIS data read-only (F052-AC-02, TC-ORG-102)', async () => {
     const { backend } = await renderSchoolLms(`/school-lms/schools/${IDS.schoolA}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Sửa' }));
+    fireEvent.click(await findInPage('button', { name: 'Sửa' }));
     const form = await screen.findByTestId('school-edit-form');
     expect(within(form).getByLabelText('Tên (tiếng Việt)')).toBeDisabled();
     expect(within(form).getByText('Dữ liệu do SIS cung cấp chỉ xem được ở đây; hãy sửa trong SIS hoặc file CSV.')).toBeInTheDocument();
@@ -61,8 +64,8 @@ describe('Trường screen', () => {
 
   it('approve is locked until a province is chosen, then PATCH province + approve with If-Match (F052-AC-03, TC-ORG-104)', async () => {
     const { backend } = await renderSchoolLms(`/school-lms/schools/${IDS.schoolPending}`, { account: unitAdmin });
-    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt trường' }));
-    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(await findInPage('button', { name: 'Duyệt trường' }));
+    const dialog = await findDialog();
     expect(within(dialog).getByText(/SIS chưa gửi tỉnh\/thành/)).toBeInTheDocument();
     expect(within(dialog).getByTestId('approve-ok')).toBeDisabled();
     fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Tỉnh/thành' }));

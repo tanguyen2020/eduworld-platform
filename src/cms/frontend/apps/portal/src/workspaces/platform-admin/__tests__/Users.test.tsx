@@ -7,13 +7,16 @@
 // (Idempotency-Key, X-Tenant-Id = home tenant), unlock/deactivate; detail drawer with UserRoles per tenant and last
 // login, no password/token/IP. Backend = MOCK.
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { tenantFilterStore } from '../../../shell/tenantFilterStore';
-import { stopPortals, TENANTS } from '../../../test/portal-harness';
+import { findDialog, findInPage, pageContent, preloadWorkspaces, stopPortals, TENANTS } from '../../../test/portal-harness';
 import { AIDS, renderAccess } from '../../../test/platform-access-backend';
 
 vi.setConfig({ testTimeout: 600_000 });
 configure({ asyncUtilTimeout: 30_000 });
+
+// the platform-admin chunk, cold, kept the first test on the page skeleton past its 30 s findBy under load
+beforeAll(() => preloadWorkspaces('platform_admin'));
 
 afterEach(() => {
   stopPortals();
@@ -31,8 +34,8 @@ async function openModal(title: string): Promise<HTMLElement> {
   return (await screen.findByText(title, { selector: '.ant-modal-title' })).closest('.ant-modal-content') as HTMLElement;
 }
 
-async function pick(user: { click: (e: Element) => Promise<void> }, scope: HTMLElement | Document, label: string, title: string) {
-  await user.click(within(scope as HTMLElement).getByRole('combobox', { name: label }));
+async function pick(user: { click: (e: Element) => Promise<void> }, scope: HTMLElement, label: string, title: string) {
+  await user.click(within(scope).getByRole('combobox', { name: label }));
   // option picked with a plain click: under CPU load the closing dropdown can still carry pointer-events: none
   const option = await waitFor(() => {
     const found = screen.getAllByTitle(title).filter((e) => e.classList.contains('ant-select-item-option')).at(-1);
@@ -58,16 +61,16 @@ describe('Người dùng (F059-AC-11/14)', () => {
     const req = backend.calls('GET', '/admin/users').at(-1)!;
     expect(new URLSearchParams(req.search).getAll('tenant_ids')).toEqual([TENANTS.thDemoA.tenant_id, TENANTS.pgdDemo.tenant_id]);
     expect(req.headers['x-tenant-id']).toBeUndefined();
-    expect(screen.getByRole('columnheader', { name: 'Thuộc tenant' })).toBeInTheDocument();
+    expect(pageContent().getByRole('columnheader', { name: 'Thuộc tenant' })).toBeInTheDocument();
     expect(within(staff).getByText('Phòng GD Demo')).toBeInTheDocument();
     expect(screen.queryByText('cm.duyet')).toBeNull();
 
-    const search = screen.getByRole('searchbox', { name: 'Tìm theo tên đăng nhập, email, họ tên' });
+    const search = pageContent().getByRole('searchbox', { name: 'Tìm theo tên đăng nhập, email, họ tên' });
     expect(search).toHaveAttribute('maxlength', '100');
     fireEvent.change(search, { target: { value: 'hs' } });
     fireEvent.keyDown(search, { key: 'Enter', code: 'Enter', keyCode: 13 });
     await waitFor(() => expect(new URLSearchParams(backend.calls('GET', '/admin/users').at(-1)!.search).get('q')).toBe('hs'));
-    await pick(user, document, 'Loại tài khoản', 'Học sinh');
+    await pick(user, screen.getByTestId('portal-content'), 'Loại tài khoản', 'Học sinh');
     await waitFor(() => expect(new URLSearchParams(backend.calls('GET', '/admin/users').at(-1)!.search).get('user_type')).toBe('student'));
     const student = (await screen.findByText('hs.an.3a')).closest('tr')!;
     expect(within(student).getByText('SIS')).toBeInTheDocument();
@@ -93,7 +96,7 @@ describe('Người dùng (F059-AC-11/14)', () => {
   it('status filter is sent as `status`', async () => {
     const { backend, user } = await renderAccess(URL_USERS);
     await screen.findByText('cm.duyet');
-    await pick(user, document, 'Trạng thái', 'Đã khóa');
+    await pick(user, screen.getByTestId('portal-content'), 'Trạng thái', 'Đã khóa');
     await waitFor(() => expect(new URLSearchParams(backend.calls('GET', '/admin/users').at(-1)!.search).get('status')).toBe('locked'));
     await waitFor(() => expect(screen.queryByText('cm.duyet')).toBeNull());
   });
@@ -122,7 +125,7 @@ describe('Người dùng (F059-AC-11/14)', () => {
   it('lookup by user id opens the drawer; lock asks a reason (Idempotency-Key); unlock / deactivate', async () => {
     const { backend, user } = await renderAccess(URL_USERS);
     fireEvent.change(await screen.findByLabelText('Tra cứu theo mã người dùng'), { target: { value: AIDS.cmDuyet } });
-    await user.click(screen.getByRole('button', { name: 'Mở' }));
+    await user.click(pageContent().getByRole('button', { name: 'Mở' }));
     const drawer = await openDrawer('Chi tiết tài khoản');
     expect(await within(drawer).findByText('liveops_lead')).toBeInTheDocument();
     await user.click(within(drawer).getByRole('button', { name: 'Khóa' }));
@@ -163,8 +166,8 @@ describe('Người dùng (F059-AC-11/14)', () => {
 describe('Tạo nhân sự (F059-AC-12)', () => {
   it('school staff in the target tenant; email mandatory; 409 EMAIL_TAKEN + hint', async () => {
     const { backend, user } = await renderAccess(URL_USERS);
-    await user.click(await screen.findByRole('button', { name: 'Tạo nhân sự' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Tạo tài khoản nhân sự' });
+    await user.click(await findInPage('button', { name: 'Tạo nhân sự' }));
+    const dialog = await findDialog('Tạo tài khoản nhân sự');
     expect(within(dialog).getByLabelText('Nhân sự platform (không có tenant gốc)')).toBeEnabled();
     await pick(user, dialog, 'Tenant', 'TH Demo A (th-demo-a)');
     const username = within(dialog).getByLabelText('Tên đăng nhập');
@@ -200,8 +203,8 @@ describe('Tạo nhân sự (F059-AC-12)', () => {
 
   it('platform staff: createPlatformUser without X-Tenant-Id, platform roles (no safety_moderator), reason; 409 USERNAME_TAKEN + hint', async () => {
     const { backend, user } = await renderAccess(URL_USERS);
-    await user.click(await screen.findByRole('button', { name: 'Tạo nhân sự' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Tạo tài khoản nhân sự' });
+    await user.click(await findInPage('button', { name: 'Tạo nhân sự' }));
+    const dialog = await findDialog('Tạo tài khoản nhân sự');
     await user.click(within(dialog).getByLabelText('Nhân sự platform (không có tenant gốc)'));
     expect(within(dialog).queryByRole('combobox', { name: 'Tenant' })).toBeNull();
     fireEvent.change(within(dialog).getByLabelText('Tên đăng nhập'), { target: { value: 'cm.duyet' } });
