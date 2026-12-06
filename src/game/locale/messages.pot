@@ -750,6 +750,33 @@ msgstr ""
 msgid "ui.avatar.voice.preview"
 msgstr ""
 
+msgid "ui.balance_scale.left_heavier"
+msgstr ""
+
+msgid "ui.balance_scale.left_plate"
+msgstr ""
+
+msgid "ui.balance_scale.level"
+msgstr ""
+
+msgid "ui.balance_scale.moves_left"
+msgstr ""
+
+msgid "ui.balance_scale.no_moves"
+msgstr ""
+
+msgid "ui.balance_scale.prompt"
+msgstr ""
+
+msgid "ui.balance_scale.right_heavier"
+msgstr ""
+
+msgid "ui.balance_scale.right_plate"
+msgstr ""
+
+msgid "ui.balance_scale.tray"
+msgstr ""
+
 msgid "ui.boot.loading"
 msgstr ""
 

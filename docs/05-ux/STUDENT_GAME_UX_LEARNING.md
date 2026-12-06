@@ -222,7 +222,7 @@ Quy tắc tương tác; **thời điểm** được hiện phản hồi vẫn do
 | Sắp xếp | Danh sách thẻ dọc có tay nắm kéo; phím `↑ ↓` di chuyển thẻ đang chọn | Thẻ dọc; giữ để kéo; nút ▲▼ trên thẻ cho lớp 1–3 | Kéo / nút |
 | Kéo thả (vào vùng/nhãn ảnh) | Ảnh hoặc sơ đồ ở giữa, khay thẻ ở dưới; vùng thả sáng lên khi kéo gần | Ảnh bên trái (phóng to được), khay thẻ cột phải | Kéo; mobile có "chạm thẻ → chạm vùng" thay thế |
 | Trả lời ngắn (`short_answer`) | Một ô nhập một dòng, đếm ký tự theo giới hạn của câu; chấm tự động theo đáp án chấp nhận | Ô nhập ở dưới cùng + bàn phím hệ thống; đề ở trên | Bàn phím |
-| Tương tác (widget riêng) | Widget đầy đủ trong vùng nội dung | Widget cùng logic, bố cục ngang tối giản | Theo widget |
+| Tương tác (widget riêng) | Widget đầy đủ trong vùng nội dung. `balance_scale` (F063): cân bên trái (đĩa trái giữ quả cân cố định màu xám, tên đĩa dưới mỗi đĩa), khay "Quả cân của em" bên phải (quả cân màu theo bộ màu thẻ đáp án, cao bằng thẻ đáp án của khối); chạm quả cân → lên đĩa phải, chạm lại (trên đĩa hoặc ô viền trong khay) → lấy xuống; "Còn N lượt", hết lượt thì quả cân đứng yên; cân nghiêng về đĩa nặng hơn kèm chữ "Đĩa trái/phải đang nặng hơn" / "Hai đĩa nặng bằng nhau" (hình + chữ, không chỉ màu; tắt chuyển động thì cân đổi tư thế ngay), không có đúng/sai trước khi server chấm | Widget cùng logic, bố cục ngang tối giản; khung compact (F125) bỏ tiêu đề khay và tên đĩa, quả cân cao bằng vùng chạm compact, vừa 844×390 và 740×360 không che khuất | Theo widget; `balance_scale`: chạm (mọi thiết bị) |
 
 ### 4.4. Công thức
 

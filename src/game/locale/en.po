@@ -219,6 +219,33 @@ msgstr "Pick a character you like."
 msgid "ui.avatar.voice.preview"
 msgstr "Here is your character! Press Confirm to enter the world."
 
+msgid "ui.balance_scale.left_heavier"
+msgstr "The left pan is heavier"
+
+msgid "ui.balance_scale.left_plate"
+msgstr "Left pan"
+
+msgid "ui.balance_scale.level"
+msgstr "Both pans weigh the same"
+
+msgid "ui.balance_scale.moves_left"
+msgstr "{count} moves left"
+
+msgid "ui.balance_scale.no_moves"
+msgstr "No moves left — press Check"
+
+msgid "ui.balance_scale.prompt"
+msgstr "Tap a weight to put it on the right pan; tap it again to take it off"
+
+msgid "ui.balance_scale.right_heavier"
+msgstr "The right pan is heavier"
+
+msgid "ui.balance_scale.right_plate"
+msgstr "Right pan"
+
+msgid "ui.balance_scale.tray"
+msgstr "Your weights"
+
 msgid "ui.boot.loading"
 msgstr "Loading…"
 

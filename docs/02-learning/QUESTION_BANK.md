@@ -1,6 +1,6 @@
 # Question Bank
 
-> Trạng thái: Draft · Phiên bản: 0.2 · Owner: EdTech Specialist + Senior Golang Developer · Cập nhật: 2026-11-29 (§2: `stem` khai báo trong `QuestionRender`) · 2026-11-16
+> Trạng thái: Draft · Phiên bản: 0.2 · Owner: EdTech Specialist + Senior Golang Developer · Cập nhật: 2026-12-06 (§3.11: response đúng contract `InteractiveResponse`, widget `balance_scale` trong game) · 2026-11-29 (§2: `stem` khai báo trong `QuestionRender`) · 2026-11-16
 > Liên quan: [CONTENT_MODEL](CONTENT_MODEL.md) · [ACTIVITY_ENGINE](ACTIVITY_ENGINE.md) · [EXAM_ENGINE](EXAM_ENGINE.md) · [MINIGAME_ENGINE](../08-game-client/MINIGAME_ENGINE.md) · [ADR-0016](../adr/ADR-0016-server-authoritative-scoring-answer-key-khong-bao-gio-roi-se.md) · Schema: [`question.schema.json`](../../specs/schemas/question.schema.json), [`question-set.schema.json`](../../specs/schemas/question-set.schema.json)
 
 ## 1. Nguyên tắc
@@ -314,12 +314,13 @@ Godot widget hoặc mô phỏng (Science Simulation) chạy phía client; client
 }
 ```
 
-Response: `{ "final_state": { "right_weights": [8] }, "action_log": [ {"t": 1200, "op": "place", "w": 8} ] }`.
+Response (`InteractiveResponse`): `{ "state": { "right_weights": [8] }, "action_log": [ {"t_ms": 1200, "action": "place", "args": {"w": 8}} ] }` — `right_weights` là số nguyên (validator Go đọc `[]int`), mỗi thao tác `place`/`remove {w}` là một lượt, tối đa `max_moves` lượt, mỗi quả cân có sẵn dùng tối đa một lần ([`balance_scale.v1.schema.json`](../../specs/schemas/question-widgets/balance_scale.v1.schema.json)).
 
 Quy tắc:
 - Mỗi `widget` có **validator Go thuần** đăng ký trong registry (`question_bank/validators`). Không chạy script do người soạn viết trên server.
 - Server replay `action_log` nếu `require_action_log` (đảm bảo trạng thái cuối đạt được hợp lệ, chống gửi thẳng đáp án).
 - Danh sách widget là cấu hình phiên bản hóa; widget mới cần cả Godot scene + validator → release kỹ thuật, không chỉ CMS.
+- Game client (F063): `balance_scale` major `1` vẽ bằng `scenes/learning/questions/widgets/BalanceScale.tscn` — đĩa trái giữ `left_weights`, chạm quả cân trong khay để đặt lên đĩa phải, chạm lại để lấy xuống, "Còn N lượt" đếm `max_moves`; cân nghiêng về đĩa nặng hơn chỉ là hiển thị từ `config`, `params.target` không bao giờ xuống client và client không báo đúng/sai trước khi server chấm. Widget hoặc major chưa có scene → thông báo cập nhật ngay trong câu ([STUDENT_GAME_UX_LEARNING §4.3](../05-ux/STUDENT_GAME_UX_LEARNING.md#43-bố-cục-theo-nhóm-dạng-câu-hỏi)).
 
 ## 4. Chuẩn hóa văn bản tiếng Việt (match = `normalized`)
 

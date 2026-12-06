@@ -235,6 +235,12 @@ func test_activity_numeric_fits_every_band() -> void:
 		return await _activity(vp, band, PackedStringArray(["numeric"]))))
 
 
+## F063: the balance_scale widget of an interactive item (scale, plates, tray, moves and status words).
+func test_activity_balance_scale_fits_every_band() -> void:
+	_assert_none(await _matrix("balance_scale", func(vp: SubViewport, band: String) -> Node:
+		return await _activity(vp, band, PackedStringArray(["interactive"]))))
+
+
 func test_feedback_grading_fits_every_band() -> void:
 	var build: Callable = func(vp: SubViewport, band: String) -> Node:
 		return await _activity(vp, band, PackedStringArray(["single_choice"]),

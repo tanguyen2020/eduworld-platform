@@ -761,6 +761,33 @@ msgstr "[!! Pïçķ á çĥáŕáçţëŕ ýöü ĺïķë. ~~~~~~~~~~~ !!]"
 msgid "ui.avatar.voice.preview"
 msgstr "[!! Ĥëŕë ïš ýöüŕ çĥáŕáçţëŕ! Pŕëšš Çöñƒïŕɱ ţö ëñţëŕ ţĥë ŵöŕĺđ. ~~~~~~~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.balance_scale.left_heavier"
+msgstr "[!! Ţĥë ĺëƒţ þáñ ïš ĥëávïëŕ ~~~~~~~~~~ !!]"
+
+msgid "ui.balance_scale.left_plate"
+msgstr "[!! Ĺëƒţ þáñ ~~~~ !!]"
+
+msgid "ui.balance_scale.level"
+msgstr "[!! Ɓöţĥ þáñš ŵëïğĥ ţĥë šáɱë ~~~~~~~~~~ !!]"
+
+msgid "ui.balance_scale.moves_left"
+msgstr "[!! {count} ɱövëš ĺëƒţ ~~~~~~~~ !!]"
+
+msgid "ui.balance_scale.no_moves"
+msgstr "[!! Ñö ɱövëš ĺëƒţ — þŕëšš Çĥëçķ ~~~~~~~~~~~ !!]"
+
+msgid "ui.balance_scale.prompt"
+msgstr "[!! Ţáþ á ŵëïğĥţ ţö þüţ ïţ öñ ţĥë ŕïğĥţ þáñ; ţáþ ïţ áğáïñ ţö ţáķë ïţ öƒƒ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
+msgid "ui.balance_scale.right_heavier"
+msgstr "[!! Ţĥë ŕïğĥţ þáñ ïš ĥëávïëŕ ~~~~~~~~~~ !!]"
+
+msgid "ui.balance_scale.right_plate"
+msgstr "[!! Ŕïğĥţ þáñ ~~~~ !!]"
+
+msgid "ui.balance_scale.tray"
+msgstr "[!! Ýöüŕ ŵëïğĥţš ~~~~~ !!]"
+
 msgid "ui.boot.loading"
 msgstr "[!! Ĺöáđïñğ… ~~~~ !!]"
 

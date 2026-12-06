@@ -372,6 +372,8 @@ Consumer: learning_record (mastery, từ `activity.graded`), module game (quest 
 
 Content manifest mang `min_client_version` theo activity_type.
 
+Câu `interactive` trong renderer `quiz`/`interactive_exercise`: scene câu hỏi chọn widget theo `render_payload.widget` + major của `widget_version` (game hiện có `balance_scale@1.x` và `number_line`, [QUESTION_BANK §3.11](QUESTION_BANK.md#311-interactive--câu-hỏi-tương-tác--mô-phỏng)); widget chưa có thì hiện thông báo cập nhật ngay trong câu, học sinh vẫn thoát và giữ tiến độ (F063-AC-26).
+
 **Thêm loại mới:** đặc tả loại (EdTech + Game Director) → kiểm tra loại chấm tự động được (nếu cần người chấm thì phải có ADR mới, ADR-0072) → schema `specs/schemas/activities/<type>.schema.json` (mọi chuỗi có `maxLength`) → plugin Go + test hợp đồng → renderer Godot + editor portal → cập nhật §3 và LEARNING_ANALYTICS nếu có evidence mới. **Không** sửa quest, assignment, exam, challenge.
 
 ## 13. Quyền

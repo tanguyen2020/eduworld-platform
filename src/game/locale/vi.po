@@ -219,6 +219,33 @@ msgstr "Em hãy chọn một nhân vật mà em thích."
 msgid "ui.avatar.voice.preview"
 msgstr "Nhân vật của em đây! Bấm Xác nhận để vào thế giới."
 
+msgid "ui.balance_scale.left_heavier"
+msgstr "Đĩa trái đang nặng hơn"
+
+msgid "ui.balance_scale.left_plate"
+msgstr "Đĩa trái"
+
+msgid "ui.balance_scale.level"
+msgstr "Hai đĩa nặng bằng nhau"
+
+msgid "ui.balance_scale.moves_left"
+msgstr "Còn {count} lượt"
+
+msgid "ui.balance_scale.no_moves"
+msgstr "Hết lượt rồi — em bấm Kiểm tra nhé"
+
+msgid "ui.balance_scale.prompt"
+msgstr "Chạm quả cân để đặt lên đĩa phải, chạm lần nữa để lấy xuống"
+
+msgid "ui.balance_scale.right_heavier"
+msgstr "Đĩa phải đang nặng hơn"
+
+msgid "ui.balance_scale.right_plate"
+msgstr "Đĩa phải"
+
+msgid "ui.balance_scale.tray"
+msgstr "Quả cân của em"
+
 msgid "ui.boot.loading"
 msgstr "Đang tải…"
 

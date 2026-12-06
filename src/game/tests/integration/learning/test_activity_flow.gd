@@ -68,7 +68,11 @@ static func any_answer(item: QuestionRenderModel) -> Dictionary:
 		"interactive":
 			model = InteractiveAnswer.new()
 			model.setup(item.render_payload)
-			(model as InteractiveAnswer).set_state("value", 0)
+			var ia: InteractiveAnswer = model as InteractiveAnswer
+			if ia.balance != null:
+				ia.place_weight(0, 0)
+			else:
+				ia.set_state("value", 0)
 	return model.to_response() if model != null else {}
 
 

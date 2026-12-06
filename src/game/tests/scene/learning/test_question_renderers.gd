@@ -165,8 +165,25 @@ func test_image_hotspot_records_original_coordinates() -> void:
 	assert_dict(_commit(q, "image_based")).is_equal({"points": [{"x": 200.0, "y": 112.5}]})
 
 
-func test_interactive_number_line() -> void:
+func test_interactive_balance_scale() -> void:
 	var q: QuestionRendererBase = _scene("interactive")
+	var widget: BalanceScaleWidget = q.get("balance") as BalanceScaleWidget
+	assert_object(widget).is_not_null()
+	widget.tray_buttons[3].pressed.emit()
+	var response: Dictionary = _commit(q, "interactive")
+	assert_dict(response["state"] as Dictionary).is_equal({"right_weights": [8]})
+	assert_str(String(((response["action_log"] as Array)[0] as Dictionary)["action"])).is_equal("place")
+
+
+func test_interactive_number_line() -> void:
+	var q: QuestionRendererBase = auto_free(QuestionRendererRegistry.instantiate("interactive")) as QuestionRendererBase
+	add_child(q)
+	var item: Dictionary = LearningFixtures.item_of("interactive").duplicate(true)
+	item["render_payload"] = {"stem": {"blocks": []}, "widget": "number_line", "widget_version": "1.0",
+		"config": {"min": 0, "max": 30, "step": 6}}
+	q.setup(QuestionRenderModel.from_dict(item), _ctx())
+	_prepared.clear()
+	q.response_prepared.connect(func(position: int, response: Dictionary) -> void: _prepared.append([position, response]))
 	(q.get("slider") as HSlider).value = 18.0
 	var response: Dictionary = _commit(q, "interactive")
 	assert_float(float((response["state"] as Dictionary)["value"])).is_equal(18.0)

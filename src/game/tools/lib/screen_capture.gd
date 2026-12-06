@@ -20,6 +20,8 @@ const SCREENS: PackedStringArray = [
 	"hub", "hub_onboarding", "hub_onboarding_step2", "hub_offline", "journal", "activity", "activity_selected",
 	"activity_feedback", "activity_incorrect", "activity_hint", "activity_multiple", "activity_true_false",
 	"activity_fill_blank", "activity_numeric", "activity_matching", "activity_ordering", "activity_drag_drop",
+	# F063: the balance_scale widget of an interactive item (fresh; two weights on the right plate).
+	"activity_balance_scale", "activity_balance_scale_placed",
 	"result", "world_map", "settings", "about",
 	# F114: the Settings window per tab, the logout confirmation over it.
 	"settings_graphics", "settings_sound", "settings_access", "settings_info", "settings_logout",
@@ -822,6 +824,24 @@ func _screen_activity_ordering() -> Node:
 
 func _screen_activity_drag_drop() -> Node:
 	return await _one_type("drag_drop")
+
+
+func _screen_activity_balance_scale() -> Node:
+	return await _one_type("interactive")
+
+
+## F063: the student put the weights 2 and 4 on the right plate (the left plate still heavier; ghosts in the tray).
+func _screen_activity_balance_scale_placed() -> Node:
+	var host: Control = await _one_type("interactive")
+	var renderer: ActivityRendererBase = host.get("renderer") as ActivityRendererBase
+	var question: QuestionRendererBase = renderer.get("question") as QuestionRendererBase if renderer != null else null
+	var widget: BalanceScaleWidget = question.get("balance") as BalanceScaleWidget if question != null else null
+	if widget != null:
+		widget.tray_buttons[2].pressed.emit()
+		widget.tray_buttons[1].pressed.emit()
+	for i: int in 40:
+		await get_tree().process_frame
+	return host
 
 
 # ---------- F064 T029: Exam Zone (ExamFixtures on FakeHttp) ----------
