@@ -1,0 +1,107 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071121",
+  "code": "main.ch2.lost_letters",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Những con chữ bị lạc",
+    "en": "[DEV] The Lost Letters"
+  },
+  "description": {
+    "vi": "Giúp Bà Chữ tìm lại những con chữ bị lạc.",
+    "en": "Help Mrs. Letters find her lost letters."
+  },
+  "narrative": {
+    "vi": "Gió lớn thổi bay những con chữ của Rừng Ngôn Ngữ. Bà Chữ cần cháu giúp.",
+    "en": "A strong wind blew away the letters of the Language Forest. Mrs. Letters needs your help."
+  },
+  "giver_npc_id": "npc.mrs_letters",
+  "area_id": "learning_zone.vietnamese",
+  "story_chapter_code": "chapter.2.language_forest",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "npc",
+    "npc_id": "npc.mrs_letters",
+    "area_id": "learning_zone.vietnamese"
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "meet_mrs_letters",
+      "order": 1,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Nói chuyện với Bà Chữ",
+        "en": "Talk to Mrs. Letters"
+      },
+      "npc_id": "npc.mrs_letters",
+      "area_id": "learning_zone.vietnamese"
+    },
+    {
+      "step_id": "find_ancient_letter",
+      "order": 2,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm bức thư cổ",
+        "en": "Find the ancient letter"
+      },
+      "area_id": "learning_zone.vietnamese",
+      "interactable_ids": [
+        "discovery.vietnamese.ancient_letter"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "find_word_tree",
+      "order": 3,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm Cây Chữ",
+        "en": "Find the Word Tree"
+      },
+      "area_id": "learning_zone.vietnamese",
+      "interactable_ids": [
+        "discovery.vietnamese.word_tree"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_mrs_letters",
+      "order": 4,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Bà Chữ",
+        "en": "Report back to Mrs. Letters"
+      },
+      "npc_id": "npc.mrs_letters",
+      "area_id": "learning_zone.vietnamese"
+    }
+  ]
+}

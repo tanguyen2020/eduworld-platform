@@ -1,10 +1,10 @@
 // Command seed loads the dev/pilot seed of module game (F070 T008, F071 T001/T010, LOCAL_DEVELOPMENT §5): the character
 // catalog v1 (seed/character_catalog.v1.json: presets, palette, default items and emotes, nickname words vi/en), the
 // default item definitions (seed/items.default.v1.json) and the world v1 (seed/world: 12 areas of 8 regions, 7 story
-// chapters, 14 dialogues of 13 NPCs, 12 greybox level packages), the quests v1 of F072 (seed/quests, assigned to the
-// demo tenants of seed/quests/assignments.v1.json), the progression curve and the reward rules of F074 (seed/progression), the
-// items, shop items (one sold to th-demo-a only), knowledge card collection and achievements of F075 (seed/economy) through
-// the publish use cases under a PlatformScope (the console bosses of F110 are assigned by make seed-game-content through the
+// chapters, 14 dialogues of 13 NPCs, 12 greybox level packages), the quests v1 of F072 (seed/quests) and the DEV main
+// quests of story chapters 1–6 (seed/story), assigned to the demo tenants of their assignments.v1.json, the progression
+// curve and the reward rules of F074 (seed/progression), the items, shop items (one sold to th-demo-a only), knowledge
+// card collection and achievements of F075 (seed/economy) through the publish use cases under a PlatformScope (the console bosses of F110 are assigned by make seed-game-content through the
 // System Admin API, F145) —
 // never SQL by hand. Running it again publishes nothing (identical versions are skipped).
 //
@@ -108,6 +108,15 @@ func Load(dir string) ([]byte, []catalog.ItemDefinition, error) {
 }
 
 func run(ctx context.Context, dir string) error {
+	// Refuse a seed whose world names content the seed does not define (an NPC handing out a quest or mini-game that
+	// answers 404, a chapter whose main quest does not exist) before anything is published.
+	problems, err := seedfiles.CheckReferences(dir)
+	if err != nil {
+		return err
+	}
+	if len(problems) > 0 {
+		return fmt.Errorf("seed references do not resolve:\n%s", strings.Join(problems, "\n"))
+	}
 	payload, items, err := Load(dir)
 	if err != nil {
 		return err
@@ -149,6 +158,11 @@ func run(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
+	storyItems, err := seedfiles.StoryQuests(dir)
+	if err != nil {
+		return err
+	}
+	questItems = append(questItems, storyItems...)
 	progressionItems, err := seedfiles.Progression(dir)
 	if err != nil {
 		return err

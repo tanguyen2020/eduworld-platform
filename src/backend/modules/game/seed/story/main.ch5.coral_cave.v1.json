@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071152",
+  "code": "main.ch5.coral_cave",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Hang san hô",
+    "en": "[DEV] The Coral Cave"
+  },
+  "description": {
+    "vi": "Tìm hang san hô sau con tàu đắm.",
+    "en": "Find the coral cave behind the shipwreck."
+  },
+  "narrative": {
+    "vi": "Trong khoang tàu có tấm bản đồ dẫn tới một hang san hô.",
+    "en": "In the ship's hold lies a map to a coral cave."
+  },
+  "giver_npc_id": "npc.cloudy",
+  "area_id": "quest_zone.discovery_ocean",
+  "story_chapter_code": "chapter.5.discovery_ocean",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "chain"
+  },
+  "prerequisites": {
+    "completed_quest_ids": [
+      "0193a5f4-6c1e-7b2a-9d1f-000000071151"
+    ]
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "find_coral_cave",
+      "order": 1,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm hang san hô",
+        "en": "Find the coral cave"
+      },
+      "area_id": "quest_zone.discovery_ocean",
+      "interactable_ids": [
+        "discovery.ocean.coral_cave"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_cloudy",
+      "order": 2,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Mây",
+        "en": "Report back to Cloudy"
+      },
+      "npc_id": "npc.cloudy",
+      "area_id": "quest_zone.discovery_ocean"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071141",
+  "code": "main.ch4.old_map",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Tấm bản đồ cổ",
+    "en": "[DEV] The Old Map"
+  },
+  "description": {
+    "vi": "Cùng Cụ Sử tìm tấm bản đồ cổ.",
+    "en": "Find the old map with Grandpa Chronicle."
+  },
+  "narrative": {
+    "vi": "Cụ Sử kể về một tấm bản đồ cổ chỉ đường tới những câu chuyện xưa.",
+    "en": "Grandpa Chronicle tells of an old map that leads to stories of the past."
+  },
+  "giver_npc_id": "npc.grandpa_chronicle",
+  "area_id": "learning_zone.history",
+  "story_chapter_code": "chapter.4.history_kingdom",
+  "grade_levels": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "npc",
+    "npc_id": "npc.grandpa_chronicle",
+    "area_id": "learning_zone.history"
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "meet_grandpa",
+      "order": 1,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Nói chuyện với Cụ Sử",
+        "en": "Talk to Grandpa Chronicle"
+      },
+      "npc_id": "npc.grandpa_chronicle",
+      "area_id": "learning_zone.history"
+    },
+    {
+      "step_id": "find_old_map",
+      "order": 2,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm tấm bản đồ cổ",
+        "en": "Find the old map"
+      },
+      "area_id": "learning_zone.history",
+      "interactable_ids": [
+        "discovery.history.old_map"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_grandpa",
+      "order": 3,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Cụ Sử",
+        "en": "Report back to Grandpa Chronicle"
+      },
+      "npc_id": "npc.grandpa_chronicle",
+      "area_id": "learning_zone.history"
+    }
+  ]
+}

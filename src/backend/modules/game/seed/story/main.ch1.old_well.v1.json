@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071112",
+  "code": "main.ch1.old_well",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Giếng làng cổ",
+    "en": "[DEV] The Old Village Well"
+  },
+  "description": {
+    "vi": "Tìm giếng làng cổ mà Ông Số kể.",
+    "en": "Find the old village well Mr. Numbers told you about."
+  },
+  "narrative": {
+    "vi": "Ông Số nhớ có một chiếc giếng cổ giữ những con số đầu tiên của vương quốc.",
+    "en": "Mr. Numbers remembers an old well that keeps the first numbers of the kingdom."
+  },
+  "giver_npc_id": "npc.mr_numbers",
+  "area_id": "learning_zone.math",
+  "story_chapter_code": "chapter.1.number_kingdom",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "chain"
+  },
+  "prerequisites": {
+    "completed_quest_ids": [
+      "0193a5f4-6c1e-7b2a-9d1f-000000071111"
+    ]
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "find_old_well",
+      "order": 1,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm giếng làng cổ",
+        "en": "Find the old village well"
+      },
+      "area_id": "learning_zone.math",
+      "interactable_ids": [
+        "discovery.math.old_well"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_mr_numbers",
+      "order": 2,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Ông Số",
+        "en": "Report back to Mr. Numbers"
+      },
+      "npc_id": "npc.mr_numbers",
+      "area_id": "learning_zone.math"
+    }
+  ]
+}

@@ -32,8 +32,8 @@
           "next": "accept",
           "actions": [
             {
-              "type": "open_minigame",
-              "minigame_config_id": "0193a5f4-6c1e-7b2a-9d1f-000000071401"
+              "type": "give_quest",
+              "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071111"
             }
           ]
         },

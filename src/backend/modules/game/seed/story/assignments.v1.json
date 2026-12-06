@@ -1,0 +1,101 @@
+{
+  "$comment": "DEV SEED ONLY: tenant codes the [DEV] main quests of story chapters 1–6 are assigned to (ADR-0029) — the same tenants as chapter 0 (seed/quests/assignments.v1.json); a tenant not projected yet is skipped (run make seed-game again after make seed-check).",
+  "assignments": [
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071111",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071112",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071121",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071122",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071131",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071132",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071141",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071142",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071151",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071152",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071161",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    },
+    {
+      "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071162",
+      "tenants": [
+        "th-demo-a",
+        "pgd-demo",
+        "common"
+      ]
+    }
+  ]
+}

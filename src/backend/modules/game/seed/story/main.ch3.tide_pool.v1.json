@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071132",
+  "code": "main.ch3.tide_pool",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Hồ thủy triều",
+    "en": "[DEV] The Tide Pool"
+  },
+  "description": {
+    "vi": "Quan sát hồ thủy triều cho Tiến sĩ Lá.",
+    "en": "Observe the tide pool for Dr. Leaf."
+  },
+  "narrative": {
+    "vi": "Nước rút để lộ một hồ thủy triều đầy sinh vật nhỏ.",
+    "en": "The low tide reveals a tide pool full of tiny creatures."
+  },
+  "giver_npc_id": "npc.dr_leaf",
+  "area_id": "learning_zone.science",
+  "story_chapter_code": "chapter.3.science_island",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "chain"
+  },
+  "prerequisites": {
+    "completed_quest_ids": [
+      "0193a5f4-6c1e-7b2a-9d1f-000000071131"
+    ]
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "find_tide_pool",
+      "order": 1,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm hồ thủy triều",
+        "en": "Find the tide pool"
+      },
+      "area_id": "learning_zone.science",
+      "interactable_ids": [
+        "discovery.science.tide_pool"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_dr_leaf",
+      "order": 2,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Tiến sĩ Lá",
+        "en": "Report back to Dr. Leaf"
+      },
+      "npc_id": "npc.dr_leaf",
+      "area_id": "learning_zone.science"
+    }
+  ]
+}

@@ -40,6 +40,24 @@
         },
         {
           "text": {
+            "vi": "Chơi trò ghép thẻ bảng nhân!",
+            "en": "Play the times-table card match!"
+          },
+          "condition": {
+            "grade_level_in": [
+              3
+            ]
+          },
+          "next": "accept",
+          "actions": [
+            {
+              "type": "open_minigame",
+              "minigame_config_id": "01936b2e-7c4a-7d10-9a3e-5b1c2d3e5a01"
+            }
+          ]
+        },
+        {
+          "text": {
             "vi": "Để lúc khác nhé.",
             "en": "Maybe later."
           },

@@ -1,0 +1,93 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071111",
+  "code": "main.ch1.number_bridge",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Cây cầu số",
+    "en": "[DEV] The Number Bridge"
+  },
+  "description": {
+    "vi": "Giúp Ông Số tìm chỗ hỏng của cây cầu số.",
+    "en": "Help Mr. Numbers find what broke the number bridge."
+  },
+  "narrative": {
+    "vi": "Cây cầu số của Vương quốc Số bị gãy. Ông Số cần một người bạn tinh mắt.",
+    "en": "The number bridge of the Number Kingdom is broken. Mr. Numbers needs a sharp-eyed friend."
+  },
+  "giver_npc_id": "npc.mr_numbers",
+  "area_id": "learning_zone.math",
+  "story_chapter_code": "chapter.1.number_kingdom",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "npc",
+    "npc_id": "npc.mr_numbers",
+    "area_id": "learning_zone.math"
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "meet_mr_numbers",
+      "order": 1,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Nói chuyện với Ông Số",
+        "en": "Talk to Mr. Numbers"
+      },
+      "npc_id": "npc.mr_numbers",
+      "area_id": "learning_zone.math"
+    },
+    {
+      "step_id": "find_number_bridge",
+      "order": 2,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm cây cầu số",
+        "en": "Find the number bridge"
+      },
+      "area_id": "learning_zone.math",
+      "interactable_ids": [
+        "discovery.math.number_bridge"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_mr_numbers",
+      "order": 3,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Ông Số",
+        "en": "Report back to Mr. Numbers"
+      },
+      "npc_id": "npc.mr_numbers",
+      "area_id": "learning_zone.math"
+    }
+  ]
+}

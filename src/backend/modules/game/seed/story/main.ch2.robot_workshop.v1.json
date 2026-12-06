@@ -1,0 +1,107 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071122",
+  "code": "main.ch2.robot_workshop",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Xưởng robot",
+    "en": "[DEV] The Robot Workshop"
+  },
+  "description": {
+    "vi": "Cùng Robo Ben ghé xưởng robot và Hang Vọng.",
+    "en": "Visit the robot workshop and the Echo Cave with Robo Ben."
+  },
+  "narrative": {
+    "vi": "Robo Ben mất tiếng nói tiếng Anh. Tiếng vọng trong hang có thể giúp bạn ấy.",
+    "en": "Robo Ben lost his English voice. The echo of the cave may help him."
+  },
+  "giver_npc_id": "npc.robo_ben",
+  "area_id": "learning_zone.english",
+  "story_chapter_code": "chapter.2.language_forest",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "npc",
+    "npc_id": "npc.robo_ben",
+    "area_id": "learning_zone.english"
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "meet_robo_ben",
+      "order": 1,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Nói chuyện với Robo Ben",
+        "en": "Talk to Robo Ben"
+      },
+      "npc_id": "npc.robo_ben",
+      "area_id": "learning_zone.english"
+    },
+    {
+      "step_id": "find_robot_workshop",
+      "order": 2,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm xưởng robot",
+        "en": "Find the robot workshop"
+      },
+      "area_id": "learning_zone.english",
+      "interactable_ids": [
+        "discovery.english.robot_workshop"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "find_echo_cave",
+      "order": 3,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm Hang Vọng",
+        "en": "Find the Echo Cave"
+      },
+      "area_id": "learning_zone.english",
+      "interactable_ids": [
+        "discovery.english.echo_cave"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_robo_ben",
+      "order": 4,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Robo Ben",
+        "en": "Report back to Robo Ben"
+      },
+      "npc_id": "npc.robo_ben",
+      "area_id": "learning_zone.english"
+    }
+  ]
+}

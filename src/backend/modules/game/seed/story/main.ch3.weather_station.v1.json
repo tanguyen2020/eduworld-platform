@@ -1,0 +1,93 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071131",
+  "code": "main.ch3.weather_station",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Trạm thời tiết",
+    "en": "[DEV] The Weather Station"
+  },
+  "description": {
+    "vi": "Làm trợ lý cho Tiến sĩ Lá ở trạm thời tiết.",
+    "en": "Assist Dr. Leaf at the weather station."
+  },
+  "narrative": {
+    "vi": "Mây đen kéo về Đảo Khoa Học. Tiến sĩ Lá cần đọc số liệu ở trạm thời tiết.",
+    "en": "Dark clouds gather over Science Island. Dr. Leaf needs the weather station readings."
+  },
+  "giver_npc_id": "npc.dr_leaf",
+  "area_id": "learning_zone.science",
+  "story_chapter_code": "chapter.3.science_island",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "npc",
+    "npc_id": "npc.dr_leaf",
+    "area_id": "learning_zone.science"
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "meet_dr_leaf",
+      "order": 1,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Nói chuyện với Tiến sĩ Lá",
+        "en": "Talk to Dr. Leaf"
+      },
+      "npc_id": "npc.dr_leaf",
+      "area_id": "learning_zone.science"
+    },
+    {
+      "step_id": "find_weather_station",
+      "order": 2,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm trạm thời tiết",
+        "en": "Find the weather station"
+      },
+      "area_id": "learning_zone.science",
+      "interactable_ids": [
+        "discovery.science.weather_station"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_dr_leaf",
+      "order": 3,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Tiến sĩ Lá",
+        "en": "Report back to Dr. Leaf"
+      },
+      "npc_id": "npc.dr_leaf",
+      "area_id": "learning_zone.science"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071142",
+  "code": "main.ch4.bronze_drum",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Trống đồng",
+    "en": "[DEV] The Bronze Drum"
+  },
+  "description": {
+    "vi": "Tìm chiếc trống đồng mà tấm bản đồ chỉ tới.",
+    "en": "Find the bronze drum the map points to."
+  },
+  "narrative": {
+    "vi": "Tấm bản đồ đánh dấu nơi cất một chiếc trống đồng.",
+    "en": "The map marks where a bronze drum is kept."
+  },
+  "giver_npc_id": "npc.grandpa_chronicle",
+  "area_id": "learning_zone.history",
+  "story_chapter_code": "chapter.4.history_kingdom",
+  "grade_levels": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "chain"
+  },
+  "prerequisites": {
+    "completed_quest_ids": [
+      "0193a5f4-6c1e-7b2a-9d1f-000000071141"
+    ]
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "find_bronze_drum",
+      "order": 1,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm trống đồng",
+        "en": "Find the bronze drum"
+      },
+      "area_id": "learning_zone.history",
+      "interactable_ids": [
+        "discovery.history.bronze_drum"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_grandpa",
+      "order": 2,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Cụ Sử",
+        "en": "Report back to Grandpa Chronicle"
+      },
+      "npc_id": "npc.grandpa_chronicle",
+      "area_id": "learning_zone.history"
+    }
+  ]
+}

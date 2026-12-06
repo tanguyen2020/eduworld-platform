@@ -1,0 +1,74 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071161",
+  "code": "main.ch6.summit_view",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Lên đỉnh núi",
+    "en": "[DEV] To the Summit"
+  },
+  "description": {
+    "vi": "Leo lên đỉnh Núi Thử Thách.",
+    "en": "Climb to the top of Challenge Mountain."
+  },
+  "narrative": {
+    "vi": "Từ đỉnh Núi Thử Thách có thể nhìn thấy cả thế giới.",
+    "en": "From the top of Challenge Mountain you can see the whole world."
+  },
+  "area_id": "challenge_mountain",
+  "story_chapter_code": "chapter.6.challenge_mountain",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "quest_board",
+    "area_id": "challenge_mountain"
+  },
+  "prerequisites": {
+    "unlocked_area_ids": [
+      "challenge_mountain"
+    ]
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "reach_summit",
+      "order": 1,
+      "type": "discover",
+      "title": {
+        "vi": "Lên tới đỉnh núi",
+        "en": "Reach the summit"
+      },
+      "area_id": "challenge_mountain",
+      "interactable_ids": [
+        "discovery.mountain.summit_view"
+      ],
+      "count": 1
+    }
+  ]
+}

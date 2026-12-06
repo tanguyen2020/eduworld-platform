@@ -48,9 +48,17 @@ func World(dir string) ([]command.ContentItem, error) {
 	return out, nil
 }
 
-// Quests reads seed/quests/*.v1.json (one quest per file, quest.schema.json v2) except assignments.v1.json.
-func Quests(dir string) ([]command.ContentItem, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "quests", "*.v1.json"))
+// Quests reads seed/quests/*.v1.json (one quest per file, quest.schema.json v2) except assignments.v1.json: the quest
+// engine seed of F072.
+func Quests(dir string) ([]command.ContentItem, error) { return questsIn(dir, "quests") }
+
+// StoryQuests reads seed/story/*.v1.json except assignments.v1.json: the DEV main quests of story chapters 1–6 (F071
+// story_chapters main_quest_ids, given by the NPCs of the subject zones), apart from seed/quests so the quest engine
+// tests keep their own fixture.
+func StoryQuests(dir string) ([]command.ContentItem, error) { return questsIn(dir, "story") }
+
+func questsIn(dir, sub string) ([]command.ContentItem, error) {
+	files, err := filepath.Glob(filepath.Join(dir, sub, "*.v1.json"))
 	if err != nil {
 		return nil, err
 	}
@@ -75,19 +83,23 @@ type QuestAssignment struct {
 	Tenants []string `json:"tenants"`
 }
 
-// QuestAssignments reads seed/quests/assignments.v1.json.
+// QuestAssignments reads seed/quests/assignments.v1.json and seed/story/assignments.v1.json.
 func QuestAssignments(dir string) ([]QuestAssignment, error) {
-	raw, err := os.ReadFile(filepath.Join(dir, "quests", "assignments.v1.json")) //nolint:gosec // repository seed path
-	if err != nil {
-		return nil, err
+	var out []QuestAssignment
+	for _, sub := range []string{"quests", "story"} {
+		raw, err := os.ReadFile(filepath.Join(dir, sub, "assignments.v1.json")) //nolint:gosec // repository seed path
+		if err != nil {
+			return nil, err
+		}
+		var doc struct {
+			Assignments []QuestAssignment `json:"assignments"`
+		}
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			return nil, fmt.Errorf("%s/assignments.v1.json: %w", sub, err)
+		}
+		out = append(out, doc.Assignments...)
 	}
-	var doc struct {
-		Assignments []QuestAssignment `json:"assignments"`
-	}
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil, fmt.Errorf("assignments.v1.json: %w", err)
-	}
-	return doc.Assignments, nil
+	return out, nil
 }
 
 // Progression reads the F074 seed: seed/progression/curve.default.v1.json (the platform curve) and

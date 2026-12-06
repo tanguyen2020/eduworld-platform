@@ -1,0 +1,98 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071151",
+  "code": "main.ch5.shipwreck",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Con tàu đắm",
+    "en": "[DEV] The Shipwreck"
+  },
+  "description": {
+    "vi": "Cùng Mây khám phá con tàu đắm.",
+    "en": "Explore the shipwreck with Cloudy."
+  },
+  "narrative": {
+    "vi": "Mây nhìn thấy một con tàu đắm dưới làn nước trong xanh.",
+    "en": "Cloudy spotted a shipwreck under the clear water."
+  },
+  "giver_npc_id": "npc.cloudy",
+  "area_id": "quest_zone.discovery_ocean",
+  "story_chapter_code": "chapter.5.discovery_ocean",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "npc",
+    "npc_id": "npc.cloudy",
+    "area_id": "quest_zone.discovery_ocean"
+  },
+  "prerequisites": {
+    "unlocked_area_ids": [
+      "quest_zone.discovery_ocean"
+    ]
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "meet_cloudy",
+      "order": 1,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Nói chuyện với Mây",
+        "en": "Talk to Cloudy"
+      },
+      "npc_id": "npc.cloudy",
+      "area_id": "quest_zone.discovery_ocean"
+    },
+    {
+      "step_id": "find_shipwreck",
+      "order": 2,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm con tàu đắm",
+        "en": "Find the shipwreck"
+      },
+      "area_id": "quest_zone.discovery_ocean",
+      "interactable_ids": [
+        "discovery.ocean.shipwreck"
+      ],
+      "count": 1
+    },
+    {
+      "step_id": "report_cloudy",
+      "order": 3,
+      "type": "talk_npc",
+      "title": {
+        "vi": "Báo lại với Mây",
+        "en": "Report back to Cloudy"
+      },
+      "npc_id": "npc.cloudy",
+      "area_id": "quest_zone.discovery_ocean"
+    }
+  ]
+}

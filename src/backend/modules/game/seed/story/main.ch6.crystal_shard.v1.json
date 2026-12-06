@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "owner_scope": "platform",
+  "tenant_id": null,
+  "party_mode": "solo",
+  "completion_rule": {
+    "type": "all_required_steps"
+  },
+  "objective_ids": [],
+  "rewards": [
+    {
+      "type": "xp",
+      "amount": 50
+    }
+  ],
+  "quest_id": "0193a5f4-6c1e-7b2a-9d1f-000000071162",
+  "code": "main.ch6.crystal_shard",
+  "quest_type": "main",
+  "name": {
+    "vi": "[DEV] Mảnh pha lê",
+    "en": "[DEV] The Crystal Shard"
+  },
+  "description": {
+    "vi": "Tìm mảnh pha lê trên Núi Thử Thách.",
+    "en": "Find the crystal shard on Challenge Mountain."
+  },
+  "narrative": {
+    "vi": "Một mảnh pha lê lấp lánh trên sườn núi, giữ một phần Tia Sáng.",
+    "en": "A crystal shard sparkles on the mountainside, holding part of the Spark."
+  },
+  "area_id": "challenge_mountain",
+  "story_chapter_code": "chapter.6.challenge_mountain",
+  "grade_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subject_id": "0193a5f4-6c1e-7b2a-9d1f-0000000720f0",
+  "estimated_minutes": 5,
+  "start_trigger": {
+    "kind": "chain"
+  },
+  "prerequisites": {
+    "completed_quest_ids": [
+      "0193a5f4-6c1e-7b2a-9d1f-000000071161"
+    ]
+  },
+  "repeatability": {
+    "mode": "once"
+  },
+  "steps": [
+    {
+      "step_id": "find_crystal_shard",
+      "order": 1,
+      "type": "discover",
+      "title": {
+        "vi": "Tìm mảnh pha lê",
+        "en": "Find the crystal shard"
+      },
+      "area_id": "challenge_mountain",
+      "interactable_ids": [
+        "collectible.mountain.crystal_shard"
+      ],
+      "count": 1
+    }
+  ]
+}
