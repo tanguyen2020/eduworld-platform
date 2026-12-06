@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"sort"
 	"time"
@@ -116,6 +117,7 @@ func (h PartyQuests) StartParty(ctx context.Context, in PartyStart) (out PartySt
 	at := h.now()
 	var s *partyquest.Session
 	var v quest.Version
+	var roles []roleMessage
 	created := false
 	err = h.UoW.Do(ctx, func(ctx context.Context) error {
 		prev, err := h.Store.ByPartyActivity(ctx, in.TenantID, in.PartyActivityID)
@@ -237,7 +239,8 @@ func (h PartyQuests) StartParty(ctx context.Context, in PartyStart) (out PartySt
 			return nil
 		}
 		created = true
-		return nil
+		roles, err = h.rolesMessages(ctx, s, v)
+		return err
 	})
 	if err != nil {
 		return out, err
@@ -247,7 +250,7 @@ func (h PartyQuests) StartParty(ctx context.Context, in PartyStart) (out PartySt
 		if h.Room != nil {
 			_ = h.Room.Open(ctx, s.TenantID, s.ID, at.Add(h.checkEvery()))
 		}
-		h.pushRoles(ctx, s, v, at)
+		h.sendRoles(ctx, roles, at)
 	}
 	return out, nil
 }
@@ -284,17 +287,28 @@ func (h PartyQuests) assignActiveRoles(ctx context.Context, s *partyquest.Sessio
 	return nil
 }
 
-// pushRoles sends quest.roles.assigned for every step with roles (role names and nicknames only, never a clue).
-func (h PartyQuests) pushRoles(ctx context.Context, s *partyquest.Session, v quest.Version, at time.Time) {
+// roleMessage is one quest.roles.assigned message to one member.
+type roleMessage struct {
+	to      uuid.UUID
+	payload map[string]any
+}
+
+// rolesMessages builds quest.roles.assigned for every step with roles (role names and nicknames only, never a clue).
+// It runs in the transaction of ctx: the nicknames are read there — after the commit there is no transaction to read
+// them in and every holder went out unnamed (found by the F110 live co-op run). Sent after the commit by sendRoles.
+func (h PartyQuests) rolesMessages(ctx context.Context, s *partyquest.Session, v quest.Version) ([]roleMessage, error) {
 	if h.Messages == nil || len(s.Roles) == 0 {
-		return
+		return nil, nil
 	}
 	names := map[uuid.UUID]string{}
 	if h.Names != nil {
-		if n, err := h.Names.Nicknames(ctx, s.TenantID, s.Present()); err == nil {
-			names = n
+		n, err := h.Names.Nicknames(ctx, s.TenantID, s.Present())
+		if err != nil {
+			return nil, fmt.Errorf("role holder nicknames: %w", err)
 		}
+		names = n
 	}
+	var out []roleMessage
 	for stepID, r := range s.Roles {
 		st, ok := v.Step(stepID)
 		if !ok {
@@ -307,9 +321,20 @@ func (h PartyQuests) pushRoles(ctx context.Context, s *partyquest.Session, v que
 			}
 		}
 		for _, id := range s.Present() {
-			_ = h.Messages.QuestMessage(ctx, id, MsgQuestRolesAssigned, map[string]any{"quest_id": s.QuestID, "step_id": stepID,
-				"assignments": as, "my_roles": s.RolesOf(st, id), "pending_leader": r.Pending}, at)
+			out = append(out, roleMessage{to: id, payload: map[string]any{"quest_id": s.QuestID, "step_id": stepID,
+				"assignments": as, "my_roles": s.RolesOf(st, id), "pending_leader": r.Pending}})
 		}
+	}
+	return out, nil
+}
+
+// sendRoles pushes the quest.roles.assigned messages built in the transaction (best effort, after the commit).
+func (h PartyQuests) sendRoles(ctx context.Context, msgs []roleMessage, at time.Time) {
+	if h.Messages == nil {
+		return
+	}
+	for _, m := range msgs {
+		_ = h.Messages.QuestMessage(ctx, m.to, MsgQuestRolesAssigned, m.payload, at)
 	}
 }
 
@@ -453,7 +478,11 @@ func (h PartyQuests) StepCompleted(ctx context.Context, tenant, progressID uuid.
 		return err
 	}
 	if len(s.Roles) > before {
-		h.after(ctx, func(ctx context.Context) { h.pushRoles(ctx, s, v, at) })
+		msgs, err := h.rolesMessages(ctx, s, v)
+		if err != nil {
+			return err
+		}
+		h.after(ctx, func(ctx context.Context) { h.sendRoles(ctx, msgs, at) })
 	}
 	return nil
 }
@@ -615,8 +644,11 @@ func (h PartyQuests) MemberLeft(ctx context.Context, tenant, party, student uuid
 		if err := h.Store.Save(ctx, s); err != nil {
 			return err
 		}
-		v := row.Version
-		h.after(ctx, func(ctx context.Context) { h.pushRoles(ctx, s, v, at) })
+		msgs, err := h.rolesMessages(ctx, s, row.Version)
+		if err != nil {
+			return err
+		}
+		h.after(ctx, func(ctx context.Context) { h.sendRoles(ctx, msgs, at) })
 	}
 	return nil
 }
@@ -739,8 +771,11 @@ func (h PartyQuests) OnTimer(ctx context.Context, tenant, id uuid.UUID) (bool, e
 		}
 		done = !s.Active()
 		if len(left) > 0 {
-			v := row.Version
-			push = func(ctx context.Context) { h.pushRoles(ctx, s, v, at) }
+			msgs, err := h.rolesMessages(ctx, s, row.Version)
+			if err != nil {
+				return err
+			}
+			push = func(ctx context.Context) { h.sendRoles(ctx, msgs, at) }
 		}
 		return h.Store.Save(ctx, s)
 	})

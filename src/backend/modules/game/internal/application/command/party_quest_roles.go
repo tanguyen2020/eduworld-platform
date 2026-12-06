@@ -63,6 +63,7 @@ func (h PartyQuests) AssignRoles(ctx context.Context, questID uuid.UUID, stepID 
 	at := h.now()
 	var s *partyquest.Session
 	var v quest.Version
+	var roles []roleMessage
 	err = h.UoW.Do(ctx, func(ctx context.Context) error {
 		if s, v, err = h.sessionOfPlayer(ctx, tenant, student, questID); err != nil {
 			return err
@@ -89,12 +90,15 @@ func (h PartyQuests) AssignRoles(ctx context.Context, questID uuid.UUID, stepID 
 				out.Assignments = append(out.Assignments, partyrules.RoleView{Role: r.Role, StudentID: id, Nickname: names[id]})
 			}
 		}
+		if roles, err = h.rolesMessages(ctx, s, v); err != nil {
+			return err
+		}
 		return setResult(ctx, out)
 	})
 	if err != nil {
 		return out, err
 	}
-	h.pushRoles(ctx, s, v, at)
+	h.sendRoles(ctx, roles, at)
 	return out, nil
 }
 
@@ -148,6 +152,7 @@ func (h PartyQuests) ShareClue(ctx context.Context, questID uuid.UUID, stepID, r
 	}
 	var s *partyquest.Session
 	added := false
+	names := map[uuid.UUID]string{}
 	err = h.UoW.Do(ctx, func(ctx context.Context) error {
 		var v quest.Version
 		if s, v, err = h.sessionOfPlayer(ctx, tenant, student, questID); err != nil {
@@ -163,7 +168,7 @@ func (h PartyQuests) ShareClue(ctx context.Context, questID uuid.UUID, stepID, r
 		if err := h.Store.Save(ctx, s); err != nil {
 			return err
 		}
-		names := map[uuid.UUID]string{}
+		// Read in the transaction: the quest.clue.shared push after the commit names the sharer from here.
 		if h.Names != nil {
 			if names, err = h.Names.Nicknames(ctx, tenant, s.Present()); err != nil {
 				return err
@@ -176,10 +181,6 @@ func (h PartyQuests) ShareClue(ctx context.Context, questID uuid.UUID, stepID, r
 		return out, err
 	}
 	if added && h.Messages != nil {
-		names := map[uuid.UUID]string{}
-		if h.Names != nil {
-			names, _ = h.Names.Nicknames(ctx, tenant, []uuid.UUID{student})
-		}
 		for _, id := range s.Present() {
 			_ = h.Messages.QuestMessage(ctx, id, MsgQuestClueShared, map[string]any{"quest_id": questID, "step_id": stepID, "role": role,
 				"shared_by_nickname": names[student]}, at)

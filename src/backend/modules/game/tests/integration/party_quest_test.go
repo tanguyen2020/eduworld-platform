@@ -299,6 +299,8 @@ func TestInterdependentStep(t *testing.T) {
 	e := setupCoop(ctx, t)
 	an := e.newStudent(ctx, t, e.tenantA, e.schoolA, "active")
 	binh := e.newStudent(ctx, t, e.tenantA, e.schoolA, "active")
+	e.nickname(ctx, t, an, "CuMeo01")
+	e.nickname(ctx, t, binh, "CaHeo02")
 	if _, err := e.startParty(t, gameapi.PartyActivityTypeQuest, "math.g3.coop_puzzle", uuid.New(), uuid.New(), an, an, binh); err != nil {
 		t.Fatal(err)
 	}
@@ -306,6 +308,10 @@ func TestInterdependentStep(t *testing.T) {
 	if len(ra) != 1 || ra[0]["my_roles"].([]any)[0] != "measurer" || e.bossPush.of(binh.id, "quest.roles.assigned")[0]["my_roles"].([]any)[0] != "map_reader" {
 		t.Fatalf("roles in join order: %v", ra)
 	}
+	// F103-AC-20 / F110-AC-14 (found by the F110 live co-op run): the push names every holder by nickname — the
+	// nicknames are read in the transaction, never after the commit (where the read failed and sent "").
+	wantNicks := map[string]string{"measurer": "CuMeo01", "map_reader": "CaHeo02"}
+	assertRoleNicks(t, e.bossPush.of(binh.id, "quest.roles.assigned"), wantNicks)
 	ta, tb := e.device(an).token, e.device(binh).token
 	ha, hb := map[string]string{"X-Tenant-Id": an.tenant.String()}, map[string]string{"X-Tenant-Id": binh.tenant.String()}
 	base := "/game/quests/" + coopInterdep + "/steps/puzzle"
@@ -327,8 +333,8 @@ func TestInterdependentStep(t *testing.T) {
 	if n := count(ctx, t, e.platform, `SELECT jsonb_array_length(shared_clues) FROM game.party_quest_sessions WHERE quest_id = $1`, coopInterdep); n != 1 {
 		t.Fatalf("no duplicate card: %d", n)
 	}
-	if got := e.bossPush.of(binh.id, "quest.clue.shared"); len(got) != 1 || got[0]["role"] != "measurer" {
-		t.Fatalf("B is told once: %v", got)
+	if got := e.bossPush.of(binh.id, "quest.clue.shared"); len(got) != 1 || got[0]["role"] != "measurer" || got[0]["shared_by_nickname"] != "CuMeo01" {
+		t.Fatalf("B is told once, by nickname: %v", got)
 	}
 	cb = e.do(t, http.MethodGet, base+"/clues", tb, hb, nil)
 	if !strings.Contains(cb.raw, clueMeasure) || !strings.Contains(cb.raw, clueMap) {
@@ -341,6 +347,8 @@ func TestInterdependentStep(t *testing.T) {
 	if r := e.do(t, http.MethodPut, base+"/roles", ta, merge(key(), ha), assign); r.status != http.StatusOK || len(r.body["assignments"].([]any)) != 2 {
 		t.Fatalf("the leader assigns: %d %s", r.status, r.raw)
 	}
+	swapped := e.bossPush.of(binh.id, "quest.roles.assigned")
+	assertRoleNicks(t, swapped[len(swapped)-1:], map[string]string{"measurer": "CaHeo02", "map_reader": "CuMeo01"})
 	// Final question: own attempts; the step completes for everybody once all passed (all_members).
 	aa := e.startActivity(t, an, ta, coopInterdep, "puzzle", "")
 	ab := e.startActivity(t, binh, tb, coopInterdep, "puzzle", "")
@@ -411,4 +419,29 @@ func (p *questPush) of(student uuid.UUID) []map[string]any {
 		}
 	}
 	return out
+}
+
+// nickname gives a student a game profile with a nickname (the name the co-op pushes show, R16).
+func (e *env) nickname(ctx context.Context, t *testing.T, s student, nick string) {
+	t.Helper()
+	if _, err := e.platform.ExecContext(ctx, `INSERT INTO game.game_profiles (game_profile_id, tenant_id, student_id, school_id,
+		created_at, updated_at, settings, nickname) VALUES ($1, $2, $3, $4, now(), now(), '{}', $5)`, uuid.New(), s.tenant, s.id, s.school, nick); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// assertRoleNicks checks that every quest.roles.assigned message names each role holder by its nickname.
+func assertRoleNicks(t *testing.T, msgs []map[string]any, want map[string]string) {
+	t.Helper()
+	if len(msgs) == 0 {
+		t.Fatal("no quest.roles.assigned")
+	}
+	for _, m := range msgs {
+		for _, a := range m["assignments"].([]any) {
+			row := a.(map[string]any)
+			if row["nickname"] != want[row["role"].(string)] {
+				t.Fatalf("role %v named %q, want %q: %v", row["role"], row["nickname"], want[row["role"].(string)], m)
+			}
+		}
+	}
 }
