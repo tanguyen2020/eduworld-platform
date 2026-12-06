@@ -76,11 +76,14 @@ const (
 	NotifyMatchVoidName = "chat.notify_match_void"
 )
 
-// NotifierRoute is the stream, producer and events of one notifier consumer.
+// NotifierRoute is the stream, producer and events of one notifier consumer. MaxSchema is the highest schema_version
+// of those events the consumer reads (0 = 1, the pkg/outbox default): the producer's version, else every event of a
+// newer version is dead-lettered.
 type NotifierRoute struct {
-	Stream   string
-	Producer string
-	Events   []string
+	Stream    string
+	Producer  string
+	Events    []string
+	MaxSchema int
 }
 
 // Notifiers maps each notifier consumer to what it reads (owners: F095, F121, F100, F041, F074/F075, F142).
@@ -88,8 +91,11 @@ var Notifiers = map[string]NotifierRoute{
 	NotifyFriendRequestName:   {Stream: ChatStream, Producer: "chat", Events: []string{"friend_request.sent"}},
 	NotifyModerationName:      {Stream: ChatStream, Producer: "chat", Events: []string{"report.resolved"}},
 	NotifyPartyInvitationName: {Stream: CompetitionStream, Producer: "competition", Events: []string{"party.invitation_sent"}},
-	NotifyAssignmentName:      {Stream: LearningStream, Producer: "learning", Events: []string{"assignment.published", "assignment.results_released"}},
-	NotifyProgressionName:     {Stream: GameStream, Producer: "game", Events: []string{"level.reached", "achievement.unlocked"}},
-	NotifyClubName:            {Stream: ChatStream, Producer: "chat", Events: []string{"club.invitation_sent", "club.join_requested", "club.approved"}},
-	NotifyMatchVoidName:       {Stream: CompetitionStream, Producer: "competition", Events: []string{"match.voided"}},
+	// assignment.published is written with schema_version 2 (payload assignment.created.v2, ADR-0095); the notifier
+	// reads assignment_id and status only, present in both versions.
+	NotifyAssignmentName: {Stream: LearningStream, Producer: "learning", Events: []string{"assignment.published", "assignment.results_released"},
+		MaxSchema: 2},
+	NotifyProgressionName: {Stream: GameStream, Producer: "game", Events: []string{"level.reached", "achievement.unlocked"}},
+	NotifyClubName:        {Stream: ChatStream, Producer: "chat", Events: []string{"club.invitation_sent", "club.join_requested", "club.approved"}},
+	NotifyMatchVoidName:   {Stream: CompetitionStream, Producer: "competition", Events: []string{"match.voided"}},
 }

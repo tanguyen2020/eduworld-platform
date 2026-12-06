@@ -151,8 +151,14 @@ func setupNotify(t *testing.T, o notifyOpts) *notifyEnv {
 }
 
 // publish sends an event envelope of producer on its stream as the outbox relay does (a new Nats-Msg-Id each time: a
-// redelivery after a relay crash is a new message carrying the same event_id).
+// redelivery after a relay crash is a new message carrying the same event_id), schema_version 1.
 func (n *notifyEnv) publish(producer, typ string, tenant uuid.UUID, eventID uuid.UUID, payload any) {
+	n.t.Helper()
+	n.publishVersion(producer, typ, 1, tenant, eventID, payload)
+}
+
+// publishVersion is publish with the schema_version the producer writes (e.g. assignment.published v2, ADR-0095).
+func (n *notifyEnv) publishVersion(producer, typ string, version int, tenant uuid.UUID, eventID uuid.UUID, payload any) {
 	n.t.Helper()
 	b, err := json.Marshal(payload)
 	if err != nil {
@@ -160,7 +166,7 @@ func (n *notifyEnv) publish(producer, typ string, tenant uuid.UUID, eventID uuid
 	}
 	at := n.clock.Now()
 	tt := tenant
-	env := outbox.Envelope{EventID: eventID, EventType: typ, SchemaVersion: 1, OccurredAt: at, RecordedAt: at, Producer: producer,
+	env := outbox.Envelope{EventID: eventID, EventType: typ, SchemaVersion: version, OccurredAt: at, RecordedAt: at, Producer: producer,
 		TenantID: &tt, Payload: b}
 	raw, _ := json.Marshal(env)
 	if _, err := n.js.Publish(context.Background(), natsx.EventSubject(producer, typ), raw, jetstream.WithMsgID(uuid.NewString())); err != nil {

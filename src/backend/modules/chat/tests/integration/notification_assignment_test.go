@@ -22,6 +22,11 @@ func eventScope(t *testing.T, tenant uuid.UUID) tenancy.Scope {
 	return sc
 }
 
+// assignmentPublishedVersion is the schema_version module learning writes for assignment.published
+// (command.AssignmentCreatedVersion: v2 since ADR-0095 — a consumer limited to v1 dead-letters every published
+// assignment, found by the live Godot run of F064 T026).
+const assignmentPublishedVersion = 2
+
 // assignmentPayload is assignment.created.v2 (also assignment.published) with status: grade targets (ADR-0095).
 func assignmentPayload(id, school uuid.UUID, status string, at time.Time) map[string]any {
 	return map[string]any{"assignment_id": id, "school_id": school, "subject_id": uuid.New(), "created_by": uuid.New(), "content_type": "activity",
@@ -47,7 +52,7 @@ func TestNotificationAssignment(t *testing.T) {
 	asg := uuid.New()
 	n.learning.set(asg, an.id, chi.id, dung.id) // dung: another tenant (dropped by the policy)
 	ev := uuid.New()
-	n.publish("learning", "assignment.published", n.tenantA, ev, assignmentPayload(asg, n.schoolA, "open", now))
+	n.publishVersion("learning", "assignment.published", assignmentPublishedVersion, n.tenantA, ev, assignmentPayload(asg, n.schoolA, "open", now))
 	n.waitNotifications(chi.id, 1)
 	n.waitProcessed("chat.notify_assignment", ev)
 	if n.notifications(an.id) != 1 || n.notifications(binh.id) != 0 || n.notifications(dung.id) != 0 {
@@ -62,7 +67,7 @@ func TestNotificationAssignment(t *testing.T) {
 	sched := uuid.New()
 	n.learning.set(sched, an.id)
 	sev := uuid.New()
-	n.publish("learning", "assignment.published", n.tenantA, sev, assignmentPayload(sched, n.schoolA, "scheduled", now))
+	n.publishVersion("learning", "assignment.published", assignmentPublishedVersion, n.tenantA, sev, assignmentPayload(sched, n.schoolA, "scheduled", now))
 	n.waitProcessed("chat.notify_assignment", sev)
 	if n.notifications(an.id) != 1 {
 		t.Fatal("scheduled assignment notified")
@@ -81,7 +86,7 @@ func TestNotificationAssignment(t *testing.T) {
 	down := uuid.New()
 	asg2 := uuid.New()
 	n.learning.set(asg2, an.id, chi.id)
-	n.publish("learning", "assignment.published", n.tenantA, down, assignmentPayload(asg2, n.schoolA, "open", now))
+	n.publishVersion("learning", "assignment.published", assignmentPublishedVersion, n.tenantA, down, assignmentPayload(asg2, n.schoolA, "open", now))
 	n.waitCount(1, 20*time.Second, `SELECT count(*) FROM infra.dead_letters WHERE consumer = 'chat.notify_assignment' AND event_id = $1`, down)
 	if calls := n.learning.callCount(); calls < 3 {
 		t.Fatalf("learning called %d times before the dead letter", calls)

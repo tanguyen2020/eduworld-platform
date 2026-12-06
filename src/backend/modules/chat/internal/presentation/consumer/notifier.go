@@ -45,7 +45,7 @@ var NotifierNames = []string{messaging.NotifyFriendRequestName, messaging.Notify
 func NotifierOptions(name string, h Notifier, cfg NotifierConfig, uow *entx.UnitOfWork, dlq *sql.DB, js jetstream.JetStream) outbox.ConsumerOptions {
 	r := messaging.Notifiers[name]
 	return outbox.ConsumerOptions{Module: "chat", Name: name, Stream: r.Stream, Subjects: messaging.Subjects(r.Producer, r.Events),
-		MaxDeliver: cfg.MaxDeliver, BackOff: cfg.BackOff, UoW: uow, DLQDB: dlq, JS: js, Handler: h.Handle}
+		MaxSchema: r.MaxSchema, MaxDeliver: cfg.MaxDeliver, BackOff: cfg.BackOff, UoW: uow, DLQDB: dlq, JS: js, Handler: h.Handle}
 }
 
 // Handle implements outbox.Handler.
