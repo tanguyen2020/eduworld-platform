@@ -73,6 +73,9 @@ const SCREENS: PackedStringArray = [
 	# Live run 2026-12-06 (batch 3): a mini-game that does not exist for the student (`404`) — "not available", only
 	# "Quay lại" (STUDENT_GAME_UX_LEARNING §3.5).
 	"minigame_not_available",
+	# F073 fix (live run 2026-12-06): one clock in the mini-game HUD — "Có tính giờ" + sand glass for g1_3, mm:ss for the
+	# other bands; nothing on the stage. A matching play 3 min long, then 90 s later (sand half down).
+	"minigame_timed", "minigame_timed_half",
 	# F148 (F148-AC-11): the third-person camera at the Hub south edge (lake opening, back to the invisible boundary wall)
 	# and against the north wall of the south-west house zoomed in to 4 m.
 	"hub_edge_south", "hub_edge_house",
@@ -981,6 +984,29 @@ func _screen_minigame_not_available() -> Node:
 	for i: int in 30:
 		await get_tree().process_frame
 	return host
+
+
+func _minigame_timed(elapsed_sec: float) -> Node:
+	await _sign_in()
+	var host: Control = (load("res://scenes/minigames/MiniGameHost.tscn") as PackedScene).instantiate() as Control
+	host.set("services", AppState.services)
+	host.set("grade_band", _band)
+	get_tree().root.add_child(host)
+	_harness.http.reply(MiniGameFixtures.ROUTE_START, 201, MiniGameFixtures.session("matching"))
+	await host.call("open", {"minigame_config_id": MiniGameFixtures.CONFIG_ID})
+	_harness.clock.advance(elapsed_sec)
+	host.call("tick_clock")
+	for i: int in 20:
+		await get_tree().process_frame
+	return host
+
+
+func _screen_minigame_timed() -> Node:
+	return await _minigame_timed(0.0)
+
+
+func _screen_minigame_timed_half() -> Node:
+	return await _minigame_timed(90.0)
 
 
 func _screen_exam_results_pending() -> Node:

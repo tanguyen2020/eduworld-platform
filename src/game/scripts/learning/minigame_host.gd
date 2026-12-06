@@ -12,7 +12,9 @@ extends Control
 ## the end and shows the server's summary. `timed_challenge` (`prefetch_items`) gets every item up front: the next item
 ## shows at once and the grading of the previous one arrives in the background — still graded by the server
 ## (F073-AC-26). The countdown uses `deadline_at` and `server_time` with the local clock offset, once per second, and
-## never stops while offline (F073-AC-23). UI glue only (AGENTS R1, R5): no scoring, no answer key, nothing logged.
+## never stops while offline (F073-AC-23). The HUD holds the only clock (the stage draws none): `mm:ss` left, or for
+## `g1_3` the words "Có tính giờ" and a sand glass bar draining from the attempt start to `deadline_at` without digits
+## (LEARNING_EXPERIENCE §8). UI glue only (AGENTS R1, R5): no scoring, no answer key, nothing logged.
 
 signal closed()
 ## Embedded: the student left the summary ("Tiếp tục").
@@ -70,6 +72,7 @@ var _submit_waiting: bool = false
 @onready var _points: Label = %Points
 @onready var _streak: Label = %Streak
 @onready var _clock: Label = %Clock
+@onready var _sand: ProgressBar = %Sand
 @onready var _offline: Label = %Offline
 @onready var _stage: VBoxContainer = %Stage
 @onready var _state_panel: VBoxContainer = %StatePanel
@@ -89,6 +92,8 @@ func _ready() -> void:
 	_continue.pressed.connect(_on_continue)
 	_retry.pressed.connect(_on_retry_pressed)
 	_back.pressed.connect(close)
+	# Same sand glass bar as the exam clock (ExamCountdownLabel): token width and height, never a hairline.
+	_sand.custom_minimum_size = Vector2(float(UiTokens.SIZE_LAYOUT_120), float(UiTokens.COMPONENT_PROGRESS_HEIGHT))
 	_set_state(State.IDLE)
 
 
@@ -238,10 +243,14 @@ func tick_clock() -> void:
 	if scene != null:
 		scene.update_timer(ms)
 	_clock.visible = ms >= 0 and not embedded
+	var sand: bool = not ExamCountdown.shows_seconds(grade_band)
+	_sand.visible = _clock.visible and sand
 	if ms < 0:
 		return
 	var left: int = int(ceil(ms / 1000.0))
-	_clock.text = tr(TIMED_KEY) if grade_band == BAND_NO_CLOCK else "%02d:%02d" % [left / 60, left % 60]
+	_clock.text = tr(TIMED_KEY) if sand else "%02d:%02d" % [left / 60, left % 60]
+	if sand:
+		_sand.value = ExamCountdown.sand_fraction(ms, session.total_ms())
 	if ms == 0 and state in PLAY_STATES:
 		await _time_up()
 

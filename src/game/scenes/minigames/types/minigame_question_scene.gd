@@ -5,13 +5,11 @@ extends MiniGameBase
 ## `QuestionResponse` of the type), a "Xong" button, an effect strip (✓/✗ icon + text + the server's points) and the
 ## end summary. `auto_commit`: a single-choice / single true-false item is sent as soon as it is tapped (balloon, gate,
 ## sign), the other types wait for "Xong" / Enter. An item whose type the mini-game does not accept, or that this client
-## cannot draw, shows "update required" and the host lets the student skip it. Display only (AGENTS R1).
+## cannot draw, shows "update required" and the host lets the student skip it. No clock on the stage: the HUD of
+## MiniGameHost (or the ActivityHost header when embedded) is the only one. Display only (AGENTS R1).
 
 const UNSUPPORTED_KEY: String = "ui.activity_player.update_required"
 const AUTO_TYPES: PackedStringArray = ["single_choice", "true_false"]
-## F096-AC-15: the timed indicator is words, not the ⏳ glyph (missing from the shipped fonts; empty box on the Web build).
-const TIMED_KEY: String = "ui.common.timed"
-const BAND_NO_CLOCK: String = "g1_3"
 
 ## Tap = answer for single-choice / single true-false items.
 @export var auto_commit: bool = false
@@ -27,7 +25,6 @@ var unsupported: bool = false
 @onready var _effect_text: Label = %EffectText
 @onready var _effect_points: Label = %EffectPoints
 @onready var _explanation: Label = %Explanation
-@onready var _timer: Label = %Timer
 @onready var _summary: VBoxContainer = %Summary
 @onready var _summary_score: Label = %SummaryScore
 @onready var _summary_completion: Label = %SummaryCompletion
@@ -38,7 +35,6 @@ func _ready() -> void:
 	_done.pressed.connect(func() -> void: press_primary())
 	_effect.visible = false
 	_summary.visible = false
-	_timer.visible = false
 	_done.disabled = true
 
 
@@ -135,15 +131,6 @@ func _on_deferred(_result: ResponseResultModel) -> void:
 	_effect_text.text = "ui.feedback.saved"
 	_effect_points.text = ""
 	_explanation.visible = false
-
-
-func _on_timer(ms: int) -> void:
-	_timer.visible = ms >= 0
-	if ms < 0:
-		return
-	var left: int = int(ceil(ms / 1000.0))
-	_timer.text = tr(TIMED_KEY) if context != null and context.grade_band == BAND_NO_CLOCK \
-			else "%02d:%02d" % [left / 60, left % 60]
 
 
 func _on_finish(summary: MiniGameSummaryModel, marks: Array[ResponseResultModel]) -> void:

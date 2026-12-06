@@ -70,6 +70,65 @@ func test_countdown_follows_the_server_clock_offset() -> void:
 	assert_str(clock.text).is_equal("02:30")
 
 
+## Visible labels under `root` whose text is `text` (the same clock drawn twice is a bug).
+func _visible_labels(root: Node, text: String) -> int:
+	var n: int = 0
+	for node: Node in root.find_children("*", "Label", true, false):
+		var label: Label = node as Label
+		if label.is_visible_in_tree() and label.text == text:
+			n += 1
+	return n
+
+
+func test_g1_3_shows_one_timed_label_and_a_sand_countdown() -> void:
+	# Live run 2026-12-06: "Lật thẻ bảng nhân" showed "Có tính giờ" in the HUD and again in the stage, with no countdown.
+	await _open("matching", "g1_3")
+	host.tick_clock()
+	assert_int(_visible_labels(host, tr(MiniGameHost.TIMED_KEY))).is_equal(1)
+	var sand: ProgressBar = host.find_child("Sand", true, false) as ProgressBar
+	assert_object(sand).is_not_null()
+	assert_bool(sand.is_visible_in_tree()).is_true()
+	assert_float(sand.value).is_equal_approx(1.0, 0.01)
+	# No digits for grades 1–3 (LEARNING_EXPERIENCE §8): the sand drains with the server clock.
+	assert_int(_visible_labels(host, "03:00")).is_equal(0)
+	h.clock.advance(90.0)
+	host.tick_clock()
+	assert_float(sand.value).is_equal_approx(0.5, 0.01)
+
+
+func test_older_bands_show_one_mm_ss_clock_and_no_sand() -> void:
+	await _open("matching", "g8_9")
+	host.tick_clock()
+	assert_int(_visible_labels(host, "03:00")).is_equal(1)
+	assert_int(_visible_labels(host, tr(MiniGameHost.TIMED_KEY))).is_equal(0)
+	var sand: Control = host.find_child("Sand", true, false) as Control
+	assert_object(sand).is_not_null()
+	assert_bool(sand.is_visible_in_tree()).is_false()
+
+
+func test_sand_counts_from_the_attempt_start_on_resume() -> void:
+	# Resumed 1 min after `started_at` (02:05) of a 3 min play: the sand is already one third down.
+	var data: Dictionary = MiniGameFixtures.session("matching")
+	data["server_time"] = "2026-11-20T02:06:00Z"
+	await _open("matching", "g1_3", data)
+	host.tick_clock()
+	var sand: ProgressBar = host.find_child("Sand", true, false) as ProgressBar
+	assert_object(sand).is_not_null()
+	assert_float(sand.value).is_equal_approx(2.0 / 3.0, 0.01)
+
+
+func test_the_stage_never_draws_a_second_clock() -> void:
+	for band: String in ["g1_3", "g8_9"]:
+		await _open("timed_challenge", band)
+		host.tick_clock()
+		assert_int(_visible_labels(_scene(), tr(MiniGameHost.TIMED_KEY))).is_equal(0)
+		assert_int(_visible_labels(_scene(), "01:00")).is_equal(0)
+		assert_int(_scene().remaining_ms).is_equal(60000)
+		remove_child(host)
+		host.queue_free()
+		await await_idle_frame()
+
+
 func test_countdown_ignores_the_device_wall_clock_and_uses_server_time() -> void:
 	# The device clock is far from the server's: only the elapsed local time counts, from `server_time`.
 	var data: Dictionary = MiniGameFixtures.session("ordering")

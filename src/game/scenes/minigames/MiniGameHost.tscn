@@ -31,6 +31,7 @@ theme_type_variation = &"HudPanel"
 
 [node name="HudRow" type="HBoxContainer" parent="Frame/Layout/Hud"]
 layout_mode = 2
+theme_type_variation = &"ToolbarBox"
 
 [node name="Exit" type="Button" parent="Frame/Layout/Hud/HudRow"]
 unique_name_in_owner = true
@@ -71,6 +72,15 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"HudLabel"
 auto_translate_mode = 2
+
+[node name="Sand" type="ProgressBar" parent="Frame/Layout/Hud/HudRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.001
+show_percentage = false
 
 [node name="Offline" type="Label" parent="Frame/Layout/Hud/HudRow"]
 unique_name_in_owner = true

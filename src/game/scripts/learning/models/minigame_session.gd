@@ -68,6 +68,18 @@ func remaining_ms(now_unix: float) -> int:
 	return maxi(0, int(round((deadline - (server_now + (now_unix - received_unix))) * 1000.0)))
 
 
+## Whole play time on the server clock (`deadline_at` − the attempt's `started_at`, else − `server_time`) for the
+## sand glass of grades 1–3; -1 without a deadline. Display only: the server decides when time is up (AGENTS R5).
+func total_ms() -> int:
+	if deadline_at.is_empty():
+		return -1
+	var start: String = attempt.started_at if attempt != null and not attempt.started_at.is_empty() else server_time
+	if start.is_empty():
+		return -1
+	var deadline: float = Time.get_unix_time_from_datetime_string(deadline_at)
+	return maxi(0, int(round((deadline - Time.get_unix_time_from_datetime_string(start)) * 1000.0)))
+
+
 func has_deadline() -> bool:
 	return not deadline_at.is_empty()
 
