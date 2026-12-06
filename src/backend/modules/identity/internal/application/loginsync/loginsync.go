@@ -53,17 +53,24 @@ type Result struct {
 }
 
 // LoginSync implements the branches. The caller sets the tenant scope of the student on ctx.
+//
+// ContractEnabled (EW_SIS_CONTRACT_ENABLED, default false — ADR-0110 defers SIS beyond CSV import) gates every
+// SIS call: when false there is no blocking lookup (branch B ends on the imported data alone: no effective
+// school/grade → NO_ACTIVE_ENROLLMENT), no login_refresh job (stale data is used as is) and a queued
+// login_refresh job is dropped. The SIS connection of the student is still returned for login_events
+// (ADR-0046 §8).
 type LoginSync struct {
-	UoW          write.UnitOfWork
-	State        write.LoginStateReader
-	Lookup       port.SisLookupPort
-	Apply        Applier
-	Jobs         port.SisJobQueue
-	Metrics      port.LoginSyncMetrics
-	Guard        *Guard
-	RefreshAfter time.Duration
-	Timeout      time.Duration
-	Clock        func() time.Time
+	ContractEnabled bool
+	UoW             write.UnitOfWork
+	State           write.LoginStateReader
+	Lookup          port.SisLookupPort
+	Apply           Applier
+	Jobs            port.SisJobQueue
+	Metrics         port.LoginSyncMetrics
+	Guard           *Guard
+	RefreshAfter    time.Duration
+	Timeout         time.Duration
+	Clock           func() time.Time
 }
 
 func (s LoginSync) now() time.Time {
@@ -102,7 +109,7 @@ func (s LoginSync) Ensure(ctx context.Context, userID uuid.UUID) (res Result, er
 	}
 	if st.Placed {
 		res.Branch, res.Outcome = BranchFresh, ResultOK
-		if st.LastSyncedAt == nil || start.Sub(*st.LastSyncedAt) > refresh {
+		if s.ContractEnabled && (st.LastSyncedAt == nil || start.Sub(*st.LastSyncedAt) > refresh) {
 			// C: continue at once; the refresh runs in the background (F011-AC-21).
 			res.Branch = BranchBackground
 			if err := s.Jobs.EnqueueLoginRefresh(ctx, port.LoginRefreshJob{TenantID: st.TenantID, ConnectionID: conn, StudentExternalID: st.ExternalID}); err != nil {
@@ -136,6 +143,9 @@ func (s LoginSync) Ensure(ctx context.Context, userID uuid.UUID) (res Result, er
 func (s LoginSync) Refresh(ctx context.Context, job port.LoginRefreshJob) (err error) {
 	ctx, done := observability.UseCase(ctx, "identity.loginsync.Refresh")
 	defer func() { done(err) }()
+	if !s.ContractEnabled {
+		return nil // ADR-0110: a job queued before the switch was turned off calls no SIS
+	}
 	start := s.now()
 	st, err := s.load(ctx, func(ctx context.Context) (*write.LoginState, error) {
 		return s.State.LoginStateBySource(ctx, job.ConnectionID, job.StudentExternalID)
@@ -150,8 +160,9 @@ func (s LoginSync) Refresh(ctx context.Context, job port.LoginRefreshJob) (err e
 
 // lookupAndApply calls the SIS of the student's connection and applies the record.
 func (s LoginSync) lookupAndApply(ctx context.Context, st *write.LoginState) string {
-	if !st.StudentLookup || st.SchoolExternalID == "" {
-		return ResultMissingPlacement // e.g. csv_import: no student_lookup, use the last synced data (F011-AC-20)
+	if !s.ContractEnabled || !st.StudentLookup || st.SchoolExternalID == "" {
+		// SIS calls off (ADR-0110) or e.g. csv_import without student_lookup: use the last synced data (F011-AC-20)
+		return ResultMissingPlacement
 	}
 	release, ok := s.Guard.Acquire(st.ConnectionID, s.now())
 	if !ok {

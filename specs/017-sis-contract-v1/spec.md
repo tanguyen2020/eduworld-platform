@@ -3,6 +3,8 @@
 **Feature Branch**: `017-sis-contract-v1` · **Created**: 2026-11-16 · **Status**: Ready · **Module**: module `identity` (+ `deploy/compose`, `specs/postman`) · **Mốc**: M2 · **Phụ thuộc**: F011
 **Input**: Nhận dữ liệu SIS qua HTTP theo [EduWorld SIS Contract v1](../sis/eduworld-sis-contract.v1.yaml): connection `contract_v1` (cấu hình, `secret_ref`, health check), full sync theo lịch/thủ công, delta sync, webhook push, retry/backoff/`auth_error`/`contract_error`, adapter `lookupStudent` cho login sync, bộ conformance test và `sis-mock` để trường tự kiểm facade. Dùng lại validator → staging → reconciliation → apply của F011. FR nguồn: FR-SIS-001, FR-SIS-002, FR-SIS-003 (phần `contract_v1`), FR-SIS-004, FR-SIS-006 (phần pull), FR-SIS-007, FR-SIS-008, FR-SIS-009, FR-ORG-018 (adapter lookup).
 
+> **Hoãn khỏi phiên bản này — [ADR-0110](../../docs/adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md) (owner 2026-12-06).** CODE_PLAN ghi F017 `Deferred`. Code và test của feature này giữ nguyên trong repo nhưng tắt mặc định: `EW_SIS_CONTRACT_ENABLED = false` (không job `sis-scheduler`, không webhook, login sync không gọi SIS), portal ẩn màn SIS connection/sync run (khóa runtime `sisContractEnabled`), `sis-mock` chỉ chạy với profile compose `sis`. Không làm thêm task nào của feature này; mở lại cần ADR mới.
+
 ## Clarifications
 
 ### Session 2026-11-16

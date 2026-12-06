@@ -271,8 +271,10 @@ func build(r *module.Registry, m *Module, in Imports) error {
 		})
 		return row, err
 	}}
-	ls := loginsync.LoginSync{UoW: core.UoW, State: write.SisSyncRepo{}, Lookup: sisLookup, Apply: run, Jobs: queue,
-		Metrics: metrics.LoginSync{}, Guard: loginsync.NewGuard(20, 5, 30*time.Second)}
+	// ADR-0110: SIS beyond CSV import is deferred; EW_SIS_CONTRACT_ENABLED (default false) gates the SIS calls of
+	// login sync, the SIS webhook and the sis-scheduler job below.
+	ls := loginsync.LoginSync{ContractEnabled: sisCfg.ContractEnabled, UoW: core.UoW, State: write.SisSyncRepo{}, Lookup: sisLookup,
+		Apply: run, Jobs: queue, Metrics: metrics.LoginSync{}, Guard: loginsync.NewGuard(20, 5, 30*time.Second)}
 
 	// Game login (F013) and portal login (F012 US7/US8).
 	gaCfg, err := gameauth.ConfigFrom(cfg)
@@ -451,7 +453,9 @@ func build(r *module.Registry, m *Module, in Imports) error {
 		}
 		return nil
 	})
-	m.webhook = sisinternal.Webhook{Receive: webhookRecv}
+	if sisCfg.ContractEnabled { // ADR-0110: no SIS webhook route while SIS beyond CSV import is deferred
+		m.webhook = sisinternal.Webhook{Receive: webhookRecv}
+	}
 
 	// Worker events: relay, the outbox consumers and the SIS job work-queue.
 	if err := r.Relay(Name); err != nil {
@@ -555,8 +559,12 @@ func build(r *module.Registry, m *Module, in Imports) error {
 	r.Job(Name, "sis-staging-anonymizer", job.SisStagingAnonymizeTick, command.AnonymizeSisStaging{UoW: core.UoW,
 		Staging: write.SisSyncRepo{}}.RunOnce)
 	r.Job(Name, "email-sender", command.EmailSenderInterval, staffMail.SendDue) // F124: staff emails with retries
-	r.Job(Name, "sis-scheduler", job.SisSchedulerInterval, command.ScheduleSisSync{UoW: core.UoW, Repo: write.SisContractRepo{},
-		Jobs: queue}.RunOnce)
+
+	// ADR-0110: no scheduled contract_v1 sync while SIS beyond CSV import is deferred.
+	if sisCfg.ContractEnabled {
+		r.Job(Name, "sis-scheduler", job.SisSchedulerInterval, command.ScheduleSisSync{UoW: core.UoW, Repo: write.SisContractRepo{},
+			Jobs: queue}.RunOnce)
+	}
 	return nil
 }
 

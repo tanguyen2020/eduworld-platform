@@ -58,7 +58,7 @@
   },
   "schools": {
     "emptyTitle": "Chưa có trường nào",
-    "emptyHint": "Trường được lấy từ SIS hoặc file CSV. Đồng bộ dữ liệu để thêm trường.",
+    "emptyHint": "Trường được nhập từ file CSV. Nhập dữ liệu để thêm trường.",
     "name": "Tên trường",
     "nameVi": "Tên (tiếng Việt)",
     "nameEn": "Tên (tiếng Anh)",
@@ -86,8 +86,8 @@
   "students": {
     "emptyTitle": "Khối này chưa có học sinh",
     "emptySearchTitle": "Không tìm thấy học sinh phù hợp",
-    "emptyHint": "Học sinh được lấy từ SIS hoặc file CSV. Chọn khối khác hoặc đồng bộ dữ liệu học sinh.",
-    "syncSis": "Đồng bộ SIS/CSV",
+    "emptyHint": "Học sinh được nhập từ file CSV. Chọn khối khác hoặc nhập dữ liệu học sinh.",
+    "syncSis": "Nhập CSV",
     "description": "Xem, tìm và hỗ trợ tài khoản học sinh của trường theo từng khối.",
     "name": "Họ tên",
     "username": "Tên đăng nhập",
@@ -149,7 +149,7 @@
   },
   "sis": {
     "tab": "Nhập CSV",
-    "help": "File CSV theo EduWorld SIS Contract (tên cột = tên trường dữ liệu), mỗi file một loại dữ liệu, tối đa 10 MB. Lịch đồng bộ SIS tự động do EduWorld cấu hình cho từng kết nối; trường dùng CSV cập nhật bằng cách tải file mới.",
+    "help": "File CSV theo EduWorld SIS Contract (tên cột = tên trường dữ liệu), mỗi file một loại dữ liệu, tối đa 10 MB. Cập nhật dữ liệu bằng cách tải file mới.",
     "kind": "Loại dữ liệu",
     "kinds": { "students": "Học sinh", "schools": "Trường" },
     "dryRun": "Chạy thử",

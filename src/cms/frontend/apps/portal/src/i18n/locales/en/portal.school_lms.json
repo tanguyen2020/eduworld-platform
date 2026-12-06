@@ -58,7 +58,7 @@
   },
   "schools": {
     "emptyTitle": "No schools yet",
-    "emptyHint": "Schools come from the SIS or a CSV file. Sync the data to add schools.",
+    "emptyHint": "Schools come from a CSV import. Import the data to add schools.",
     "name": "School name",
     "nameVi": "Name (Vietnamese)",
     "nameEn": "Name (English)",
@@ -86,8 +86,8 @@
   "students": {
     "emptyTitle": "No students in this grade yet",
     "emptySearchTitle": "No matching students",
-    "emptyHint": "Students come from the SIS or a CSV file. Pick another grade or sync the student data.",
-    "syncSis": "Sync SIS/CSV",
+    "emptyHint": "Students come from a CSV import. Pick another grade or import the student data.",
+    "syncSis": "Import CSV",
     "description": "View, find and support the student accounts of the school, grade by grade.",
     "name": "Name",
     "username": "Username",
@@ -149,7 +149,7 @@
   },
   "sis": {
     "tab": "CSV import",
-    "help": "CSV file following the EduWorld SIS Contract (column = data field name), one data kind per file, up to 10 MB. The automatic SIS sync schedule is set by EduWorld per connection; schools using CSV update by uploading a new file.",
+    "help": "CSV file following the EduWorld SIS Contract (column = data field name), one data kind per file, up to 10 MB. Update the data by uploading a new file.",
     "kind": "Data kind",
     "kinds": { "students": "Students", "schools": "Schools" },
     "dryRun": "Dry run",

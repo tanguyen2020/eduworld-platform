@@ -23,7 +23,7 @@ const UUIDV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 describe('Quản lý tenant (F057-AC-17)', () => {
   it('filters by q and tenant_type (q capped at maxLength 100 with a counter)', async () => {
     const { backend, user } = await renderPlatform('/platform-admin/tenants');
-    await screen.findByRole('heading', { level: 1, name: 'Tenant, kết nối SIS' });
+    await screen.findByRole('heading', { level: 1, name: 'Tenant' });
     expect(await screen.findByText('th-demo-a')).toBeInTheDocument();
     const search = screen.getByRole('searchbox', { name: 'Tìm theo mã hoặc tên' });
     expect(search).toHaveAttribute('maxlength', '100');

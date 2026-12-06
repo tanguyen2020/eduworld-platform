@@ -11,7 +11,7 @@
 # - can_disable: false = mục được bảo vệ, không tắt được (422 FEATURE_NOT_DISABLEABLE); action của menu được bảo vệ cũng false.
 # - title chỉ để người đọc file và màn hình Bật/tắt; nhãn hiển thị lấy theo label_key từ file dịch của portal.
 # - Tăng catalog_version mỗi khi đổi file (cmd/migrate ghi vào platform.portal_menu_catalog).
-catalog_version: "2026.11.24.1"
+catalog_version: "2026.12.06.1"
 workspaces:
   - key: school_lms
     label_key: portal.workspace.school_lms
@@ -73,7 +73,7 @@ workspaces:
             can_disable: true
       - key: menu.school_lms.sis_sync
         label_key: portal.menu.school_lms.sis_sync
-        title: Đồng bộ SIS/CSV
+        title: Nhập CSV (trường, học sinh)
         path: /school-lms/sis-sync
         order: 40
         required_permissions: [tenant.sis.read, tenant.sis.import]
@@ -81,13 +81,13 @@ workspaces:
         actions:
           - key: action.school_lms.sis_sync.view
             label_key: portal.action.school_lms.sis_sync.view
-            title: Xem lần import và xung đột đồng bộ
+            title: Xem lần import CSV và xung đột đồng bộ
             required_permissions: [tenant.sis.read, tenant.sis.import]
             operation_ids: [getSisImport, listSchoolReconciliationIssues]
             can_disable: true
           - key: action.school_lms.sis_sync.import
             label_key: portal.action.school_lms.sis_sync.import
-            title: Import SIS/CSV, xử lý xung đột đồng bộ
+            title: Import CSV, xử lý xung đột đồng bộ
             required_permissions: [tenant.sis.import]
             operation_ids: [createSisImport, resolveSchoolReconciliationIssue]
             can_disable: true
@@ -1943,7 +1943,7 @@ workspaces:
     menus:
       - key: menu.platform_admin.tenants
         label_key: portal.menu.platform_admin.tenants
-        title: Tenant · SIS connection
+        title: Tenant
         path: /platform-admin/tenants
         order: 10
         required_permissions: [platform.tenant.manage, platform.cross_tenant.read]
@@ -1961,9 +1961,12 @@ workspaces:
             required_permissions: [platform.tenant.manage]
             operation_ids: [createTenant, updateTenant, createAdminTenantSchool, updateAdminTenantSchool]
             can_disable: false
+          # ADR-0110: SIS contract_v1, sync run, màn SIS connection hoãn khỏi phiên bản này — portal chỉ hiển thị action này khi khóa runtime sisContractEnabled = true.
+          # Giữ khóa và operation_ids vì gắn x-portal-action của OpenAPI và dòng feature flag; import CSV vẫn dùng
+          # createPlatformSisImport, listSisReconciliationIssues, resolveSisReconciliationIssue của action này.
           - key: action.platform_admin.tenants.sis_connections
             label_key: portal.action.platform_admin.tenants.sis_connections
-            title: Gán trường cho SIS connection, đồng bộ ngay
+            title: Gán trường cho SIS connection, đồng bộ ngay (màn SIS connection hoãn — ADR-0110)
             required_permissions: [platform.sis_connection.manage]
             operation_ids: [listSisConnections, createSisConnection, updateSisConnection, checkSisConnectionHealth, listSisConnectionSchools, setSisConnectionSchools, triggerSisSync, listSisSyncRuns, getSisSyncRun, listSisSyncRunErrors, createPlatformSisImport, listSisReconciliationIssues, resolveSisReconciliationIssue]
             can_disable: false
@@ -2282,7 +2285,7 @@ workspaces:
             can_disable: true
       - key: menu.platform_admin.integrations
         label_key: portal.menu.platform_admin.integrations
-        title: Tích hợp — Keycloak · SIS · APISIX (tham chiếu)
+        title: Tích hợp — Keycloak · APISIX (tham chiếu)
         path: /platform-admin/integrations
         order: 140
         required_permissions: [platform.sis_connection.manage, platform.tenant.manage]

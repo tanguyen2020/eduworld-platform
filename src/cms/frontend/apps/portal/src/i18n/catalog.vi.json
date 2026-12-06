@@ -10,7 +10,7 @@
     "school_lms": {
       "schools": "Trường",
       "students": "Học sinh theo khối",
-      "sis_sync": "Đồng bộ SIS/CSV",
+      "sis_sync": "Nhập CSV",
       "assignments": "Bài tập, đề, bài chẩn đoán",
       "game_activities": "Hoạt động game được gán",
       "challenges": "Thử thách khối, giải trường",
@@ -73,7 +73,7 @@
       "incidents": "Sự cố"
     },
     "platform_admin": {
-      "tenants": "Tenant, kết nối SIS",
+      "tenants": "Tenant",
       "access_control": "Người dùng & phân quyền",
       "tenant_data": "Gán và clone dữ liệu tenant",
       "catalog": "Danh mục quốc gia, tỉnh, trường",

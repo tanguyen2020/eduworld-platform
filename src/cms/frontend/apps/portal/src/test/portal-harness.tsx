@@ -13,6 +13,7 @@ import type { WorkspaceKey } from '../generated/menu-catalog';
 import { createI18n, type Locale } from '../i18n';
 import { workspaceLoaders, type WorkspaceLoaders } from '../permissions/workspaceRegistry';
 import { TEST_CONFIG } from '../shared/api/test-utils';
+import type { RuntimeConfig } from '../shared/api/types';
 import { TenantContextProvider } from '../shared/auth/TenantContext';
 import { MockPortalBackend } from './mock-backend';
 
@@ -45,6 +46,8 @@ export interface RenderPortalOptions {
   backend?: MockPortalBackend;
   locale?: Locale;
   loaders?: WorkspaceLoaders;
+  /** Overrides of the MOCK runtime config (e.g. `sisContractEnabled`, ADR-0110). */
+  config?: Partial<RuntimeConfig>;
 }
 
 /** Spied workspace loaders (to assert which chunks are imported). */
@@ -95,7 +98,7 @@ const mounted: PortalRuntime[] = [];
 export async function renderPortal(opts: RenderPortalOptions = {}) {
   const backend = opts.backend ?? new MockPortalBackend();
   const i18n = await createI18n(opts.locale ?? 'vi-VN');
-  const runtime = createPortalRuntime(TEST_CONFIG, i18n, { fetch: backend.fetch, locks: null, channel: null, readCsrf: () => backend.csrf });
+  const runtime = createPortalRuntime({ ...TEST_CONFIG, ...opts.config }, i18n, { fetch: backend.fetch, locks: null, channel: null, readCsrf: () => backend.csrf });
   mounted.push(runtime);
   const loaders = opts.loaders ?? spyLoaders();
   const router = createMemoryRouter(createRoutes(loaders), { initialEntries: [opts.url ?? '/'] });

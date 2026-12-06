@@ -8,6 +8,7 @@
 // by application code.
 import { cursorPage, MockPortalBackend, problem, TENANTS, type RecordedRequest } from './mock-backend';
 import { withPlatformMock } from './platform-backend';
+import type { RuntimeConfig } from '../shared/api/types';
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
@@ -365,13 +366,16 @@ export function withAccessMock(backend: MockPortalBackend, state: AccessState = 
 }
 
 /** Renders the portal at `url` for `account` (default `sa.admin`) with the MOCK workspace D + F059 routes. */
-export async function renderAccess(url: string, opts: { account?: string; state?: AccessState; disabledActions?: string[]; disabledMenus?: string[] } = {}) {
+export async function renderAccess(
+  url: string,
+  opts: { account?: string; state?: AccessState; disabledActions?: string[]; disabledMenus?: string[]; config?: Partial<RuntimeConfig> } = {},
+) {
   const { renderPortal } = await import('./portal-harness');
   const backend = new MockPortalBackend().withSession(opts.account ?? 'sa.admin');
   backend.disabledActions = opts.disabledActions ?? [];
   backend.disabledMenus = opts.disabledMenus ?? [];
   withPlatformMock(backend);
   const state = withAccessMock(backend, opts.state);
-  const rendered = await renderPortal({ url, backend });
+  const rendered = await renderPortal({ url, backend, config: opts.config });
   return { ...rendered, state };
 }

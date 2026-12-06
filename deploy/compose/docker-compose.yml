@@ -191,8 +191,11 @@ services:
       <<: *hc
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/healthz | grep -q ok"]
 
+  # SIS facade mock (F017) — SIS beyond CSV import is deferred (ADR-0110): opt-in profile `sis`, never part of `make up`
+  # (`make up-sis`); nothing depends on it. The contract_v1 side of the app also needs EW_SIS_CONTRACT_ENABLED=true.
   sis-mock:
     image: stoplight/prism:4
+    profiles: [sis]
     command: ["mock", "-h", "0.0.0.0", "-p", "4010", "/specs/sis/eduworld-sis-contract.v1.yaml"]
     ports: ["4010:4010"]
     volumes:

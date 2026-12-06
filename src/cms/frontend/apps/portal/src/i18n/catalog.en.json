@@ -10,7 +10,7 @@
     "school_lms": {
       "schools": "Schools",
       "students": "Students by grade",
-      "sis_sync": "SIS/CSV sync",
+      "sis_sync": "CSV import",
       "assignments": "Assignments, tests, diagnostics",
       "game_activities": "Assigned game activities",
       "challenges": "Grade challenges, school contests",
@@ -73,7 +73,7 @@
       "incidents": "Incidents"
     },
     "platform_admin": {
-      "tenants": "Tenants, SIS connections",
+      "tenants": "Tenants",
       "access_control": "Users & roles",
       "tenant_data": "Assign and clone tenant data",
       "catalog": "Countries, provinces, schools",

@@ -1,7 +1,7 @@
 // F059 T044/T045/T047/T048/T057 — F059-AC-22…25, F059-AC-28 (TC-CMS-AUTHZ-05, TC-CMS-WS-02, TC-CMS-MENU-02):
 // Integrations read only (Keycloak/APISIX reference from getIntegrationOverview, route groups prefix → gateway → service — OQ
-// F059-12; SIS connections with schools and
-// sync runs; no input that writes, no secret/credential/token even when the response carries fields outside the
+// F059-12; the SIS tab of connections, schools and sync runs is deferred out of this version and hidden, ADR-0110;
+// no input that writes, no secret/credential/token even when the response carries fields outside the
 // schema); F059 screens are platform-only (403 page, chunk D not loaded for ad.truong.a / cm.noidung / sm.antoan);
 // 403 PERMISSION_DENIED shows its trace id (no MFA step-up, ADR-0094); a turned-off menu is hidden and its
 // `403 FEATURE_DISABLED` reloads permissions; protected menus stay. Backend = MOCK.
@@ -29,8 +29,8 @@ async function expectNavLink(name: string, group: string) {
 const F059_URLS = ['/platform-admin/access-control', '/platform-admin/audit-logs', '/platform-admin/student-activity', '/platform-admin/feature-toggles', '/platform-admin/integrations'];
 
 describe('Tích hợp chỉ xem (F059-AC-22/23)', () => {
-  it('reference tab shows getIntegrationOverview (route groups prefix → gateway → service, OQ F059-12); SIS tab lists connections, schools, runs; no secret, no write input', async () => {
-    const { backend, user } = await renderAccess('/platform-admin/integrations');
+  it('reference tab shows getIntegrationOverview (route groups prefix → gateway → service, OQ F059-12); no secret, no write input', async () => {
+    const { backend } = await renderAccess('/platform-admin/integrations');
     expect(await screen.findByText('https://sso.eduworld.local/realms/eduworld')).toBeInTheDocument();
     expect(backend.calls('GET', '/admin/integrations')[0]!.headers['x-tenant-id']).toBeUndefined();
     expect(screen.getByText('eduworld-portal')).toBeInTheDocument();
@@ -47,18 +47,9 @@ describe('Tích hợp chỉ xem (F059-AC-22/23)', () => {
     expect(groups.getAllByText('Public').length).toBe(2);
     expect(groups.getByText('Nội bộ')).toBeInTheDocument();
     expect(screen.queryByText('Chưa có dữ liệu')).toBeNull();
-    expect(screen.getByText('Lỗi xác thực: 1')).toBeInTheDocument();
+    // SIS connection counts by status are deferred with the SIS tab (ADR-0110)
+    expect(screen.queryByText('Lỗi xác thực: 1')).toBeNull();
     expect(document.body.innerHTML).not.toContain('kc-secret-should-not-show');
-    // a SIS connection always belongs to one tenant: the list is read for the tenants of the filter
-    tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
-    await user.click(screen.getByRole('tab', { name: 'SIS' }));
-    expect(await screen.findByText('API SIS (contract v1)')).toBeInTheDocument();
-    expect(screen.getByText('Đã cấu hình (ẩn)')).toBeInTheDocument();
-    expect(screen.getByText(/Lỗi một phần · .* · 3 bản ghi lỗi/)).toBeInTheDocument();
-    expect(backend.calls('GET', '/sis/connections')[0]!.headers['x-tenant-id']).toBeUndefined();
-    await user.click(document.querySelector('.ant-table-row-expand-icon')!);
-    expect(await screen.findByText('Trường TH A')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByText('Lỗi một phần').length).toBeGreaterThan(0));
     const page = document.body.innerHTML;
     for (const secret of ['vault://', 'tok-should-not-show', 'secret_ref', 'api_token']) expect(page).not.toContain(secret);
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
@@ -78,16 +69,34 @@ function backendFor(account: string) {
   return backend;
 }
 
-describe('SIS khi chưa chọn tenant (ADMIN_PORTAL §2.5)', () => {
-  it('no tenant picked: the empty SIS list asks to pick a tenant instead of "Chưa có kết nối SIS nào"', async () => {
-    const { backend, user } = await renderAccess('/platform-admin/integrations');
-    await user.click(await screen.findByRole('tab', { name: 'SIS' }));
-    expect(await screen.findByText('Chọn tenant để xem kết nối SIS')).toBeInTheDocument();
-    expect(screen.queryByText('Chưa có kết nối SIS nào')).toBeNull();
-    expect(new URLSearchParams(backend.calls('GET', '/sis/connections').at(-1)!.search).getAll('tenant_ids')).toEqual([]);
+describe('SIS connection hoãn khỏi phiên bản này (ADR-0110)', () => {
+  it('a System Admin with platform.sis_connection.manage sees no SIS tab nor SIS connection counts, even with a tenant picked; no /sis/connections call', async () => {
+    const { backend } = await renderAccess('/platform-admin/integrations');
+    expect(ACCOUNTS['sa.admin']!.perms.platform!.permissions).toContain('platform.sis_connection.manage');
+    expect(await screen.findByText('https://sso.eduworld.local/realms/eduworld')).toBeInTheDocument();
     tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
+    expect(screen.getByRole('tab', { name: 'Keycloak · APISIX' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'SIS' })).toBeNull();
+    expect(screen.queryByText('Tổng số kết nối')).toBeNull();
+    expect(screen.queryByText('API SIS (contract v1)')).toBeNull();
+    expect(backend.calls('GET', '/sis/connections')).toHaveLength(0);
+    expect(backend.requests.some((r) => r.path.startsWith('/sis/'))).toBe(false);
+  });
+
+  it('runtime key sisContractEnabled = true brings the deferred SIS tab back (connections, schools, runs; no secret)', async () => {
+    const { backend, user } = await renderAccess('/platform-admin/integrations', { config: { sisContractEnabled: true } });
+    expect(await screen.findByText('https://sso.eduworld.local/realms/eduworld')).toBeInTheDocument();
+    expect(screen.getByText('Lỗi xác thực: 1')).toBeInTheDocument();
+    // a SIS connection always belongs to one tenant: the list is read for the tenants of the filter
+    tenantFilterStore.set([TENANTS.thDemoA.tenant_id]);
+    await user.click(screen.getByRole('tab', { name: 'SIS' }));
     expect(await screen.findByText('API SIS (contract v1)')).toBeInTheDocument();
-    expect(screen.queryByText('Chọn tenant để xem kết nối SIS')).toBeNull();
+    expect(screen.getByText('Đã cấu hình (ẩn)')).toBeInTheDocument();
+    expect(backend.calls('GET', '/sis/connections')[0]!.headers['x-tenant-id']).toBeUndefined();
+    await user.click(document.querySelector('.ant-table-row-expand-icon')!);
+    expect(await screen.findByText('Trường TH A')).toBeInTheDocument();
+    const page = document.body.innerHTML;
+    for (const secret of ['vault://', 'tok-should-not-show', 'secret_ref', 'api_token']) expect(page).not.toContain(secret);
   });
 });
 

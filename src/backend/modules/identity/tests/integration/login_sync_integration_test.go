@@ -107,7 +107,7 @@ func TestLoginSync(t *testing.T) {
 		return id
 	}
 	lookup := &lookupStub{}
-	ls := loginsync.LoginSync{UoW: e.uow, State: write.SisSyncRepo{}, Lookup: lookup, Apply: run, Jobs: messaging.JobQueue{JS: js},
+	ls := loginsync.LoginSync{ContractEnabled: true, UoW: e.uow, State: write.SisSyncRepo{}, Lookup: lookup, Apply: run, Jobs: messaging.JobQueue{JS: js},
 		Metrics: metrics.LoginSync{}, Guard: loginsync.NewGuard(20, 5, 30*time.Second)}
 	scope, _ := authz.EventScope(ta)
 	inA := tenancy.WithScope(ctx, scope)

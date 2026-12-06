@@ -1,5 +1,7 @@
 # SisLoginSyncTimeouts
 
+> **Hoãn — [ADR-0110](../../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md).** Phần SIS ngoài nhập CSV tắt mặc định (`EW_SIS_CONTRACT_ENABLED = false`); cảnh báo này chỉ còn ý nghĩa với lần nhập CSV hoặc khi phần đó được bật lại.
+
 > Runbook của alert `SisLoginSyncTimeouts` (F131). Ngưỡng và điều kiện thuộc [MONITORING §5](../MONITORING.md#5-alert-rules--confirmed) — runbook không định nghĩa ngưỡng. Rule: `deploy/observability/prometheus/rules/identity.yaml` · Mức: **warning**.
 
 ## Triệu chứng

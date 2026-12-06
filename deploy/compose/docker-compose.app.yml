@@ -75,6 +75,8 @@ x-module-env: &module-env
   EW_MEDIA_SCAN: ${EW_MEDIA_SCAN:-disabled}
   EW_CLAMAV_ADDR: clamav:3310
   EW_SIS_SECRETS_DIR: /run/eduworld/sis-secrets
+  # ADR-0110: SIS beyond CSV import (contract_v1 scheduler, webhook, SIS calls at login) is deferred and off by default.
+  EW_SIS_CONTRACT_ENABLED: ${EW_SIS_CONTRACT_ENABLED:-false}
   # F035: HMAC key of the pseudonymous codes of the efficacy dataset — a file, never a value (R3); created by
   # scripts/dev/gen-dev-secrets.sh (make dev-secrets, run by make up-app) in deploy/compose/secrets/ (git-ignored).
   # Missing file → the efficacy_dataset export fails without output (F035-AC-33).

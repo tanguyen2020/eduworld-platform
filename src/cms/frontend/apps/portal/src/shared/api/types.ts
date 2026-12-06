@@ -27,6 +27,8 @@ export interface RuntimeConfig {
   sessionIdleTimeoutSeconds: number;
   /** Optional (F079-AC-17): URL of the Godot Web preview build embedded by GamePreviewFrame; absent = no preview. */
   gamePreviewUrl?: string;
+  /** Optional (ADR-0110): `true` shows the deferred SIS connection/sync-run screens; absent = hidden. */
+  sisContractEnabled?: boolean;
 }
 
 export interface FieldError {

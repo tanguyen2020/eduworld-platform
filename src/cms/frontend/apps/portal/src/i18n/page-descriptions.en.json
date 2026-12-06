@@ -36,7 +36,7 @@
       "reviews": "Content waiting for review: open it to preview and decide, or approve several at once."
     },
     "platform_admin": {
-      "tenants": "Schools, multi-school units and the common tenant using EduWorld; create, edit, connect SIS and suspend.",
+      "tenants": "Schools, multi-school units and the common tenant using EduWorld; create, edit and suspend.",
       "access_control": "Platform staff accounts, roles and permissions; assign roles to users.",
       "tenant_data": "Assign platform data to tenants or clone data between tenants (student data is never copied).",
       "catalog": "Shared catalogue of countries, provinces and schools for every tenant.",
@@ -48,7 +48,7 @@
       "reports": "Learning summary of every tenant; groups under 5 students are hidden.",
       "efficacy_studies": "Learning efficacy studies with their participating schools and data agreements.",
       "learning_experiments": "A/B experiments on learning content: groups, allocation and results.",
-      "integrations": "Status of SIS connections and external integrations (read only; alerts live in monitoring).",
+      "integrations": "Keycloak and APISIX reference configuration (read only; alerts live in monitoring).",
       "trash": "Deleted (soft-deleted) records of every tenant; restore with a reason.",
       "audit_logs": "Activity log by time, actor and resource; with no tenant picked, platform entries only."
     },

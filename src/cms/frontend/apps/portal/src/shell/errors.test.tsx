@@ -21,7 +21,7 @@ describe('no step-up re-login (F051-AC-13, ADR-0094)', () => {
   it('a 403 on a platform route opens no dialog and is not retried; the URL stays', async () => {
     const backend = new MockPortalBackend().withSession('sa.admin');
     const { router, runtime } = await renderPortal({ url: '/platform-admin/tenants', backend });
-    await screen.findByRole('heading', { level: 1, name: 'Tenant, kết nối SIS' });
+    await screen.findByRole('heading', { level: 1, name: 'Tenant' });
     const before = backend.calls('GET', '/admin/tenants').length;
     backend.overrides.push((r) => (r.path === '/admin/tenants' ? problem(403, 'PERMISSION_DENIED') : undefined));
     const err = await runtime.api.call(runtime.api.client.GET('/admin/tenants', {})).catch((e: unknown) => e);
@@ -46,7 +46,7 @@ describe('VPN notice (F051-AC-14)', () => {
   it('network failure of the internal gateway in an internal workspace → VPN notice instead of a generic error', async () => {
     const backend = new MockPortalBackend().withSession('sa.admin');
     const { runtime } = await renderPortal({ url: '/platform-admin/tenants', backend });
-    await screen.findByRole('heading', { level: 1, name: 'Tenant, kết nối SIS' });
+    await screen.findByRole('heading', { level: 1, name: 'Tenant' });
     backend.overrides.push((r) => (r.gateway === 'internal' ? Promise.reject(new TypeError('Failed to fetch')) : undefined));
     const err = await runtime.api.call(runtime.api.client.GET('/admin/tenants', {})).catch((e: unknown) => e);
     expect((err as ApiError).code).toBe('VPN_REQUIRED');

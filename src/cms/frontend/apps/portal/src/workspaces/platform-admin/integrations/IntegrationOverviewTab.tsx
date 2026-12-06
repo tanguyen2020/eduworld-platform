@@ -1,11 +1,14 @@
 // Tab "Keycloak · APISIX" (F059 T046, F059-AC-22/23, FR-AUTH-012, ADMIN_PORTAL §10): getIntegrationOverview, read only —
 // Keycloak issuer/realm/clients (id + purpose) and the max auth age of platform sessions (no MFA, ADR-0094); APISIX public/internal
 // gateway URLs ("Chưa cấu hình" when null) and the route groups prefix → gateway → service generated at build time from
-// the route-as-code file (OQ F059-12; "Chưa có dữ liệu" when the list is empty); SIS connections by status. Only named schema fields are rendered (no secret, no field
+// the route-as-code file (OQ F059-12; "Chưa có dữ liệu" when the list is empty); SIS connections by status only when
+// the runtime key sisContractEnabled is true (deferred out of this version, ADR-0110). Only named schema fields are rendered (no secret, no field
 // outside the schema); configuration changes go through realm-as-code / route-as-code (F004).
 import { EmptyState } from '@eduworld/ops-ui';
 import { Card, Descriptions, Space, Table, Tag, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { usePortalRuntime } from '../../../app/runtime';
+import { sisContractEnabled } from '../../../shared/deferred';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useIntegrationOverview, type IntegrationOverview } from '../api/integrations';
 import { formatTime } from '../ui';
@@ -41,6 +44,7 @@ function RouteGroups({ groups }: { groups: RouteGroup[] }) {
 export function IntegrationOverviewTab({ enabled }: { enabled: boolean }) {
   const { t } = useTranslation();
   const overview = useIntegrationOverview(enabled);
+  const showSis = sisContractEnabled(usePortalRuntime().config);
   const o = overview.data;
   return (
     <section aria-label={t('platform.integrations.tabReference')}>
@@ -79,20 +83,22 @@ export function IntegrationOverviewTab({ enabled }: { enabled: boolean }) {
             </Descriptions>
             <RouteGroups groups={o.apisix.route_groups ?? []} />
           </Card>
-          <Card title={t('platform.integrations.tabSis')} size="small">
-            <Descriptions column={1} size="small">
-              <Descriptions.Item label={t('platform.integrations.connectionsTotal')}>{o.sis.connections_total}</Descriptions.Item>
-              <Descriptions.Item label={t('platform.integrations.connectionsByStatus')}>
-                <Space wrap>
-                  {Object.entries(o.sis.connections_by_status).map(([status, count]) => (
-                    <Tag key={status}>
-                      {t(`platform.integrations.status.${status}`, { defaultValue: status })}: {count}
-                    </Tag>
-                  ))}
-                </Space>
-              </Descriptions.Item>
-            </Descriptions>
-          </Card>
+          {showSis ? (
+            <Card title={t('platform.integrations.tabSis')} size="small">
+              <Descriptions column={1} size="small">
+                <Descriptions.Item label={t('platform.integrations.connectionsTotal')}>{o.sis.connections_total}</Descriptions.Item>
+                <Descriptions.Item label={t('platform.integrations.connectionsByStatus')}>
+                  <Space wrap>
+                    {Object.entries(o.sis.connections_by_status).map(([status, count]) => (
+                      <Tag key={status}>
+                        {t(`platform.integrations.status.${status}`, { defaultValue: status })}: {count}
+                      </Tag>
+                    ))}
+                  </Space>
+                </Descriptions.Item>
+              </Descriptions>
+            </Card>
+          ) : null}
           <Typography.Text type="secondary">{t('platform.integrations.generatedAt', { at: formatTime(o.generated_at) })}</Typography.Text>
         </Space>
       ) : null}

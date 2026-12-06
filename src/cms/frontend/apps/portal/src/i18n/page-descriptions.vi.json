@@ -36,7 +36,7 @@
       "reviews": "Nội dung đang chờ duyệt: mở để xem trước rồi quyết định, hoặc duyệt nhiều mục cùng lúc."
     },
     "platform_admin": {
-      "tenants": "Trường, đơn vị nhiều trường và tenant chung dùng EduWorld; tạo, sửa, kết nối SIS và tạm dừng.",
+      "tenants": "Trường, đơn vị nhiều trường và tenant chung dùng EduWorld; tạo, sửa và tạm dừng.",
       "access_control": "Tài khoản nhân sự platform, role và quyền; gán role cho người dùng.",
       "tenant_data": "Gán dữ liệu platform cho tenant hoặc clone dữ liệu giữa tenant (không sao chép dữ liệu học sinh).",
       "catalog": "Danh mục quốc gia, tỉnh/thành và trường dùng chung cho mọi tenant.",
@@ -48,7 +48,7 @@
       "reports": "Tổng hợp học tập của mọi tenant; nhóm dưới 5 học sinh được ẩn số.",
       "efficacy_studies": "Nghiên cứu hiệu quả học tập với trường tham gia và thỏa thuận dữ liệu.",
       "learning_experiments": "Thử nghiệm A/B trên nội dung học tập: nhóm, phân bổ và kết quả.",
-      "integrations": "Trạng thái kết nối SIS và tích hợp ngoài (chỉ xem; cảnh báo nằm ở hệ thống giám sát).",
+      "integrations": "Cấu hình tham chiếu Keycloak và APISIX (chỉ xem; cảnh báo nằm ở hệ thống giám sát).",
       "trash": "Bản ghi đã xóa (xóa mềm) của mọi tenant; khôi phục kèm lý do.",
       "audit_logs": "Nhật ký thao tác theo thời gian, người làm và đối tượng; chưa chọn tenant chỉ có bản ghi platform."
     },

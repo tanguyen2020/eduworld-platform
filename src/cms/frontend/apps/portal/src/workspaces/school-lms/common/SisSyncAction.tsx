@@ -1,4 +1,4 @@
-// "Đồng bộ SIS/CSV" — the one next action of an empty list whose rows come from SIS/CSV (F143-AC-15, ADR-0060): shown
+// "Nhập CSV" — the one next action of an empty list whose rows come from SIS/CSV (F143-AC-15, ADR-0060): shown
 // only when the SIS sync screen is open to the user (ActionGate covers the permission and a turned-off menu/action),
 // path from the catalog. Display only; no data logic.
 import { Button } from 'antd';

@@ -1,12 +1,15 @@
 # SIS Integration
 
-> Trạng thái: Draft · Phiên bản: 0.4 · Owner: Backend Architect + Identity & Security Engineer · Cập nhật: 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.5 · Owner: Backend Architect + Identity & Security Engineer · Cập nhật: 2026-12-06 (ADR-0110: phiên bản này chỉ nhập CSV; phần `contract_v1`, webhook, đồng bộ theo lịch, login sync chuyển sang [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md)) · 2026-11-15
 > Liên quan: [ADR-0021](../adr/ADR-0021-sis-integration-theo-contract-do-eduworld-so-huu.md) · [EduWorld SIS Contract v1](../../specs/sis/eduworld-sis-contract.v1.yaml) · [ACCOUNT_PROVISIONING](ACCOUNT_PROVISIONING.md) · [IDENTITY_MAPPING](IDENTITY_MAPPING.md) · [DATA_PRIVACY](../10-security/DATA_PRIVACY.md) · OQ-01, OQ-12
+
+> [!IMPORTANT]
+> **Phiên bản này chỉ nhập CSV — [ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md) (owner 2026-12-06).** Nhập CSV (`csv_import`: `schools.csv`, `students.csv`) là cách duy nhất tạo học sinh trong tenant trường; tenant chung dùng học sinh tự đăng ký trong game (ADR-0104). Pull API `contract_v1`, webhook, đồng bộ theo lịch, conformance kit/`sis-mock`, màn SIS connection/sync run và tra cứu/đồng bộ SIS khi đăng nhập **hoãn**; thiết kế ở [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md). Code đã có giữ trong repo, tắt mặc định (`EW_SIS_CONTRACT_ENABLED`, mặc định `false`). Contract `specs/sis/` vẫn là nguồn tên cột CSV và JSON Schema của validator.
 
 > [!IMPORTANT]
 > **Bỏ khái niệm lớp — [ADR-0095](../adr/ADR-0095-bo-khai-niem-lop-hoc-sinh-theo-khoi.md) (owner chốt 2026-11-21).** EduWorld SIS Contract **1.3.0** bỏ `Class`, `Enrollment`, `ClassPage`, `EnrollmentPage`, op `listClasses`, `listEnrollments`, `Change.entity_kind` `class`/`enrollment`; trường/khối của học sinh lấy từ `Student.school_external_id` + `grade_level`. CSV: `classes.csv`, `enrollments.csv` bị bỏ qua kèm cảnh báo. Issue đối soát `missing_class`, `class_school_mismatch`, `orphan_enrollment`, `multi_school_enrollment`, `grade_mismatch` bị bỏ; login sync dùng `missing_placement` (thiếu trường/khối). Nội dung bên dưới còn nhắc lớp/enrollment/course/learning path/lịch/nhóm học tập sẽ được viết lại ở WP-I1 ([CODE_PLAN §4.2](../12-project/CODE_PLAN_CMS_LMS_FIRST.md#42-kế-hoạch-bỏ-khái-niệm-lớp-adr-0095)); khi mâu thuẫn, ADR-0095 và đoạn này thắng.
 
-**Mục đích & phạm vi.** Nguồn chuẩn cho tích hợp SIS: contract do EduWorld sở hữu, hai cách nhận dữ liệu, chế độ đồng bộ, staging/reconciliation, lỗi, audit. Cách dùng dữ liệu SIS khi đăng nhập ở IDENTITY_MAPPING §3.2.
+**Mục đích & phạm vi.** Nguồn chuẩn cho tích hợp SIS trong phiên bản này: contract do EduWorld sở hữu (làm tên cột CSV), nhập CSV, staging/reconciliation, lỗi, audit. Cách dùng dữ liệu đã nhập khi đăng nhập ở IDENTITY_MAPPING §3.2.
 
 ## 1. Nguyên tắc
 
@@ -14,7 +17,7 @@
 |---|---|---|
 | 1 | **EduWorld sở hữu contract tích hợp (DTO + API).** Mỗi trường cung cấp endpoint triển khai đúng [EduWorld SIS Contract v1](../../specs/sis/eduworld-sis-contract.v1.yaml). EduWorld **không** nhận DTO riêng của từng SIS và **không** viết adapter ánh xạ theo cấu trúc SIS, vì làm vậy sẽ phá vỡ cấu trúc domain | [Confirmed] |
 | 2 | Không giả định SIS cụ thể. Trường dùng SIS nào thì trường (hoặc nhà cung cấp SIS) tự dựng lớp facade theo contract; phần này nằm ngoài EduWorld | [Confirmed] |
-| 3 | Godot và CMS SPA **không bao giờ** gọi SIS. Chỉ adapter SIS của module identity gọi (job `sis-sync` trong profile `worker-jobs`, lookup lúc đăng nhập trong `core-api`; ADR-0074) | [Confirmed] |
+| 3 | Godot và CMS SPA **không bao giờ** gọi SIS. Chỉ adapter SIS của module identity gọi (job `sis-sync` trong profile `worker-jobs`, lookup lúc đăng nhập trong `core-api`; ADR-0074) — cả hai **hoãn** theo ADR-0110, phiên bản này không gọi SIS | [Confirmed] |
 | 4 | SIS là nguồn sự thật cho học sinh, trường, lớp, enrollment và trạng thái tài khoản học sinh (các trường dữ liệu có trong contract). SIS **không** cung cấp giáo viên hay phân công giảng dạy; nhân sự nhà trường được tạo thủ công trên Admin Portal kèm UserRole (ADR-0072) | [Confirmed] / [Confirmed] ADR-0072 |
 | 5 | Contract chỉ chứa trường dữ liệu EduWorld cần (data minimization): không địa chỉ, số điện thoại, phụ huynh, ảnh, điểm SIS | [Confirmed] |
 | 6 | Mọi dữ liệu từ SIS đi qua validate contract → staging → reconciliation → apply, có audit | [Confirmed] |
@@ -27,25 +30,13 @@
 
 | Thành phần | Ai triển khai | Ai gọi | Đặc tả |
 |---|---|---|---|
-| **Pull API** (`/eduworld/v1/...` trên hạ tầng của trường) | Trường / nhà cung cấp SIS | Module identity (binary `worker`) | `paths` trong `specs/sis/eduworld-sis-contract.v1.yaml` |
-| **Push webhook** (tùy chọn) | EduWorld (`POST /internal/sis/webhooks/{connection_id}`) | SIS của trường | `webhooks.sisChanges` trong cùng file |
-| **CSV import** | EduWorld (upload qua CMS) | School Admin | §4.2, cột = tên trường DTO |
+| **Pull API** (hoãn — ADR-0110) (`/eduworld/v1/...` trên hạ tầng của trường) | Trường / nhà cung cấp SIS | Module identity (binary `worker`) | `paths` trong `specs/sis/eduworld-sis-contract.v1.yaml` |
+| **Push webhook** (tùy chọn; hoãn — ADR-0110) | EduWorld (`POST /internal/sis/webhooks/{connection_id}`) | SIS của trường | `webhooks.sisChanges` trong cùng file |
+| **CSV import** | EduWorld (upload qua CMS) | School Admin | §4.3, cột = tên trường DTO |
 
 ### 2.2. Endpoint trường phải cung cấp
 
-| Endpoint | Bắt buộc | Capability |
-|---|---|---|
-| `GET /health` (trả `contract_version`, `capabilities`) | Có | — |
-| `GET /schools` | Có | `full_sync` |
-| `GET /schools/{school_external_id}/academic-years` | Có | `full_sync` |
-| `GET /schools/{id}/classes?academic_year=` | Có | `full_sync` |
-| `GET /schools/{id}/students` | Có | `full_sync` |
-| `GET /schools/{id}/enrollments?academic_year=` | Có | `full_sync` |
-| `GET /changes?since=` | Tùy chọn | `delta` |
-| `GET /schools/{id}/students/lookup?login_username=` | Tùy chọn | `student_lookup` |
-| Gửi `POST` webhook tới EduWorld | Tùy chọn | `webhook` |
-
-Quy ước chung: JSON `snake_case`, phân trang cursor (`data` + `page.next_cursor/has_more`, `limit` ≤ 1000), ngày ISO-8601, lỗi theo RFC 9457, tôn trọng `Retry-After` khi 429. Xác thực: OAuth2 client credentials (khuyến nghị), API key + IP allowlist, mTLS (tùy chọn kết hợp).
+> **Hoãn ([ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md)).** Pull API theo contract không dùng trong phiên bản này. Thiết kế: [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md).
 
 ### 2.3. DTO chính (tóm tắt, chuẩn nằm trong spec)
 
@@ -81,10 +72,11 @@ Enum (`status`, `role`, `subject_code`…) dùng **giá trị của EduWorld**. 
 
 ### 2.6. Onboarding một trường
 
-1. EduWorld cung cấp cho trường: file spec, tài liệu này, **bộ conformance test** và mock server sinh từ spec: Postman collection sinh từ contract (`specs/postman/sis-conformance/`, hướng dẫn trong `README.md` cùng thư mục, chạy bằng Postman CLI) và `sis-mock` (Prism static mock, dữ liệu demo TH Demo A trong `examples` của contract). CI chạy cùng bộ test vào `sis-mock` ở mọi thay đổi `specs/sis/` (F017).
-2. Trường/nhà cung cấp SIS dựng facade theo contract trên môi trường test, chạy conformance test đến khi pass.
-3. Platform Admin tạo `sis_connection` (base URL, phương thức auth, `secret_ref`, `contract_version`, lịch sync), chạy `HealthCheck` + full sync **dry-run**, rồi School Admin duyệt diff.
-4. Bật lịch đồng bộ. Chưa có facade thì dùng `csv_import` song song.
+1. System Admin tạo connection `csv_import` cho tenant của trường và gán trường vào connection (`createSisConnection`, `setSisConnectionSchools` — API gateway nội bộ; connection `csv_import` không có `config`, không có secret).
+2. School Admin (hoặc System Admin) nhập `schools.csv` rồi `students.csv` với **dry-run** trước, xem diff, rồi nhập thật (§4.3).
+3. Xử lý xung đột ở màn "Xung đột đồng bộ" (§6.3). Dữ liệu thay đổi → tải file mới.
+
+> **Hoãn ([ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md)).** Onboarding trường có facade `contract_v1` (conformance kit, `sis-mock`, health check, bật lịch đồng bộ). Thiết kế: [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md).
 
 ## 3. Kiến trúc
 
@@ -115,6 +107,8 @@ flowchart LR
   facade -. webhook push (HMAC) .-> wh
   apply --> kc[Keycloak Admin API\nuser + membership Organization = Tenant\nACCOUNT_PROVISIONING §2.1]
 ```
+
+Trong phiên bản này chỉ nhánh `csv_import` chạy: không Scheduler, không webhook receiver, không client `contract_v1` (ADR-0110; bật lại bằng `EW_SIS_CONTRACT_ENABLED`).
 
 ## 4. Port `SISProvider` và hai cách nhận dữ liệu
 
@@ -165,12 +159,9 @@ func VerifyAndParseWebhook(secret []byte, h http.Header, body []byte, now time.T
 
 Bước `mapping` chỉ chuyển DTO contract → entity domain (`org`, `identity`) theo một bảng ánh xạ cố định do EduWorld viết. Không có mapping cấu hình theo từng SIS (không JSONPath, không field-mapping trong `sis_connections.config`).
 
-### 4.2. `contract_v1`: pull qua HTTP [Confirmed, Phase 1]
+### 4.2. `contract_v1`: pull qua HTTP
 
-- Cấu hình connection: `base_url`, `auth_type` (`oauth2_client_credentials` | `api_key` | `mtls`), `token_url` (nếu OAuth2), `secret_ref`, `contract_version`, `schools[]` (danh sách `school_external_id` thuộc connection).
-- Client giới hạn tốc độ `sis_client_rate`: 10 req/s mỗi connection, timeout 15 s/request, tôn trọng `Retry-After` [Confirmed — Technical Architect 2026-11-16].
-- Mỗi response được validate theo JSON Schema trích từ spec trước khi vào staging (§2.5).
-- Credential theo `auth_type` [Confirmed, F017]: `api_key` = giá trị khóa (header `X-Api-Key`); `oauth2_client_credentials` = JSON `{client_id, client_secret}`, token lấy lại một lần khi hết hạn giữa run; `mtls` = một file PEM chứng chỉ + khóa. Ánh xạ trường: `config.schools[]` = `{school_external_id, school_id}` (chỉ dùng trường đang active trên connection). Webhook dùng `webhook_secret_ref` riêng.
+> **Hoãn ([ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md)).** Provider `contract_v1` không chạy trong phiên bản này. Thiết kế: [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md).
 
 ### 4.3. `csv_import`: cho trường chưa có API [Confirmed, Phase 1]
 
@@ -196,60 +187,17 @@ Luồng (F011): tạo import (`dry_run` mặc định `true`) → presigned PUT 
 
 ## 4.4. Nhận biết SIS nguồn khi đăng nhập (ADR-0046)
 
-- Mỗi connection gắn **một tenant** và **một tập trường** (`sis_connection_schools`); mỗi trường chỉ một connection active. Do đó từ trường của học sinh luôn suy ra đúng một SIS nguồn.
-- Mỗi bản ghi học sinh đồng bộ mang khóa nguồn `(sis_connection_id, student_external_id)` và các khóa đăng nhập lấy từ trường `login` của DTO contract (`username`, `idp_alias` + `idp_subject`) lưu ở `student_login_keys`.
-- Provisioning ghi `identity.sis_identity_links` (nguồn quyết định) và thuộc tính Keycloak `ew_tenant`/`ew_sis_connection`/`ew_external_id` (chỉ gợi ý) — [ACCOUNT_PROVISIONING §2](ACCOUNT_PROVISIONING.md).
-- Verify khi đăng nhập dựa trên dữ liệu đã đồng bộ; SIS chỉ được gọi theo các nhánh của **login sync** (§4.5, ADR-0061). Thuật toán nhận diện: [IDENTITY_MAPPING §3.2](IDENTITY_MAPPING.md).
-- Sync phát hiện học sinh `inactive/suspended/transferred_out` → cập nhật trạng thái → phiên sau bị chặn và phiên hiện tại bị thu hồi (event `user.access_revoked`).
+- Học sinh nhập từ CSV mang khóa nguồn `(sis_connection_id, student_external_id)` của connection `csv_import` phục vụ trường; provisioning ghi `identity.sis_identity_links` ([ACCOUNT_PROVISIONING §2](ACCOUNT_PROVISIONING.md)). Thuật toán nhận diện: [IDENTITY_MAPPING §3.2](IDENTITY_MAPPING.md).
+- Verify khi đăng nhập chỉ dựa trên dữ liệu **đã nhập**; phiên bản này không gọi SIS lúc đăng nhập.
+- File CSV đổi trạng thái học sinh sang `inactive/suspended/transferred_out` → phiên sau bị chặn và phiên hiện tại bị thu hồi (event `user.access_revoked`).
+
+> **Hoãn ([ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md)).** On-demand lookup (ADR-0046 mục 4) không chạy. Thiết kế: [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md).
 
 ## 4.5. Đồng bộ khi đăng nhập — login sync (ADR-0061)
 
-Mục tiêu: học sinh thuộc SIS luôn có trong database EduWorld đủ dữ liệu game cần hiển thị (trường, lớp, khối, thông tin theo DTO contract) ngay khi vào game, mà không biến SIS thành điểm nghẽn ở giờ cao điểm (ADR-0045). Login sync **bổ sung** cho full/delta/webhook (§5), không thay thế.
+Trong phiên bản này (`EW_SIS_CONTRACT_ENABLED = false`) đăng nhập game **không gọi SIS**: học sinh có trường/khối hiệu lực từ dữ liệu đã nhập → tiếp tục; thiếu → `403 NO_ACTIVE_ENROLLMENT` (`missing_placement`, ADR-0095). Không tra cứu chặn, không xếp job `login_refresh`. `login_events.sis_connection_id` vẫn được ghi (ADR-0046 mục 8). Bootstrap trả trường, khối, tỉnh/thành từ module identity.
 
-| Nhánh | Điều kiện (tại `POST /api/v1/auth/game/login`, sau khi Keycloak xác thực) | Hành vi | Đăng nhập |
-|---|---|---|---|
-| **A. Đủ & mới** | Có `synced_students` + enrollment active + trường + lớp; `last_synced_at` trong `sis_login_refresh_after_hours` (mặc định 24 giờ) | Không gọi SIS | Tiếp tục ngay |
-| **B. Thiếu dữ liệu bắt buộc** | Lần đầu đăng nhập, hoặc chưa có trường/khối hiệu lực (ADR-0095) | **Blocking lookup**: `GET /schools/{school_external_id}/students/lookup` của đúng connection (ADR-0046), timeout `sis_login_sync_timeout_ms` (3.000 ms) → contract validator → reconciliation → apply (cùng pipeline §6) | Có lớp → tiếp tục; vẫn thiếu lớp → `NO_ACTIVE_ENROLLMENT` + `reconciliation_issue` `missing_class`; SIS lỗi/timeout/không có capability `student_lookup` → dùng dữ liệu đồng bộ gần nhất, nếu vẫn thiếu → `NO_ACTIVE_ENROLLMENT` |
-| **C. Có nhưng cũ** | Đủ dữ liệu nhưng `last_synced_at` cũ hơn ngưỡng | **Refresh nền**: đặt job `login_refresh` vào JetStream work-queue `IDENTITY_SIS_JOBS` (khóa gộp trùng `student:<sis_connection_id>:<student_external_id>`, `Nats-Msg-Id` chống trùng trong 10 phút) | Tiếp tục ngay bằng dữ liệu hiện có |
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant G as Godot
-  participant ID as module identity
-  participant DB as eduworld_identity
-  participant Q as NATS IDENTITY_SIS_JOBS
-  participant SIS as SIS của trường
-  participant SVC as game/learning/competition/chat
-  G->>ID: POST /auth/game/login
-  ID->>DB: synced_students + enrollment + school + class
-  alt A. Đủ và mới
-    ID-->>G: bootstrap (trường, khối)
-  else B. Thiếu dữ liệu bắt buộc
-    ID->>SIS: students/lookup (timeout 3 s, giới hạn đồng thời theo connection)
-    alt Có kết quả hợp lệ
-      SIS-->>ID: Student DTO
-      ID->>DB: validate → reconcile → apply (+ outbox)
-      ID-->>G: bootstrap
-    else Lỗi, timeout hoặc vẫn chưa có trường/khối hiệu lực
-      ID-->>G: 403 NO_ACTIVE_ENROLLMENT (missing_placement)
-    end
-  else C. Có nhưng cũ
-    ID->>Q: job login_refresh (gộp trùng)
-    ID-->>G: bootstrap (dữ liệu hiện có)
-    Q->>ID: worker xử lý job
-    ID->>SIS: students/lookup
-    ID->>DB: validate → reconcile → apply (+ outbox)
-  end
-  DB-->>SVC: student.synced / student.placement_changed / school.synced qua NATS → ref.*
-```
-
-- **Bootstrap trả về trường, khối, tỉnh/thành từ module identity** (không còn lớp — ADR-0095), nên lần đăng nhập đầu hiển thị đúng ngay; các module khác cập nhật projection `ref.students`, `ref.schools` qua event ([DATABASE_DESIGN §2.17](../07-backend/DATABASE_DESIGN.md)).
-- **Bảo vệ khi tải cao:** tối đa `sis_login_sync_concurrency` (20) lookup đồng thời mỗi connection; vượt giới hạn hoặc circuit breaker connection đang mở → nhánh B dùng dữ liệu đồng bộ gần nhất (nếu đủ) hoặc trả `NO_ACTIVE_ENROLLMENT` kèm thông điệp "thử lại sau ít phút"; nhánh C chỉ xếp job. Không có retry đồng bộ trên đường đăng nhập.
-- **Circuit breaker theo connection** (`sis_login_sync_breaker`): 5 lookup lỗi liên tiếp mở mạch 30 giây [Confirmed]; khi mở, nhánh B xử lý như vượt giới hạn.
-- **Quan sát:** metric `eduworld_sis_login_sync_total{branch,result}` (`branch` = `fresh`/`blocking`/`background`; `result` = `ok`/`timeout`/`error`/`missing_placement`/`throttled`), `eduworld_sis_login_sync_duration_seconds`; cảnh báo khi tỷ lệ `timeout` nhánh B > 5% trong 10 phút ([MONITORING](../11-operations/MONITORING.md)).
-- `login_events.sis_connection_id` và kết quả sync được ghi lại (ADR-0046 mục 8).
-- Phạm vi dữ liệu đúng DTO contract (ADR-0021); không lấy trường ngoài contract.
+> **Hoãn ([ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md)).** Tra cứu chặn (nhánh B), làm mới nền (nhánh C), giới hạn đồng thời và circuit breaker của login sync. Thiết kế: [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md).
 
 ### 4.6. Ánh xạ trường SIS vào danh mục trường và tỉnh/thành (ADR-0060)
 
@@ -262,15 +210,11 @@ sequenceDiagram
 
 | Chế độ | Khi nào | Phạm vi | Ghi chú |
 |---|---|---|---|
-| Full sync | Hằng đêm 01:00 ICT [Confirmed]; đầu năm học; theo yêu cầu admin | Toàn bộ trường của connection | Phát hiện xóa (bản ghi biến mất) → đánh dấu `missing_in_source`, **không xóa ngay**; sau 2 lần full sync liên tiếp vẫn thiếu → đề xuất deactivate (`deactivation_review`); vượt `sis_missing_review_ratio` (5%) hai lần liên tiếp → một issue `deactivation_review` cấp trường. Import CSV có file học sinh được coi là full của trường |
-| Delta sync | Mỗi 15 phút giờ hành chính [Confirmed], khi trường khai báo capability `delta` | `ListChanges(since)` (`GET /changes`); 410 → full sync | Watermark lưu `sis.sis_connections.delta_watermark` sau khi apply thành công |
-| Webhook | Real-time khi SIS hỗ trợ | Thay đổi đơn lẻ | Endpoint `/internal/sis/webhooks/{connection_id}` chỉ trên gateway nội bộ/allowlist IP; payload `ChangeBatch` theo contract; xác thực HMAC + timestamp ±5 phút + chống replay theo `delivery_id` (`ew:identity:sis:wh:nonce:<id>` TTL 10 phút); đẩy vào JetStream work-queue `IDENTITY_SIS_JOBS`, xử lý như delta |
-| CSV import | Thủ công | File | Như §4.3 |
-| On-demand lookup | Lần đầu đăng nhập qua IdP mà không tìm thấy trong dữ liệu đã đồng bộ (ADR-0046) | 1 học sinh | Chỉ gọi **đúng các connection** của các trường thuộc tenant xác định được, có capability `student_lookup`; gọi **song song**, timeout 3 s mỗi connection; kết quả vẫn qua contract validator + reconciliation trước khi tạo link |
+| CSV import | Thủ công | File | Như §4.3. File học sinh được coi là full của trường: bản ghi biến mất → `missing_in_source`, **không xóa ngay**; sau 2 lần nhập liên tiếp vẫn thiếu → đề xuất deactivate (`deactivation_review`); vượt `sis_missing_review_ratio` (5%) hai lần liên tiếp → một issue `deactivation_review` cấp trường |
 
-| Login sync | Mỗi lần học sinh đăng nhập (§4.5, ADR-0061) | 1 học sinh | Nhánh B blocking (thiếu dữ liệu) hoặc nhánh C nền (dữ liệu cũ > 24 giờ); không phải SyncRun, không giữ lock connection |
+Một connection chỉ có một run chạy tại một thời điểm (Valkey lock `ew:identity:sis:lock:<connection_id>`, TTL 10 phút, gia hạn heartbeat).
 
-Một connection chỉ có một SyncRun chạy tại một thời điểm (Valkey lock `ew:identity:sis:lock:<connection_id>`, TTL 10 phút, gia hạn heartbeat).
+> **Hoãn ([ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md)).** Full sync theo lịch, delta sync, webhook, on-demand lookup và login sync. Thiết kế: [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md).
 
 ## 6. Staging & reconciliation
 
@@ -348,16 +292,10 @@ Quyền sở hữu trường: SIS sở hữu `full_name`, `student_code`, `date_
 
 | Lỗi | Phân loại | Xử lý |
 |---|---|---|
-| Timeout, 5xx, network | Transient | Retry theo `sis_retry_backoff`: exponential backoff + jitter 1 s, 2 s, 4 s… tối đa 6 lần; tôn trọng `Retry-After` |
-| 429 | Rate limit | Backoff theo header; giảm concurrency của client `contract_v1` |
-| 401/403 | Credential | Dừng run, `status=failed`, cảnh báo ops + School Admin; connection `status=auth_error` |
 | Payload sai schema | Data | Ghi `sync_record_errors`, tiếp tục bản ghi khác |
 | Lỗi apply DB | Bug/ràng buộc | Rollback lô, ghi lỗi, tiếp tục lô sau; > 10% lô lỗi → dừng run (`sis_contract_violation_threshold`) |
-| Webhook xử lý lỗi | — | Giữ trong JetStream work-queue `IDENTITY_SIS_JOBS` (ack sau khi xử lý xong), redeliver sau 5 phút, tối đa 5 lần → `DLQ_IDENTITY` (`ew.dlq.identity.sis_jobs`); job chờ lock của connection giao lại sau 30 giây, không tính vào DLQ |
-| 410 khi delta | Watermark hết hạn | Run delta `failed` (`SIS_WATERMARK_EXPIRED`, không tính circuit breaker), watermark giữ nguyên, xếp một full sync `trigger = fallback_full` |
-| `has_more` không kèm `next_cursor` mới | Contract | Dừng run `failed` (`SIS_PAGINATION_INVALID`), không lặp vô hạn |
 
-Circuit breaker cho mỗi connection (`sis_circuit_breaker`): 5 run liên tiếp thất bại → tạm dừng lịch, chỉ chạy khi admin kích hoạt lại. Các giá trị trong mục này [Confirmed — Technical Architect 2026-11-16].
+> **Hoãn ([ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md)).** Lỗi và retry của client `contract_v1` (timeout, 429, 401/403, 410, phân trang) và webhook, circuit breaker theo connection. Thiết kế: [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md).
 
 ## 8. Audit & quan sát
 
@@ -373,6 +311,7 @@ Circuit breaker cho mỗi connection (`sis_circuit_breaker`): 5 run liên tiếp
   - `eduworld_sis_http_requests_total{connection,operation,status}` (client `contract_v1`, `status` = `2xx`/`4xx`/`429`/`5xx`/`error`)
   - `eduworld_sis_webhook_total{result}` (`accepted`/`replay`/`unauthorized`/`not_found`/`invalid`/`unavailable`)
   - `eduworld_sis_sync_runs_skipped_total{connection,reason}` (`locked`/`not_active`/`circuit_open`)
+  - Metric của client `contract_v1`, webhook và lịch (`eduworld_sis_http_requests_total`, `eduworld_sis_webhook_total`, `eduworld_sis_sync_runs_skipped_total`) không phát sinh khi phần này hoãn (ADR-0110).
 - Dashboard CMS cho School Admin: lần đồng bộ gần nhất, số lỗi, danh sách issue cần xử lý.
 
 ## 9. Bảo mật
@@ -392,21 +331,19 @@ Circuit breaker cho mỗi connection (`sis_circuit_breaker`): 5 run liên tiếp
 | POST | `/api/v1/sis/imports` | system_admin (`X-Tenant-Id` tenant đích) |
 | POST | `/api/v1/sis/connections` | system_admin (`X-Tenant-Id`, Idempotency-Key; `csv_import` hoặc `contract_v1`) |
 | PATCH | `/api/v1/sis/connections/{connection_id}` | system_admin (JSON Merge Patch, If-Match; kích hoạt lại chạy health check) |
-| POST | `/api/v1/sis/connections/{connection_id}:health-check` | system_admin |
-| POST | `/api/v1/sis/connections/{connection_id}/sync-runs` | school_admin (scope trường, `school_id` bắt buộc), system_admin (Idempotency-Key; `dry_run`) |
+| POST | `/api/v1/sis/connections/{connection_id}:health-check` | system_admin — hoãn (ADR-0110, health check của `contract_v1`) |
+| POST | `/api/v1/sis/connections/{connection_id}/sync-runs` (hoãn — ADR-0110, đồng bộ ngay của `contract_v1`) | school_admin (scope trường, `school_id` bắt buộc), system_admin (Idempotency-Key; `dry_run`) |
 | GET | `/api/v1/sis/connections/{connection_id}/sync-runs` · `/api/v1/sis/runs/{run_id}` · `/errors` | school_admin |
 | PUT | `/api/v1/admin/sis/connections/{connection_id}/schools` | system_admin (bảng nối `sis_connection_schools`) |
 | GET | `/api/v1/schools/{school_id}/reconciliation-issues` (gateway public, `listSchoolReconciliationIssues`) | school_admin, tenant_admin (scope trường; `tenant.sis.read`) |
 | POST | `/api/v1/schools/{school_id}/reconciliation-issues/{issue_id}:resolve` (gateway public, `resolveSchoolReconciliationIssue`; `fixed_in_source`/`ignore`, `reason` bắt buộc, Idempotency-Key) | school_admin (scope trường; `tenant.sis.import`, audit `sis.reconciliation_issue.resolved`) |
 | GET | `/api/v1/sis/reconciliation-issues` (gateway nội bộ) | system_admin (`platform.sis_connection.manage`, lọc `tenant_ids`) |
 | POST | `/api/v1/sis/reconciliation-issues/{id}:resolve` (gateway nội bộ) | system_admin (audit) |
-| POST | `/internal/sis/webhooks/{connection_id}` | SIS (HMAC), chỉ mạng nội bộ/allowlist |
+| POST | `/internal/sis/webhooks/{connection_id}` | SIS (HMAC), chỉ mạng nội bộ/allowlist — hoãn (ADR-0110): không mount khi `EW_SIS_CONTRACT_ENABLED = false` |
 
 ## 11. Kiểm thử
 
 - Contract validator: fixture hợp lệ và vi phạm cho từng DTO (thiếu trường bắt buộc, sai enum, trường lạ), CSV mẫu cùng tên cột với DTO.
-- Mock SIS server sinh từ `specs/sis/eduworld-sis-contract.v1.yaml` dùng làm môi trường test cho worker; cùng bộ conformance test được giao cho trường để kiểm tra facade của họ.
-- Fake SIS server (httptest) mô phỏng phân trang, 429, 5xx, webhook có/không chữ ký hợp lệ.
 - Kịch bản: import lần đầu; import lại không đổi (0 update); đổi lớp; chuyển trường cùng org/khác org; học sinh biến mất; dữ liệu lỗi một dòng; webhook replay bị chặn.
-- Nhận biết SIS nguồn (ADR-0046): hai SIS cùng gửi `student_external_id = HS-0001` cho hai học sinh khác nhau → hai bản ghi, hai link, không nhầm; đăng nhập IdP khớp 0/1/2 bản ghi; lookup timeout ở một connection không chặn connection khác; chuyển trường giữa hai SIS giữ nguyên User và dữ liệu (TC-AUTH-030…035 trong [TEST_STRATEGY](../12-project/TEST_STRATEGY.md)).
 - Hiệu năng: full sync 50.000 học sinh trong < 15 phút [Confirmed].
+- Phần hoãn (mock/fake SIS server, nhận biết SIS nguồn qua lookup): [SIS_CONTRACT_SYNC](../99-deferred/SIS_CONTRACT_SYNC.md) §8.

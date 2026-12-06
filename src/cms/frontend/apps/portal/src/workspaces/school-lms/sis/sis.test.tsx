@@ -20,6 +20,18 @@ const pickFile = async (name = 'hoc_sinh.csv') => {
   fireEvent.change(input, { target: { files: [new File(['student_external_id,username\nHS001,hs.an.3a\n'], name, { type: 'text/csv' })] } });
 };
 
+describe('Nhập CSV vẫn trong phạm vi khi SIS hoãn (ADR-0110)', () => {
+  it('a School Admin with tenant.sis.import opens /school-lms/sis-sync: menu "Nhập CSV", tabs "Nhập CSV" and "Xung đột đồng bộ", no SIS connection call', async () => {
+    const { backend } = await renderSchoolLms('/school-lms/sis-sync');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nhập CSV' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Nhập CSV' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Xung đột đồng bộ' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Tải lên và nhập' })).toBeInTheDocument();
+    expect(screen.queryByText('Đồng bộ SIS/CSV')).toBeNull();
+    expect(backend.requests.some((r) => r.path.startsWith('/sis/'))).toBe(false);
+  });
+});
+
 describe('Nhập CSV', () => {
   it('create (Idempotency-Key) → PUT presigned URL without Authorization → progress counts (F052-AC-08, F052-AC-09)', async () => {
     const storage = vi.fn(async () => new Response(null, { status: 200 }));

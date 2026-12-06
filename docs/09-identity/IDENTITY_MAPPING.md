@@ -1,6 +1,6 @@
 # Identity Mapping
 
-> Trạng thái: Draft · Phiên bản: 0.5 · Owner: Identity & Security Engineer · Cập nhật: 2026-11-17 (ADR-0074: Principal resolve qua facade trong tiến trình, saga gọi facade platform) · 2026-11-16 (ADR-0086: vào lại game bằng refresh token)
+> Trạng thái: Draft · Phiên bản: 0.5 · Owner: Identity & Security Engineer · Cập nhật: 2026-12-06 (ADR-0110: login sync và lookup SIS khi đăng nhập hoãn) · 2026-11-17 (ADR-0074: Principal resolve qua facade trong tiến trình, saga gọi facade platform) · 2026-11-16 (ADR-0086: vào lại game bằng refresh token)
 > Liên quan: [DOMAIN_MODEL §2](../06-architecture/DOMAIN_MODEL.md) · [KEYCLOAK_SSO](KEYCLOAK_SSO.md) · [ACCOUNT_PROVISIONING](ACCOUNT_PROVISIONING.md) · [MULTITENANCY](../06-architecture/MULTITENANCY.md) · ADR-0005, ADR-0006, ADR-0008, ADR-0026
 
 > [!IMPORTANT]
@@ -147,7 +147,7 @@ func (r *Resolver) Resolve(ctx context.Context, tok VerifiedToken) (*Principal, 
 
 Sau khi có User, module identity đọc `identity.sis_identity_links` đang `active` của user (cache 60 s cùng Principal) và kiểm tra bản ghi SIS đã đồng bộ tương ứng còn `active`, không `inactive/suspended/transferred_out`, có enrollment active, trường thuộc tenant của phiên. Không đạt → mã lỗi tương ứng ở §4.1 (`ACCOUNT_DEACTIVATED`, `ACCOUNT_LOCKED`, `NO_ACTIVE_ENROLLMENT`, `TENANT_MISMATCH`). Học sinh tenant chung không có link SIS nên bỏ qua bước này. `sis_connection_id` đã dùng để verify được ghi vào `identity.login_events` và `game.login_events` (chỉ ID).
 
-**Login sync (ADR-0061):** bước kiểm tra này đồng thời chọn nhánh đồng bộ — **A** đủ dữ liệu và mới (không gọi SIS), **B** thiếu trường/lớp/enrollment (lookup blocking ≤ 3 s rồi mới kết luận `NO_ACTIVE_ENROLLMENT`), **C** dữ liệu cũ hơn 24 giờ (đăng nhập ngay, job làm mới nền). Chi tiết, sequence và giới hạn tải: [SIS_INTEGRATION §4.5](SIS_INTEGRATION.md). Bootstrap trả về trường (tên song ngữ, tỉnh/thành), lớp, khối do module identity đọc trực tiếp, không chờ projection của module khác.
+**Login sync (ADR-0061) — hoãn trong phiên bản này ([ADR-0110](../adr/ADR-0110-hoan-tich-hop-sis-khoi-phien-ban-nay-giu-nhap-csv.md)):** với `EW_SIS_CONTRACT_ENABLED = false` (mặc định) bước kiểm tra này **không gọi SIS** — thiếu trường/khối hiệu lực trong dữ liệu đã nhập CSV → `NO_ACTIVE_ENROLLMENT`; không xếp job làm mới. Thiết kế khi bật lại: bước kiểm tra này đồng thời chọn nhánh đồng bộ — **A** đủ dữ liệu và mới (không gọi SIS), **B** thiếu trường/lớp/enrollment (lookup blocking ≤ 3 s rồi mới kết luận `NO_ACTIVE_ENROLLMENT`), **C** dữ liệu cũ hơn 24 giờ (đăng nhập ngay, job làm mới nền). Chi tiết, sequence và giới hạn tải: [SIS_INTEGRATION §4.5](SIS_INTEGRATION.md). Bootstrap trả về trường (tên song ngữ, tỉnh/thành), lớp, khối do module identity đọc trực tiếp, không chờ projection của module khác.
 
 ### 3.1. Cache
 
@@ -171,7 +171,7 @@ Cache chỉ tối ưu; nguồn sự thật là PostgreSQL. Valkey lỗi → đ�
 | 1 | **Đã từng đăng nhập** (có ExternalIdentity) | `(iss, sub)` → User → `sis_identity_links` active → `sis_connection_id` + `student_external_id`; verify như §3.0 |
 | 2 | **Lần đầu, tài khoản do EduWorld cấp từ SIS** (username/password — cách duy nhất trong Release 1.0) | Tài khoản Keycloak được tạo từ dữ liệu SIS nên đã có ExternalIdentity + `sis_identity_links` từ lúc provisioning ([ACCOUNT_PROVISIONING §2](ACCOUNT_PROVISIONING.md)); xử lý như #1 |
 | 3 | **Ngoài Release 1.0 (ADR-0063)** — **Lần đầu qua IdP của trường/đơn vị** (Google/Microsoft, JIT) | Tenant lấy từ claim `organization` (tenant đã chọn) hoặc Organization gắn IdP → các connection của các trường trong tenant (`sis.sis_connection_schools`) → tìm `sis.student_login_keys` theo `(idp_alias, idp_subject)` của token, rồi theo `username` nếu SIS cung cấp → xử lý theo số kết quả (bảng dưới) |
-| 4 | **Không thấy trong dữ liệu đã đồng bộ** | Nếu connection của các trường trong tenant có capability `student_lookup` → gọi `GET /schools/{school_external_id}/students/lookup` của **đúng các SIS đó**, song song, timeout 3 s mỗi connection. Kết quả qua contract validator + reconciliation rồi mới tạo link. Không có lookup hoặc vẫn không thấy → mục "0 kết quả" |
+| 4 | **Không thấy trong dữ liệu đã đồng bộ** | **Hoãn (ADR-0110): phiên bản này không lookup, xử lý như mục "0 kết quả".** Khi bật lại: nếu connection của các trường trong tenant có capability `student_lookup` → gọi `GET /schools/{school_external_id}/students/lookup` của **đúng các SIS đó**, song song, timeout 3 s mỗi connection. Kết quả qua contract validator + reconciliation rồi mới tạo link. Không có lookup hoặc vẫn không thấy → mục "0 kết quả" |
 
 | Số kết quả khớp | Xử lý |
 |---|---|

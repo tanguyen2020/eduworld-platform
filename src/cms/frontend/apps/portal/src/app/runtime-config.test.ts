@@ -50,6 +50,16 @@ describe('loadRuntimeConfig', () => {
     expect(err.missing).toEqual(['apiInternalBaseUrl', 'principalCacheTtlSeconds']);
   });
 
+  it('sisContractEnabled (ADR-0110) is off unless the key is true; VITE_SIS_CONTRACT_ENABLED in development', async () => {
+    expect((await loadRuntimeConfig(okFetch(FILE_CONFIG), {}, false)).sisContractEnabled).toBeUndefined();
+    for (const v of [false, 'false', 'yes', 1]) {
+      expect((await loadRuntimeConfig(okFetch({ ...FILE_CONFIG, sisContractEnabled: v }), {}, false)).sisContractEnabled).toBeUndefined();
+    }
+    expect((await loadRuntimeConfig(okFetch({ ...FILE_CONFIG, sisContractEnabled: true }), {}, false)).sisContractEnabled).toBe(true);
+    expect((await loadRuntimeConfig(notFound, { ...ENV, VITE_SIS_CONTRACT_ENABLED: 'true' })).sisContractEnabled).toBe(true);
+    expect((await loadRuntimeConfig(notFound, ENV)).sisContractEnabled).toBeUndefined();
+  });
+
   it('the example config of the repository is complete and has no OIDC key (ADR-0091)', () => {
     const example = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../public/config.example.json'), 'utf8'));
     expect(Array.isArray(validateRuntimeConfig(example))).toBe(false);

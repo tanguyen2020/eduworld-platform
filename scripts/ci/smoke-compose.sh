@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 DC=(docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.app.yml -f deploy/compose/docker-compose.observability.yml)
 fail=0
 
-for s in postgres valkey nats keycloak apisix mailpit floci cdn sis-mock; do
+for s in postgres valkey nats keycloak apisix mailpit floci cdn; do # sis-mock: opt-in profile sis (ADR-0110)
   h=$("${DC[@]}" ps --format '{{.Service}} {{.Health}}' "$s" 2>/dev/null | awk '{print $2}')
   if [ "$h" = healthy ]; then echo "ok   - $s healthy"; else echo "FAIL - $s health=${h:-missing}"; fail=1; fi
 done

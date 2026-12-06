@@ -20,6 +20,9 @@ const ENV_KEYS: Record<Key, string> = {
 };
 /** Optional keys (F079-AC-17): absent leaves the feature off; present must be a valid URL. */
 const OPTIONAL_URL_KEYS = { gamePreviewUrl: 'VITE_GAME_PREVIEW_URL' } as const;
+/** Optional switch (ADR-0110, CONFIG_DEFAULTS `sis_contract_enabled`): only `true` (or "true") turns the deferred SIS screens on. */
+const SIS_CONTRACT_ENV = 'VITE_SIS_CONTRACT_ENABLED';
+const optionalTrue = (v: unknown): boolean => v === true || v === 'true';
 
 const optionalUrl = (v: unknown): string | undefined | null => {
   if (v === undefined || v === null || v === '') return undefined;
@@ -66,6 +69,7 @@ export function validateRuntimeConfig(raw: unknown): RuntimeConfig | string[] {
   if (bad.length) return bad;
   return {
     ...(preview ? { gamePreviewUrl: preview } : {}),
+    ...(optionalTrue(obj.sisContractEnabled) ? { sisContractEnabled: true } : {}),
     apiBaseUrl: String(obj.apiBaseUrl).replace(/\/+$/, ''),
     apiInternalBaseUrl: String(obj.apiInternalBaseUrl).replace(/\/+$/, ''),
     env: String(obj.env),
@@ -80,6 +84,7 @@ function fromEnv(env: Env): RuntimeConfig | string[] {
   const raw: Record<string, unknown> = {};
   for (const k of KEYS) raw[k] = env[ENV_KEYS[k]];
   raw.gamePreviewUrl = env[OPTIONAL_URL_KEYS.gamePreviewUrl];
+  raw.sisContractEnabled = env[SIS_CONTRACT_ENV];
   const r = validateRuntimeConfig(raw);
   return Array.isArray(r) ? r.map((k) => (k === 'gamePreviewUrl' ? OPTIONAL_URL_KEYS.gamePreviewUrl : ENV_KEYS[k as Key])) : r;
 }

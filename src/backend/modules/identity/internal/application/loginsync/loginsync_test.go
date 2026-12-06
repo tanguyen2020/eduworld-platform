@@ -109,7 +109,7 @@ var now = time.Date(2026, 11, 20, 7, 0, 0, 0, time.UTC)
 func fixture(st write.LoginState) (LoginSync, *fakeState, *fakeLookup, *fakeApply, *fakeJobs, *fakeMetrics) {
 	fs := &fakeState{st: &st}
 	fl, fa, fj, fm := &fakeLookup{}, &fakeApply{state: fs}, &fakeJobs{}, &fakeMetrics{seen: map[string]int{}}
-	return LoginSync{UoW: uow{}, State: fs, Lookup: fl, Apply: fa, Jobs: fj, Metrics: fm, Guard: NewGuard(20, 5, 30*time.Second),
+	return LoginSync{ContractEnabled: true, UoW: uow{}, State: fs, Lookup: fl, Apply: fa, Jobs: fj, Metrics: fm, Guard: NewGuard(20, 5, 30*time.Second),
 		Clock: func() time.Time { return now }}, fs, fl, fa, fj, fm
 }
 
@@ -217,5 +217,34 @@ func TestNotASisStudent(t *testing.T) {
 	fs.st = nil
 	if res, err := s.Ensure(context.Background(), uuid.New()); err != nil || res.Branch != BranchFresh || fl.calls.Load() != 0 {
 		t.Fatalf("no link = %+v %v", res, err)
+	}
+}
+
+// ADR-0110: with the SIS calls off (EW_SIS_CONTRACT_ENABLED default false) the login never calls the SIS: stale data
+// queues no login_refresh, a student without an effective school/grade gets NO_ACTIVE_ENROLLMENT from the imported
+// data alone, the SIS connection is still returned for login_events, and a queued login_refresh job is dropped.
+func TestContractDisabledCallsNoSIS(t *testing.T) {
+	conn := uuid.New()
+	s, _, fl, _, fj, _ := fixture(write.LoginState{ConnectionID: conn, ExternalID: "HS-1", Placed: true, LastSyncedAt: synced(25 * time.Hour),
+		StudentLookup: true, SchoolExternalID: "TH"})
+	s.ContractEnabled = false
+	res, err := s.Ensure(context.Background(), uuid.New())
+	if err != nil || res.Branch != BranchFresh || len(fj.jobs) != 0 || fl.calls.Load() != 0 || res.SisConnectionID == nil || *res.SisConnectionID != conn {
+		t.Fatalf("stale, contract off = %+v %v jobs=%d calls=%d", res, err, len(fj.jobs), fl.calls.Load())
+	}
+
+	s2, _, fl2, fa2, _, _ := fixture(write.LoginState{ConnectionID: conn, StudentLookup: true, SchoolExternalID: "TH"})
+	s2.ContractEnabled = false
+	fa2.enroll = true // a lookup would place the student: it must not happen
+	res, err = s2.Ensure(context.Background(), uuid.New())
+	var pe *problem.Error
+	if !errors.As(err, &pe) || pe.Code != problem.NoActiveEnrollment || res.Outcome != ResultMissingPlacement || fl2.calls.Load() != 0 || fa2.calls != 0 {
+		t.Fatalf("unplaced, contract off = %+v %v calls=%d apply=%d", res, err, fl2.calls.Load(), fa2.calls)
+	}
+
+	s3, _, fl3, fa3, _, _ := fixture(write.LoginState{ConnectionID: conn, ExternalID: "HS-1", Placed: true, StudentLookup: true, SchoolExternalID: "TH"})
+	s3.ContractEnabled = false
+	if err := s3.Refresh(context.Background(), port.LoginRefreshJob{ConnectionID: conn, StudentExternalID: "HS-1"}); err != nil || fl3.calls.Load() != 0 || fa3.calls != 0 {
+		t.Fatalf("refresh, contract off = %v calls=%d apply=%d", err, fl3.calls.Load(), fa3.calls)
 	}
 }

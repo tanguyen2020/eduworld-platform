@@ -55,10 +55,10 @@ env: ## Copy every .env.example to .env (root, backend modules) if missing
 	@for f in .env.example $(BACKEND)/modules/*/.env.example; do [ -f "$$f" ] || continue; t="$${f%.example}"; [ -f "$$t" ] || cp "$$f" "$$t"; done
 
 # ---------- infrastructure ----------
-.PHONY: up down reset up-obs up-mock up-chaos down-chaos
-up: ## Start infrastructure (postgres valkey nats keycloak apisix apisix-internal mailpit floci s3-init cdn sis-mock)
+.PHONY: up down reset up-obs up-mock up-sis up-chaos down-chaos
+up: ## Start infrastructure (postgres valkey nats keycloak apisix apisix-internal mailpit floci s3-init cdn)
 	bash scripts/dev/check-docker.sh
-	$(DC) up -d --wait postgres valkey nats keycloak apisix apisix-internal mailpit floci cdn sis-mock
+	$(DC) up -d --wait postgres valkey nats keycloak apisix apisix-internal mailpit floci cdn
 	$(DC) up s3-init
 
 down: ## Stop every container
@@ -70,6 +70,9 @@ reset: ## Stop and delete volumes and ./data (local only)
 
 up-mock: ## Start the labelled Prism MOCK API for the game client on :4011 (profile mock, F060-AC-20; not a backend)
 	$(DC) --profile mock up -d --wait api-mock
+
+up-sis: ## Start sis-mock on :4010 (profile sis; SIS contract_v1 is deferred — ADR-0110, also set EW_SIS_CONTRACT_ENABLED=true)
+	$(DC) --profile sis up -d --wait sis-mock
 
 up-obs: ## Start observability (otel-collector, Prometheus, Grafana, Loki, Tempo)
 	$(DC) --profile obs up -d --wait
