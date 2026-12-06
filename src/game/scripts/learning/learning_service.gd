@@ -445,13 +445,20 @@ func review() -> AttemptReviewModel:
 	return AttemptReviewModel.from_dict(result.body())
 
 
-## Coroutine: a lesson shown read-only as a worked example (F063-AC-17). Empty on failure.
+## Coroutine: a lesson shown read-only as a worked example (F063-AC-17, F149). Empty on failure. A refused lesson
+## (`404` for a learning material target, F149-1) never touches the attempt being played: only the error code and
+## trace id are kept, and a revoked session still goes through `access_denied`.
 func get_lesson(lesson_id: String) -> Dictionary:
 	if not Uuid.is_valid(lesson_id):
 		return {}
 	var result: ApiResult = await _send(ApiRequest.make_get(PATH_LESSON % lesson_id))
 	if not result.ok:
-		_failed(result)
+		if result.status == 403 and result.code in ACCESS_DENIED_CODES:
+			_failed(result)
+		else:
+			last_error_code = result.code if not result.code.is_empty() else ApiResult.CODE_INVALID_RESPONSE
+			last_status = result.status
+			last_trace_id = result.trace_id
 		return {}
 	return result.body()
 

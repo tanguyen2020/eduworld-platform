@@ -1653,6 +1653,18 @@ msgstr "Wardrobe"
 msgid "ui.wardrobe.wear_preset"
 msgstr "Wear outfit {n}"
 
+msgid "ui.worked_example.problem"
+msgstr "Problem"
+
+msgid "ui.worked_example.step"
+msgstr "Step {n}/{total}"
+
+msgid "ui.worked_example.think"
+msgstr "Have a think:"
+
+msgid "ui.worked_example.unavailable"
+msgstr "This example is not ready yet. Please come back later!"
+
 msgid "ui.world.action.inspect"
 msgstr "Look closer"
 

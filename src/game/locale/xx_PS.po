@@ -5630,6 +5630,18 @@ msgstr "[!! Ŵáŕđŕöƀë ~~~~ !!]"
 msgid "ui.wardrobe.wear_preset"
 msgstr "[!! Ŵëáŕ öüţƒïţ {n} ~~~~~~ !!]"
 
+msgid "ui.worked_example.problem"
+msgstr "[!! Pŕöƀĺëɱ ~~~ !!]"
+
+msgid "ui.worked_example.step"
+msgstr "[!! Šţëþ {n}/{total} ~~~~~~~ !!]"
+
+msgid "ui.worked_example.think"
+msgstr "[!! Ĥávë á ţĥïñķ: ~~~~~~ !!]"
+
+msgid "ui.worked_example.unavailable"
+msgstr "[!! Ţĥïš ëxáɱþĺë ïš ñöţ ŕëáđý ýëţ. Pĺëášë çöɱë ƀáçķ ĺáţëŕ! ~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.world.action.inspect"
 msgstr "[!! Ĺööķ çĺöšëŕ ~~~~~ !!]"
 

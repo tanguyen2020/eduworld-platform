@@ -38,6 +38,8 @@ class AnswerFeedback:
 	var math_assets: Array[MathAssetRefModel] = []
 	## Lesson / learning material id of a worked example (F063-AC-17), empty when none.
 	var worked_example_ref: String = ""
+	## `id` of the worked_example block the question points at (F149-AC-06/08), empty when none or invalid.
+	var worked_example_block_id: String = ""
 
 	static func from_dict(data: Dictionary) -> AnswerFeedback:
 		var f: AnswerFeedback = AnswerFeedback.new()
@@ -46,6 +48,10 @@ class AnswerFeedback:
 		f.math_assets = MathAssetRefModel.list_from(data.get("math_assets"))
 		var ref: Variant = data.get("worked_example_ref")
 		f.worked_example_ref = ref as String if ref is String and Uuid.is_valid(ref as String) else ""
+		var block: Variant = data.get("worked_example_block_id")
+		var valid_block: bool = block is String and not f.worked_example_ref.is_empty() \
+				and RegEx.create_from_string(WorkedExample.ID_PATTERN).search(block as String) != null
+		f.worked_example_block_id = block as String if valid_block else ""
 		return f
 
 

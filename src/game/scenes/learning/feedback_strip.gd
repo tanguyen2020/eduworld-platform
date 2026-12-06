@@ -5,7 +5,8 @@ extends VBoxContainer
 ## exists. When FeedbackTiming hides the verdict (`is_correct`/`feedback`/`explanation` null) it only says the answer
 ## was saved — it never shows right/wrong. Display only: nothing here is computed.
 
-signal worked_example_requested(lesson_id: String)
+## F149: `block_id` is `feedback.worked_example_block_id` (empty: the overlay opens the first example).
+signal worked_example_requested(lesson_id: String, block_id: String)
 signal math_failed()
 
 ## F096-AC-15 / F097: tick and cross in a coloured disc (design/icons/game; the shipped fonts have no ✓/✗). A wrong
@@ -15,6 +16,7 @@ const ICON_INCORRECT: Texture2D = preload("res://resources/ui/icons/verdict_try.
 
 var result: ResponseResultModel = null
 var worked_example_ref: String = ""
+var worked_example_block_id: String = ""
 
 @onready var _verdict_panel: PanelContainer = %VerdictPanel
 @onready var _icon: TextureRect = %Icon
@@ -35,6 +37,7 @@ func _ready() -> void:
 func clear() -> void:
 	result = null
 	worked_example_ref = ""
+	worked_example_block_id = ""
 	visible = false
 
 
@@ -49,6 +52,7 @@ func show_result(graded: ResponseResultModel, math: MathSvgCache) -> void:
 		_verdict.text = "ui.feedback.correct" if graded.is_correct else "ui.feedback.incorrect"
 	var fb: ResponseResultModel.AnswerFeedback = graded.feedback
 	worked_example_ref = fb.worked_example_ref if fb != null else ""
+	worked_example_block_id = fb.worked_example_block_id if fb != null else ""
 	_worked.visible = not worked_example_ref.is_empty()
 	_saved.visible = not graded.has_feedback_content()
 	_feedback.visible = fb != null and not fb.text.is_empty()
@@ -90,4 +94,4 @@ func _fill(label: RichTextLabel, text: String, formulas: Array[MathAssetRefModel
 
 func _on_worked_pressed() -> void:
 	if not worked_example_ref.is_empty():
-		worked_example_requested.emit(worked_example_ref)
+		worked_example_requested.emit(worked_example_ref, worked_example_block_id)

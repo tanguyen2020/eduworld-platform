@@ -6,6 +6,9 @@ extends PanelContainer
 ## F097 (F096-3): when the renderer draws the stem on screen (`stem_on_screen`), that stem IS the caption — this panel
 ## never repeats it; it only plays the clip (auto-play, key `R`, the "Đọc to" button of the question card).
 
+## The clip played to its end (F149: the worked example overlay reads the next part).
+signal playback_finished()
+
 const BUS: StringName = &"Voice"
 ## Speaker icons of design/icons/game (F096-AC-15: no emoji, the Web build has no emoji font).
 const ICON_SOUND: Texture2D = preload("res://resources/ui/icons/sound_on.svg")
@@ -29,7 +32,7 @@ func _ready() -> void:
 	_icon.custom_minimum_size = Vector2.ONE * UiTokens.COMPONENT_ICON_SIZE
 	_replay.pressed.connect(replay)
 	# F137-AC-07: the music lowers while the voice speaks.
-	_player.finished.connect(func() -> void: AudioDirector.voice_finished(self))
+	_player.finished.connect(_on_player_finished)
 	visible = false
 
 
@@ -52,6 +55,11 @@ func replay() -> void:
 		_player.play()
 		AudioDirector.voice_started(self)
 	_render()
+
+
+func _on_player_finished() -> void:
+	AudioDirector.voice_finished(self)
+	playback_finished.emit()
 
 
 func stop() -> void:

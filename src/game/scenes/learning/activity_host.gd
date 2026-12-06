@@ -80,6 +80,8 @@ var _double_tap: bool = false
 ## layout asks for one more, at most BALANCE_MAX_PASSES in a row).
 var _balance_frames: int = 0
 var _balance_passes: int = 0
+## F149: a worked example lesson is being loaded (a second press waits for it).
+var _worked_loading: bool = false
 
 @onready var _exit: Button = %Exit
 @onready var _title: Label = %Title
@@ -111,7 +113,7 @@ var _balance_passes: int = 0
 @onready var _exit_confirm: PanelContainer = %ExitConfirm
 @onready var _continue: Button = %Continue
 @onready var _pause: Button = %Pause
-@onready var _worked: PanelContainer = %WorkedExample
+@onready var _worked: Control = %WorkedExample
 
 
 func _ready() -> void:
@@ -427,10 +429,20 @@ func _on_hint_requested() -> void:
 				_hints.call("show_error")
 
 
-func _on_worked_example_requested(lesson_id: String) -> void:
+## F149: one `getLesson` per press (no retry loop); a refused lesson opens the friendly "not available" state and
+## the button works again once the overlay is closed (F149-AC-12).
+func _on_worked_example_requested(lesson_id: String, block_id: String = "") -> void:
+	if _worked_loading:
+		return
+	_worked_loading = true
 	var lesson: Dictionary = await service.get_lesson(lesson_id)
-	if not lesson.is_empty() and visible:
-		_worked.call("open_lesson", lesson, context)
+	_worked_loading = false
+	if not visible:
+		return
+	if lesson.is_empty():
+		_worked.call("show_unavailable", context)
+	else:
+		_worked.call("open_lesson", lesson, context, block_id)
 
 
 func _on_math_failed() -> void:

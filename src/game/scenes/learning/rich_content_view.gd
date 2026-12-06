@@ -10,6 +10,8 @@ const MATH_SCENE: PackedScene = preload("res://scenes/learning/math/MathInline.t
 
 ## Theme variation of paragraph labels (F097: `StemLabel` for a question stem); empty = default Label.
 var label_variation: StringName = &""
+## F149: signed URL of an image `media_ref` when the content is not a question item (worked example: `media[]`).
+var media_lookup: Callable = Callable()
 var formulas: Array[MathInline] = []
 var images: Array[TextureRect] = []
 
@@ -50,7 +52,12 @@ func _add_block(block: Dictionary, ctx: RendererContext, item: QuestionRenderMod
 				view.math_failed.connect(_on_math_failed)
 				view.show_formula(formula, ctx.math)
 		"image":
-			var url: String = item.media_url(String(block.get("media_ref", ""))) if item != null else ""
+			var ref: String = String(block.get("media_ref", ""))
+			var url: String = ""
+			if item != null:
+				url = item.media_url(ref)
+			elif media_lookup.is_valid():
+				url = String(media_lookup.call(ref))
 			var rect: TextureRect = TextureRect.new()
 			rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
 			rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

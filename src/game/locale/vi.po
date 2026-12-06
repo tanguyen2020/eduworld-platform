@@ -1653,6 +1653,18 @@ msgstr "Tủ đồ"
 msgid "ui.wardrobe.wear_preset"
 msgstr "Mặc bộ {n}"
 
+msgid "ui.worked_example.problem"
+msgstr "Đề bài"
+
+msgid "ui.worked_example.step"
+msgstr "Bước {n}/{total}"
+
+msgid "ui.worked_example.think"
+msgstr "Em thử nghĩ:"
+
+msgid "ui.worked_example.unavailable"
+msgstr "Ví dụ này chưa xem được. Em quay lại sau nhé!"
+
 msgid "ui.world.action.inspect"
 msgstr "Xem kỹ"
 

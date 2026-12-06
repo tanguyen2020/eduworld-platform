@@ -76,6 +76,9 @@ const SCREENS: PackedStringArray = [
 	# F148 (F148-AC-11): the third-person camera at the Hub south edge (lake opening, back to the invisible boundary wall)
 	# and against the north wall of the south-west house zoomed in to 4 m.
 	"hub_edge_south", "hub_edge_house",
+	# F149 (F149-AC-15): the worked example overlay after a wrong answer — problem + step 1, the last step with the
+	# self-explain prompt, and "not available yet" when getLesson is refused.
+	"worked_example_step1", "worked_example_last", "worked_example_unavailable",
 ]
 ## F138: TEST-ONLY looks of the students around the player in `hub_crowd` (catalog codes; display only).
 const CROWD: Array = [
@@ -814,6 +817,36 @@ func _screen_activity_incorrect() -> Node:
 	for i: int in 10:
 		await get_tree().process_frame
 	return host
+
+
+## F149: a wrong answer, then "Xem ví dụ giải từng bước" with the getLesson example (`lesson` = {} → `404`).
+func _worked_example(lesson: Dictionary, steps: int) -> Node:
+	var host: Control = await _screen_activity_incorrect() as Control
+	if lesson.is_empty():
+		_harness.http.reply(LearningFixtures.ROUTE_LESSON, 404, LearningFixtures.problem(404, "NOT_FOUND"))
+	else:
+		_harness.http.reply(LearningFixtures.ROUTE_LESSON, 200, lesson)
+	var cdn: String = (AppState.services as ServiceLocator).math_svg.cdn_base_url
+	_harness.http.reply_bytes("GET %s/math/*" % cdn, 200, LearningFixtures.math_svg())
+	await host.call("_on_worked_example_requested", LearningFixtures.LESSON_ID, "we_mul_bags")
+	var overlay: Control = host.get_node("%WorkedExample") as Control
+	for i: int in steps:
+		overlay.call("next_step")
+	for i: int in 20:
+		await get_tree().process_frame
+	return host
+
+
+func _screen_worked_example_step1() -> Node:
+	return await _worked_example(LearningFixtures.lesson_with_examples(), 0)
+
+
+func _screen_worked_example_last() -> Node:
+	return await _worked_example(LearningFixtures.lesson_with_examples(), 2)
+
+
+func _screen_worked_example_unavailable() -> Node:
+	return await _worked_example({}, 0)
 
 
 ## F097: a hint revealed by Mây.

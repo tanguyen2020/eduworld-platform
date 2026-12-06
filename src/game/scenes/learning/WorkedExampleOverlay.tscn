@@ -1,48 +1,182 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/learning/worked_example_overlay.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/learning/RichContentView.tscn" id="2_rich"]
+[ext_resource type="PackedScene" path="res://scenes/learning/VoiceOverPlayer.tscn" id="3_voice"]
+[ext_resource type="Texture2D" path="res://resources/ui/icons/sound_on.svg" id="4_sound"]
+[ext_resource type="Texture2D" path="res://resources/ui/icons/next_light.svg" id="5_next"]
+[ext_resource type="Script" path="res://scenes/ui/components/cloudy_mascot.gd" id="6_mascot"]
 
-[node name="WorkedExampleOverlay" type="PanelContainer"]
+[node name="WorkedExampleOverlay" type="Control"]
 visible = false
-anchors_preset = -1
-anchor_left = 0.15
-anchor_top = 0.15
-anchor_right = 0.85
-anchor_bottom = 0.85
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Box" type="VBoxContainer" parent="."]
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"Scrim"
+
+[node name="Card" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.05
+anchor_top = 0.04
+anchor_right = 0.95
+anchor_bottom = 0.96
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"FormCard"
+
+[node name="Box" type="VBoxContainer" parent="Card"]
+layout_mode = 2
+theme_type_variation = &"FormBox"
+
+[node name="Header" type="VBoxContainer" parent="Card/Box"]
 layout_mode = 2
 
-[node name="Heading" type="Label" parent="Box"]
+[node name="Heading" type="Label" parent="Card/Box/Header"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "ui.feedback.worked_example"
+autowrap_mode = 3
 
-[node name="Title" type="Label" parent="Box"]
+[node name="Title" type="Label" parent="Card/Box/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 auto_translate_mode = 2
 autowrap_mode = 3
 
-[node name="Scroll" type="ScrollContainer" parent="Box"]
+[node name="Scroll" type="ScrollContainer" parent="Card/Box"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Body" type="Label" parent="Box/Scroll"]
+[node name="Steps" type="VBoxContainer" parent="Card/Box/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"FormBox"
+
+[node name="Problem" type="PanelContainer" parent="Card/Box/Scroll/Steps"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"QuestionCard"
+
+[node name="ProblemBox" type="VBoxContainer" parent="Card/Box/Scroll/Steps/Problem"]
+layout_mode = 2
+
+[node name="ProblemTag" type="Label" parent="Card/Box/Scroll/Steps/Problem/ProblemBox"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"SectionTag"
+text = "ui.worked_example.problem"
+
+[node name="ProblemView" parent="Card/Box/Scroll/Steps/Problem/ProblemBox" instance=ExtResource("2_rich")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Summary" type="Label" parent="Card/Box/Scroll/Steps"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 auto_translate_mode = 2
 autowrap_mode = 3
 
-[node name="Close" type="Button" parent="Box"]
+[node name="Unavailable" type="HBoxContainer" parent="Card/Box/Scroll/Steps"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ToolbarBox"
+
+[node name="Mascot" type="Control" parent="Card/Box/Scroll/Steps/Unavailable"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6_mascot")
+bubble_tail = false
+compact = true
+mood = 2
+
+[node name="UnavailableText" type="Label" parent="Card/Box/Scroll/Steps/Unavailable"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"InstructionLabel"
+text = "ui.worked_example.unavailable"
+autowrap_mode = 3
+
+[node name="Think" type="PanelContainer" parent="Card/Box/Scroll/Steps"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SpeechBubble"
+
+[node name="ThinkBox" type="VBoxContainer" parent="Card/Box/Scroll/Steps/Think"]
+layout_mode = 2
+
+[node name="ThinkTag" type="Label" parent="Card/Box/Scroll/Steps/Think/ThinkBox"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"SectionTag"
+text = "ui.worked_example.think"
+
+[node name="ThinkView" parent="Card/Box/Scroll/Steps/Think/ThinkBox" instance=ExtResource("2_rich")]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 8
+
+[node name="Bar" type="HBoxContainer" parent="Card/Box"]
+layout_mode = 2
+theme_type_variation = &"ToolbarBox"
+
+[node name="SpeakerIcon" type="TextureRect" parent="Card/Box/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_sound")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ReadAloud" type="Button" parent="Card/Box/Bar"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SecondaryButton"
+icon = ExtResource("4_sound")
+text = "ui.activity_player.read_aloud"
+
+[node name="Spacer" type="Control" parent="Card/Box/Bar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Close" type="Button" parent="Card/Box/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_type_variation = &"SecondaryButton"
 text = "ui.common.close"
+
+[node name="Next" type="Button" parent="Card/Box/Bar"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+icon = ExtResource("5_next")
+text = "ui.activity_player.next"
+icon_alignment = 2
+
+[node name="Voice" parent="." instance=ExtResource("3_voice")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+stem_on_screen = true

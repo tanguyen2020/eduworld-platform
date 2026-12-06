@@ -5430,6 +5430,18 @@ msgstr ""
 msgid "ui.wardrobe.wear_preset"
 msgstr ""
 
+msgid "ui.worked_example.problem"
+msgstr ""
+
+msgid "ui.worked_example.step"
+msgstr ""
+
+msgid "ui.worked_example.think"
+msgstr ""
+
+msgid "ui.worked_example.unavailable"
+msgstr ""
+
 msgid "ui.world.action.inspect"
 msgstr ""
 

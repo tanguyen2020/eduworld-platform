@@ -116,6 +116,20 @@ static func lesson() -> Dictionary:
 	}
 
 
+## F149: the `getLesson` example of the contract (openapi/Lesson.json): one worked example "we_mul_bags" with the
+## problem, 3 steps (step 2 has a formula), a self-explain prompt and the signed audio of the problem and step 1.
+## The example's `math_ref` carries a placeholder hash, so the formula points at the committed test SVG (MATH_SHA)
+## for MathSvgCache's hash check.
+static func lesson_with_examples() -> Dictionary:
+	var lesson: Dictionary = _json("Lesson")
+	for ex: Variant in lesson.get("worked_examples", []):
+		for step: Variant in (ex as Dictionary).get("steps", []):
+			for block: Variant in ((step as Dictionary).get("content", {}) as Dictionary).get("blocks", []):
+				if String((block as Dictionary).get("type", "")) == "math":
+					(block as Dictionary)["math_ref"] = "math/%s.svg" % MATH_SHA
+	return lesson
+
+
 static func math_svg() -> PackedByteArray:
 	return FileAccess.get_file_as_bytes(MATH_SVG_PATH)
 
