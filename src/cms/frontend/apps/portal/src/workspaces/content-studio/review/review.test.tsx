@@ -4,10 +4,17 @@
 //   field comments (`field_comments[]`, OQ F054-1) · AC-14 bulk approval: one Idempotency-Key per item, result per item
 //   incl. the author's own version · OQ F054-1 the author sees the comments of the latest rejection in the editor.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { contentAccount, P, renderPublishing, stopPortals, TENANT_CONTENT_PERMS, TENANTS, tenantUser, type MockPublishing } from '../../../test/publishing-harness';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { tenantFilterStore } from '../../../shell/tenantFilterStore';
+import { contentAccount, findDialog, findInPage, P, pageContent, preloadWorkspaces, renderPublishing, stopPortals, TENANT_CONTENT_PERMS, TENANTS, tenantUser, type MockPublishing } from '../../../test/publishing-harness';
 
-afterEach(() => stopPortals());
+// the Content Studio chunk, cold, kept the first test on the page skeleton past 30 s under load (TEST_STRATEGY §3)
+beforeAll(() => preloadWorkspaces('content_studio'));
+
+afterEach(() => {
+  stopPortals();
+  tenantFilterStore.reset();
+});
 
 const A = TENANTS.thDemoA.tenant_id;
 const ME = '0193a4d2-1111-7000-8000-0000000000e0'; // sub of tenantUser()
@@ -33,7 +40,7 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     const req = backend.calls('GET', '/cms/learning/review-tasks')[0]!;
     expect(req.search).not.toContain('tenant_ids');
     expect(req.headers['x-tenant-id']).toBe(A);
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Luồng duyệt' }));
+    fireEvent.mouseDown(pageContent().getByRole('combobox', { name: 'Luồng duyệt' }));
     expect(await screen.findByTitle('Của trường / đơn vị')).toBeInTheDocument();
     expect(screen.queryByTitle('Nội dung EduWorld')).toBeNull();
     fireEvent.click(screen.getByLabelText('Giao cho tôi'));
@@ -44,8 +51,8 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     const { backend } = await renderPublishing(`/content-studio/reviews/question/${P(101)}/2`, { account: tenantUser(), setup: (m) => seed(m) });
     expect(await screen.findByTestId('version-diff')).toHaveTextContent('So sánh v1 → v2');
     expect(screen.getByTestId('preview-panel')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Từ chối' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Từ chối phiên bản v2' });
+    fireEvent.click(await findInPage('button', { name: 'Từ chối' }));
+    const dialog = await findDialog('Từ chối phiên bản v2');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Từ chối' }));
     expect(await within(dialog).findByText('Bắt buộc nhập lý do.')).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText('Lý do từ chối'), { target: { value: 'Đáp án chưa đúng' } });
@@ -83,13 +90,21 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     const base = contentAccount('sa.admin', null, perms, '0193a4d2-1111-7000-8000-000000000003');
     const account = { ...base, perms: { ...base.perms, [A]: { workspaces: ['content_studio' as const], permissions: perms } } };
     const { backend } = await renderPublishing('/content-studio/reviews', { account, setup: (m) => seed(m) });
-    fireEvent.click(await screen.findByRole('button', { name: 'Câu 1' }));
+    // "Tất cả tenant" (no tenant_ids) = the platform_learning lane only (ADMIN_PORTAL §2.5 exception (a), API_DESIGN
+    // "Tenant (đọc)", listContentReviewTasks): the tenant tasks are listed once a tenant is picked in the filter
+    expect(await findInPage('button', { name: 'Bài platform' })).toBeInTheDocument();
+    expect(pageContent().queryByRole('button', { name: 'Câu 1' })).toBeNull();
+    const queue = () => backend.calls('GET', '/cms/learning/review-tasks');
+    expect(queue().every((r) => !r.search.includes('tenant_ids') && !r.headers['x-tenant-id'])).toBe(true);
+    tenantFilterStore.set([A]); // the System Admin picks TH Demo A in the topbar tenant filter
+    fireEvent.click(await findInPage('button', { name: 'Câu 1' }));
+    expect(queue().some((r) => r.search.includes(`tenant_ids=${A}`) && !r.headers['x-tenant-id'])).toBe(true);
     expect(await screen.findByTestId('review-task')).toBeInTheDocument();
     const path = `/cms/learning/content/question/${P(101)}/versions/2`;
-    const reads = backend.calls('GET', path);
-    expect(reads.length).toBeGreaterThan(0);
-    expect(reads.every((r) => r.headers['x-tenant-id'] === A)).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Duyệt' }));
+    await waitFor(() => expect(backend.calls('GET', path).length).toBeGreaterThan(0));
+    expect(backend.calls('GET', path).every((r) => r.headers['x-tenant-id'] === A)).toBe(true);
+    // Duyệt shows once the principal is known (reviewer ≠ author)
+    fireEvent.click(await findInPage('button', { name: 'Duyệt' }));
     await waitFor(() => expect(backend.calls('POST', `${path}:transition`)).toHaveLength(1));
     expect(backend.calls('POST', `${path}:transition`)[0]!.headers['x-tenant-id']).toBe(A);
   });
@@ -97,7 +112,7 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
   it('AC-13: the author of the version gets no decision buttons', async () => {
     await renderPublishing(`/content-studio/reviews/question/${P(103)}/2`, { account: tenantUser(), setup: (m) => seed(m) });
     expect(await screen.findByText('Bạn là tác giả của phiên bản này nên không thể duyệt.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Duyệt' })).toBeNull();
+    expect(pageContent().queryByRole('button', { name: 'Duyệt' })).toBeNull();
   });
 
   it('AC-14: bulk approval — one Idempotency-Key per item, result per item, own version refused', async () => {
@@ -105,8 +120,8 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     await screen.findByText('Câu 3');
     const table = screen.getByText('Câu 1').closest('table')!;
     fireEvent.click(within(table).getAllByRole('checkbox')[0]!); // select all
-    fireEvent.click(screen.getByRole('button', { name: 'Duyệt hàng loạt (3)' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Duyệt 3 nội dung' });
+    fireEvent.click(pageContent().getByRole('button', { name: 'Duyệt hàng loạt (3)' }));
+    const dialog = await findDialog('Duyệt 3 nội dung');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Duyệt 3 nội dung' }));
     const results = within(dialog).getByTestId('bulk-results');
     await waitFor(() => expect(results.querySelectorAll('[data-result="ok"]')).toHaveLength(2));
@@ -129,8 +144,8 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     await screen.findByText('Câu 51');
     const table = screen.getByText('Câu 1').closest('table')!;
     fireEvent.click(within(table).getAllByRole('checkbox')[0]!);
-    fireEvent.click(screen.getByRole('button', { name: 'Duyệt hàng loạt (51)' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Duyệt 51 nội dung' });
+    fireEvent.click(pageContent().getByRole('button', { name: 'Duyệt hàng loạt (51)' }));
+    const dialog = await findDialog('Duyệt 51 nội dung');
     expect(within(dialog).getByText('Mỗi lần duyệt tối đa 50 nội dung.')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Duyệt 51 nội dung' })).toBeDisabled();
     expect(backend.requests.filter((r) => r.path.endsWith(':transition'))).toHaveLength(0);
@@ -145,8 +160,8 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
     };
     // the reviewer rejects with one field comment
     const { mock } = await renderPublishing(`/content-studio/reviews/question_set/${QS}/1`, { account: tenantUser(), setup });
-    fireEvent.click(await screen.findByRole('button', { name: 'Từ chối' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Từ chối phiên bản v1' });
+    fireEvent.click(await findInPage('button', { name: 'Từ chối' }));
+    const dialog = await findDialog('Từ chối phiên bản v1');
     fireEvent.change(within(dialog).getByLabelText('Lý do từ chối'), { target: { value: 'Chưa đủ câu' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Thêm ghi chú theo trường' }));
     fireEvent.change(await within(dialog).findByRole('combobox', { name: 'Trường 1' }), { target: { value: '/definition/items' } });
@@ -174,8 +189,8 @@ describe('Hàng đợi duyệt (F054 US2)', () => {
   it('AC-30: below 768 px the queue is a list of cards and a task can still be decided', async () => {
     await renderPublishing('/content-studio/reviews', { account: tenantUser(), width: 390, setup: (m) => seed(m) });
     expect(await screen.findByTestId('responsive-cards')).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: 'Câu 2' }));
-    expect(await screen.findByRole('button', { name: 'Duyệt' })).toBeInTheDocument();
+    fireEvent.click(await findInPage('button', { name: 'Câu 2' }));
+    expect(await findInPage('button', { name: 'Duyệt' })).toBeInTheDocument();
     expect(screen.getByText('Tác vụ này cần màn hình lớn hơn')).toBeInTheDocument(); // the diff only
   });
 });

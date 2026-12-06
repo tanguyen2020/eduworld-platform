@@ -10,12 +10,14 @@
 //   AC-13 reviewer without write: no Lưu / Gửi duyệt; 403 PERMISSION_DENIED message; AC-33 action turned off → disabled
 //   AC-25 out of Release 1 (owner 2026-11-22): no translation export/import buttons
 import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { clearUnsavedChangesForTest } from '../../../session/unsavedChangesGuard';
-import { MockPortalBackend, problem, renderPortal, setViewportWidth, stopPortals, TENANTS } from '../../../test/portal-harness';
+import { findDialog, MockPortalBackend, pageContent, preloadWorkspaces, problem, renderPortal, setViewportWidth, stopPortals, TENANTS } from '../../../test/portal-harness';
 import { MockContentBackend, U } from '../../../test/mock-content';
 
-// the first test loads the whole Content Studio chunk (F053 + F054 screens) on a throttled CPU: 30 s for async queries
+// the Content Studio chunk (F053 + F054 screens), cold, was transformed inside the first test's findBy* on a loaded
+// CPU: load it before the first render (TEST_STRATEGY §3); 30 s for async queries on a throttled CPU
+beforeAll(() => preloadWorkspaces('content_studio'));
 configure({ asyncUtilTimeout: 30_000 });
 
 afterEach(() => {
@@ -49,11 +51,14 @@ function setup(account: string, versions: Parameters<MockContentBackend['addQues
   return { backend, content };
 }
 
-const btn = (name: string) => screen.queryAllByText(name).map((e) => e.closest('button')).find(Boolean) ?? null;
-const findBtn = async (name: string) => {
-  await screen.findAllByText(name);
-  return btn(name)!;
-};
+// buttons of the editor page only (not the header / sidebar menu): see pageContent in the portal harness
+const btn = (name: string) => pageContent().queryAllByText(name).map((e) => e.closest('button')).find(Boolean) ?? null;
+const findBtn = (name: string) =>
+  waitFor(() => {
+    const b = btn(name);
+    if (!b) throw new Error(`no button ${name}`);
+    return b;
+  });
 
 describe('QuestionEditorPage', () => {
   it('AC-08: published version is read only; "Tạo bản nháp từ v1" creates v2 (draft, editable)', async () => {
@@ -106,7 +111,7 @@ describe('QuestionEditorPage', () => {
     expect(tr.headers['idempotency-key']).toBeTruthy();
     content.fail.push({ method: 'POST', path: /:publish$/, response: () => problem(500, 'INTERNAL'), once: true });
     fireEvent.click(await findBtn('Xuất bản ngay'));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findDialog();
     fireEvent.click(within(dialog).getByText('Xuất bản').closest('button')!);
     await waitFor(() => expect(backend.requests.filter((r) => r.path.endsWith(':publish'))).toHaveLength(1));
     fireEvent.click(within(dialog).getByText('Xuất bản').closest('button')!);
@@ -181,7 +186,7 @@ describe('QuestionEditorPage', () => {
     const { backend } = setup('cm.noidung', [{ status: 'draft', body: body({ stem: { blocks: [{ type: 'image', alt: 'Hình' }] } }) }]);
     await renderPortal({ url: `/content-studio/question-bank/${Q}`, backend });
     fireEvent.click((await findBtn('Tải lên')));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await findDialog();
     const file = new File([new Uint8Array([1, 2, 3])], 'tam-giac.png', { type: 'image/png' });
     fireEvent.change(within(dialog).getByLabelText('Tệp'), { target: { files: [file] } });
     fireEvent.click(within(dialog).getByText('Tải lên').closest('button')!);

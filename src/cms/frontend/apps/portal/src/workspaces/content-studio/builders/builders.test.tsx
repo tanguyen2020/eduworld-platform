@@ -4,8 +4,12 @@
 //   AC-23 draft saved with If-Match; CONTENT_NOT_EDITABLE → read only + "Tạo bản nháp" · AC-28 reviewer cannot create
 //   · AC-27 import: formula errors by row before sending, dry run with row errors, real run.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { P, problem, renderPublishing, stopPortals, tenantUser, TENANT_CONTENT_PERMS, type MockPublishing } from '../../../test/publishing-harness';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { findInPage, P, pageContent, preloadWorkspaces, problem, renderPublishing, stopPortals, tenantUser, TENANT_CONTENT_PERMS, type MockPublishing } from '../../../test/publishing-harness';
+
+// the Content Studio chunk, cold, was transformed inside the first test's findBy* on a loaded CPU: load it before the
+// first render (TEST_STRATEGY §3)
+beforeAll(() => preloadWorkspaces('content_studio'));
 
 afterEach(() => {
   stopPortals();
@@ -47,7 +51,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
     fireEvent.change(within(blocks).getByLabelText('Mã hoạt động của khối 3'), { target: { value: P(77) } });
     fireEvent.click(within(blocks).getByRole('button', { name: 'Đưa khối 3 lên' }));
     expect(within(blocks).getByText('Khối 2 · Hoạt động')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    fireEvent.click(pageContent().getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(backend.calls('POST', '/cms/learning/lessons')).toHaveLength(1));
     const body = backend.calls('POST', '/cms/learning/lessons')[0]!.body as { blocks: { kind: string; required?: boolean }[]; math_assets: unknown[]; completion_rule: string; title: unknown };
     expect(body.blocks.map((b) => b.kind)).toEqual(['rich_text', 'activity', 'worked_example']);
@@ -73,7 +77,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
     fireEvent.change(screen.getByLabelText('Tổng điểm'), { target: { value: '12' } });
     expect(await screen.findAllByText('Tổng điểm của ma trận (10) khác tổng điểm đề (12).')).not.toHaveLength(0);
     fireEvent.change(screen.getByLabelText('Tổng điểm'), { target: { value: '10' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Sinh đề mẫu' }));
+    fireEvent.click(pageContent().getByRole('button', { name: 'Sinh đề mẫu' }));
     expect(await screen.findByText('Ngân hàng câu hỏi không đủ câu theo ma trận.')).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector(`[data-cell="${LO2}:2"]`)?.getAttribute('data-insufficient')).toBe('true'));
     expect(screen.getByText('Ngân hàng không đủ câu cho các ô tô đỏ; giảm số câu hoặc bổ sung câu hỏi.')).toBeInTheDocument();
@@ -98,7 +102,7 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
     expect(within(list).getByText('Câu 3 · …' + Q3.slice(-8))).toBeInTheDocument();
     expect(screen.getByTestId('fixed-totals')).toHaveTextContent('Tổng: 3 câu · 4 điểm (cần 4)');
     expect(document.querySelector('[data-cell]')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Đưa câu 3 lên' }));
+    fireEvent.click(pageContent().getByRole('button', { name: 'Đưa câu 3 lên' }));
     fireEvent.change(screen.getByLabelText('Tổng điểm'), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText('Điểm câu 1'), { target: { value: '2' } });
     await waitFor(() => expect(backend.calls('PATCH', `/cms/learning/assessment-blueprints/${BP}/versions/1`).length).toBeGreaterThan(0), { timeout: 60_000 });
@@ -122,16 +126,16 @@ describe('Question Set / Lesson / Blueprint builders (F054 US4)', () => {
       },
     });
     fireEvent.change(await screen.findByLabelText('Thời lượng dự kiến (phút)'), { target: { value: '20' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Lưu' }));
+    fireEvent.click(await findInPage('button', { name: 'Lưu' }));
     expect((await screen.findAllByText('Phiên bản này không còn sửa được. Hãy tạo bản nháp mới.')).length).toBeGreaterThan(0);
-    fireEvent.click(await screen.findByRole('button', { name: 'Tạo bản nháp từ phiên bản v1' }));
+    fireEvent.click(await findInPage('button', { name: 'Tạo bản nháp từ phiên bản v1' }));
     await waitFor(() => expect(backend.calls('POST', `/cms/learning/lessons/${L}/versions`)).toHaveLength(1));
     stopPortals();
     document.body.innerHTML = '';
     const reviewer = TENANT_CONTENT_PERMS.filter((p) => p !== 'learning_content.write');
     await renderPublishing('/content-studio/lessons', { account: tenantUser(reviewer) });
-    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Tạo mới' })).toBeNull();
+    expect(await findInPage('heading', { level: 1 })).toBeInTheDocument();
+    expect(pageContent().queryByRole('button', { name: 'Tạo mới' })).toBeNull();
   });
 });
 
@@ -150,7 +154,7 @@ describe('Nhập câu hỏi (F054-AC-27)', () => {
     const issues = await screen.findByTestId('import-math-issues');
     expect(within(issues).getByText('Công thức dùng lệnh bị cấm')).toBeInTheDocument();
     expect(within(issues.querySelector('tbody')!).getByText('3')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tải lên và chạy thử' })).toBeDisabled();
+    expect(pageContent().getByRole('button', { name: 'Tải lên và chạy thử' })).toBeDisabled();
     expect(backend.calls('POST', '/cms/media:presign-upload')).toHaveLength(0);
   });
 
@@ -167,7 +171,7 @@ describe('Nhập câu hỏi (F054-AC-27)', () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([csv], 'cau-hoi.csv', { type: 'text/csv' })] } });
     expect(await screen.findByTestId('import-math-summary')).toHaveTextContent('Đã đọc 2 dòng, 1 công thức, 0 lỗi');
-    fireEvent.click(screen.getByRole('button', { name: 'Tải lên và chạy thử' }));
+    fireEvent.click(pageContent().getByRole('button', { name: 'Tải lên và chạy thử' }));
     const report = await screen.findByTestId('import-report', {}, { timeout: 60_000 });
     expect(report).toHaveTextContent('Chưa tạo bản nháp nào');
     expect(within(screen.getByTestId('import-server-errors')).getByText('LO9 không tồn tại')).toBeInTheDocument();
@@ -182,14 +186,14 @@ describe('Nhập câu hỏi (F054-AC-27)', () => {
     expect(text.slice(0, text.indexOf(String.fromCharCode(10)))).toContain('math_assets');
     expect(text).toContain('<svg');
     expect(backend.calls('POST', '/cms/learning/imports')[0]!.body).toMatchObject({ kind: 'questions_csv', dry_run: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Chạy thật (tạo bản nháp)' }));
+    fireEvent.click(pageContent().getByRole('button', { name: 'Chạy thật (tạo bản nháp)' }));
     expect(await screen.findByText(/đã tạo 18 bản nháp/, {}, { timeout: 60_000 })).toBeInTheDocument();
     const runs = backend.calls('POST', '/cms/learning/imports');
     expect(runs).toHaveLength(2);
     expect(runs[1]!.body).toMatchObject({ dry_run: false });
     expect(runs[0]!.headers['idempotency-key']).not.toBe(runs[1]!.headers['idempotency-key']);
     // Ant Design clears the button loading state in a passive effect after the "done" render: wait for it (no race)
-    expect(await screen.findByRole('button', { name: 'Chạy thật (tạo bản nháp)' })).toBeDisabled();
+    expect(await findInPage('button', { name: 'Chạy thật (tạo bản nháp)' })).toBeDisabled();
   });
 
   it('import needs ≥ 1024 px (AC-30)', async () => {

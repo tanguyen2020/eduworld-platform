@@ -268,7 +268,12 @@ export class MockPublishing {
       if (!perms.includes('learning_content.review')) return problem(403, 'PERMISSION_DENIED');
       const q = new URLSearchParams(r.search);
       const tenant = r.headers['x-tenant-id'] ?? null;
-      const data = this.reviewTasks.filter((t) => (tenant ? t.lane === 'tenant' && t.tenant_id === tenant : true) && (!q.get('lane') || t.lane === q.get('lane')) && (!q.get('content_type') || t.content_type === q.get('content_type')));
+      // visibility of listContentReviewTasks (query/review_tasks.go): the session tenant → its tenant lane; System Admin
+      // with tenant_ids → the tenant lane of those tenants; otherwise (no tenant_ids, platform staff) → platform_learning only
+      const tenantIds = perms.includes('platform.cross_tenant.read') ? q.getAll('tenant_ids') : [];
+      const visible = (t: Record<string, unknown>) =>
+        tenant ? t.lane === 'tenant' && t.tenant_id === tenant : tenantIds.length ? t.lane === 'tenant' && tenantIds.includes(t.tenant_id as string) : t.lane === 'platform_learning';
+      const data = this.reviewTasks.filter((t) => visible(t) && (!q.get('lane') || t.lane === q.get('lane')) && (!q.get('content_type') || t.content_type === q.get('content_type')));
       return json(200, { data, page: { has_more: false, limit: 50 } });
     }
 
