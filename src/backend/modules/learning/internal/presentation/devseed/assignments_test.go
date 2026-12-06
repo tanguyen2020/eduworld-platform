@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -39,6 +40,31 @@ func TestAssignmentSeedFileValid(t *testing.T) {
 	if f.TenantCode != "th-demo-a" || f.SchoolCode != "DEMOA1" || !kinds["activity"] || !kinds["question_set"] {
 		t.Fatalf("unexpected seed file %+v", f)
 	}
+	// F064 T011/T032: a graded exam (results after_close) and a practice exam (results immediate) on blueprints of the
+	// content seed, for the grade without hs.chi.3b (EXAM_NOT_ASSIGNED), several attempts so a live run can be repeated.
+	cb, err := os.ReadFile(filepath.Join("..", "..", "..", "seed", "content", "math_g3.dev.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var content File
+	if err := json.Unmarshal(cb, &content); err != nil {
+		t.Fatal(err)
+	}
+	exams := map[string]bool{}
+	for _, a := range f.Assignments {
+		key, ok := strings.CutPrefix(a.Content, blueprintAssignmentPrefix)
+		if !ok {
+			continue
+		}
+		if !slices.ContainsFunc(content.AssessmentBlueprints, func(b BlueprintSeed) bool { return b.Key == key }) ||
+			!slices.Equal(a.ExcludeUsernames, []string{"hs.chi.3b"}) || a.MaxAttempts < 2 {
+			t.Fatalf("exam assignment %+v", a)
+		}
+		exams[a.Mode+"/"+a.ResultRelease] = true
+	}
+	if !exams["graded/after_close"] || !exams["practice/immediate"] {
+		t.Fatalf("exam assignments %v", exams)
+	}
 	bad := f
 	bad.Assignments = append([]AssignmentSeed{}, f.Assignments...)
 	bad.Assignments = append(bad.Assignments, f.Assignments[0])
@@ -48,6 +74,10 @@ func TestAssignmentSeedFileValid(t *testing.T) {
 	bad.Assignments = []AssignmentSeed{{Title: "x", Content: "assessment_blueprint", Mode: "practice", GradeLevel: 3, MaxAttempts: 1}}
 	if bad.Validate() == nil {
 		t.Fatal("content kind outside the content seed accepted")
+	}
+	bad.Assignments = []AssignmentSeed{{Title: "x", Content: "assessment_blueprint:k", Mode: "graded", GradeLevel: 3, MaxAttempts: 1, ResultRelease: "later"}}
+	if bad.Validate() == nil {
+		t.Fatal("unknown result_release accepted")
 	}
 }
 
@@ -130,13 +160,14 @@ func TestRunAssignmentsIsIdempotent(t *testing.T) {
 	f := AssignmentFile{TenantCode: "th-demo-a", SchoolCode: "DEMOA1", Author: "ad.truong.a", WindowDays: 365, Assignments: []AssignmentSeed{
 		{Title: "[DEV] A", Content: "activity", Mode: "practice", GradeLevel: 3, MaxAttempts: 3},
 		{Title: "[DEV] Q", Content: "question_set", Mode: "practice", GradeLevel: 3, MaxAttempts: 3},
+		{Title: "[DEV] E", Content: "assessment_blueprint:exam", Mode: "graded", GradeLevel: 3, MaxAttempts: 5, ResultRelease: "after_close"},
 	}}
-	res := Result{SubjectID: "subj", Activity: uuid.New(), QuestionSet: uuid.New()}
+	res := Result{SubjectID: "subj", Activity: uuid.New(), QuestionSet: uuid.New(), Blueprints: map[string]uuid.UUID{"exam": uuid.New()}}
 	first, err := RunAssignments(ctx, c, fixedTenant(tenant), f, res)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first.Created != 2 || first.Published != 2 || first.SchoolID != school || len(first.Assignments) != 2 {
+	if first.Created != 3 || first.Published != 3 || first.SchoolID != school || len(first.Assignments) != 3 {
 		t.Fatalf("first run %+v", first)
 	}
 	a := store[first.Assignments[0].String()].body
@@ -147,14 +178,19 @@ func TestRunAssignmentsIsIdempotent(t *testing.T) {
 		t.Fatalf("activity assignment body %v", a)
 	}
 	q, _ := store[first.Assignments[1].String()].body["content_ref"].(map[string]any)
-	if q["content_type"] != "question_set" || q["content_id"] != res.QuestionSet.String() {
+	if q["content_type"] != "question_set" || q["content_id"] != res.QuestionSet.String() || store[first.Assignments[1].String()].body["result_release"] != nil {
 		t.Fatalf("question set assignment ref %v", q)
+	}
+	e := store[first.Assignments[2].String()].body
+	if r, _ := e["content_ref"].(map[string]any); r["content_type"] != "assessment_blueprint" || r["content_id"] != res.Blueprints["exam"].String() ||
+		e["mode"] != "graded" || e["result_release"] != "after_close" || e["max_attempts"] != float64(5) {
+		t.Fatalf("exam assignment body %v", e)
 	}
 	second, err := RunAssignments(ctx, c, fixedTenant(tenant), f, res)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if second.Created != 0 || second.Published != 0 || creates != 2 || publishes != 2 || second.Assignments[0] != first.Assignments[0] {
+	if second.Created != 0 || second.Published != 0 || creates != 3 || publishes != 3 || second.Assignments[0] != first.Assignments[0] {
 		t.Fatalf("second run changed something: %+v (creates %d, publishes %d)", second, creates, publishes)
 	}
 	// A draft left by an interrupted run is published with the ETag of a GET.

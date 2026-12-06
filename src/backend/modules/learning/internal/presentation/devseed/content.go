@@ -40,8 +40,11 @@ type File struct {
 	Lesson        LessonSeed     `json:"lesson"`
 	// LearningMaterials are published platform learning materials (F024) of the topic: the clue cards of the interdependent
 	// step of the DEV co-op quest of module game (getLearningMaterialRenders, F103/F110).
-	LearningMaterials []MaterialSeed  `json:"learning_materials"`
-	Comment           json.RawMessage `json:"$comment,omitempty"`
+	LearningMaterials []MaterialSeed `json:"learning_materials"`
+	// AssessmentBlueprints are published platform blueprints of the topic (F024): the DEV exams of the assignment seed
+	// (AssignmentSeed.Content "assessment_blueprint:<key>", F042/F064).
+	AssessmentBlueprints []BlueprintSeed `json:"assessment_blueprints"`
+	Comment              json.RawMessage `json:"$comment,omitempty"`
 }
 
 // MaterialSeed is a learning material (LearningMaterialAuthoringInput: title, summary, material_kind, blocks), found
@@ -104,6 +107,16 @@ func (f File) Validate() error {
 		}
 		titles[m.Title] = true
 	}
+	keys := map[string]bool{}
+	for _, b := range f.AssessmentBlueprints {
+		if err := b.validate(); err != nil {
+			return err
+		}
+		if keys[b.Key] || titles[b.Title] {
+			return fmt.Errorf("devseed: blueprint %q: unique key and title required", b.Key)
+		}
+		keys[b.Key], titles[b.Title] = true, true
+	}
 	return nil
 }
 
@@ -150,6 +163,8 @@ type Result struct {
 	Published    int         // workflow publishes done by this run (0 on a second run)
 	// Activities are the activities of lesson files by key (AssignmentSeed.Content "activity:<key>").
 	Activities map[string]uuid.UUID
+	// Blueprints are the assessment blueprints of the seed by key (AssignmentSeed.Content "assessment_blueprint:<key>").
+	Blueprints map[string]uuid.UUID
 }
 
 // Run seeds the content of f and assigns it (with the curriculum) through a.
@@ -233,6 +248,16 @@ func Run(ctx context.Context, c Client, a Assigner, f File) (Result, error) {
 		}
 		out.Materials = append(out.Materials, id)
 	}
+	for _, b := range f.AssessmentBlueprints {
+		id, err := c.doc(ctx, "assessment_blueprint", "/cms/learning/assessment-blueprints", b.Title, b.body(f.GradeLevel, refs), &out.Published)
+		if err != nil {
+			return out, fmt.Errorf("assessment blueprint %s: %w", b.Key, err)
+		}
+		if out.Blueprints == nil {
+			out.Blueprints = map[string]uuid.UUID{}
+		}
+		out.Blueprints[b.Key] = id
+	}
 	if a == nil {
 		return out, nil
 	}
@@ -251,6 +276,12 @@ func Run(ctx context.Context, c Client, a Assigner, f File) (Result, error) {
 			t  string
 			id uuid.UUID
 		}{"learning_material", m})
+	}
+	for _, b := range f.AssessmentBlueprints {
+		assign = append(assign, struct {
+			t  string
+			id uuid.UUID
+		}{"assessment_blueprint", out.Blueprints[b.Key]})
 	}
 	for _, x := range assign {
 		if err := a.Assign(ctx, x.t, x.id); err != nil {

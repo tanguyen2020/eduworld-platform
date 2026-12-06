@@ -1,5 +1,5 @@
 {
-  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): school assignments of the dev content (seed/content/math_g3.dev.json) for th-demo-a, school DEMOA1, khối 3, created and published by the school admin ad.truong.a through the public LMS API by `make seed-content`. Nothing for pgd-demo (keeps the tenant isolation check of F062 T018 meaningful). No exam: no assessment blueprint is seeded. Fake data, never for real tenants.",
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): school assignments of the dev content (seed/content/math_g3.dev.json) for th-demo-a, school DEMOA1, khối 3, created and published by the school admin ad.truong.a through the public LMS API by `make seed-content`. Nothing for pgd-demo (keeps the tenant isolation check of F062 T018 meaningful). Two exams on the DEV assessment blueprints (F042-AC-31: published as exam sessions; khối 3 without hs.chi.3b, who gets EXAM_NOT_ASSIGNED — F064 T011/T032): a graded one with results after_close and a practice one with results immediate, 5 attempts each so the live Godot runs can be repeated. Fake data, never for real tenants.",
   "tenant_code": "th-demo-a",
   "school_code": "DEMOA1",
   "author": "ad.truong.a",
@@ -20,6 +20,30 @@
       "mode": "practice",
       "grade_level": 3,
       "max_attempts": 3
+    },
+    {
+      "title": "[DEV] Đề Phép nhân (15 phút)",
+      "instructions": "Dữ liệu dev: đề kiểm tra có giờ, kết quả công bố khi đề đóng.",
+      "content": "assessment_blueprint:phep-nhan-15",
+      "mode": "graded",
+      "grade_level": 3,
+      "max_attempts": 5,
+      "result_release": "after_close",
+      "exclude_usernames": [
+        "hs.chi.3b"
+      ]
+    },
+    {
+      "title": "[DEV] Đề luyện bảng nhân (xem kết quả ngay)",
+      "instructions": "Dữ liệu dev: đề luyện, xem kết quả ngay sau khi nộp.",
+      "content": "assessment_blueprint:luyen-bang-nhan",
+      "mode": "practice",
+      "grade_level": 3,
+      "max_attempts": 5,
+      "result_release": "immediate",
+      "exclude_usernames": [
+        "hs.chi.3b"
+      ]
     }
   ]
 }

@@ -5,6 +5,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -62,7 +63,8 @@ func TestDevSeedContent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := len(f.Questions) + len(f.PoolQuestions) + 3; first.Published != want || len(as.seen) != want+1 {
+	want := len(f.Questions) + len(f.PoolQuestions) + 3 + len(f.LearningMaterials) + len(f.AssessmentBlueprints)
+	if first.Published != want || len(as.seen) != want+1 || len(first.Blueprints) != len(f.AssessmentBlueprints) {
 		t.Fatalf("first run: published %d (want %d), assigned %d", first.Published, want, len(as.seen))
 	}
 	second, err := devseed.Run(ctx, cl, as, f)
@@ -71,18 +73,30 @@ func TestDevSeedContent(t *testing.T) {
 	}
 	if second.Published != 0 || second.QuestionSet != first.QuestionSet || second.Lesson != first.Lesson || second.Activity != first.Activity ||
 		strings.Join(seedIDs(second.Questions), ",") != strings.Join(seedIDs(first.Questions), ",") ||
-		strings.Join(seedIDs(second.Pool), ",") != strings.Join(seedIDs(first.Pool), ",") {
+		strings.Join(seedIDs(second.Pool), ",") != strings.Join(seedIDs(first.Pool), ",") || !maps.Equal(second.Blueprints, first.Blueprints) {
 		t.Fatalf("second run created or published again: %+v vs %+v", second, first)
 	}
 	checkGameMinigameSeeds(ctx, t, c, f, first)
 	// ADR-0029: the School Admin of tenant A reads the assigned curriculum and content; tenant B sees none of it.
 	for path, want := range map[string]string{"/cms/learning/curricula": "GDPT2018_SAMPLE", "/cms/learning/question-sets": f.QuestionSet.Title,
-		"/cms/learning/lessons": f.Lesson.Title, "/cms/learning/activities": f.Activity.Title} {
+		"/cms/learning/lessons": f.Lesson.Title, "/cms/learning/activities": f.Activity.Title,
+		"/cms/learning/assessment-blueprints": f.AssessmentBlueprints[0].Title} {
 		if r := must(t, c.do(t, http.MethodGet, path+"?limit=100", adA, nil, nil), http.StatusOK, "tenant A "+path); !strings.Contains(r.raw, want) {
 			t.Fatalf("tenant A %s misses %q: %s", path, want, r.raw)
 		}
 		if r := must(t, c.do(t, http.MethodGet, path+"?limit=100", qlcmB, nil, nil), http.StatusOK, "tenant B "+path); strings.Contains(r.raw, want) {
 			t.Fatalf("tenant B %s sees %q", path, want)
+		}
+	}
+	// F064 T011/T032: every DEV blueprint is published and its rule is filled from the pool tenant A sees (the seeded
+	// questions of the topic), so the exam assignments of the assignment seed become exam sessions.
+	for _, b := range f.AssessmentBlueprints {
+		id := first.Blueprints[b.Key].String()
+		st := must(t, c.do(t, http.MethodGet, "/cms/learning/assessment-blueprints/"+id+"/versions/1:pool-stats", qlcmA, nil, nil), http.StatusOK,
+			"pool stats "+b.Key)
+		rules := st.items("rules")
+		if len(rules) != 1 || rules[0]["insufficient"] != false || rules[0]["available"].(float64) < float64(b.Count) {
+			t.Fatalf("pool of %s: %s", b.Key, st.raw)
 		}
 	}
 }

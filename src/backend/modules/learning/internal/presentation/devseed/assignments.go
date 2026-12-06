@@ -26,9 +26,11 @@ type AssignmentFile struct {
 	Assignments []AssignmentSeed `json:"assignments"`
 }
 
-// AssignmentSeed is one assignment of the seeded content: `content` = activity | question_set of the content seed, or
-// activity:<key> for an activity of a lesson file (LessonFile). ExcludeUsernames are students of the grade left out of
-// the grade target (exclude_student_ids, ADR-0095 §3), resolved through listTenantGradeStudents.
+// AssignmentSeed is one assignment of the seeded content: `content` = activity | question_set of the content seed,
+// activity:<key> for an activity of a lesson file (LessonFile), or assessment_blueprint:<key> for a blueprint of the
+// content seed (delivered as an exam session, F042-AC-31). ExcludeUsernames are students of the grade left out of the
+// grade target (exclude_student_ids, ADR-0095 §3), resolved through listTenantGradeStudents. ResultRelease (optional)
+// is the release policy of the assignment (default of its mode, F041-AC-06).
 type AssignmentSeed struct {
 	Title            string   `json:"title"`
 	Instructions     string   `json:"instructions"`
@@ -36,6 +38,7 @@ type AssignmentSeed struct {
 	Mode             string   `json:"mode"`
 	GradeLevel       int      `json:"grade_level"`
 	MaxAttempts      int      `json:"max_attempts"`
+	ResultRelease    string   `json:"result_release,omitempty"`
 	ExcludeUsernames []string `json:"exclude_usernames,omitempty"`
 }
 
@@ -45,13 +48,29 @@ var seedContentKinds = []string{"activity", "question_set"}
 // lessonActivityPrefix names an activity of a lesson file in AssignmentSeed.Content.
 const lessonActivityPrefix = "activity:"
 
-// assignable reports a content of the content seed or an activity:<key> of a lesson file.
+// assignable reports a content of the content seed, an activity:<key> of a lesson file or an
+// assessment_blueprint:<key> of the content seed.
 func assignable(content string) bool {
 	if slices.Contains(seedContentKinds, content) {
 		return true
 	}
-	key, ok := strings.CutPrefix(content, lessonActivityPrefix)
-	return ok && seedKey.MatchString(key)
+	for _, prefix := range []string{lessonActivityPrefix, blueprintAssignmentPrefix} {
+		if key, ok := strings.CutPrefix(content, prefix); ok {
+			return seedKey.MatchString(key)
+		}
+	}
+	return false
+}
+
+// contentType is the content_ref.content_type of an assignment seed content.
+func contentType(content string) string {
+	switch {
+	case strings.HasPrefix(content, lessonActivityPrefix):
+		return "activity"
+	case strings.HasPrefix(content, blueprintAssignmentPrefix):
+		return "assessment_blueprint"
+	}
+	return content
 }
 
 // Validate checks the file before any call (lengths of AssignmentCreate, specs/openapi).
@@ -71,7 +90,9 @@ func (f AssignmentFile) Validate() error {
 		case a.Title == "" || len([]rune(a.Title)) > 120 || seen[key]:
 			return fmt.Errorf("devseed: assignment %q: unique title of 1..120 characters per grade required", a.Title)
 		case !assignable(a.Content):
-			return fmt.Errorf("devseed: assignment %q: content must be one of %v or activity:<key>", a.Title, seedContentKinds)
+			return fmt.Errorf("devseed: assignment %q: content must be one of %v, activity:<key> or assessment_blueprint:<key>", a.Title, seedContentKinds)
+		case a.ResultRelease != "" && !slices.Contains([]string{"immediate", "after_close", "manual"}, a.ResultRelease):
+			return fmt.Errorf("devseed: assignment %q: result_release must be immediate, after_close or manual", a.Title)
 		case len(a.ExcludeUsernames) > 200:
 			return fmt.Errorf("devseed: assignment %q: at most 200 exclude_usernames", a.Title)
 		case a.Mode != "practice" && a.Mode != "graded":
@@ -182,6 +203,8 @@ func (r Result) contentOf(content string) (uuid.UUID, error) {
 		id = r.QuestionSet
 	case strings.HasPrefix(content, lessonActivityPrefix):
 		id = r.Activities[strings.TrimPrefix(content, lessonActivityPrefix)]
+	case strings.HasPrefix(content, blueprintAssignmentPrefix):
+		id = r.Blueprints[strings.TrimPrefix(content, blueprintAssignmentPrefix)]
 	}
 	if id == uuid.Nil {
 		return id, fmt.Errorf("devseed: content %q is not in the content seed result", content)
@@ -243,20 +266,19 @@ func (c AssignmentClient) assignment(ctx context.Context, h map[string]string, s
 		if err != nil {
 			return uuid.Nil, 0, 0, err
 		}
-		contentType := a.Content
-		if strings.HasPrefix(contentType, lessonActivityPrefix) {
-			contentType = "activity"
-		}
 		target := map[string]any{"target_type": "grade", "grade_level": a.GradeLevel}
 		if len(exclude) > 0 {
 			target["exclude_student_ids"] = exclude
 		}
 		body := map[string]any{"title": a.Title, "school_id": schoolID, "subject_id": res.SubjectID, "mode": a.Mode,
-			"content_ref": map[string]any{"content_type": contentType, "content_id": contentID.String()},
+			"content_ref": map[string]any{"content_type": contentType(a.Content), "content_id": contentID.String()},
 			"targets":     []any{target},
 			"open_at":     openAt.Format(time.RFC3339), "due_at": dueAt.Format(time.RFC3339), "max_attempts": a.MaxAttempts}
 		if a.Instructions != "" {
 			body["instructions"] = a.Instructions
+		}
+		if a.ResultRelease != "" {
+			body["result_release"] = a.ResultRelease
 		}
 		tag, err := Do(ctx, c.HTTP, c.BaseURL, c.Token, http.MethodPost, "/lms/assignments", h, body, &item)
 		if err != nil {

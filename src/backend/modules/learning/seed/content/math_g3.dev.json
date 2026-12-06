@@ -1,5 +1,5 @@
 {
-  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): published platform content for Toán khối 3 over GDPT2018_SAMPLE, loaded by `make seed-content` through the public CMS API (create → submit_review → approve → publish) and assigned to the demo tenants (ADR-0029). pool_questions (8 true_false, 4 matching, tags devseed-mg3-tf*/devseed-mg3-m*) are published and assigned too but belong to no question set or activity: the question pool of the DEV mini-games of module game (seed/minigames). learning_materials (2 rich_text clue cards [DEV] Thẻ dữ kiện …) are published and assigned the same way: the clue cards of the interdependent step of the DEV co-op quest of module game (seed/console, F110), found there by title. Fake data, not reviewed by EdTech. Never assigned to real tenants.",
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): published platform content for Toán khối 3 over GDPT2018_SAMPLE, loaded by `make seed-content` through the public CMS API (create → submit_review → approve → publish) and assigned to the demo tenants (ADR-0029). pool_questions (8 true_false, 4 matching, tags devseed-mg3-tf*/devseed-mg3-m*) are published and assigned too but belong to no question set or activity: the question pool of the DEV mini-games of module game (seed/minigames). assessment_blueprints (2 DEV blueprints drawing from the questions of the topic: [DEV] Đề Phép nhân (15 phút), [DEV] Đề luyện bảng nhân) are published and assigned too: the exams of the assignment seed (F042/F064). learning_materials (2 rich_text clue cards [DEV] Thẻ dữ kiện …) are published and assigned the same way: the clue cards of the interdependent step of the DEV co-op quest of module game (seed/console, F110), found there by title. Fake data, not reviewed by EdTech. Never assigned to real tenants.",
   "curriculum_code": "GDPT2018_SAMPLE",
   "subject_code": "math",
   "grade_level": 3,
@@ -334,6 +334,28 @@
           }
         }
       ]
+    }
+  ],
+  "assessment_blueprints": [
+    {
+      "key": "phep-nhan-15",
+      "title": "[DEV] Đề Phép nhân (15 phút)",
+      "exam_type": "chapter",
+      "duration_sec": 900,
+      "count": 5,
+      "points_each": 2,
+      "max_attempts": 5,
+      "result_release": "after_close"
+    },
+    {
+      "key": "luyen-bang-nhan",
+      "title": "[DEV] Đề luyện bảng nhân",
+      "exam_type": "practice_test",
+      "duration_sec": 600,
+      "count": 4,
+      "points_each": 2.5,
+      "max_attempts": 5,
+      "result_release": "immediate"
     }
   ]
 }
