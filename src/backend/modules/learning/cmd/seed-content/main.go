@@ -5,7 +5,11 @@
 // `make up-app && make seed-check`. Accounts: author cm.noidung, reviewer cm.duyet, System Admin sa.admin (demo users of
 // the dev realm). Then, when -assignments names a file (default seed/assignments/demoa1_g3.dev.json, empty = skip), the
 // school admin of that file (ad.truong.a) creates and publishes the DEV school assignments of that content for one grade of
-// one school (F041 createAssignment/publishAssignment). Running it again creates nothing.
+// one school (F041 createAssignment/publishAssignment). Then, when -player names a file (default
+// seed/content/player_g3.dev.json, empty = skip), the content of the live runs of the F063 activity player (formulas,
+// 2 hint levels, per-option feedback, every auto-graded type but image_based/interactive) is published the same way and
+// assigned to th-demo-a, and the school assignments of -player-assignments (default
+// seed/assignments/demoa1_g3_player.dev.json, empty = skip) are created and published. Running it again creates nothing.
 //
 // Configuration (no default URL in code, AGENTS R3): EW_SEED_API_URL (public gateway, …/api/v1),
 // EW_SEED_INTERNAL_API_URL (internal gateway, …/api/v1), EW_SEED_PASSWORD (demo password, never logged), EW_ENV=local.
@@ -33,10 +37,14 @@ func main() {
 	file := flag.String("file", filepath.Join("modules", "learning", "seed", "content", "math_g3.dev.json"), "seed content file")
 	assignments := flag.String("assignments", filepath.Join("modules", "learning", "seed", "assignments", "demoa1_g3.dev.json"),
 		"DEV school assignment seed file (empty = skip)")
+	player := flag.String("player", filepath.Join("modules", "learning", "seed", "content", "player_g3.dev.json"),
+		"DEV content of the F063 activity player (empty = skip)")
+	playerAssignments := flag.String("player-assignments", filepath.Join("modules", "learning", "seed", "assignments", "demoa1_g3_player.dev.json"),
+		"DEV school assignments of the -player content (empty = skip)")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, *file, *assignments); err != nil {
+	if err := run(ctx, *file, *assignments, *player, *playerAssignments); err != nil {
 		slog.Error("learning content seed failed", "error", err)
 		os.Exit(1)
 	}
@@ -50,7 +58,7 @@ func env(k string) (string, error) {
 	return v, nil
 }
 
-func run(ctx context.Context, path, assignmentsPath string) error {
+func run(ctx context.Context, path, assignmentsPath, playerPath, playerAssignmentsPath string) error {
 	if os.Getenv("EW_ENV") != "local" {
 		return errors.New("seed-content is a local dev seed: EW_ENV must be local")
 	}
@@ -87,8 +95,22 @@ func run(ctx context.Context, path, assignmentsPath string) error {
 			return fmt.Errorf("%s: %w", assignmentsPath, err)
 		}
 	}
+	var pf devseed.LessonFile
+	var paf devseed.AssignmentFile
+	if playerPath != "" {
+		if err := devseed.LoadJSON(playerPath, &pf); err != nil {
+			return err
+		}
+		if playerAssignmentsPath != "" {
+			if err := devseed.LoadJSON(playerAssignmentsPath, &paf); err != nil {
+				return err
+			}
+		}
+	}
 	hc := &http.Client{Timeout: 30 * time.Second}
-	login := func(u string) (string, error) { return devseed.PortalLogin(ctx, hc, api, u, pw) }
+	// A portal access token lives 5 minutes: each account signs in once and again only when its token is old (Logins).
+	logins := &devseed.Logins{Login: func(ctx context.Context, u string) (string, error) { return devseed.PortalLogin(ctx, hc, api, u, pw) }}
+	login := func(u string) (string, error) { return logins.Token(ctx, u) }
 	author, err := login("cm.noidung")
 	if err != nil {
 		return err
@@ -108,8 +130,52 @@ func run(ctx context.Context, path, assignmentsPath string) error {
 	}
 	slog.InfoContext(ctx, "learning content seed done", "questions", len(res.Questions), "question_set", res.QuestionSet,
 		"activity", res.Activity, "lesson", res.Lesson, "published_now", res.Published, "tenants", strings.Join(f.TenantCodes, ","))
-	if assignmentsPath == "" {
+	if assignmentsPath != "" {
+		if err := assign(ctx, hc, api, internal, login, af, res); err != nil {
+			return err
+		}
+	}
+	if playerPath == "" {
 		return nil
+	}
+	return seedPlayer(ctx, hc, api, internal, login, pf, playerAssignmentsPath != "", paf)
+}
+
+// seedPlayer publishes the content of the F063 activity player (a lesson file without media) and, with assignToo,
+// its school assignments.
+func seedPlayer(ctx context.Context, hc *http.Client, api, internal string, login func(string) (string, error), pf devseed.LessonFile,
+	assignToo bool, paf devseed.AssignmentFile) error {
+	tokens := map[string]string{}
+	for _, u := range []string{"cm.noidung", "cm.duyet", "sa.admin"} {
+		t, err := login(u)
+		if err != nil {
+			return err
+		}
+		tokens[u] = t
+	}
+	admin := tokens["sa.admin"]
+	pr, err := devseed.RunLessons(ctx, devseed.Client{BaseURL: api, HTTP: hc, Author: tokens["cm.noidung"], Reviewer: tokens["cm.duyet"],
+		ActivityReviewer: admin}, nil, &devseed.AdminAssigner{HTTP: hc, BaseURL: internal, Token: admin, Codes: pf.TenantCodes}, pf)
+	if err != nil {
+		return fmt.Errorf("player content: %w", err)
+	}
+	for k, id := range pr.Activities {
+		slog.InfoContext(ctx, "player activity", "key", k, "activity_id", id)
+	}
+	slog.InfoContext(ctx, "player content seed done", "questions", len(pr.Questions), "published_now", pr.Published,
+		"tenants", strings.Join(pf.TenantCodes, ","))
+	if !assignToo {
+		return nil
+	}
+	return assign(ctx, hc, api, internal, login, paf, devseed.Result{SubjectID: pr.SubjectID, Activities: pr.Activities})
+}
+
+// assign creates and publishes the school assignments of af over the content of res as the school admin of the file.
+func assign(ctx context.Context, hc *http.Client, api, internal string, login func(string) (string, error), af devseed.AssignmentFile,
+	res devseed.Result) error {
+	admin, err := login("sa.admin")
+	if err != nil {
+		return err
 	}
 	schoolAdmin, err := login(af.Author)
 	if err != nil {

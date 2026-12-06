@@ -1,0 +1,34 @@
+{
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): school assignments of the F063 activity player content (seed/content/player_g3.dev.json) for th-demo-a, DEMOA1, khối 3, created and published by ad.truong.a through the public LMS API by `make seed-content`. Two practice assignments (immediate feedback: hints and per-option feedback, quickstart scenarios 2–5) and a graded one on the same quiz with result_release = manual (scenario 9: the results wait for the school; feedback after_close, so no hints there). 10 attempts each so the live Godot runs can be repeated. Nothing for pgd-demo. Fake data, never for real tenants.",
+  "tenant_code": "th-demo-a",
+  "school_code": "DEMOA1",
+  "author": "ad.truong.a",
+  "window_days": 365,
+  "assignments": [
+    {
+      "title": "[DEV] Công thức, gợi ý và phản hồi (luyện tập)",
+      "instructions": "Dữ liệu dev: câu có công thức, 2 cấp gợi ý, phản hồi theo phương án.",
+      "content": "activity:formula-quiz",
+      "mode": "practice",
+      "grade_level": 3,
+      "max_attempts": 10
+    },
+    {
+      "title": "[DEV] Bài tập đủ dạng câu (luyện tập)",
+      "instructions": "Dữ liệu dev: điền số, viết chữ, nhập số, nối, sắp xếp, kéo thả.",
+      "content": "activity:all-types",
+      "mode": "practice",
+      "grade_level": 3,
+      "max_attempts": 10
+    },
+    {
+      "title": "[DEV] Bài chờ nhà trường công bố kết quả",
+      "instructions": "Dữ liệu dev: kết quả chỉ có khi nhà trường công bố.",
+      "content": "activity:formula-quiz",
+      "mode": "graded",
+      "grade_level": 3,
+      "max_attempts": 10,
+      "result_release": "manual"
+    }
+  ]
+}

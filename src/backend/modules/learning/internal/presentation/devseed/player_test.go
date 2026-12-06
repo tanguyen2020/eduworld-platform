@@ -1,0 +1,174 @@
+package devseed
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/mathx"
+)
+
+// otherPaint is a fill/stroke that is not currentColor or none: the game tints formulas with its Theme (F063-AC-19).
+var otherPaint = regexp.MustCompile(`(fill|stroke)="(?:[^"cn]|c[^u]|n[^o])[^"]*"`)
+
+// F063 quickstart scenarios 2–5, 9, 10 (LOCAL_DEVELOPMENT §5): the player seed of the repository is platform content of
+// th-demo-a only, in vi only, with [DEV] stems; the quiz has formulas whose LaTeX passes the server allowlist and whose
+// SVG survives the server sanitizer in monochrome, 2 hint levels per question and a feedback on every option; the
+// interactive exercise covers the other auto-graded types; the assignments give the quiz in practice (hints, feedback)
+// and graded with result_release manual, and the exercise in practice, to DEMOA1 khối 3.
+func TestPlayerSeedFilesValid(t *testing.T) {
+	var f LessonFile
+	if err := LoadJSON(seedPath("content", "player_g3.dev.json"), &f); err != nil {
+		t.Fatal(err)
+	}
+	if f.GradeLevel != 3 || f.SubjectCode != "math" || len(f.Comment) == 0 || len(f.Media) != 0 || f.OwnerTenantCode != "" ||
+		!slices.Equal(f.TenantCodes, []string{"th-demo-a"}) {
+		t.Fatalf("unexpected header: grade %d, tenants %v, owner %q, media %d", f.GradeLevel, f.TenantCodes, f.OwnerTenantCode, len(f.Media))
+	}
+	questions := map[string]map[string]any{}
+	for _, q := range f.Questions {
+		if !strings.HasPrefix(q.Key, "devseed-pl-") {
+			t.Fatalf("question %s: seed tag devseed-pl-*", q.Key)
+		}
+		blocks := q.Body["stem"].(map[string]any)["blocks"].([]any)
+		if text, _ := blocks[0].(map[string]any)["text"].(string); !strings.HasPrefix(text, "[DEV] ") {
+			t.Fatalf("question %s: the stem starts with [DEV]", q.Key)
+		}
+		for _, k := range []string{"answer_key", "feedback", "hints", "explanation", "correct_option_id"} {
+			if _, ok := q.Body["render_payload"].(map[string]any)[k]; ok {
+				t.Fatalf("question %s: %s in the render payload (R6)", q.Key, k)
+			}
+		}
+		questions[q.Key] = q.Body
+	}
+	acts := map[string]LessonActivity{}
+	for _, a := range f.Activities {
+		acts[a.Key] = a
+		fb := a.Config["feedback"].(map[string]any)
+		in := a.Config["interaction"].(map[string]any)
+		if fb["timing"] != "immediate" || in["hints_enabled"] != true {
+			t.Fatalf("activity %s: immediate feedback and hints required (F063-AC-14…AC-16)", a.Key)
+		}
+	}
+	quiz, ok := acts["formula-quiz"]
+	if !ok || quiz.ActivityType != "quiz" {
+		t.Fatal("formula-quiz quiz missing")
+	}
+	formulas := 0
+	for _, key := range activityQuestions(t, quiz) {
+		body := questions[key]
+		if !slices.Contains([]string{"single_choice", "multiple_choice", "true_false", "image_based"}, body["type"].(string)) {
+			t.Fatalf("question %s: type %v not allowed in a quiz", key, body["type"])
+		}
+		if hints, _ := body["hints"].([]any); len(hints) != 2 {
+			t.Fatalf("question %s: 2 hint levels required (F063-AC-15, AC-16), got %d", key, len(hints))
+		}
+		if opts, ok := body["render_payload"].(map[string]any)["options"].([]any); ok {
+			for _, o := range opts {
+				if fb, _ := o.(map[string]any)["feedback"].(string); fb == "" || len([]rune(fb)) > 500 {
+					t.Fatalf("question %s: every option needs a feedback ≤ 500 characters (F063-AC-14)", key)
+				}
+			}
+		}
+		formulas += checkFormulas(t, key, body)
+	}
+	if formulas < 5 {
+		t.Fatalf("formulas in the quiz: %d", formulas)
+	}
+	types := []string{}
+	for _, key := range activityQuestions(t, acts["all-types"]) {
+		types = append(types, questions[key]["type"].(string))
+	}
+	slices.Sort(types)
+	if acts["all-types"].ActivityType != "interactive_exercise" ||
+		!slices.Equal(types, []string{"drag_drop", "fill_in_blank", "matching", "numeric", "ordering", "short_answer"}) {
+		t.Fatalf("interactive exercise types: %v", types)
+	}
+	var af AssignmentFile
+	if err := LoadJSON(seedPath("assignments", "demoa1_g3_player.dev.json"), &af); err != nil {
+		t.Fatal(err)
+	}
+	if af.TenantCode != "th-demo-a" || af.SchoolCode != "DEMOA1" || af.Author != "ad.truong.a" {
+		t.Fatalf("assignment file header %+v", af)
+	}
+	seen := map[string]bool{}
+	for _, a := range af.Assignments {
+		key, ok := strings.CutPrefix(a.Content, lessonActivityPrefix)
+		if !ok || acts[key].Key == "" || a.GradeLevel != 3 || !strings.HasPrefix(a.Title, "[DEV] ") || a.MaxAttempts < 2 ||
+			len(a.ExcludeUsernames) != 0 {
+			t.Fatalf("assignment %+v", a)
+		}
+		release := a.ResultRelease
+		if release == "" {
+			release = "immediate"
+		}
+		seen[key+"/"+a.Mode+"/"+release] = true
+	}
+	for _, want := range []string{"formula-quiz/practice/immediate", "all-types/practice/immediate", "formula-quiz/graded/manual"} {
+		if !seen[want] {
+			t.Fatalf("assignment %s missing (got %v)", want, seen)
+		}
+	}
+}
+
+// activityQuestions returns the seed keys of the question placeholders of an activity.
+func activityQuestions(t *testing.T, a LessonActivity) []string {
+	t.Helper()
+	var keys []string
+	src := a.Config["content"].(map[string]any)["question_source"].(map[string]any)
+	for _, q := range src["questions"].([]any) {
+		ref := q.(map[string]any)["question_version_id"].(string)
+		keys = append(keys, strings.TrimSuffix(strings.TrimPrefix(ref, "{{question:"), "}}"))
+	}
+	if len(keys) == 0 {
+		t.Fatalf("activity %s has no question", a.Key)
+	}
+	return keys
+}
+
+// checkFormulas checks that every math block of a question has a math asset (and every asset a block) whose LaTeX
+// passes the allowlist and whose SVG is kept whole by the sanitizer of the server in monochrome; it returns the count.
+func checkFormulas(t *testing.T, key string, body map[string]any) int {
+	t.Helper()
+	var latex []string
+	var walk func(v any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			if x["type"] == "math" {
+				latex = append(latex, x["latex"].(string))
+			}
+			for _, e := range x {
+				walk(e)
+			}
+		case []any:
+			for _, e := range x {
+				walk(e)
+			}
+		}
+	}
+	walk(body["stem"])
+	walk(body["render_payload"])
+	assets, _ := body["math_assets"].([]any)
+	if len(latex) == 0 || len(assets) != len(latex) {
+		t.Fatalf("question %s: %d math blocks, %d math assets", key, len(latex), len(assets))
+	}
+	for _, a := range assets {
+		m := a.(map[string]any)
+		l, _ := m["latex"].(string)
+		svg, _ := m["svg"].(string)
+		speech, _ := m["speech_text"].(string)
+		if !slices.Contains(latex, l) || speech == "" {
+			t.Fatalf("question %s: asset %q without its math block or speech text", key, l)
+		}
+		if err := mathx.ValidateLatex(l, mathx.DefaultLimits); err != nil {
+			t.Fatalf("question %s: LaTeX %q refused: %v", key, l, err)
+		}
+		clean, err := mathx.SanitizeSVG([]byte(svg), mathx.MathProfile, mathx.DefaultLimits.SVGMaxBytes)
+		if err != nil || !strings.Contains(string(clean), "<path") || !strings.Contains(svg, `fill="currentColor"`) || otherPaint.MatchString(svg) {
+			t.Fatalf("question %s: SVG of %q not a monochrome MathJax SVG kept by the sanitizer (%v)", key, l, err)
+		}
+	}
+	return len(latex)
+}

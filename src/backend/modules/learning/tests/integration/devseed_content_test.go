@@ -42,9 +42,10 @@ func (a *testAssigner) Assign(ctx context.Context, resourceType string, id uuid.
 // E2E Portal v2, finding 5 (LOCAL_DEVELOPMENT §5): the dev content seed publishes Toán khối 3 platform content through
 // the public CMS API (author ≠ reviewer, audio exemption acknowledged) over the seeded GDPT2018_SAMPLE; a second run
 // publishes nothing; once assigned, the School Admin of tenant A sees the curriculum and the content, tenant B does not.
+// Then the F063 player content of the same command (formulas stored through the media kit, checkPlayerSeed).
 func TestDevSeedContent(t *testing.T) {
 	ctx := context.Background()
-	c := newCurEnv(ctx, t)
+	c := newCurEnv(ctx, t, withMedia)
 	if _, err := job.Seed(ctx, c.cmd, seedDir(t)); err != nil {
 		t.Fatal(err)
 	}
@@ -99,6 +100,7 @@ func TestDevSeedContent(t *testing.T) {
 			t.Fatalf("pool of %s: %s", b.Key, st.raw)
 		}
 	}
+	checkPlayerSeed(ctx, t, c, cl, as)
 }
 
 func seedIDs(xs []uuid.UUID) []string {

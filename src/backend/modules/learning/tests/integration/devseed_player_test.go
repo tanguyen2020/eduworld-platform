@@ -1,0 +1,88 @@
+//go:build integration
+
+package integration
+
+import (
+	"context"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/presentation/devseed"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit"
+)
+
+// checkPlayerSeed (F063 quickstart scenarios 2–5, 9, 10; LOCAL_DEVELOPMENT §5): the player content of `make seed-content`
+// (seed/content/player_g3.dev.json) goes through the same public CMS workflow — the formulas are accepted, sanitized
+// and stored (math/<sha256>.svg) —; a second run publishes nothing; tenant B sees none of it. hs.an.3a then plays it as
+// the game client does: the quiz items carry formula blocks with math_ref and no LaTeX nor answer data, the 2 hint
+// levels open in order then HINTS_EXHAUSTED, a wrong option returns its feedback, and the interactive exercise has
+// the 6 other auto-graded types.
+func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Client, as *testAssigner) {
+	t.Helper()
+	var f devseed.LessonFile
+	if err := devseed.LoadJSON(filepath.Join(testkit.RepoRoot(t), "src", "backend", "modules", "learning", "seed", "content", "player_g3.dev.json"), &f); err != nil {
+		t.Fatal(err)
+	}
+	first, err := devseed.RunLessons(ctx, cl, nil, as, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := len(f.Questions) + len(f.Activities); first.Published != want || len(first.Activities) != len(f.Activities) {
+		t.Fatalf("player seed: published %d (want %d), activities %v", first.Published, want, first.Activities)
+	}
+	second, err := devseed.RunLessons(ctx, cl, nil, as, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, id := range first.Activities {
+		if second.Activities[k] != id {
+			t.Fatalf("player seed second run: activity %s %s ≠ %s", k, second.Activities[k], id)
+		}
+	}
+	if second.Published != 0 {
+		t.Fatalf("player seed second run published %d", second.Published)
+	}
+	quizTitle := f.Activities[0].Title
+	if r := must(t, c.do(t, http.MethodGet, "/cms/learning/activities?limit=100", qlcmB, nil, nil), http.StatusOK, "tenant B"); strings.Contains(r.raw, quizTitle) {
+		t.Fatalf("tenant B sees %q", quizTitle)
+	}
+
+	c.enroll(ctx, t, hsAn, 3)
+	quiz := must(t, c.start(t, hsAn, first.Activities["formula-quiz"].String(), nil, nil), http.StatusCreated, "start formula quiz")
+	items := quiz.items("items")
+	if len(items) != 5 || quiz.str("feedback_timing") != "immediate" || len(answerKeysIn(quiz.raw)) > 0 ||
+		strings.Contains(quiz.raw, `"latex"`) || strings.Contains(quiz.raw, "Em nhớ 7 × 7") || strings.Count(quiz.raw, `"math_ref":"math/`) < 9 {
+		t.Fatalf("formula quiz render (5 items, math_ref without LaTeX, no hint nor answer data): %s", quiz.raw)
+	}
+	id := quiz.str("attempt_id")
+	// F063-AC-15, AC-16: 2 levels in order, then HINTS_EXHAUSTED.
+	for level := 1; level <= 2; level++ {
+		h := must(t, c.do(t, http.MethodPost, hintPath(id, 1), hsAn, idem(), nil), http.StatusOK, "hint")
+		if h.str("level") != itoaTest(level) || h.str("total_levels") != "2" || h.str("hint", "text") == "" {
+			t.Fatalf("hint %d: %s", level, h.raw)
+		}
+	}
+	if h := c.do(t, http.MethodPost, hintPath(id, 1), hsAn, idem(), nil); h.status != http.StatusConflict || h.str("code") != "HINTS_EXHAUSTED" {
+		t.Fatalf("third hint: %d %s", h.status, h.raw)
+	}
+	// F063-AC-14: the wrong option 54 of 7 × 8 returns its own feedback.
+	if r := must(t, c.answer(t, hsAn, id, 1, map[string]any{"option_id": "o_f1a"}, nil), http.StatusOK, "wrong answer"); r.str("is_correct") != "false" ||
+		r.str("feedback", "option_id") != "o_f1a" || !strings.HasPrefix(r.str("feedback", "text"), "Chưa đúng: 54 là 6 × 9") {
+		t.Fatalf("option feedback: %s", r.raw)
+	}
+	ex := must(t, c.start(t, hsAn, first.Activities["all-types"].String(), nil, nil), http.StatusCreated, "start all types")
+	types := map[string]bool{}
+	for _, it := range ex.items("items") {
+		types[it["type"].(string)] = true
+	}
+	for _, typ := range []string{"fill_in_blank", "short_answer", "numeric", "matching", "ordering", "drag_drop"} {
+		if !types[typ] {
+			t.Fatalf("interactive exercise misses %s: %s", typ, ex.raw)
+		}
+	}
+	if ex.str("render", "activity_type") != "interactive_exercise" || len(answerKeysIn(ex.raw)) > 0 {
+		t.Fatalf("interactive exercise render: %s", ex.raw)
+	}
+}

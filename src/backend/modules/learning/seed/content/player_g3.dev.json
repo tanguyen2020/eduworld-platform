@@ -1,0 +1,1049 @@
+{
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): content for the live runs of the F063 activity player (quickstart scenarios 2–5, 9, 10), loaded by `make seed-content` after seed/content/math_g3.dev.json through the public CMS API (author cm.noidung, reviewer cm.duyet, activities reviewed by sa.admin) and assigned to th-demo-a only (ADR-0029). Quiz formula-quiz: 5 questions on MATH.G3.T01 with formulas as math blocks (math_assets: SVG rendered once with the MathJax 4 of the portal, packages base+ams, fontCache none, monochrome currentColor — the server sanitizes and stores it at math/<sha256>.svg), 2 hint levels each and a feedback on every option. Interactive exercise all-types: fill_in_blank, short_answer, numeric, matching, ordering, drag_drop. Content in vi only (no en translation). Synthetic texts written for the seed, not copied from a textbook; fake data, not reviewed by EdTech, never for real tenants.",
+  "curriculum_code": "GDPT2018_SAMPLE",
+  "subject_code": "math",
+  "grade_level": 3,
+  "audio_exempt_reason": "Dữ liệu dev: chưa thu giọng đọc",
+  "tenant_codes": [
+    "th-demo-a"
+  ],
+  "questions": [
+    {
+      "key": "devseed-pl-f1",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "single_choice",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Tính:"
+            },
+            {
+              "type": "math",
+              "latex": "7 \\times 8"
+            }
+          ]
+        },
+        "render_payload": {
+          "options": [
+            {
+              "id": "o_f1a",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "54"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 54 là 6 × 9. Em thử lại nhé."
+            },
+            {
+              "id": "o_f1b",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "56"
+                  }
+                ]
+              },
+              "feedback": "Đúng rồi! 7 × 8 = 56."
+            },
+            {
+              "id": "o_f1c",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "63"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 63 là 7 × 9, nhiều hơn một lần 7."
+            }
+          ],
+          "shuffle_options": false
+        },
+        "answer_key": {
+          "correct_option_id": "o_f1b"
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1,
+        "hints": [
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Em nhớ 7 × 7 = 49."
+              }
+            ]
+          },
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "7 × 8 là 7 × 7 thêm một lần 7: 49 + 7 = ?"
+              }
+            ]
+          }
+        ],
+        "explanation": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "7 × 8 = 7 × 7 + 7 = 49 + 7 = 56."
+            }
+          ]
+        },
+        "math_assets": [
+          {
+            "latex": "7 \\times 8",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.028ex\" height=\"1.579ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -676 2222.4 698\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"7 \\times 8\"><g data-mml-node=\"mn\" data-latex=\"7\"><path data-c=\"37\" d=\"M475 604C482 613 485 626 485 644L243 644C174 644 135 648 128 657C125 660 122 667 120 676L89 676L55 464L88 464C98 520 106 550 112 555C115 558 146 560 205 560L401 560L295 410C214 295 174 171 174 36C174-3 190-22 223-22C256-22 272-3 272 36L272 87C272 239 296 349 343 416Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"8\" transform=\"translate(1722.4,0)\"><path data-c=\"38\" d=\"M250 666C201 666 158 650 122 618C86 586 68 546 68 497C68 456 83 419 113 386C120 378 142 361 179 335C88 288 42 227 42 153C42 100 64 57 107 24C147-7 194-22 249-22C305-22 354-4 395 32C436 68 457 115 457 170C457 216 441 257 408 294C396 307 365 330 316 361C393 402 431 454 431 515C431 606 344 666 250 666M379 515C379 463 348 418 286 381L167 459C136 479 120 505 120 536C120 596 185 633 249 633C318 633 379 584 379 515M250 14C168 14 99 73 99 153C99 220 136 274 210 315L328 240C376 209 400 174 400 134C400 62 325 14 250 14Z\"></path></g></g></g></svg>",
+            "speech_text": "7 nhân 8"
+          }
+        ]
+      }
+    },
+    {
+      "key": "devseed-pl-f2",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "single_choice",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Phép nhân nào có kết quả bằng 24?"
+            }
+          ]
+        },
+        "render_payload": {
+          "options": [
+            {
+              "id": "o_f2a",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "math",
+                    "latex": "4 \\times 6"
+                  }
+                ]
+              },
+              "feedback": "Đúng rồi! 4 × 6 = 24."
+            },
+            {
+              "id": "o_f2b",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "math",
+                    "latex": "5 \\times 5"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 5 × 5 = 25, nhiều hơn 24 một đơn vị."
+            },
+            {
+              "id": "o_f2c",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "math",
+                    "latex": "3 \\times 9"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 3 × 9 = 27."
+            }
+          ],
+          "shuffle_options": false
+        },
+        "answer_key": {
+          "correct_option_id": "o_f2a"
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1,
+        "hints": [
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Em tính kết quả từng phép nhân."
+              }
+            ]
+          },
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "4 × 5 = 20, thêm một lần 4 nữa là bao nhiêu?"
+              }
+            ]
+          }
+        ],
+        "explanation": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "4 × 6 = 24; 5 × 5 = 25; 3 × 9 = 27."
+            }
+          ]
+        },
+        "math_assets": [
+          {
+            "latex": "4 \\times 6",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.028ex\" height=\"1.581ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -677 2222.4 699\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"4 \\times 6\"><g data-mml-node=\"mn\" data-latex=\"4\"><path data-c=\"34\" d=\"M353 677C344 677 336 672 330 663L28 199L28 163L289 163L289 81C289 63 285 51 278 46C271 41 252 39 219 39L194 39L194 0C223 2 269 3 331 3C393 3 439 2 468 0L468 39L443 39C410 39 391 41 384 46C377 51 373 63 373 81L373 163L471 163L471 202L373 202L373 660C373 670 366 677 353 677M295 553L295 202L67 202Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"6\" transform=\"translate(1722.4,0)\"><path data-c=\"36\" d=\"M383 504C416 504 432 521 432 555C432 627 378 666 304 666C221 666 155 627 106 548C63 480 42 403 42 316C42 189 65 100 112 47C152 1 198-22 251-22C312-22 362 1 401 47C438 91 457 144 457 205C457 266 439 318 403 361C365 407 316 431 257 431C205 431 165 402 138 346L138 352C138 465 166 561 226 605C252 624 279 633 306 633C342 633 368 623 385 602C351 602 334 583 334 553C334 525 355 504 383 504M344 340C355 317 361 272 361 206C361 141 356 98 345 76C325 35 294 14 251 14C222 14 200 24 184 44C171 60 162 74 158 85C146 116 140 163 140 227C140 255 144 282 151 308C164 355 201 399 256 399C295 399 325 379 344 340Z\"></path></g></g></g></svg>",
+            "speech_text": "4 nhân 6"
+          },
+          {
+            "latex": "5 \\times 5",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.028ex\" height=\"1.557ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -666 2222.4 688\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"5 \\times 5\"><g data-mml-node=\"mn\" data-latex=\"5\"><path data-c=\"35\" d=\"M118 315C123 315 129 319 134 326C164 371 205 393 257 393C292 393 319 373 337 332C348 305 354 264 354 209C354 146 346 102 331 76C306 35 272 14 229 14C162 14 109 62 91 114C94 113 96 114 100 114C130 114 155 137 155 167C155 198 130 219 100 219C65 219 50 200 50 163C50 63 131-22 231-22C292-22 344 0 386 44C428 88 449 141 449 202C449 260 432 310 398 353C361 400 315 423 259 423C212 423 171 408 138 378L138 556C165 548 191 544 218 544C264 544 304 555 338 578C369 597 390 616 402 634C408 642 411 648 411 651C411 661 406 666 396 666C341 645 294 634 256 634C211 634 168 643 127 662C122 664 118 665 114 665C105 665 100 656 100 637L100 345C100 324 100 315 118 315Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"5\" transform=\"translate(1722.4,0)\"><path data-c=\"35\" d=\"M118 315C123 315 129 319 134 326C164 371 205 393 257 393C292 393 319 373 337 332C348 305 354 264 354 209C354 146 346 102 331 76C306 35 272 14 229 14C162 14 109 62 91 114C94 113 96 114 100 114C130 114 155 137 155 167C155 198 130 219 100 219C65 219 50 200 50 163C50 63 131-22 231-22C292-22 344 0 386 44C428 88 449 141 449 202C449 260 432 310 398 353C361 400 315 423 259 423C212 423 171 408 138 378L138 556C165 548 191 544 218 544C264 544 304 555 338 578C369 597 390 616 402 634C408 642 411 648 411 651C411 661 406 666 396 666C341 645 294 634 256 634C211 634 168 643 127 662C122 664 118 665 114 665C105 665 100 656 100 637L100 345C100 324 100 315 118 315Z\"></path></g></g></g></svg>",
+            "speech_text": "5 nhân 5"
+          },
+          {
+            "latex": "3 \\times 9",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.028ex\" height=\"1.557ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -666 2222.4 688\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"3 \\times 9\"><g data-mml-node=\"mn\" data-latex=\"3\"><path data-c=\"33\" d=\"M303 353C369 378 431 441 431 526C431 569 410 604 369 631C333 654 292 666 246 666C201 666 162 654 127 631C88 605 68 571 68 528C68 495 90 472 122 472C154 472 176 495 176 527C176 560 157 578 119 580C145 615 186 633 242 633C302 633 332 598 332 527C332 485 324 450 309 421C282 373 245 364 183 364C171 362 165 357 165 348C165 333 172 333 192 333L235 333C310 333 348 280 348 173C348 88 317 14 241 14C176 14 128 36 99 80C134 79 160 105 160 139C160 173 135 198 101 198C62 198 42 178 42 137C42 88 64 49 108 18C147-9 193-22 244-22C301-22 350-3 393 34C436 71 457 117 457 173C457 267 383 332 303 353Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"9\" transform=\"translate(1722.4,0)\"><path data-c=\"39\" d=\"M116 140C83 140 67 123 67 89C67 14 128-22 207-22C287-22 351 18 398 99C437 166 457 243 457 329C457 456 434 546 388 599C349 644 304 666 253 666C194 666 145 645 106 602C63 557 42 503 42 440C42 379 60 327 96 284C134 238 183 215 242 215C294 215 334 243 361 299L361 286C361 177 342 103 303 63C272 30 239 14 206 14C166 14 137 23 118 42C149 42 165 60 165 91C165 119 144 140 116 140M243 246C204 246 175 266 155 306C144 329 138 374 138 439C138 504 145 548 158 573C180 613 212 633 253 633C294 633 324 608 343 558C354 531 361 485 361 420C361 333 322 246 243 246Z\"></path></g></g></g></svg>",
+            "speech_text": "3 nhân 9"
+          }
+        ]
+      }
+    },
+    {
+      "key": "devseed-pl-f3",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "single_choice",
+        "difficulty": 1,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Có 8 cái kẹo. Em lấy một nửa số kẹo, viết là:"
+            },
+            {
+              "type": "math",
+              "latex": "\\frac{1}{2}"
+            },
+            {
+              "type": "paragraph",
+              "text": "Em lấy được mấy cái kẹo?"
+            }
+          ]
+        },
+        "render_payload": {
+          "options": [
+            {
+              "id": "o_f3a",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "2 cái"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 2 cái là một phần tư của 8 cái."
+            },
+            {
+              "id": "o_f3b",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "4 cái"
+                  }
+                ]
+              },
+              "feedback": "Đúng rồi! 8 chia 2 được 4."
+            },
+            {
+              "id": "o_f3c",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "6 cái"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 6 cái là nhiều hơn một nửa."
+            }
+          ],
+          "shuffle_options": false
+        },
+        "answer_key": {
+          "correct_option_id": "o_f3b"
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1,
+        "hints": [
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Một nửa là chia thành 2 phần bằng nhau."
+              }
+            ]
+          },
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "2 × 4 = 8, vậy 8 chia 2 bằng mấy?"
+              }
+            ]
+          }
+        ],
+        "explanation": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Một nửa của 8 là 8 : 2 = 4."
+            }
+          ]
+        },
+        "math_assets": [
+          {
+            "latex": "\\frac{1}{2}",
+            "svg": "<svg style=\"vertical-align: -1.552ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"2.127ex\" height=\"4.588ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -1342 940 2028\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"\\frac{1}{2}\"><g data-mml-node=\"mfrac\" data-latex=\"\\frac{1}{2}\"><g data-mml-node=\"mn\" data-latex=\"1\" transform=\"translate(220,676)\"><path data-c=\"31\" d=\"M269 666C228 624 168 603 89 603L89 564C141 564 184 572 217 588L217 82C217 64 213 52 204 47C195 42 170 39 130 39L95 39L95 0C120 2 174 3 257 3C340 3 394 2 419 0L419 39L384 39C343 39 318 42 310 47C302 52 297 64 297 82L297 636C297 660 295 666 269 666Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"2\" transform=\"translate(220,-686)\"><path data-c=\"32\" d=\"M237 666C186 666 143 648 106 612C69 576 50 534 50 483C50 449 75 424 106 424C136 424 161 450 161 480C161 513 137 536 105 536C102 536 100 536 98 535C117 584 161 627 224 627C306 627 352 556 352 470C352 403 318 331 250 255L62 43C49 28 50 29 50 0L421 0L450 180L417 180C409 129 402 100 396 91C391 86 361 84 306 84L139 84L236 179C304 243 390 312 419 365C439 400 449 435 449 470C449 588 357 666 237 666Z\"></path></g><rect width=\"700\" height=\"60\" x=\"120\" y=\"220\"></rect></g></g></g></svg>",
+            "speech_text": "một phần hai"
+          }
+        ]
+      }
+    },
+    {
+      "key": "devseed-pl-f4",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "multiple_choice",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Chọn tất cả phép nhân có kết quả bằng 12."
+            }
+          ]
+        },
+        "render_payload": {
+          "options": [
+            {
+              "id": "o_f4a",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "math",
+                    "latex": "3 \\times 4"
+                  }
+                ]
+              },
+              "feedback": "3 × 4 = 12."
+            },
+            {
+              "id": "o_f4b",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "math",
+                    "latex": "2 \\times 6"
+                  }
+                ]
+              },
+              "feedback": "2 × 6 = 12."
+            },
+            {
+              "id": "o_f4c",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "math",
+                    "latex": "5 \\times 2"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 5 × 2 = 10."
+            }
+          ],
+          "shuffle_options": false,
+          "show_correct_count": false
+        },
+        "answer_key": {
+          "correct_option_ids": [
+            "o_f4a",
+            "o_f4b"
+          ]
+        },
+        "scoring_rule": {
+          "mode": "partial",
+          "partial_method": "right_minus_wrong",
+          "min_score": 0
+        },
+        "max_score": 1,
+        "hints": [
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Có nhiều hơn một đáp án đúng."
+              }
+            ]
+          },
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Em tính từng phép nhân rồi so với 12."
+              }
+            ]
+          }
+        ],
+        "math_assets": [
+          {
+            "latex": "3 \\times 4",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.028ex\" height=\"1.581ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -677 2222.4 699\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"3 \\times 4\"><g data-mml-node=\"mn\" data-latex=\"3\"><path data-c=\"33\" d=\"M303 353C369 378 431 441 431 526C431 569 410 604 369 631C333 654 292 666 246 666C201 666 162 654 127 631C88 605 68 571 68 528C68 495 90 472 122 472C154 472 176 495 176 527C176 560 157 578 119 580C145 615 186 633 242 633C302 633 332 598 332 527C332 485 324 450 309 421C282 373 245 364 183 364C171 362 165 357 165 348C165 333 172 333 192 333L235 333C310 333 348 280 348 173C348 88 317 14 241 14C176 14 128 36 99 80C134 79 160 105 160 139C160 173 135 198 101 198C62 198 42 178 42 137C42 88 64 49 108 18C147-9 193-22 244-22C301-22 350-3 393 34C436 71 457 117 457 173C457 267 383 332 303 353Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"4\" transform=\"translate(1722.4,0)\"><path data-c=\"34\" d=\"M353 677C344 677 336 672 330 663L28 199L28 163L289 163L289 81C289 63 285 51 278 46C271 41 252 39 219 39L194 39L194 0C223 2 269 3 331 3C393 3 439 2 468 0L468 39L443 39C410 39 391 41 384 46C377 51 373 63 373 81L373 163L471 163L471 202L373 202L373 660C373 670 366 677 353 677M295 553L295 202L67 202Z\"></path></g></g></g></svg>",
+            "speech_text": "3 nhân 4"
+          },
+          {
+            "latex": "2 \\times 6",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.028ex\" height=\"1.557ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -666 2222.4 688\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"2 \\times 6\"><g data-mml-node=\"mn\" data-latex=\"2\"><path data-c=\"32\" d=\"M237 666C186 666 143 648 106 612C69 576 50 534 50 483C50 449 75 424 106 424C136 424 161 450 161 480C161 513 137 536 105 536C102 536 100 536 98 535C117 584 161 627 224 627C306 627 352 556 352 470C352 403 318 331 250 255L62 43C49 28 50 29 50 0L421 0L450 180L417 180C409 129 402 100 396 91C391 86 361 84 306 84L139 84L236 179C304 243 390 312 419 365C439 400 449 435 449 470C449 588 357 666 237 666Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"6\" transform=\"translate(1722.4,0)\"><path data-c=\"36\" d=\"M383 504C416 504 432 521 432 555C432 627 378 666 304 666C221 666 155 627 106 548C63 480 42 403 42 316C42 189 65 100 112 47C152 1 198-22 251-22C312-22 362 1 401 47C438 91 457 144 457 205C457 266 439 318 403 361C365 407 316 431 257 431C205 431 165 402 138 346L138 352C138 465 166 561 226 605C252 624 279 633 306 633C342 633 368 623 385 602C351 602 334 583 334 553C334 525 355 504 383 504M344 340C355 317 361 272 361 206C361 141 356 98 345 76C325 35 294 14 251 14C222 14 200 24 184 44C171 60 162 74 158 85C146 116 140 163 140 227C140 255 144 282 151 308C164 355 201 399 256 399C295 399 325 379 344 340Z\"></path></g></g></g></svg>",
+            "speech_text": "2 nhân 6"
+          },
+          {
+            "latex": "5 \\times 2",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.028ex\" height=\"1.557ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -666 2222.4 688\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"5 \\times 2\"><g data-mml-node=\"mn\" data-latex=\"5\"><path data-c=\"35\" d=\"M118 315C123 315 129 319 134 326C164 371 205 393 257 393C292 393 319 373 337 332C348 305 354 264 354 209C354 146 346 102 331 76C306 35 272 14 229 14C162 14 109 62 91 114C94 113 96 114 100 114C130 114 155 137 155 167C155 198 130 219 100 219C65 219 50 200 50 163C50 63 131-22 231-22C292-22 344 0 386 44C428 88 449 141 449 202C449 260 432 310 398 353C361 400 315 423 259 423C212 423 171 408 138 378L138 556C165 548 191 544 218 544C264 544 304 555 338 578C369 597 390 616 402 634C408 642 411 648 411 651C411 661 406 666 396 666C341 645 294 634 256 634C211 634 168 643 127 662C122 664 118 665 114 665C105 665 100 656 100 637L100 345C100 324 100 315 118 315Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"2\" transform=\"translate(1722.4,0)\"><path data-c=\"32\" d=\"M237 666C186 666 143 648 106 612C69 576 50 534 50 483C50 449 75 424 106 424C136 424 161 450 161 480C161 513 137 536 105 536C102 536 100 536 98 535C117 584 161 627 224 627C306 627 352 556 352 470C352 403 318 331 250 255L62 43C49 28 50 29 50 0L421 0L450 180L417 180C409 129 402 100 396 91C391 86 361 84 306 84L139 84L236 179C304 243 390 312 419 365C439 400 449 435 449 470C449 588 357 666 237 666Z\"></path></g></g></g></svg>",
+            "speech_text": "5 nhân 2"
+          }
+        ]
+      }
+    },
+    {
+      "key": "devseed-pl-f5",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "true_false",
+        "difficulty": 1,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Đúng hay sai?"
+            },
+            {
+              "type": "math",
+              "latex": "9 \\times 4 = 36"
+            }
+          ]
+        },
+        "render_payload": {
+          "labels": {
+            "true": "Đúng",
+            "false": "Sai"
+          }
+        },
+        "answer_key": {
+          "value": true
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1,
+        "hints": [
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "9 × 4 bằng 4 × 9."
+              }
+            ]
+          },
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "4 × 9 = 4 × 10 − 4."
+              }
+            ]
+          }
+        ],
+        "math_assets": [
+          {
+            "latex": "9 \\times 4 = 36",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"10.308ex\" height=\"1.581ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -677 4556 699\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"9 \\times 4 = 36\"><g data-mml-node=\"mn\" data-latex=\"9\"><path data-c=\"39\" d=\"M116 140C83 140 67 123 67 89C67 14 128-22 207-22C287-22 351 18 398 99C437 166 457 243 457 329C457 456 434 546 388 599C349 644 304 666 253 666C194 666 145 645 106 602C63 557 42 503 42 440C42 379 60 327 96 284C134 238 183 215 242 215C294 215 334 243 361 299L361 286C361 177 342 103 303 63C272 30 239 14 206 14C166 14 137 23 118 42C149 42 165 60 165 91C165 119 144 140 116 140M243 246C204 246 175 266 155 306C144 329 138 374 138 439C138 504 145 548 158 573C180 613 212 633 253 633C294 633 324 608 343 558C354 531 361 485 361 420C361 333 322 246 243 246Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"4\" transform=\"translate(1722.4,0)\"><path data-c=\"34\" d=\"M353 677C344 677 336 672 330 663L28 199L28 163L289 163L289 81C289 63 285 51 278 46C271 41 252 39 219 39L194 39L194 0C223 2 269 3 331 3C393 3 439 2 468 0L468 39L443 39C410 39 391 41 384 46C377 51 373 63 373 81L373 163L471 163L471 202L373 202L373 660C373 670 366 677 353 677M295 553L295 202L67 202Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"=\" transform=\"translate(2500.2,0)\"><path data-c=\"3D\" d=\"M698 367L80 367C64 367 56 359 56 344C56 329 64 321 80 321L698 321C714 321 722 329 722 344C722 356 711 367 698 367M698 179L80 179C64 179 56 171 56 156C56 141 64 133 80 133L698 133C714 133 722 141 722 156C722 169 711 179 698 179Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"36\" transform=\"translate(3556,0)\"><path data-c=\"33\" d=\"M303 353C369 378 431 441 431 526C431 569 410 604 369 631C333 654 292 666 246 666C201 666 162 654 127 631C88 605 68 571 68 528C68 495 90 472 122 472C154 472 176 495 176 527C176 560 157 578 119 580C145 615 186 633 242 633C302 633 332 598 332 527C332 485 324 450 309 421C282 373 245 364 183 364C171 362 165 357 165 348C165 333 172 333 192 333L235 333C310 333 348 280 348 173C348 88 317 14 241 14C176 14 128 36 99 80C134 79 160 105 160 139C160 173 135 198 101 198C62 198 42 178 42 137C42 88 64 49 108 18C147-9 193-22 244-22C301-22 350-3 393 34C436 71 457 117 457 173C457 267 383 332 303 353Z\"></path><path data-c=\"36\" d=\"M383 504C416 504 432 521 432 555C432 627 378 666 304 666C221 666 155 627 106 548C63 480 42 403 42 316C42 189 65 100 112 47C152 1 198-22 251-22C312-22 362 1 401 47C438 91 457 144 457 205C457 266 439 318 403 361C365 407 316 431 257 431C205 431 165 402 138 346L138 352C138 465 166 561 226 605C252 624 279 633 306 633C342 633 368 623 385 602C351 602 334 583 334 553C334 525 355 504 383 504M344 340C355 317 361 272 361 206C361 141 356 98 345 76C325 35 294 14 251 14C222 14 200 24 184 44C171 60 162 74 158 85C146 116 140 163 140 227C140 255 144 282 151 308C164 355 201 399 256 399C295 399 325 379 344 340Z\" transform=\"translate(500,0)\"></path></g></g></g></svg>",
+            "speech_text": "9 nhân 4 bằng 36"
+          }
+        ]
+      }
+    },
+    {
+      "key": "devseed-pl-t1",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "fill_in_blank",
+        "difficulty": 1,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Điền số: 6 × 3 = {{blank:b_1}}"
+            }
+          ]
+        },
+        "render_payload": {
+          "blanks": [
+            {
+              "id": "b_1",
+              "input": "text",
+              "max_length": 3
+            }
+          ]
+        },
+        "answer_key": {
+          "blanks": {
+            "b_1": {
+              "accepted": [
+                "18"
+              ],
+              "match": "normalized"
+            }
+          }
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1,
+        "hints": [
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "6 × 2 = 12."
+              }
+            ]
+          },
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Thêm một lần 6: 12 + 6 = ?"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "devseed-pl-t2",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "short_answer",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Viết bằng chữ kết quả của 2 × 5."
+            }
+          ]
+        },
+        "render_payload": {
+          "max_length": 20,
+          "keyboard": "text"
+        },
+        "answer_key": {
+          "accepted": [
+            "mười"
+          ],
+          "match": "normalized",
+          "allow_diacritics_missing": true
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1
+      }
+    },
+    {
+      "key": "devseed-pl-t3",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "numeric",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Mỗi túi có 4 quả cam. Hỏi 5 túi có bao nhiêu quả cam?"
+            }
+          ]
+        },
+        "render_payload": {
+          "keyboard": "numeric",
+          "unit_label": "quả",
+          "allow_fraction_input": false,
+          "decimal_separator": ","
+        },
+        "answer_key": {
+          "value": 20,
+          "tolerance": {
+            "type": "absolute",
+            "value": 0
+          },
+          "accept_equivalent_forms": true
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1
+      }
+    },
+    {
+      "key": "devseed-pl-t4",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "matching",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Nối phép nhân với kết quả đúng."
+            }
+          ]
+        },
+        "render_payload": {
+          "left": [
+            {
+              "id": "l_1",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "3 × 5"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "l_2",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "4 × 4"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "l_3",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "2 × 9"
+                  }
+                ]
+              }
+            }
+          ],
+          "right": [
+            {
+              "id": "r_1",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "15"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_2",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "16"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_3",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "18"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_4",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "12"
+                  }
+                ]
+              }
+            }
+          ],
+          "shuffle": true
+        },
+        "answer_key": {
+          "pairs": [
+            [
+              "l_1",
+              "r_1"
+            ],
+            [
+              "l_2",
+              "r_2"
+            ],
+            [
+              "l_3",
+              "r_3"
+            ]
+          ]
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1
+      }
+    },
+    {
+      "key": "devseed-pl-t5",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "ordering",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Xếp các phép nhân theo kết quả từ bé đến lớn."
+            }
+          ]
+        },
+        "render_payload": {
+          "items": [
+            {
+              "id": "i_1",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "3 × 3"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "i_2",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "2 × 7"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "i_3",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "5 × 4"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "i_4",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "6 × 4"
+                  }
+                ]
+              }
+            }
+          ],
+          "shuffle": true
+        },
+        "answer_key": {
+          "order": [
+            "i_1",
+            "i_2",
+            "i_3",
+            "i_4"
+          ]
+        },
+        "scoring_rule": {
+          "mode": "partial",
+          "partial_method": "adjacent_pairs"
+        },
+        "max_score": 1
+      }
+    },
+    {
+      "key": "devseed-pl-t6",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "drag_drop",
+        "difficulty": 2,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Kéo mỗi phép nhân vào đúng nhóm."
+            }
+          ]
+        },
+        "render_payload": {
+          "background_media_ref": null,
+          "draggables": [
+            {
+              "id": "d_1",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "3 × 5"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "d_2",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "4 × 6"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "d_3",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "2 × 8"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "d_4",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "5 × 5"
+                  }
+                ]
+              }
+            }
+          ],
+          "zones": [
+            {
+              "id": "z_lt20",
+              "label": "Bé hơn 20",
+              "capacity": null
+            },
+            {
+              "id": "z_ge20",
+              "label": "Từ 20 trở lên",
+              "capacity": null
+            }
+          ],
+          "reusable_draggables": false
+        },
+        "answer_key": {
+          "placements": {
+            "d_1": "z_lt20",
+            "d_2": "z_ge20",
+            "d_3": "z_lt20",
+            "d_4": "z_ge20"
+          }
+        },
+        "scoring_rule": {
+          "mode": "partial",
+          "partial_method": "proportional"
+        },
+        "max_score": 1
+      }
+    }
+  ],
+  "activities": [
+    {
+      "key": "formula-quiz",
+      "activity_type": "quiz",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "title": "[DEV] Quiz phép nhân có công thức và gợi ý",
+      "difficulty": 2,
+      "description": "Công thức, 2 cấp gợi ý, phản hồi theo phương án (dữ liệu dev)",
+      "instructions": "Đọc kỹ đề rồi chọn đáp án. Cần thì bấm Gợi ý nhé!",
+      "config": {
+        "content": {
+          "question_source": {
+            "kind": "questions",
+            "questions": [
+              {
+                "question_version_id": "{{question:devseed-pl-f1}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-f2}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-f3}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-f4}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-f5}}"
+              }
+            ]
+          }
+        },
+        "interaction": {
+          "shuffle_items": false,
+          "shuffle_options": false,
+          "hints_enabled": true
+        },
+        "evaluation": {
+          "strategies": [
+            "auto"
+          ],
+          "max_score": 5,
+          "pass_threshold": 0.5
+        },
+        "feedback": {
+          "timing": "immediate",
+          "show_explanation": true,
+          "show_correct_answer": true
+        },
+        "completion_rule": {
+          "mode": "submit"
+        }
+      }
+    },
+    {
+      "key": "all-types",
+      "activity_type": "interactive_exercise",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "title": "[DEV] Bài tập phép nhân đủ dạng câu",
+      "difficulty": 2,
+      "description": "Điền số, viết chữ, nhập số, nối, sắp xếp, kéo thả (dữ liệu dev)",
+      "instructions": "Làm lần lượt từng câu rồi bấm Kiểm tra.",
+      "config": {
+        "content": {
+          "question_source": {
+            "kind": "questions",
+            "questions": [
+              {
+                "question_version_id": "{{question:devseed-pl-t1}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-t2}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-t3}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-t4}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-t5}}"
+              },
+              {
+                "question_version_id": "{{question:devseed-pl-t6}}"
+              }
+            ]
+          }
+        },
+        "interaction": {
+          "shuffle_items": false,
+          "shuffle_options": false,
+          "hints_enabled": true
+        },
+        "evaluation": {
+          "strategies": [
+            "auto"
+          ],
+          "max_score": 6,
+          "pass_threshold": 0.5
+        },
+        "feedback": {
+          "timing": "immediate",
+          "show_explanation": true,
+          "show_correct_answer": true
+        },
+        "completion_rule": {
+          "mode": "submit"
+        }
+      }
+    }
+  ]
+}
