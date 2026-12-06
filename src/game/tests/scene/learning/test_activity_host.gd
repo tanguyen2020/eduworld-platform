@@ -5,6 +5,8 @@ extends GdUnitTestSuite
 ## keeps the student's answer when the server refuses it. FakeHttp/FakeClock with contract fixtures (TEST-ONLY).
 
 const HOST_SCENE: String = "res://scenes/learning/ActivityHost.tscn"
+## A frame longer than the old fixed 100 ms wait (test_exit_asks_then_pauses_and_closes).
+const SLOW_FRAME_MS: int = 150
 
 var h: AuthHarness = null
 var services: ServiceLocator = null
@@ -45,6 +47,14 @@ func _primary() -> Button:
 
 func _state() -> int:
 	return int(host.get("state"))
+
+
+## Waits (frames, not a frame-delta timer) until the player emitted `closed` or `max_frames` went by.
+func _until_closed(max_frames: int = 120) -> void:
+	for i: int in max_frames:
+		if closed > 0:
+			return
+		await await_idle_frame()
 
 
 ## Waits until the player is no longer waiting for the server (FakeHttp answers after a few frames, retries included).
@@ -130,8 +140,14 @@ func test_exit_asks_then_pauses_and_closes() -> void:
 	var confirm: Control = host.find_child("ExitConfirm", true, false) as Control
 	assert_bool(confirm.visible).is_true()
 	h.http.reply(LearningFixtures.ROUTE_PAUSE, 200, LearningFixtures.fresh_attempt())
+	# A slow frame just before the press (a loaded machine running the whole suite). A fixed `await_millis` is a Timer
+	# fed by the frame delta: after such a frame it ran out in the very frame of the press, before the pause reply
+	# (FakeHttp answers on the next frame), so the test failed with the pause sent but the player still open.
+	await await_idle_frame()
+	OS.delay_msec(SLOW_FRAME_MS)
+	await await_idle_frame()
 	(host.find_child("Pause", true, false) as Button).pressed.emit()
-	await await_millis(100)
+	await _until_closed()
 	assert_int(h.http.count(LearningFixtures.ROUTE_PAUSE)).is_equal(1)
 	assert_int(closed).is_equal(1)
 	assert_bool(QualityManager.suspend_reasons.has(&"activity")).is_false()
