@@ -12,6 +12,11 @@
 - Q: Bài giao dạng đề liên kết exam session thế nào? → A: `MyAssignment.exam_session_id` (delta chung với F062); Exam lobby cũng liệt kê `listExamSessions` cho học sinh.
 - Q: "Được quay lại câu trước không"? → A: Theo `navigation` của blueprint (`free`/`sequential_no_return`); `ExamSession` cần trường `navigation` (delta).
 
+### Session 2026-12-06 (sau lượt chạy Godot trên stack — [Confirmed — owner "chốt hết"])
+
+- Nút "Luyện LO này" (F064-AC-19) là tên chức năng; nhãn hiển thị tiếng Việt là **"Ôn lại mục tiêu này"** (khóa `ui.exam.practice_objective`), khớp với dòng "Mục tiêu n" phía trên. "LO" là thuật ngữ, học sinh lớp 1–3 không hiểu.
+- Điểm thập phân hiển thị theo ngôn ngữ: tiếng Việt dùng dấu phẩy, bỏ số 0 thừa ("8,5", "8,25"); điểm tròn không có phần thập phân ("7").
+
 ### Session 2026-11-21 (triển khai — [Confirmed], owner chốt 2026-11-20)
 
 - Delta T004 `ExamSession.navigation`: thêm vào contract (enum `free`/`sequential_no_return`, có `example`) và module `learning` — cột `assessment.exam_sessions.navigation` (migration expand-only `20261228000001_f064_exam_navigation.sql`, mặc định `free`, CHECK, tạo lại view `exam_sessions_live`), chép từ `definition.navigation` của blueprint version đã ghim khi tạo đề (kể cả đề đo hiệu quả F035). Đề tạo trước migration nhận `free` (mặc định của blueprint). Test: `TestNavigationOf` (unit), `TestExamSessionNavigation` (integration testcontainers).

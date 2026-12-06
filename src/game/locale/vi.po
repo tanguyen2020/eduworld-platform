@@ -475,7 +475,7 @@ msgid "ui.exam.offline"
 msgstr "Đang mất kết nối — câu trả lời được lưu tạm trên máy"
 
 msgid "ui.exam.practice_objective"
-msgstr "Luyện LO này"
+msgstr "Ôn lại mục tiêu này"
 
 msgid "ui.exam.prev"
 msgstr "Câu trước"

@@ -97,5 +97,9 @@ func _add_label(box: Container, text: String) -> void:
 	box.add_child(label)
 
 
+## Up to 2 decimals without trailing zeros; the decimal mark follows the locale (vi "8,5", en "8.5").
 static func _number(value: float) -> String:
-	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.2f" % value
+	if is_equal_approx(value, roundf(value)):
+		return str(int(roundf(value)))
+	var text: String = ("%.2f" % value).rstrip("0")
+	return text.replace(".", ",") if TranslationServer.get_locale().begins_with("vi") else text

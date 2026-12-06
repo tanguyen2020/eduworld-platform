@@ -76,7 +76,7 @@ func test_results_not_released_show_pending() -> void:
 func test_released_result_shows_score_objectives_and_wrong_items() -> void:
 	var view: Control = await _submit_and_get(200, ExamFixtures.result())
 	assert_bool(_label(view, "Pending").visible).is_false()
-	assert_str(_label(view, "Score").text).is_equal(tr("ui.exam.result_score_scaled").format({"score": "8.50"}))
+	assert_str(_label(view, "Score").text).is_equal(tr("ui.exam.result_score_scaled").format({"score": _decimal("8.5")}))
 	assert_str(_label(view, "Correct").text).is_equal(tr("ui.exam.result_correct").format({"correct": 1, "total": 2}))
 	var objectives: Array[Node] = (view.find_child("Objectives", true, false) as Control).get_children()
 	# One row per objective of the items, tallied from the server verdicts (item 1 wrong, item 2 right).
@@ -164,3 +164,20 @@ func test_view_result_of_a_submitted_assignment() -> void:
 		await await_idle_frame()
 	assert_str(h.http.last(ExamFixtures.ROUTE_RESULT).path).is_equal("/exams/attempts/%s/result" % ExamFixtures.ATTEMPT_ID)
 	assert_bool(_label(lobby.get("result_view") as Control, "Score").visible).is_true()
+
+
+## The decimal mark follows the locale and trailing zeros go (vi "8,5", en "8.5"); whole scores have no decimals.
+func test_scores_use_the_locale_decimal_mark() -> void:
+	var script: GDScript = load("res://scenes/exam/exam_result.gd") as GDScript
+	var old: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("vi")
+	assert_str(str(script.call("_number", 8.5))).is_equal("8,5")
+	assert_str(str(script.call("_number", 8.25))).is_equal("8,25")
+	assert_str(str(script.call("_number", 7.0))).is_equal("7")
+	TranslationServer.set_locale("en")
+	assert_str(str(script.call("_number", 8.5))).is_equal("8.5")
+	TranslationServer.set_locale(old)
+
+
+func _decimal(value: String) -> String:
+	return value.replace(".", ",") if TranslationServer.get_locale().begins_with("vi") else value

@@ -499,6 +499,7 @@ Hai thẻ xếp ngang có thể vuốt (Kết quả học tập | Phần thưở
 - Bài giao/đề chưa công bố kết quả: thẻ học tập ghi "Kết quả sẽ có khi nhà trường công bố"; vẫn hiện phần thưởng hoàn thành.
 - Không có nhận xét của giáo viên. Phần học tập chỉ gồm kết quả tự chấm, LO cần ôn, phản hồi theo phương án (trong "Xem lại câu sai", khi FeedbackTiming cho phép) và gợi ý ôn tập tự động của Mây.
 - Không so sánh với bạn khác trên màn này.
+- Số thập phân theo ngôn ngữ: tiếng Việt dùng dấu phẩy và bỏ số 0 thừa ("8,5"), điểm tròn không có phần thập phân. Không dùng thuật ngữ "LO" trên nút cho học sinh: nút luyện theo mục tiêu ghi "Ôn lại mục tiêu này" (F064, 2026-12-06).
 
 - **Dải chúc mừng (F096):** trên cùng màn là Mây cạnh bong bóng "Hoàn thành!" (icon chúc mừng) + "Em làm xong rồi, giỏi quá!"; với `g1_3` thêm một **ngôi sao icon cho mỗi câu đúng** (tối đa 10; không có sao cho khối lớn hơn). Luôn tích cực: không đếm ngược, không chuỗi ngày, không "quay lại ngày mai", không so sánh, không thông điệp mất mát (NFR-SAFE-003). Phần thưởng liệt kê kèm icon (sao cho XP, huy hiệu, quà) — không emoji (bản Web không có font emoji, [DESIGN_SYSTEM §5.1](DESIGN_SYSTEM.md#51-token-ui)). Header không còn vị trí câu ("1/11").
 

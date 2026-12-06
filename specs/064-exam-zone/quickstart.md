@@ -40,11 +40,12 @@ godot --headless --path src/game -s addons/gdUnit4/bin/GdUnitCmdTool.gd -a res:/
 
 Stack compose local (`core-api`/`worker` build `da5fef14`, gateway `http://localhost:9080/api/v1`), Godot 4.7.2 headless, `EDUWORLD_IT_CLIENT_VERSION=0.1.0`, phiên lưu ngoài repo (`EDUWORLD_IT_SESSION_DIR`, đã xóa sau khi chạy). Dữ liệu: seed DEV mới của `make seed-content` (chạy 2026-12-06 01:29 UTC: `published_now=2` blueprint, `created_now=2` bài giao) — "[DEV] Đề Phép nhân (15 phút)" (`graded`, `after_close`, 5 câu, 900 s) và "[DEV] Đề luyện bảng nhân (xem kết quả ngay)" (`practice`, `immediate`, 4 câu, 600 s), khối 3 DEMOA1 trừ `hs.chi.3b`, 5 lượt; nhân sự giao bài là `qlcm.truong.a` trong kịch bản gốc, ở đây seed dùng `ad.truong.a` (cùng quyền giao bài).
 
-Lệnh: `-a res://tests/integration/exam/test_exam_flow.gd` (T011) → **1/1 PASSED**; `-a res://tests/integration/exam/test_exam_time_up_live.gd` (#8) → **1/1 PASSED**; `-a res://tests/integration/exam/test_assignment_notice.gd` (T026) → **FAILED** ở bước thông báo, xem #1.
+Lệnh: `-a res://tests/integration/exam/test_exam_flow.gd` (T011) → **1/1 PASSED**; `-a res://tests/integration/exam/test_exam_time_up_live.gd` (#8) → **1/1 PASSED**; `-a res://tests/integration/exam/test_assignment_notice.gd` (T026) → lần đầu **FAILED** ở bước thông báo (xem #1), sau khi build lại `worker` **1/1 PASSED**.
 
 | # | Kết quả | Bằng chứng (trace_id) |
 |---|---|---|
 | 1 | ⛔ **chặn bởi lỗi backend, đã sửa, chờ build lại `worker`:** Hub + realtime `ONLINE`, toast gộp đầu phiên đúng, `ad.truong.a` tạo/publish/hủy bài giao cho `hs.an.3a` đều 200/201, nhưng không có thông báo `assignment_new` (30 s) — `chat.notify_assignment` dead-letter `assignment.published` v2 (`unsupported schema_version 2`), kể cả 2 bài đề của seed lúc 01:29; sửa ở module chat (`NotifierRoute.MaxSchema`) | `f6084a0a9716d3e93d7199adfe120126` (create), `5f88243893c4db1b9695d5fe091a6201` (publish), `e755b6bbd60956d2f789f1a87d7ac8d8` (cancel) |
+| 1 | ✅ 2026-12-06 02:31 UTC, `worker` build lại tại 31eeafcd: `hs.an.3a` ở Hub nhận toast `assignment_new` (`assignment.new`, action `open_assignment`) sau khi `ad.truong.a` publish; rồi hủy bài giao — `test_assignment_notice.gd` **1/1 PASSED**; chạm mở tab bằng tay ⏳ | `3ab868a91e06710eb33abe30176aa2a3` (create), `7da34a62d0e8d23bb3b0cc8bcdf3f30f` (publish), `f4bcde712f92390d7f440d212546c01d` (cancel) |
 | 2 | ✅ `getExamSession` → màn quy chế (số câu, thời gian, điều hướng, công bố kết quả, "thời gian vẫn chạy khi mất mạng") — hình: `screenshots/exam_rules-*` | `d76035a985635ba81607f60cf47e7dc8` |
 | 3 | ✅ phần API: `startExamAttempt` 201 (`deadline_at` server, còn 895 s sau khi trả lời 5 câu), mỗi câu một `saveExamAnswer` 204, không có đúng/sai trong phản hồi; đo lệch đồng hồ ± 1 s và đổi đáp án bằng tay ⏳ | `fc04dd7191db09774ab951f40d23e76f` (start), `174df58490d17c1c290bb9d095d77e3b`…`956fac9e92992c383a33b31b04e25a37` (save 1–5; vài lượt `429 RATE_LIMITED` khi test lưu liên tiếp, ApiClient tự thử lại) |
 | 4 | ✅ nộp bài (`hs.an.3a`) → 200; hộp xác nhận liệt kê câu chưa làm/đánh dấu: hình `screenshots/exam_confirm-*` + scene test; lượt `hs.binh.3a` ⏳ | `3d44716034bf0fe6eb296816ce779648` |
@@ -58,4 +59,4 @@ Lệnh: `-a res://tests/integration/exam/test_exam_flow.gd` (T011) → **1/1 PAS
 
 Ảnh (T029, renderer `gl_compatibility`, 1280×720, vi/en/xx-PS × `g1_3`/`g6_7`): `screenshots/`. Lượt xem ảnh đầu lộ 2 lỗi giao diện đã sửa test-first: icon dấu tích/lá cờ màu chính trên nút màu chính (không thấy) và đồng hồ cát lớp 1–3 chỉ là một vạch mảnh, icon trống.
 
-Còn chờ: #1 (chạy lại T026 sau khi build lại `worker`), #6 (T019 toxiproxy), #7, phần bấm tay của #3, #4, #10; T028 (DEV-AND-MID1).
+Còn chờ: phần chạm tay của #1, #6 (T019 toxiproxy), #7, phần bấm tay của #3, #4, #10; T028 (DEV-AND-MID1).
