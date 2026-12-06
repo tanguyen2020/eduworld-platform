@@ -50,3 +50,26 @@ godot --headless --path src/game -s res://tools/world/bake_navmesh.gd -- --area=
 - Số test GdUnit4 (toàn bộ + các suite mới), kết quả lint, `--check` của generator/navmesh.
 - Ảnh trước/sau `hub_edge_south-*`, `hub_edge_house-*` ở 844×390 và 1280×720 cho `g1_3`, `g6_7`, `g8_9`; bảng khối × cỡ × màn với nhận xét khi xem ảnh.
 - Dòng `LIVE_CHECK` của bước `f148` (commit stack, độ dài SpringArm).
+
+### 4.1. Kết quả lượt hiện thực 2026-12-06
+
+| Kiểm | Lệnh | Kết quả |
+|---|---|---|
+| Test viết trước (đỏ trên code cũ) | GdUnit `test_character_defaults.gd`, `test_camera_rig.gd`, `test_lint_physics_layers.gd`, `test_camera_block.gd` | Đỏ: thiếu hằng camera, lint 80 vi phạm, 429 vị trí sát tường biên co SpringArm (mép nam Hub 0,41 / 6,00 m yaw 0°, 0,48 m ±30°) |
+| Suite F148 | cùng bốn suite | Xanh: 5 + 9 + 8 + 3 test case, 0 lỗi |
+| Lint lớp vật lý | `lint_physics_layers.gd` | `OK (15 files)`; sửa thử → exit 1 chỉ rõ file:dòng (test) |
+| Lint khác | `check_typed`, `lint_theme_overrides`, `lint_layers`, `lint_signals`, `lint_art`, `extract_pot --check`, `pseudo_locale --check`, `bake_art --check`, `brand_assets --check`, `gen_fixtures --check`, `check_no_admin_ui` | Tất cả exit 0 |
+| Generator / navmesh | `gen_greybox_zones.mjs --check`, `gen_playground.mjs --check`, `bake_navmesh.gd -- --area=social_zone --check` | 12 vùng khớp; Playground khớp; navmesh không đổi |
+| Tài liệu | `check-links`, `check-features`, `check-cross-features`, `check-mermaid`, `build-rtm --check` | 0 lỗi |
+| Không chạy | `gdlint` (không cài trên máy), export Web + `check_web_export` | Để CI |
+
+Ảnh ([screenshots/](screenshots/), Compatibility, `vi`, đã xem từng ảnh):
+
+| Màn | Cỡ | `g1_3` | `g6_7` | `g8_9` | Nhận xét |
+|---|---|---|---|---|---|
+| `hub_edge_south` trước | 844×390, 740×360, 1280×720 | SpringArm 0,73–0,76 / 6,00 m | như `g1_3` | như `g1_3` | Màn hình đầy tóc/sau đầu nhân vật — lỗi chạy thật |
+| `hub_edge_south` sau | 844×390, 740×360, 1280×720 | 6,00 / 6,00 m | như `g1_3` | như `g1_3` | Nhân vật trọn vẹn từ sau lưng, nhìn về Cây Tia Sáng; HUD điện thoại không che nhân vật; thân/tán cây trang trí ngoài hàng rào ở góc khung (không va chạm, camera không ở trong) |
+| `hub_edge_house` trước | 844×390, 740×360, 1280×720 | 0,41 / 4,00 m | như `g1_3` | như `g1_3` | Nửa dưới màn hình là đỉnh đầu nhân vật |
+| `hub_edge_house` sau | 844×390, 740×360, 1280×720 | 0,20 / 4,00 m, avatar ẩn | như `g1_3` | như `g1_3` | Camera ở phía nhân vật của tường, không thấy mặt trong tường/đầu; lần chụp đầu (hình bao chưa nới tới gốc camera) vẫn "đầy tóc" → sửa, chụp lại sạch |
+
+Chạy thật `live_world.gd --steps=hub,f148` (F148-AC-12): **chưa chạy** — cần học sinh đăng nhập trên stack, lượt này không đăng nhập mật khẩu; bước `step_f148` có sẵn trong `tools/lib/live_world_runner.gd`.
