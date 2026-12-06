@@ -19,8 +19,8 @@ import (
 // TestConsoleSeedFiles (F110, F111 DEV seed): the console seed of module game — the grade-3 two-phase party_optional boss,
 // the collective_count co-op quest with an interdependent step of two roles, the festival of th-demo-a live from the
 // run time — publishes through the real publish rules once its placeholders are replaced the way cmd/seed-content
-// replaces them on a stack (learning ids, tenant id, "now±…" times); the boss assignments of the same file are the
-// ones make seed-game writes.
+// replaces them on a stack (learning ids, tenant id, "now±…" times). Its boss assignments go through the System Admin
+// API (F145).
 func TestConsoleSeedFiles(t *testing.T) {
 	ctx := context.Background()
 	e := setup(ctx, t, envOpts{})
@@ -68,8 +68,5 @@ func TestConsoleSeedFiles(t *testing.T) {
 	if n := count(ctx, t, e.platform, `SELECT count(*) FROM game.event_runs WHERE status = 'scheduled' AND starts_at <= $1 AND ends_at > $1`, now); n != 1 {
 		t.Fatalf("festival run covering now: %d", n)
 	}
-	bosses, err := seedfiles.BossAssignments(root)
-	if err != nil || len(bosses) != 1 || bosses[0].QuestID != "0193a5f4-6c1e-7b2a-9d1f-000000110101" || bosses[0].Tenants[0] != "th-demo-a" {
-		t.Fatalf("boss assignments %v %v", bosses, err)
-	}
+	// boss_assignments go through the System Admin API (F145): cmd/seed-content TestBossAssignmentsThroughSystemAdminAPI.
 }

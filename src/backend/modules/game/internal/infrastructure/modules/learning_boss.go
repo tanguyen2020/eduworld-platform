@@ -58,7 +58,7 @@ func (l LearningBoss) CreateBossPlan(ctx context.Context, in port.BossQuestionPl
 	if tps < 5 {
 		tps = 20
 	}
-	body := learningapi.CreateQuestionPlanJSONRequestBody{MatchId: in.PlanKey, Mode: learningapi.Boss,
+	body := learningapi.CreateQuestionPlanJSONRequestBody{MatchId: in.PlanKey, Mode: learningapi.QuestionPlanRequestModeBoss,
 		GradeLevel: in.GradeLevel, QuestionCount: max(1, min(in.QuestionCount, 30)), Participants: []uuid.UUID{in.StudentID},
 		ContextType: &ctxType, ContextId: &encounter, AttemptMode: &mode, TimePerQuestionSeconds: &tps}
 	body.ActivityRef = &struct {

@@ -8169,7 +8169,7 @@ components:
           description: Khi `status = failed`, vd. USERNAME_TAKEN
     ResourceType:
       type: string
-      description: Loại tài nguyên dùng cho Thùng rác, gán và clone (ADR-0028, ADR-0029)
+      description: Loại tài nguyên dùng cho Thùng rác, gán và clone (ADR-0028, ADR-0029); `boss` (F103) gán tenant qua module game, không clone (F145)
       enum:
         - curriculum
         - lesson
@@ -8181,6 +8181,7 @@ components:
         - assignment
         - activity
         - challenge
+        - boss
         - challenge_template
         - tournament_template
         - quest

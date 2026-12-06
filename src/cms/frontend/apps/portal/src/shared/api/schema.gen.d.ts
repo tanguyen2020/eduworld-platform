@@ -17356,10 +17356,10 @@ export interface components {
         /** @enum {string} */
         ResearchAgreementStatus: "active" | "revoked";
         /**
-         * @description Loại tài nguyên dùng cho Thùng rác, gán và clone (ADR-0028, ADR-0029)
+         * @description Loại tài nguyên dùng cho Thùng rác, gán và clone (ADR-0028, ADR-0029); `boss` (F103) gán tenant qua module game, không clone (F145)
          * @enum {string}
          */
-        ResourceType: "curriculum" | "lesson" | "learning_material" | "question" | "question_set" | "assessment_blueprint" | "media" | "assignment" | "activity" | "challenge" | "challenge_template" | "tournament_template" | "quest" | "minigame_config" | "item" | "shop_item" | "event_template" | "sticker_pack" | "school_settings" | "tenant_settings" | "user" | "student";
+        ResourceType: "curriculum" | "lesson" | "learning_material" | "question" | "question_set" | "assessment_blueprint" | "media" | "assignment" | "activity" | "challenge" | "boss" | "challenge_template" | "tournament_template" | "quest" | "minigame_config" | "item" | "shop_item" | "event_template" | "sticker_pack" | "school_settings" | "tenant_settings" | "user" | "student";
         /** @description Lý do khôi phục bản ghi từ Thùng rác (F045-AC-20) */
         RestoreRequest: {
             reason: string;

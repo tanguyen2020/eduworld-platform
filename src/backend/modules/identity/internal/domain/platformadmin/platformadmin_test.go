@@ -69,6 +69,19 @@ func TestRoutingActivity(t *testing.T) {
 	}
 }
 
+// F145-AC-01, F145-AC-10: boss (F103) is game content assigned through the game facade like quest; never clonable (R22).
+func TestRoutingBoss(t *testing.T) {
+	if m, err := platformadmin.Owner("boss"); err != nil || m != platformadmin.ModuleGame {
+		t.Fatalf("owner = %q %v", m, err)
+	}
+	if !platformadmin.Assignable("boss") || platformadmin.Clonable("boss") {
+		t.Fatal("boss: assignable, not clonable")
+	}
+	if _, err := platformadmin.PlanClone(uuid.New(), uuid.New(), "boss", []uuid.UUID{uuid.New()}); !errors.Is(err, platformadmin.ErrCloneNotAllowed) {
+		t.Fatalf("boss must not be planned for a clone: %v", err)
+	}
+}
+
 // Every value of the ResourceType enum of the merged public spec (source of truth) has an owner, so filtering or
 // restoring the trash by any type is routed.
 func TestRoutingCoversResourceTypeEnum(t *testing.T) {

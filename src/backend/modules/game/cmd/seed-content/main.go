@@ -7,8 +7,8 @@
 // The same workflow publishes seed/console (F110, F111): a grade-3 two-phase boss and a co-op quest with an
 // interdependent step over the DEV quiz and the two DEV clue cards of `make seed-content` (activities and learning
 // materials resolved by title), and a world festival of th-demo-a that is live now (schedule "now±…" resolved at the run
-// time, console.go; a new version only when the live window ends within liveMinLeft). The boss is assigned by
-// `make seed-game` (resource_type boss is not assignable through assignToTenants yet).
+// time, console.go; a new version only when the live window ends within liveMinLeft). The boss is assigned like the
+// quests through the System Admin API (boss_assignments, resource_type boss — F145).
 // Accounts: author gd.thietke (game_designer), reviewer cm.duyet (content_reviewer), publisher lo.vanhanh
 // (liveops), cm.noidung (content_author) to read the curriculum codes, System Admin sa.admin for the assignments
 // (demo users of the dev realm), each logged in once per run. Running it again publishes nothing new.
@@ -92,8 +92,7 @@ var itemKinds = []struct{ idField, configType, resourceType string }{
 type seedDir struct {
 	dir    string
 	items  []seedItem
-	assign map[string][]string // resource id → tenant codes (assignments / quest_assignments)
-	bosses int                 // boss_assignments: written by make seed-game, only counted here
+	assign map[string][]string // resource id → tenant codes (assignments / quest_assignments / boss_assignments)
 }
 
 func load(dir string) (seedDir, error) {
@@ -120,10 +119,12 @@ func load(dir string) (seedDir, error) {
 			if err := json.Unmarshal(b, &f); err != nil {
 				return out, fmt.Errorf("%s: %w", e.Name(), err)
 			}
-			for _, a := range append(f.Assignments, f.QuestAssignments...) {
-				id, _ := a["quest_id"].(string)
-				if id == "" {
-					id, _ = a["minigame_config_id"].(string)
+			for _, a := range slices.Concat(f.Assignments, f.QuestAssignments, f.BossAssignments) {
+				var id string
+				for _, field := range []string{"quest_id", "minigame_config_id", "boss_id"} {
+					if id, _ = a[field].(string); id != "" {
+						break
+					}
 				}
 				tenants, _ := a["tenants"].([]any)
 				if id == "" || len(tenants) == 0 {
@@ -134,7 +135,6 @@ func load(dir string) (seedDir, error) {
 					out.assign[id] = append(out.assign[id], code)
 				}
 			}
-			out.bosses = len(f.BossAssignments)
 			continue
 		}
 		var m map[string]any
@@ -234,7 +234,7 @@ func run(ctx context.Context, dirs []string, now time.Time) error {
 		}
 		return tid, err
 	}
-	published, refreshed, assigned, nItems, nRefs, nAssign, nBosses := 0, 0, 0, 0, 0, 0, 0
+	published, refreshed, assigned, nItems, nRefs, nAssign := 0, 0, 0, 0, 0, 0
 	for _, d := range seeds {
 		resolve, err := learningRefs(ctx, hc, api, contentAuthor, d.dir)
 		if err != nil {
@@ -249,7 +249,7 @@ func run(ctx context.Context, dirs []string, now time.Time) error {
 				return err
 			}
 		}
-		nItems, nRefs, nAssign, nBosses = nItems+len(d.items), nRefs+len(resolve), nAssign+len(d.assign), nBosses+d.bosses
+		nItems, nRefs, nAssign = nItems+len(d.items), nRefs+len(resolve), nAssign+len(d.assign)
 		for _, it := range d.items {
 			relative := hasRelativeTime(it.payload)
 			it.payload = resolveTimes(replaceIDs(it.payload, resolve), now).(map[string]any)
@@ -267,43 +267,55 @@ func run(ctx context.Context, dirs []string, now time.Time) error {
 				refreshed += n
 			}
 		}
-		for id, codes := range d.assign {
-			ids := make([]string, 0, len(codes))
-			for _, code := range codes {
-				tid, err := tenantOf(code)
-				if err != nil {
-					return err
-				}
-				ids = append(ids, tid)
-			}
-			rt := d.resourceType(id)
-			// Only the tenants without the resource (listTenantAssignments): a second run sends nothing, so assignToTenants
-			// records no new tenant_data.assigned.
-			have, err := listAll(ctx, hc, internal, admin,
-				"/admin/tenant-assignments?resource_type="+url.QueryEscape(rt)+"&resource_id="+url.QueryEscape(id))
-			if err != nil {
-				return err
-			}
-			ids = slices.DeleteFunc(ids, func(t string) bool {
-				return slices.ContainsFunc(have, func(a map[string]any) bool { return a["tenant_id"] == t })
-			})
-			if len(ids) == 0 {
-				continue
-			}
-			assigned++
-			if _, err := do(ctx, hc, internal, admin, http.MethodPost, "/admin/tenant-assignments", nil,
-				map[string]any{"resource_type": rt, "resource_id": id, "tenant_ids": ids}, nil); err != nil {
-				return err
-			}
+		n, err := assignDir(ctx, hc, internal, admin, d, tenantOf)
+		if err != nil {
+			return err
 		}
-	}
-	if nBosses > 0 {
-		slog.InfoContext(ctx, "boss assignments are written by make seed-game (resource_type boss is not assignable through the System Admin API)",
-			"bosses", nBosses)
+		assigned += n
 	}
 	slog.InfoContext(ctx, "game content seed done", "items", nItems, "refs", nRefs, "published_now", published,
 		"refreshed_now", refreshed, "assignments", nAssign, "assigned_now", assigned)
 	return nil
+}
+
+// assignDir assigns the resources of d to their tenants through the System Admin API (assignToTenants, ADR-0029), one
+// request per resource, only for the tenants without the resource (listTenantAssignments): a second run sends nothing, so
+// assignToTenants records no new tenant_data.assigned. It returns the number of assignToTenants requests sent.
+func assignDir(ctx context.Context, hc *http.Client, base, token string, d seedDir, tenantOf func(code string) (string, error)) (int, error) {
+	ids := make([]string, 0, len(d.assign))
+	for id := range d.assign {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	sent := 0
+	for _, id := range ids {
+		tenants := make([]string, 0, len(d.assign[id]))
+		for _, code := range d.assign[id] {
+			tid, err := tenantOf(code)
+			if err != nil {
+				return sent, err
+			}
+			tenants = append(tenants, tid)
+		}
+		rt := d.resourceType(id)
+		have, err := listAll(ctx, hc, base, token,
+			"/admin/tenant-assignments?resource_type="+url.QueryEscape(rt)+"&resource_id="+url.QueryEscape(id))
+		if err != nil {
+			return sent, err
+		}
+		tenants = slices.DeleteFunc(tenants, func(t string) bool {
+			return slices.ContainsFunc(have, func(a map[string]any) bool { return a["tenant_id"] == t })
+		})
+		if len(tenants) == 0 {
+			continue
+		}
+		sent++
+		if _, err := do(ctx, hc, base, token, http.MethodPost, "/admin/tenant-assignments", nil,
+			map[string]any{"resource_type": rt, "resource_id": id, "tenant_ids": tenants}, nil); err != nil {
+			return sent, err
+		}
+	}
+	return sent, nil
 }
 
 // publishOne creates the item (409 = it exists: its current state is kept), then takes version 1 to published.

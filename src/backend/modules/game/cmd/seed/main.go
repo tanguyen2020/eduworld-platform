@@ -3,9 +3,9 @@
 // default item definitions (seed/items.default.v1.json) and the world v1 (seed/world: 12 areas of 8 regions, 7 story
 // chapters, 14 dialogues of 13 NPCs, 12 greybox level packages), the quests v1 of F072 (seed/quests, assigned to the
 // demo tenants of seed/quests/assignments.v1.json), the progression curve and the reward rules of F074 (seed/progression), the
-// items, shop items (one sold to th-demo-a only), knowledge card collection and achievements of F075 (seed/economy), the
-// tenant assignments of the console bosses of F110 (seed/console/assignments.v1.json boss_assignments) through
-// the publish use cases under a PlatformScope —
+// items, shop items (one sold to th-demo-a only), knowledge card collection and achievements of F075 (seed/economy) through
+// the publish use cases under a PlatformScope (the console bosses of F110 are assigned by make seed-game-content through the
+// System Admin API, F145) —
 // never SQL by hand. Running it again publishes nothing (identical versions are skipped).
 //
 //	go -C src/backend run ./modules/game/cmd/seed [-dir modules/game/seed]
@@ -254,30 +254,8 @@ func run(ctx context.Context, dir string) error {
 		slog.WarnContext(ctx, "event template assignments skipped: tenants not projected yet, run the seed again after make seed-check", "tenants", tplSkipped)
 	}
 	assigned += tplAssigned
-	// F110 DEV seed: the console bosses (seed/console, published by make seed-game-content) are assigned here — resource_type
-	// boss is not assignable through assignToTenants yet. Assigning before the boss is published is harmless: only published
-	// versions are listed.
-	bossAssign, err := seedfiles.BossAssignments(dir)
-	if err != nil {
-		return err
-	}
-	var bosses []command.SeedAssignment
-	for _, a := range bossAssign {
-		id, err := uuid.Parse(a.QuestID)
-		if err != nil {
-			return fmt.Errorf("console assignments.v1.json: %w", err)
-		}
-		bosses = append(bosses, command.SeedAssignment{QuestID: id, Tenants: a.Tenants})
-	}
-	bossAssigned, bossSkipped, err := command.AssignSeedQuests{UoW: uow, Assignments: write.QuestRepo{}, Audit: write.Auditor{R: rec},
-		ItemType: writeport.ItemBoss}.Assign(tenancy.WithScope(ctx, sc), bosses)
-	if err != nil {
-		return err
-	}
-	if len(bossSkipped) > 0 {
-		slog.WarnContext(ctx, "boss assignments skipped: tenants not projected yet, run the seed again after make seed-check", "tenants", bossSkipped)
-	}
-	assigned += bossAssigned
+	// F145: the console bosses of F110 (seed/console boss_assignments) are assigned by make seed-game-content through the
+	// System Admin API (assignToTenants resource_type boss, tenant_data.assigned of module identity), never here.
 	// F073: the mini-game configs of seed/minigames (and their sample quest) need the learning facade to check their question
 	// source (validateMinigameQuestionSource, F073-AC-02); this binary has no module learning, so it never publishes them
 	// unchecked [Confirmed — Clarifications 2026-11-23 (triển khai)].

@@ -127,6 +127,7 @@ const (
 	Activity            CommonInternalCommonV1ResourceType = "activity"
 	AssessmentBlueprint CommonInternalCommonV1ResourceType = "assessment_blueprint"
 	Assignment          CommonInternalCommonV1ResourceType = "assignment"
+	Boss                CommonInternalCommonV1ResourceType = "boss"
 	Challenge           CommonInternalCommonV1ResourceType = "challenge"
 	ChallengeTemplate   CommonInternalCommonV1ResourceType = "challenge_template"
 	Curriculum          CommonInternalCommonV1ResourceType = "curriculum"
@@ -154,6 +155,8 @@ func (e CommonInternalCommonV1ResourceType) Valid() bool {
 	case AssessmentBlueprint:
 		return true
 	case Assignment:
+		return true
+	case Boss:
 		return true
 	case Challenge:
 		return true
@@ -468,7 +471,7 @@ type CommonInternalCommonV1ReconcileConsumer struct {
 // CommonInternalCommonV1ReconcileModule Module có database (ADR-0074); `realtime` không có database nên không bao giờ là nguồn/đích đối soát.
 type CommonInternalCommonV1ReconcileModule string
 
-// CommonInternalCommonV1ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+// CommonInternalCommonV1ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 type CommonInternalCommonV1ResourceType string
 
 // CommonInternalCommonV1RestoreRequest defines model for common_internal-common.v1_RestoreRequest.
@@ -480,7 +483,7 @@ type CommonInternalCommonV1RestoreRequest struct {
 type CommonInternalCommonV1RestoreResult struct {
 	ResourceId openapi_types.UUID `json:"resource_id"`
 
-	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 	ResourceType CommonInternalCommonV1ResourceType `json:"resource_type"`
 	RestoredAt   time.Time                          `json:"restored_at"`
 }
@@ -500,7 +503,7 @@ type CommonInternalCommonV1StudentLifecycleResult struct {
 	Affected *[]struct {
 		Count int `json:"count"`
 
-		// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+		// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 		ResourceType CommonInternalCommonV1ResourceType `json:"resource_type"`
 	} `json:"affected,omitempty"`
 	BlockedReason *CommonInternalCommonV1StudentLifecycleResultBlockedReason `json:"blocked_reason,omitempty"`
@@ -534,7 +537,7 @@ type CommonInternalCommonV1TenantAssignment struct {
 	Created    *bool              `json:"created,omitempty"`
 	ResourceId openapi_types.UUID `json:"resource_id"`
 
-	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 	ResourceType CommonInternalCommonV1ResourceType           `json:"resource_type"`
 	RevokedAt    *time.Time                                   `json:"revoked_at,omitempty"`
 	Status       CommonInternalCommonV1TenantAssignmentStatus `json:"status"`
@@ -548,7 +551,7 @@ type CommonInternalCommonV1TenantAssignmentStatus string
 type CommonInternalCommonV1TenantAssignmentApplyRequest struct {
 	ResourceId openapi_types.UUID `json:"resource_id"`
 
-	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 	ResourceType CommonInternalCommonV1ResourceType `json:"resource_type"`
 	TenantIds    []openapi_types.UUID               `json:"tenant_ids"`
 }
@@ -564,7 +567,7 @@ type CommonInternalCommonV1TenantAssignmentRevokeRequest struct {
 	Reason     string             `json:"reason"`
 	ResourceId openapi_types.UUID `json:"resource_id"`
 
-	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 	ResourceType CommonInternalCommonV1ResourceType `json:"resource_type"`
 	TenantIds    []openapi_types.UUID               `json:"tenant_ids"`
 }
@@ -575,7 +578,7 @@ type CommonInternalCommonV1TenantCloneStepRequest struct {
 	IdMap       *map[string]openapi_types.UUID `json:"id_map,omitempty"`
 	ResourceIds []openapi_types.UUID           `json:"resource_ids"`
 
-	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 	ResourceType   CommonInternalCommonV1ResourceType `json:"resource_type"`
 	SourceTenantId openapi_types.UUID                 `json:"source_tenant_id"`
 	TargetTenantId openapi_types.UUID                 `json:"target_tenant_id"`
@@ -590,7 +593,7 @@ type CommonInternalCommonV1TenantCloneStepResult struct {
 	Errors *[]CommonInternalCommonV1Problem `json:"errors,omitempty"`
 	JobId  openapi_types.UUID               `json:"job_id"`
 
-	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 	ResourceType CommonInternalCommonV1ResourceType `json:"resource_type"`
 	Skipped      *[]struct {
 		Reason   string             `json:"reason"`
@@ -609,7 +612,7 @@ type CommonInternalCommonV1TrashItem struct {
 	DeletedBy    *openapi_types.UUID `json:"deleted_by,omitempty"`
 	ResourceId   openapi_types.UUID  `json:"resource_id"`
 
-	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 	ResourceType CommonInternalCommonV1ResourceType `json:"resource_type"`
 
 	// Restorable false khi một bản ghi đang hoạt động đã giữ khóa unique của bản ghi này (khôi phục sẽ trả 409 CONFLICT, F020-AC-26)
@@ -675,7 +678,7 @@ type CommonInternalCommonV1ReconcileTo = time.Time
 // CommonInternalCommonV1ResourceIdPath defines model for common_internal-common.v1_ResourceIdPath.
 type CommonInternalCommonV1ResourceIdPath = openapi_types.UUID
 
-// CommonInternalCommonV1ResourceTypePath Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
+// CommonInternalCommonV1ResourceTypePath Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
 type CommonInternalCommonV1ResourceTypePath = CommonInternalCommonV1ResourceType
 
 // CommonInternalCommonV1StudentIdPath defines model for common_internal-common.v1_StudentIdPath.

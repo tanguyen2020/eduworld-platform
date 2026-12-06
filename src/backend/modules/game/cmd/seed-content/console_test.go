@@ -19,7 +19,7 @@ import (
 var consoleDir = filepath.Join("..", "..", "seed", "console")
 
 // The console seed (F110, F111) loads in publish order — boss before the quest, the festival last — and its tenant
-// codes; boss assignments are left to make seed-game.
+// codes; boss assignments go through the System Admin API like quest assignments (F145).
 func TestConsoleSeedLoad(t *testing.T) {
 	d, err := load(consoleDir)
 	if err != nil {
@@ -32,8 +32,8 @@ func TestConsoleSeedLoad(t *testing.T) {
 	if strings.Join(order, ",") != "bosses,quests,events" {
 		t.Fatalf("order %v", order)
 	}
-	if d.bosses != 1 || len(d.assign) != 1 || d.assign["0193a5f4-6c1e-7b2a-9d1f-000000110201"][0] != "th-demo-a" {
-		t.Fatalf("assignments %v, bosses %d", d.assign, d.bosses)
+	if len(d.assign) != 2 || d.assign["0193a5f4-6c1e-7b2a-9d1f-000000110201"][0] != "th-demo-a" || d.assign["0193a5f4-6c1e-7b2a-9d1f-000000110101"][0] != "th-demo-a" {
+		t.Fatalf("assignments %v", d.assign)
 	}
 	if d.resourceType("0193a5f4-6c1e-7b2a-9d1f-000000110201") != "quest" || d.resourceType("0193a5f4-6c1e-7b2a-9d1f-000000110101") != "boss" {
 		t.Fatal("resource types")

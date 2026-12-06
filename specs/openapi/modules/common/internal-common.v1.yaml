@@ -557,8 +557,8 @@ components:
 
     ResourceType:
       type: string
-      description: Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml).
-      enum: [curriculum, lesson, learning_material, question, question_set, assessment_blueprint, media, assignment, activity, challenge, challenge_template, tournament_template, quest, minigame_config, item, shop_item, event_template, sticker_pack, school_settings, tenant_settings]
+      description: Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145).
+      enum: [curriculum, lesson, learning_material, question, question_set, assessment_blueprint, media, assignment, activity, challenge, boss, challenge_template, tournament_template, quest, minigame_config, item, shop_item, event_template, sticker_pack, school_settings, tenant_settings]
 
     TenantCloneStepRequest:
       type: object

@@ -19,11 +19,11 @@ export interface UnassignRequest {
 
 /**
  * Types offered in the "Gán cho tenant" picker: platform content of learning/game/competition (ADMIN_PORTAL §3.7).
- * A UI choice list only — the backend decides what is assignable (platformadmin.Assignable).
+ * A UI choice list only — the backend decides what is assignable (platformadmin.Assignable). `boss`: F145.
  */
 export const ASSIGNABLE_TYPES: readonly ResourceType[] = [
   'curriculum', 'lesson', 'question', 'question_set', 'assessment_blueprint', 'media', 'assignment',
-  'challenge', 'challenge_template', 'tournament_template', 'quest', 'minigame_config', 'item',
+  'challenge', 'boss', 'challenge_template', 'tournament_template', 'quest', 'minigame_config', 'item',
 ];
 
 export function useAssignments(resourceType: ResourceType, resourceId: string) {

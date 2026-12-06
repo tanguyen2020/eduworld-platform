@@ -79,3 +79,58 @@ func TestLearningRefsResolveSeedPlaceholders(t *testing.T) {
 		t.Fatalf("load read %d seed items (learning_refs.json is not one; configs before the quest)", len(d.items))
 	}
 }
+
+// F145-AC-13 (T017): the boss_assignments of the console seed go through the System Admin API like quest_assignments —
+// assignToTenants resource_type boss (Idempotency-Key) only for the tenants listTenantAssignments does not return; a second
+// run sends no assignment. MOCK (TEST FAKE) of /admin/tenant-assignments of the running stack.
+func TestBossAssignmentsThroughSystemAdminAPI(t *testing.T) {
+	const boss, quest, tenantA = "0193a5f4-6c1e-7b2a-9d1f-000000110101", "0193a5f4-6c1e-7b2a-9d1f-000000110201", "tenant-a"
+	assigned := map[string][]string{} // resource_type:resource_id → tenant ids
+	var posts []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer sa" || r.URL.Path != "/api/v1/admin/tenant-assignments" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		switch r.Method {
+		case http.MethodGet:
+			var data []map[string]any
+			for _, tn := range assigned[r.URL.Query().Get("resource_type")+":"+r.URL.Query().Get("resource_id")] {
+				data = append(data, map[string]any{"tenant_id": tn})
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": data, "page": map[string]any{"has_more": false}})
+		case http.MethodPost:
+			if r.Header.Get("Idempotency-Key") == "" {
+				w.WriteHeader(http.StatusPreconditionRequired)
+				return
+			}
+			var b map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&b)
+			posts = append(posts, b)
+			k := b["resource_type"].(string) + ":" + b["resource_id"].(string)
+			for _, tn := range b["tenant_ids"].([]any) {
+				assigned[k] = append(assigned[k], tn.(string))
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": []any{}})
+		}
+	}))
+	defer srv.Close()
+	d, err := load(filepath.Join("..", "..", "seed", "console"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tenantOf := func(code string) (string, error) {
+		if code != "th-demo-a" {
+			t.Fatalf("tenant code %q", code)
+		}
+		return tenantA, nil
+	}
+	ctx := context.Background()
+	n, err := assignDir(ctx, srv.Client(), srv.URL+"/api/v1", "sa", d, tenantOf)
+	if err != nil || n != 2 || len(assigned["boss:"+boss]) != 1 || assigned["boss:"+boss][0] != tenantA || len(assigned["quest:"+quest]) != 1 {
+		t.Fatalf("first run: %d %v, posts %v", n, err, posts)
+	}
+	if n, err := assignDir(ctx, srv.Client(), srv.URL+"/api/v1", "sa", d, tenantOf); err != nil || n != 0 || len(posts) != 2 {
+		t.Fatalf("second run sent %d assignments (%v), posts %v", n, err, posts)
+	}
+}

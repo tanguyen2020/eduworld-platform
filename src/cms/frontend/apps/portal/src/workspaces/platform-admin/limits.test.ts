@@ -76,7 +76,8 @@ describe('resource types (F057-AC-08, AGENTS R22)', () => {
 
   it('every listed type is a ResourceType; the trash lists them all', () => {
     for (const x of [...CLONABLE_TYPES, ...ASSIGNABLE_TYPES, ...TRASH_TYPES]) expect(enumOf.enum).toContain(x);
-    expect([...TRASH_TYPES].sort()).toEqual([...enumOf.enum].sort());
+    // F145 Clarifications 2026-12-06: boss joined the enum for the assignments only; the trash type list is unchanged.
+    expect([...TRASH_TYPES].sort()).toEqual(enumOf.enum.filter((x) => x !== 'boss').sort());
   });
 
   it('the clone wizard offers no student data type', () => {

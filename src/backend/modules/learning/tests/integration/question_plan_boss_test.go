@@ -33,7 +33,7 @@ func TestQuestionPlanBossAndMaterials(t *testing.T) {
 	sctx := c.studentOf(ctx, hsAn)
 	enc, key := uuid.New(), uuid.New()
 	ctxType, mode := learningapi.QuestionPlanRequestContextTypeBossEncounter, learningapi.QuestionPlanRequestAttemptModeChallenge
-	body := learningapi.QuestionPlanRequest{MatchId: key, Mode: learningapi.Boss, GradeLevel: 3, QuestionCount: 30, Participants: []uuid.UUID{an.UserID},
+	body := learningapi.QuestionPlanRequest{MatchId: key, Mode: learningapi.QuestionPlanRequestModeBoss, GradeLevel: 3, QuestionCount: 30, Participants: []uuid.UUID{an.UserID},
 		ContextType: &ctxType, ContextId: &enc, AttemptMode: &mode}
 	body.ActivityRef = &struct {
 		ContentId uuid.UUID `json:"content_id"`
