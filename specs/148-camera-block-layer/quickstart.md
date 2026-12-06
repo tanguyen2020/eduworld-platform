@@ -1,0 +1,52 @@
+# Quickstart: F148 — Camera không chui vào nhân vật và tường: lớp va chạm `camera_block`
+
+> Kiểm lớp `camera_block`, tường biên vô hình, hình học thật chắn camera, ẩn avatar khi camera quá sát, zoom/góc nghiêng. Phần 1–3 không cần backend; phần 4 chạy thật với stack local.
+
+## 1. Chuẩn bị
+
+- Godot 4.7.2 (`.godot-version`), `make godot-import` (chạy `--import` hai lần ở worktree mới).
+- Script: `npm ci --prefix scripts` (không junction `node_modules`).
+- Máy có GPU cho bước chụp ảnh (không `--headless`); thư mục ảnh tạm ngoài repo, ảnh chọn lọc chép vào `specs/148-camera-block-layer/screenshots/`.
+- Ảnh **trước** chụp bằng công cụ chụp mới trên scene/script chưa có F148 (task T017) với cùng lệnh ở §2 bước 6; số đo "trước" của chạy thật ở task T001.
+
+## 2. Kịch bản kiểm tra
+
+1. **Lớp và lint** (F148-AC-01, AC-02, AC-04): `godot --headless --path src/game -s res://tools/lint_physics_layers.gd` → 0 vi phạm; sửa thử một scene (đưa `BoundarySouthCollision` về `Static`, hoặc bỏ `collision_layer` của `Terrain`) → exit 1 chỉ rõ file/node; `make godot-test` — `test_lint_physics_layers.gd`.
+2. **Tường biên không chắn camera** (F148-AC-02, AC-03): `make godot-test` — `test_camera_block.gd`: với 12 vùng, nhân vật sát mỗi cạnh tường biên (Hub: z = 27,1 ở lối mở x = 0 và đoạn có hàng rào x = −15), camera quay ra ngoài ở yaw ±30° → `get_hit_length` = `spring_length` (≤ 1 cm); nhân vật đi vào tường bằng `move_and_slide` → không qua mép.
+3. **Hình học thật chắn camera, không vào tường** (F148-AC-05, AC-06): cùng suite — nhân vật sát mặt bắc nhà `HouseSouthWest` của Hub, camera quay về phía nhà → SpringArm co, camera ở phía nhân vật của tường; quét yaw 0…360° bước 15° quanh góc nhà → truy vấn cầu bán kính `camera_collision_margin` − 1 cm tại camera không chạm hình `camera_block`.
+4. **Ẩn avatar khi camera quá sát** (F148-AC-07): cùng suite + `test_camera_rig.gd` — sát tường nhà, zoom 4 m, góc nghiêng −10° → avatar ẩn (mesh `SHADOWS_ONLY`, `BlobShadow` còn hiện); bước ra chỗ trống → hiện lại ngay khung sau; hàm `camera_touches_avatar` đúng ở trong/ngoài/sát biên hình bao.
+5. **Không va nhân vật; zoom/góc nghiêng** (F148-AC-08…AC-10): `test_camera_block.gd` (chỗ trống, một `RemotePlayer` đứng giữa nhân vật và camera → độ dài thực = đã chọn), `test_camera_rig.gd` (zoom kẹp 4–8, mặc định 6; góc nghiêng kẹp −10°…−55°; góc ban đầu −20°), `test_character_defaults.gd` (so CONFIG_DEFAULTS).
+6. **Ảnh trên màn thật** (F148-AC-11): với mỗi khối `g1_3`, `g6_7`, `g8_9`:
+
+   ```bash
+   godot --path src/game --rendering-method gl_compatibility --rendering-driver opengl3 \
+     -s res://tools/capture_screens.gd -- --out=<dir ngoài repo> --tag=after \
+     --screens=hub_edge_south,hub_edge_house --sizes=844x390,1280x720 --locales=vi-VN --band=<khối>
+   ```
+
+   Xem từng ảnh: mép nam — thấy nhân vật trọn vẹn từ sau lưng, cao hơn đầu, nhìn về Cây Tia Sáng (trước: màn hình đầy tóc/mặt trong đầu); sát nhà — không thấy mặt trong của tường hay của đầu, nhân vật hoặc hiện trọn hoặc ẩn (bóng còn); HUD điện thoại (844×390) không che nhân vật ở mép nam. Ghi kết quả vào bảng §4.
+7. **Chạy thật với stack local** (F148-AC-12): stack compose đang chạy, phiên học sinh DEV như các lượt chạy thật trước:
+
+   ```bash
+   godot --path src/game --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
+     --device-id=<uuid> -s res://tools/live_world.gd -- --env=local --user=<username> --out=<dir ngoài repo> \
+     --steps=hub,f148
+   ```
+
+   `LIVE_CHECK f148 camera_behind_player` đạt ở spawn và mép nam (in độ dài đã chọn/thực, vật chắn `-`).
+
+## 3. Lệnh test tự động
+
+```bash
+make godot-lint        # gồm lint_physics_layers.gd (mới) + lint_layers.gd (tầng kiến trúc) và các lint hiện có
+make godot-test        # GdUnit4 toàn bộ, gồm test_camera_block.gd, test_camera_rig.gd, test_lint_physics_layers.gd
+node src/game/tools/gen_greybox_zones.mjs --check
+node src/game/tools/gen_playground.mjs --check
+godot --headless --path src/game -s res://tools/world/bake_navmesh.gd -- --area=social_zone --check
+```
+
+## 4. Bằng chứng cần nộp
+
+- Số test GdUnit4 (toàn bộ + các suite mới), kết quả lint, `--check` của generator/navmesh.
+- Ảnh trước/sau `hub_edge_south-*`, `hub_edge_house-*` ở 844×390 và 1280×720 cho `g1_3`, `g6_7`, `g8_9`; bảng khối × cỡ × màn với nhận xét khi xem ảnh.
+- Dòng `LIVE_CHECK` của bước `f148` (commit stack, độ dài SpringArm).
