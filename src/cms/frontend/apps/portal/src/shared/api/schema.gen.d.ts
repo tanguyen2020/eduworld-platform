@@ -17365,7 +17365,7 @@ export interface components {
         /** @enum {string} */
         ResearchAgreementStatus: "active" | "revoked";
         /**
-         * @description Loại tài nguyên dùng cho Thùng rác, gán và clone (ADR-0028, ADR-0029); `boss` (F103) gán tenant qua module game, không clone (F145)
+         * @description Loại tài nguyên dùng cho Thùng rác, gán và clone (ADR-0028, ADR-0029); `boss` (F103) gán tenant qua module game, không clone (F145); `assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147)
          * @enum {string}
          */
         ResourceType: "curriculum" | "lesson" | "learning_material" | "question" | "question_set" | "assessment_blueprint" | "media" | "assignment" | "activity" | "challenge" | "boss" | "challenge_template" | "tournament_template" | "quest" | "minigame_config" | "item" | "shop_item" | "event_template" | "sticker_pack" | "school_settings" | "tenant_settings" | "user" | "student";
@@ -24149,6 +24149,7 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

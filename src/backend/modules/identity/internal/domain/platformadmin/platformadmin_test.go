@@ -110,9 +110,9 @@ func TestRoutingTenantDataTypes(t *testing.T) {
 	}
 }
 
-// Every value of the ResourceType enum of the merged public spec (source of truth) has an owner, so filtering or
-// restoring the trash by any type is routed.
-func TestRoutingCoversResourceTypeEnum(t *testing.T) {
+// resourceTypeEnum reads the ResourceType enum of the merged public spec (source of truth).
+func resourceTypeEnum(t *testing.T) []string {
+	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "..", "..", "specs", "openapi", "eduworld-api.v1.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -121,9 +121,45 @@ func TestRoutingCoversResourceTypeEnum(t *testing.T) {
 	if m == nil {
 		t.Fatal("ResourceType enum not found in the merged spec")
 	}
+	var out []string
 	for _, rt := range strings.Split(string(m[1]), ",") {
-		if _, err := platformadmin.Owner(strings.TrimSpace(rt)); err != nil {
-			t.Errorf("ResourceType %q has no owner module: %v", strings.TrimSpace(rt), err)
+		out = append(out, strings.TrimSpace(rt))
+	}
+	return out
+}
+
+// Every value of the ResourceType enum of the merged public spec (source of truth) has an owner, so filtering or
+// restoring the trash by any type is routed.
+func TestRoutingCoversResourceTypeEnum(t *testing.T) {
+	for _, rt := range resourceTypeEnum(t) {
+		if _, err := platformadmin.Owner(rt); err != nil {
+			t.Errorf("ResourceType %q has no owner module: %v", rt, err)
+		}
+	}
+}
+
+// F147-AC-01: a school assignment (lms.assignments, tenant_id NOT NULL — ADR-0029 §1, DATABASE_DESIGN §2.14) is tenant
+// data, never platform data: it stays routed to learning, clonable ("giao bài mẫu") and restorable from the trash, but
+// it is not assignable to tenants.
+func TestRoutingAssignment(t *testing.T) {
+	if m, err := platformadmin.Owner("assignment"); err != nil || m != platformadmin.ModuleLearning {
+		t.Fatalf("owner = %q %v, want learning", m, err)
+	}
+	if platformadmin.Assignable("assignment") {
+		t.Fatal("assignment must not be assignable to tenants (F147)")
+	}
+	if !platformadmin.Clonable("assignment") || !platformadmin.RestorableThroughTrash("assignment") {
+		t.Fatal("assignment stays clonable and restorable from the trash")
+	}
+}
+
+// F147-AC-01 (AGENTS R33, SC-003): over the whole ResourceType enum of the contract, Assignable is true exactly for the
+// types outside the four identity types and assignment — the set the portal's ASSIGNABLE_TYPES mirrors (limits.test.ts).
+func TestAssignableMatchesResourceTypeEnum(t *testing.T) {
+	notAssignable := map[string]bool{"school_settings": true, "tenant_settings": true, "user": true, "student": true, "assignment": true}
+	for _, rt := range resourceTypeEnum(t) {
+		if got, want := platformadmin.Assignable(rt), !notAssignable[rt]; got != want {
+			t.Errorf("Assignable(%q) = %v, want %v", rt, got, want)
 		}
 	}
 }

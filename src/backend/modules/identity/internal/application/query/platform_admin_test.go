@@ -3,6 +3,7 @@ package query_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -12,7 +13,9 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/read"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/query"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 )
 
 // fakePlatformAdminModel serves TenantNames only (the other reads are not reached by listTenantAssignments).
@@ -104,5 +107,32 @@ func TestListTenantAssignmentsFillsTenantNames(t *testing.T) {
 	if out, err = q.ListTenantAssignments(authztest.Ctx(ctx, authztest.Platform("system_admin")),
 		query.AssignmentsInput{ResourceType: "boss", ResourceID: resource}); err != nil || len(out.Data) != 0 || model.nameCalls != 0 {
 		t.Fatalf("empty page: %+v %v names=%d", out, err, model.nameCalls)
+	}
+}
+
+// F147-AC-03, F147-AC-04 (TC-TEN-019, TC-TEN-004): listTenantAssignments with resource_type assignment is 422 on
+// resource_type for System Admin without calling module learning (a school assignment is tenant data, never assigned);
+// a caller that is not System Admin is refused with 403 first.
+func TestListTenantAssignmentsRefusesAssignment(t *testing.T) {
+	ctx := context.Background()
+	owners := &fakeOwners{}
+	model := &fakePlatformAdminModel{}
+	q := query.PlatformAdmin{Model: model, Owners: owners, Cursors: codec(t)}
+	in := query.AssignmentsInput{ResourceType: "assignment", ResourceID: uuid.New()}
+
+	_, err := q.ListTenantAssignments(authztest.Ctx(ctx, authztest.Platform("system_admin")), in)
+	var pe *problem.Error
+	if !errors.As(err, &pe) || pe.Code != problem.ValidationFailed || len(pe.Fields) != 1 || pe.Fields[0].Field != "resource_type" {
+		t.Fatalf("want 422 on resource_type, got %v", err)
+	}
+	for _, p := range []authz.Principal{authztest.Staff(authztest.TenantA, "school_admin"), authztest.Platform("content_admin"),
+		authztest.Platform("game_designer")} {
+		_, err := q.ListTenantAssignments(authztest.Ctx(ctx, p), in)
+		if !errors.As(err, &pe) || pe.Code != problem.PermissionDenied {
+			t.Fatalf("want 403, got %v", err)
+		}
+	}
+	if owners.calls != 0 || model.nameCalls != 0 {
+		t.Fatalf("refused list reached the owner (%d) or the tenant names (%d)", owners.calls, model.nameCalls)
 	}
 }

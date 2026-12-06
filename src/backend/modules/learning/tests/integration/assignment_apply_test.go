@@ -9,8 +9,17 @@ import (
 
 	"github.com/google/uuid"
 
+	learningapi "github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/api"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/command"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/query"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/contentmodel"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/infrastructure/observability"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/infrastructure/persistence/read"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/infrastructure/persistence/write"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/tests/integration/fixtures"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/page"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 )
 
@@ -130,5 +139,65 @@ func TestApplyTenantAssignmentsInvalid(t *testing.T) {
 	}
 	if _, err := apply(sa, f, newKey(), "lesson", platform, e.tenantA); code(err) != problem.ValidationFailed {
 		t.Fatalf("lesson without handler: %v", err)
+	}
+}
+
+// F147-AC-05 (TC-TEN-019, second line of defence, regression — no learning code change): with the resource registry
+// composed as module.go composes it, applyTenantAssignments for resource_type assignment (a school assignment is tenant
+// data, never platform data — ADR-0029 §1) is 422 on resource_type, and none of applyTenantAssignments,
+// revokeTenantAssignments or listResourceAssignments ever writes or returns an assignment row for it.
+func TestApplyTenantAssignmentsRefusesAssignment(t *testing.T) {
+	ctx := context.Background()
+	e := setup(ctx, t, true)
+	// Same composition as module.go (production registry): assignment is registered neither as a full handler nor as
+	// an assignable.
+	reg, err := port.NewRegistry(append([]port.ResourceHandler{
+		command.CurriculumResource{Store: write.CurriculumRepo{}, Trash: write.CurriculumTrash{}},
+		command.QuestionResource{Store: write.QuestionRepo{}}}, command.DocResources(write.DocRepo{}, write.QuestionRepo{})...)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.RegisterAssignable(command.MediaResource{Store: write.MediaRepo{}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := reg.Assignable(contentmodel.ResourceAssignment); ok {
+		t.Fatal("assignment must not be registered as assignable in module learning")
+	}
+	codec, err := page.NewCodec([]byte("test-cursor-key-of-32-bytes-0123456789"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := command.AssignmentDeps{UoW: e.uow, Assignments: write.AssignmentRepo{}, Tenants: read.TenantDirectory{}, Resources: reg,
+		Audit: write.Auditor{R: e.rec}, Metrics: observability.AssignmentCounter{}}
+	f := e.facadeOf(t, nil)
+	f.Apply, f.Revoke = command.ApplyTenantAssignments{AssignmentDeps: deps}, command.RevokeTenantAssignments{AssignmentDeps: deps}
+	f.Assignments = query.ListResourceAssignments{Session: e.read, Assignments: read.AssignmentReadModel{}, Cursors: codec}
+	sa, _ := systemAdmin(ctx)
+	id := uuid.New()
+
+	_, err = apply(sa, f, newKey(), "assignment", id, e.tenantA, e.tenantB)
+	var pe *problem.Error
+	if !asProblem(err, &pe) || pe.Code != problem.ValidationFailed || len(pe.Fields) != 1 || pe.Fields[0].Field != "resource_type" {
+		t.Fatalf("apply assignment: want 422 on resource_type, got %v", err)
+	}
+	res, err := asIdentity(sa, "revokeTenantAssignments", newKey(), func(ctx context.Context) (learningapi.RevokeTenantAssignmentsResponseObject, error) {
+		return f.RevokeTenantAssignments(ctx, learningapi.RevokeTenantAssignmentsRequestObject{Body: &learningapi.RevokeTenantAssignmentsJSONRequestBody{
+			ResourceType: "assignment", ResourceId: id, TenantIds: []uuid.UUID{e.tenantA}, Reason: "hết năm học"}})
+	})
+	if err == nil && len(res.(learningapi.RevokeTenantAssignments200JSONResponse).Data) != 0 {
+		t.Fatalf("revoke assignment returned rows: %+v", res)
+	}
+	list, err := asIdentity(sa, "listResourceAssignments", "", func(ctx context.Context) (any, error) {
+		return f.ListResourceAssignments(ctx, learningapi.ListResourceAssignmentsRequestObject{
+			Params: learningapi.ListResourceAssignmentsParams{ResourceType: "assignment", ResourceId: id}})
+	})
+	if err == nil && len(listData(list)) != 0 {
+		t.Fatalf("list assignment returned rows: %+v", list)
+	}
+	if n := count(ctx, t, e.platform, `SELECT count(*) FROM infra.tenant_resource_assignments WHERE resource_type = 'assignment'`); n != 0 {
+		t.Fatalf("%d assignment rows written", n)
+	}
+	if n := e.audits(ctx, t, "tenant_data.assigned", nil) + e.audits(ctx, t, "tenant_data.unassigned", nil); n != 0 {
+		t.Fatalf("%d tenant_data audits for assignment", n)
 	}
 }

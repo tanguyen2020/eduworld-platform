@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | `assignToTenants` | `POST /api/v1/admin/tenant-assignments` (gateway nội bộ, `Idempotency-Key`) | `specs/openapi/eduworld-api.v1.yaml` → `modules/identity.v1.yaml` | `platform.tenant_data.assign` | Có sẵn (F045) — hành vi: `resource_type = assignment` → `422 VALIDATION_FAILED` (`resource_type`) do module identity trả (trước F147 do module learning trả); response `422` đã khai báo |
 | `unassignFromTenants` | `DELETE /api/v1/admin/tenant-assignments` (`Idempotency-Key`) | như trên | `platform.tenant_data.assign` | Có sẵn (F045) — như trên |
-| `listTenantAssignments` | `GET /api/v1/admin/tenant-assignments?resource_type=&resource_id=` | như trên | `platform.tenant_data.assign` | Có sẵn (F045) — như trên |
+| `listTenantAssignments` | `GET /api/v1/admin/tenant-assignments?resource_type=&resource_id=` | như trên | `platform.tenant_data.assign` | Có sẵn (F045) — như trên; response `422` **chưa** khai báo trước F147 (dù identity đã trả cho loại không gán được) → F147 khai báo thêm `422 ValidationFailed` (không breaking, Clarifications phiên triển khai) |
 | `listTrash`, `restoreTrashItem`, `listTenantTrash`, `restoreTenantTrashItem`, `createTenantClone` | `/api/v1/admin/trash*`, `/api/v1/tenant/trash*`, `/api/v1/admin/tenant-clones` | như trên | có sẵn | Không đổi — vẫn nhận `assignment` |
 
 Không có endpoint, permission, menu/action hay `x-portal-action` mới (danh mục portal ADR-0090 không đổi).
@@ -41,7 +41,7 @@ Không có endpoint, permission, menu/action hay `x-portal-action` mới (danh m
 
 ## 6. Delta cần thực hiện
 
-- **Chỉ mô tả, không breaking.** `components.schemas.ResourceType.description` ở `specs/openapi/eduworld-api.v1.yaml` (nguồn; chạy `node scripts/openapi/split-public.mjs` để sinh `modules/identity.v1.yaml`) và `specs/openapi/modules/common/internal-common.v1.yaml` thêm câu: "`assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147)". Tập giá trị enum giữ nguyên.
+- **Chỉ mô tả + khai báo `422` cho `listTenantAssignments`, không breaking.** `components.schemas.ResourceType.description` ở `specs/openapi/eduworld-api.v1.yaml` (nguồn; chạy `node scripts/openapi/split-public.mjs` để sinh `modules/identity.v1.yaml`) và `specs/openapi/modules/common/internal-common.v1.yaml` thêm câu: "`assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147)". Tập giá trị enum giữ nguyên.
 - Mã sinh: `make gen MOD=identity` và `MOD=learning` nếu mô tả đi vào comment của kiểu sinh; `pnpm --filter @eduworld/portal gen` nếu `schema.gen.d.ts` mang mô tả; kiểm `make gen-check`.
 - Kiểm: `make specs-lint`, `node scripts/specs/check-enums.mjs`, `node scripts/openapi/split-public.mjs --check`, `make specs-breaking` (oasdiff không báo breaking).
 - Tài liệu sở hữu: [ADMIN_PORTAL §3.7](../../../docs/04-admin-portal/ADMIN_PORTAL.md#37-gán-dữ-liệu-cho-tenant-và-clone-giữa-tenant-adr-0029--chỉ-system-admin-workspace-d) (bài giao không gán được, chỉ clone giao bài mẫu) và [MULTITENANCY §10](../../../docs/06-architecture/MULTITENANCY.md#10-gán-và-clone-dữ-liệu-giữa-tenant-adr-0029) (chỉ dữ liệu platform gán được).

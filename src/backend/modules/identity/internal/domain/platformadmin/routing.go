@@ -59,11 +59,16 @@ func Owner(rt string) (string, error) {
 	return m, nil
 }
 
-// Assignable reports whether rt can be assigned to tenants (platform data of another module; the user type
-// and the identity configuration types are not platform resources).
+// tenantOnly are the types of another module that always belong to one tenant, so there is no platform row to assign:
+// a school assignment (lms.assignments, tenant_id NOT NULL — ADR-0029 §1, DATABASE_DESIGN §2.14) is tenant data, only
+// cloned ("giao bài mẫu") or restored from the trash, never assigned (F147).
+var tenantOnly = []string{"assignment"}
+
+// Assignable reports whether rt can be assigned to tenants (platform data of another module; the user type, the
+// identity configuration types and the tenant-only types are not platform resources).
 func Assignable(rt string) bool {
 	m, ok := owners[rt]
-	return ok && m != ModuleIdentity
+	return ok && m != ModuleIdentity && !slices.Contains(tenantOnly, rt)
 }
 
 // Clonable reports whether rt is in the clone allowlist.

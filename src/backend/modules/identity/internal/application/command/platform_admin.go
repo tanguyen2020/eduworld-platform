@@ -379,6 +379,12 @@ func (h ApplyDefaultAssignments) Handle(ctx context.Context, tenantID, eventID u
 		return 0, err
 	}
 	for _, d := range defaults {
+		if !platformadmin.Assignable(d.ResourceType) {
+			// A rule stored before its type stopped being assignable (assignment, F147-AC-06): never sent to the owner,
+			// kept as is (no data migration, R12/R21); the other rules still apply.
+			slog.WarnContext(ctx, "default assignment skipped", "resource_type", d.ResourceType, "code", string(problem.ValidationFailed))
+			continue
+		}
 		actx, err := onBehalf(ctx, d.CreatedBy, authz.PermPlatformTenantDataAssign)
 		if err != nil {
 			return n, err

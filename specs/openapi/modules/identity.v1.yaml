@@ -2464,6 +2464,8 @@ paths:
                     $ref: '#/components/schemas/PageInfo'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
     post:
@@ -8201,7 +8203,7 @@ components:
           description: Khi `status = failed`, vd. USERNAME_TAKEN
     ResourceType:
       type: string
-      description: Loại tài nguyên dùng cho Thùng rác, gán và clone (ADR-0028, ADR-0029); `boss` (F103) gán tenant qua module game, không clone (F145)
+      description: Loại tài nguyên dùng cho Thùng rác, gán và clone (ADR-0028, ADR-0029); `boss` (F103) gán tenant qua module game, không clone (F145); `assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147)
       enum:
         - curriculum
         - lesson

@@ -44,3 +44,8 @@ make specs-lint && node scripts/openapi/split-public.mjs --check && make specs-b
 - Số pass/fail của go test (unit, integration identity + learning) và Vitest; kết quả `make specs-breaking`.
 - Số quy tắc gán mặc định `assignment` còn sót (bước chuẩn bị).
 - trace_id của bước 1 và 3 (không có span facade learning); ảnh bộ chọn loại ở "Dữ liệu tenant" (vi) — tự duyệt ảnh.
+
+## 5. Kết quả chạy
+
+- **Tự động (2026-12-06, nhánh `feat/f147-assignment-not-assignable`)**: đủ — số liệu ở [tasks.md § Bằng chứng](tasks.md#bằng-chứng) (go test unit identity, integration identity 14/14 + learning 4/4, contract/arch, Vitest, `specs-breaking` 0 breaking). Ảnh MOCK backend (tự duyệt, không commit): bộ chọn loại không còn "Bài giao mẫu", link sâu `assignment` mở form trống.
+- **Stack local (kịch bản 1–9 + bước chuẩn bị đếm quy tắc mặc định `assignment` còn sót)**: ⏳ chờ build lại `core-api` (thay đổi module identity) và `worker` (consumer `tenant.created`, kịch bản 9) — owner build lại image rồi chạy; F147 chỉ chuyển Done sau khi các kịch bản này đạt.

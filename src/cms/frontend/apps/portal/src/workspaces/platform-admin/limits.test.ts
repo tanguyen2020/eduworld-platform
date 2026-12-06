@@ -80,14 +80,23 @@ describe('resource types (F057-AC-08, AGENTS R22)', () => {
     expect([...TRASH_TYPES].sort()).toEqual(enumOf.enum.filter((x) => x !== 'boss').sort());
   });
 
-  // F146-AC-01 (AGENTS R33): the "Gán cho tenant" picker is derived from the contract enum — every ResourceType except
-  // the four owned by module identity (not platform data), in enum order, no duplicate. Fails as soon as the enum gains
-  // a type the portal does not offer. F147-AC-07 later removes `assignment` too.
-  const IDENTITY_TYPES = ['school_settings', 'tenant_settings', 'user', 'student'];
-  it('F146-AC-01: ASSIGNABLE_TYPES = ResourceType minus the identity types, in enum order', () => {
-    expect([...ASSIGNABLE_TYPES]).toEqual(enumOf.enum.filter((x) => !IDENTITY_TYPES.includes(x)));
+  // F147-AC-07 (replaces the set of F146-AC-01; AGENTS R33): the "Gán cho tenant" picker is derived from the contract
+  // enum like platformadmin.Assignable of module identity (TestAssignableMatchesResourceTypeEnum) — every ResourceType
+  // except the four owned by module identity (not platform data) and `assignment` (a school assignment is tenant data,
+  // ADR-0029 §1, F147), in enum order, no duplicate. Fails as soon as the enum gains a type the portal does not offer.
+  const NOT_ASSIGNABLE = ['school_settings', 'tenant_settings', 'user', 'student', 'assignment'];
+  it('F147-AC-07: ASSIGNABLE_TYPES = ResourceType minus the identity types and assignment, in enum order', () => {
+    expect([...ASSIGNABLE_TYPES]).toEqual(enumOf.enum.filter((x) => !NOT_ASSIGNABLE.includes(x)));
+    expect(ASSIGNABLE_TYPES as readonly string[]).not.toContain('assignment');
     expect(new Set(ASSIGNABLE_TYPES).size).toBe(ASSIGNABLE_TYPES.length);
     for (const x of ['learning_material', 'activity', 'shop_item', 'event_template', 'sticker_pack']) expect(ASSIGNABLE_TYPES as readonly string[]).toContain(x);
+  });
+
+  // F147-AC-09 (AGENTS R34): the trash filter and the clone picker keep `assignment` (only "gán" changes).
+  it('F147-AC-09: assignment stays in the trash and clone types', () => {
+    expect(TRASH_TYPES as readonly string[]).toContain('assignment');
+    expect(CLONABLE_TYPES as readonly string[]).toContain('assignment');
+    expect(enumOf.enum).toContain('assignment');
   });
 
   it('F146-AC-01: every assignable type has a vi and en label', () => {
