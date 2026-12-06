@@ -327,6 +327,7 @@ Theo yêu cầu của `ad.donvi`, `sm.antoan` thêm term bổ sung cho `pgd-demo
 - API case/sanction/thông báo: F121; API danh mục, công tắc, từ bổ sung tenant: F116; API chính sách chat, club: F120.
 - `student_club_creation`, khung giờ truy cập game, cài đặt trường khác: F052. Thời hạn chat gameplay (D): F057.
 - Shell, `BannerSlot`, `TenantFilter`, `TenantTargetField`: F051. Live dashboard, Game Analytics (E): F080. Sticker/GIF (A): chưa có feature.
+- Nút "Tạo club" cho nhân sự trường (`school_club`, `subject_club`, `competition_team` của nhà trường): chưa có FR/tiêu chí (Clarifications) — câu hỏi mở [OQ-28](../../docs/12-project/OPEN_QUESTIONS.md).
 
 ## Assumptions
 
