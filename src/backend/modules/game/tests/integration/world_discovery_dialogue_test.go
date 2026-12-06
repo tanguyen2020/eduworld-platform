@@ -119,8 +119,10 @@ func TestNpcDialogue(t *testing.T) {
 		r3.body["version"] != float64(1) || r3.body["npc_name"].(map[string]any)["en"] != "Mr. Numbers" {
 		t.Fatalf("dialogues: %s / %s", r3.raw, r7.raw)
 	}
-	if !strings.Contains(r7.raw, "open_minigame") || !strings.Contains(r3.raw, "give_quest") || !strings.Contains(r3.raw, `"en":`) {
-		t.Fatalf("graphs by grade: %s", r7.raw)
+	// Seed: both graphs give the chapter-1 quest; the grade 1–5 graph adds the grade-3 mini-game choice (seed/README).
+	if !strings.Contains(r3.raw, "open_minigame") || strings.Contains(r7.raw, "open_minigame") || !strings.Contains(r7.raw, "give_quest") ||
+		!strings.Contains(r3.raw, "give_quest") || !strings.Contains(r3.raw, `"en":`) {
+		t.Fatalf("graphs by grade: %s / %s", r3.raw, r7.raw)
 	}
 	etag := r3.header.Get("ETag")
 	if nm := e.dialogue(t, an, "npc.mr_numbers", etag); nm.status != http.StatusNotModified {
