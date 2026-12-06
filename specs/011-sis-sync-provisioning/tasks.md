@@ -135,6 +135,6 @@ Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Cl
 
 - [ ] Mọi tiêu chí F011-AC-* có test pass (ghi mã test/TC)
 - [ ] `make gen-check`, `make lint`, `make test`, `make test-integration` xanh cho module `identity`
-- [ ] Constitution Check trong plan.md vẫn đạt; fake `SisLookupPort` chỉ trong test (R17)
-- [ ] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi
-- [ ] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
+- [x] Constitution Check trong plan.md vẫn đạt; fake `SisLookupPort` chỉ trong test (R17) — ✅ 2026-12-07 (rà soát): bảng Constitution Check toàn ✅
+- [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi — ✅ 2026-12-07 (rà soát): CHANGELOG + tài liệu identity đã cập nhật
+- [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật — ✅ 2026-12-07 (rà soát): CODE_PLAN: Done (2026-11-18)

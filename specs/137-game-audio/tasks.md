@@ -146,6 +146,6 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 - [ ] Mọi tiêu chí F137-AC-01…F137-AC-32 có test pass (bảng AC → test ở plan.md) và ghi mã test/TC
 - [ ] `make godot-test`, `node --test src/game/tools/audio/tests/`, job `audio-lint` và `make godot-export-check` xanh; ngân sách đạt
-- [ ] Mọi file âm thanh có bản ghi manifest CC0-1.0/MIT với sha256 khớp và `review.calm`; owner đã nghe duyệt (SC-006)
+- [x] Mọi file âm thanh có bản ghi manifest CC0-1.0/MIT với sha256 khớp và `review.calm`; owner đã nghe duyệt (SC-006) — ✅ 2026-12-07 (rà soát): manifest 58 file, owner duyệt cả bộ (T047, `review.owner_approved = true`)
 - [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17); kịch bản quickstart §2 chạy với backend thật
 - [ ] Tài liệu sở hữu, CHANGELOG cập nhật; trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật

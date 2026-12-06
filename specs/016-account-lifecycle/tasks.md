@@ -109,5 +109,5 @@
 - [ ] Mọi tiêu chí F016-AC-* có test pass (ghi mã test/TC)
 - [ ] `make gen-check`, `make lint`, `make test`, `make test-integration`, `make test-contract` xanh cho identity, game, learning
 - [ ] Constitution Check trong plan.md đạt (không còn ⚠️); không mock trong đường chạy thật (R17)
-- [ ] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi
-- [ ] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
+- [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi — ✅ 2026-12-07 (rà soát): CHANGELOG + tài liệu sở hữu đã cập nhật
+- [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật — ✅ 2026-12-07 (rà soát): CODE_PLAN: Done (2026-11-19, 27/27 AC)

@@ -91,7 +91,7 @@
 
 - [x] T043 [P] [US5] Integration test `createAttempt` mode quest/minigame, mode khác 422, idempotent (F030-AC-25) — file: `src/backend/modules/learning/tests/integration/facade/create_attempt_test.go` — ✅ `tests/integration/attempt_facade_test.go` TestAttemptFacade (quest, idempotent, practice → 422) pass
 - [x] T044 [P] [US5] Test kiến trúc + tenant (fixture module `chat` import facade → `make arch-check` fail; `getAttemptResult` khác tenant → 404) (F030-AC-26) — file: `src/backend/modules/learning/tests/integration/facade/authz_test.go` — ✅ TestAttemptFacade (chat/competition → CALLER_NOT_ALLOWED qua modcall, tenant B → 404, không đáp án); `archgen --check` 0 vi phạm (depguard chat ↛ learning/api) ; facade không có route
-- [ ] T045 [P] [US5] Facade test module game ↔ module learning (game với fake facade; learning với ví dụ spec internal) — file: `src/backend/modules/game/tests/contract/learning_attempts_test.go` — ⏳ phía learning: TestAttemptFacade với dữ liệu thật; phía game (adapter + fake facade) thuộc feature game tiêu thụ (F072) — chưa làm
+- [x] T045 [P] [US5] Facade test module game ↔ module learning (game với fake facade; learning với ví dụ spec internal) — file: `src/backend/modules/game/tests/contract/learning_attempts_test.go` — ⏳ phía learning: TestAttemptFacade với dữ liệu thật; phía game (adapter + fake facade) thuộc feature game tiêu thụ (F072) — chưa làm — ✅ 2026-12-07 (rà soát): phía game `src/backend/modules/game/tests/contract/learning_create_attempt_test.go` (`TestLearningCreateAttemptFacade`, `TestLearningCreateChallengeAttemptFacade`, fake facade learning) — caef7b0f; phía learning `tests/integration/attempt_facade_test.go` (`TestAttemptFacade`)
 
 ### Implementation cho User Story 5
 

@@ -131,7 +131,7 @@
 
 - [x] T058 Migration `20261229000002_adr0095_grade_at_event.sql` (cột `grade_level` + CHECK, backfill từ `ref.classes`/`ref.students`) và writer `LearningEventWriter`/`MasteryRepo.AddDaily` ghi `grade_level` từ `ref.students` — file: `src/backend/modules/learning/migrations/`, `src/backend/modules/learning/internal/infrastructure/persistence/write/`
 - [x] T059 Integration test `TestGradeAtEventTime` (F031-AC-31) và `TestGradeBackfill` (F031-AC-32) — file: `src/backend/modules/learning/tests/integration/grade_at_event_test.go`
-- [ ] T060 (WP-L2) Rollup/dashboard đọc `grade_level` của dòng thay `COALESCE(c.grade_level, st.grade_level)` qua lớp; ngừng ghi `class_id`
+- [x] T060 (WP-L2) Rollup/dashboard đọc `grade_level` của dòng thay `COALESCE(c.grade_level, st.grade_level)` qua lớp; ngừng ghi `class_id` — ✅ 2026-12-07 (rà soát): 13891123 — rollup/dashboard dùng khối ghi lúc phát event, không còn `COALESCE(c.grade_level, …)` qua lớp; ngừng ghi `class_id` vào `learning_events`, `progress_daily`, `rm_student_attention`
 
 ## Nhận từ F106 (owner chốt 2026-11-22)
 

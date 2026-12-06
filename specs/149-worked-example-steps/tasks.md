@@ -6,7 +6,7 @@ Quy ước: test của mỗi story viết trước phần code của story và p
 
 ## Phase 1: Setup
 
-- [ ] T001 Worktree riêng, `npm ci --prefix scripts`, Godot `--import` hai lần; xác nhận hiện trạng: `Lesson` không có khối, `AnswerFeedback` không có `block_id`, overlay chỉ tiêu đề + `summary`; chạy quickstart bước 1 (đếm câu trỏ learning material) — file: `specs/149-worked-example-steps/quickstart.md`
+- [x] T001 Worktree riêng, `npm ci --prefix scripts`, Godot `--import` hai lần; xác nhận hiện trạng: `Lesson` không có khối, `AnswerFeedback` không có `block_id`, overlay chỉ tiêu đề + `summary`; chạy quickstart bước 1 (đếm câu trỏ learning material) — file: `specs/149-worked-example-steps/quickstart.md` — ✅ 2026-12-07 (rà soát): setup xong cùng 10816287 (backend) và 5e829fac (client Godot, đã `--import`); hiện trạng xác nhận như bảng bằng chứng; đếm câu trỏ learning material trên DB thật chuyển sang T023
 
 ## Phase 2: Foundational (chặn mọi user story)
 
@@ -76,7 +76,7 @@ Quy ước: test của mỗi story viết trước phần code của story và p
 - [ ] Mọi tiêu chí F149-AC-01…F149-AC-16 có test/bằng chứng pass (ghi mã test/TC)
 - [ ] `go test` learning (unit + integration liên quan), `make gen-check`, `make specs-lint`, `make specs-breaking`, `make godot-lint`, `make godot-test` xanh
 - [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
-- [ ] Tài liệu sở hữu (CONTENT_MODEL §9.2, STUDENT_GAME_UX_LEARNING §4.8), CHANGELOG cập nhật
+- [x] Tài liệu sở hữu (CONTENT_MODEL §9.2, STUDENT_GAME_UX_LEARNING §4.8), CHANGELOG cập nhật — ✅ 2026-12-07 (rà soát): CONTENT_MODEL §9.2, STUDENT_GAME_UX_LEARNING §4.8, CHANGELOG (2026-12-06)
 - [ ] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
 
 ## Bằng chứng

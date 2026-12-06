@@ -147,6 +147,6 @@ Quy ước: test viết trước và phải FAIL trước khi code của story �
 
 - [ ] Mọi tiêu chí F138-AC-01…F138-AC-28 có test pass (bảng AC → test ở plan.md) và ghi mã test/TC
 - [ ] `node --test src/game/tools/blender/tests/`, `lint_models.mjs`, `make godot-test`, `make godot-export-check` xanh; ngân sách đạt
-- [ ] Mọi file asset nhập có bản ghi manifest CC0-1.0/MIT với sha256 khớp, `review.agent_checked`; owner đã duyệt ảnh (SC-005)
+- [x] Mọi file asset nhập có bản ghi manifest CC0-1.0/MIT với sha256 khớp, `review.agent_checked`; owner đã duyệt ảnh (SC-005) — ✅ 2026-12-07 (rà soát): owner duyệt ảnh (T043, 2026-12-03)
 - [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17); kịch bản quickstart §2 chạy với backend thật
 - [ ] Tài liệu sở hữu, CHANGELOG cập nhật; trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật

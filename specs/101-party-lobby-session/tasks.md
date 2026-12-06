@@ -101,8 +101,8 @@
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F101-AC-* có test pass (ghi mã test/TC)
+- [x] Mọi tiêu chí F101-AC-* có test pass (ghi mã test/TC) — ✅ 2026-12-07 (rà soát): CODE_PLAN: 20/20 AC có test pass
 - [ ] `make gen-check`, `make lint`, `make test`, `make test-integration`, `make migrate-lint` xanh cho module `competition`; `make test-contract`, `make test-e2e` xanh
-- [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
-- [ ] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi
-- [ ] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
+- [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17) — ✅ 2026-12-07 (rà soát): bảng Constitution Check toàn ✅
+- [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi — ✅ 2026-12-07 (rà soát): CHANGELOG + tài liệu sở hữu đã cập nhật
+- [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật — ✅ 2026-12-07 (rà soát): CODE_PLAN: Done (2026-11-21)

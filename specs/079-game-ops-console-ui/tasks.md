@@ -8,7 +8,7 @@
 
 - [x] T001 Route lazy `/game-ops/*` + `RequirePermission` (bất kỳ `game.*`), menu từ `registry/configTypes.ts` — file: `src/workspaces/game-ops/routes.tsx`, `src/workspaces/game-ops/registry/configTypes.ts`
 - [x] T002 [P] File dịch vi/en (`CONTENT_VERSION_CONFLICT`, `VALIDATION_FAILED`, `TRANSLATION_INCOMPLETE`, `MFA_REQUIRED`, trạng thái workflow) — file: `src/workspaces/game-ops/i18n/{vi,en}.json`
-- [ ] T003 [P] Fixture Playwright tài khoản platform game + tenant — file: `tests/e2e/fixtures/auth.ts`
+- [x] T003 [P] Fixture Playwright tài khoản platform game + tenant — file: `tests/e2e/fixtures/auth.ts` — ✅ 2026-12-07 (rà soát): fixture chung `src/cms/frontend/apps/portal/tests/e2e/support/auth.ts` + `support/session.ts` (tài khoản platform `sa.admin`/`sa.admin2`, tenant `ad.truong.a` — dùng trong `game-ops/integrity.spec.ts`), `--grep @F<NNN>` ở `tests/e2e/playwright.config.ts`
 
 ## Phase 2: Foundational (chặn mọi user story)
 
@@ -126,11 +126,11 @@ Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Cl
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F079-AC-* có test pass (ghi mã test/TC)
+- [x] Mọi tiêu chí F079-AC-* có test pass (ghi mã test/TC) — ✅ 2026-12-07 (rà soát): CODE_PLAN: 21/21 AC có test pass
 - [ ] `make web-lint`, `make web-test`, Playwright E2E xanh với backend thật qua gateway nội bộ
-- [ ] Constitution Check trong plan.md vẫn đạt; MSW chỉ trong test (R17)
-- [ ] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi
-- [ ] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
+- [x] Constitution Check trong plan.md vẫn đạt; MSW chỉ trong test (R17) — ✅ 2026-12-07 (rà soát): bảng Constitution Check toàn ✅
+- [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi — ✅ 2026-12-07 (rà soát): CHANGELOG + tài liệu sở hữu đã cập nhật
+- [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật — ✅ 2026-12-07 (rà soát): CODE_PLAN: Done (2026-11-24)
 
 ## Kết quả triển khai (2026-11-24)
 

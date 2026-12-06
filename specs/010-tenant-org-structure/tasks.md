@@ -159,6 +159,6 @@ Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Cl
 
 - [ ] Mọi tiêu chí F010-AC-* có test pass (ghi mã test/TC)
 - [ ] `make gen-check`, `make lint`, `make test`, `make test-integration` xanh cho module `identity`
-- [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
+- [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17) — ✅ 2026-12-07 (rà soát): bảng Constitution Check của plan.md toàn ✅
 - [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi
 - [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
