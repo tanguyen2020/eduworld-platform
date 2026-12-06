@@ -53,6 +53,27 @@ func test_quest_api_unavailable_shows_the_fallback_line() -> void:
 	assert_str((runner.last_results[0] as ApiResult).code).is_equal(DialogueActions.CODE_UNAVAILABLE)
 
 
+## Live run 2026-12-06 (spec F071 edge case: quest not given → 404 from F072, the client shows the fallback line): the
+## failed give_quest must not move on to the "Tuyệt quá! Cảm ơn cháu." node, which would read as if the quest started.
+func test_failed_give_quest_stays_on_the_fallback_line() -> void:
+	var notices: Array[String] = []
+	actions.notice_requested.connect(func(key: String) -> void: notices.append(key))
+	actions.quest_api = func(_action: Dictionary) -> ApiResult:
+		var r: ApiResult = ApiResult.new()
+		r.ok = false
+		r.status = 404
+		r.code = "NOT_FOUND"
+		return r
+	var entered: Array[String] = []
+	runner.node_changed.connect(func(n: Dictionary) -> void: entered.append(String(n["node_id"])))
+	await runner.start()
+	var node: Dictionary = await runner.choose(0)
+	assert_array(notices).contains_exactly([DialogueActions.NOTICE_UNAVAILABLE])
+	assert_array(entered).contains_exactly(["greet"])
+	assert_str(String(node.get("node_id", ""))).is_equal("greet")
+	assert_bool(runner.is_finished()).is_true()
+
+
 func test_open_minigame_opens_the_screen_and_nothing_else() -> void:
 	var graph: Dictionary = WorldFixtures.dialogue()
 	(((graph["nodes"] as Array)[0] as Dictionary)["choices"] as Array)[0]["actions"] = [{"type": "open_minigame",

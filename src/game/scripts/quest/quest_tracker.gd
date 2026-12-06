@@ -8,6 +8,7 @@ extends PanelContainer
 var service: QuestService = null
 var coop: CoopQuestService = null
 var strip: PartyProgressStrip = null
+var _watched: Array[Control] = []
 
 @onready var _title: Label = %Title
 @onready var _step: Label = %Step
@@ -19,6 +20,8 @@ func _ready() -> void:
 		service = services.quest if services != null else null
 		if coop == null and services != null:
 			coop = services.coop_quest
+	# Live run 2026-12-06: the labels wrap/clip with no minimum width, so the panel collapsed to a one-letter column.
+	custom_minimum_size.x = UiTokens.SIZE_LAYOUT_280
 	strip = PartyProgressStrip.new()
 	(get_node("Box") as Control).add_child(strip)
 	if coop != null:
@@ -52,6 +55,11 @@ func _place() -> void:
 	var top: Control = hud.find_child("TopBar", true, false) as Control
 	var side: Control = hud.find_child("SideBar", true, false) as Control
 	var gap: float = float(UiTokens.SIZE_SPACE_8)
+	# Placed again whenever the bars change size (first layout, grade band, locale) — not only on a viewport resize.
+	for bar: Control in [top, side]:
+		if bar != null and not _watched.has(bar):
+			_watched.append(bar)
+			bar.resized.connect(func() -> void: _place.call_deferred())
 	if top != null and top.is_visible_in_tree():
 		offset_top = top.get_global_rect().end.y + gap
 	if side != null and side.is_visible_in_tree():

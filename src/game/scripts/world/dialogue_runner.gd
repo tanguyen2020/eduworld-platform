@@ -21,6 +21,9 @@ var player_level: int = 1
 var graph: Dictionary = {}
 var current: Dictionary = {}
 var last_results: Array = []
+## A business action of the last choice failed (e.g. give_quest → 404 when the quest is not given to the tenant): the
+## dialogue stops on the fallback line of the handler instead of moving to the next node (spec F071 edge cases).
+var stopped: bool = false
 var _nodes: Dictionary = {}
 
 
@@ -35,6 +38,7 @@ func load_graph(dialogue: Dictionary) -> bool:
 
 ## Starts at the first entry point whose condition holds, else `start_node_id`.
 func start() -> Dictionary:
+	stopped = false
 	var start_id: String = String(graph.get("start_node_id", ""))
 	for ep: Variant in graph.get("entry_points", []) as Array:
 		if ep is Dictionary and condition_met((ep as Dictionary).get("condition")):
@@ -58,7 +62,9 @@ func choose(index: int) -> Dictionary:
 	if index < 0 or index >= choices.size():
 		return current
 	var choice: Dictionary = choices[index]
-	await _run_actions(choice.get("actions", []))
+	if not await _run_actions(choice.get("actions", [])):
+		stopped = true
+		return current
 	return await _enter(String(choice.get("next", "")))
 
 
@@ -70,7 +76,7 @@ func advance() -> Dictionary:
 
 
 func is_finished() -> bool:
-	return current.is_empty()
+	return current.is_empty() or stopped
 
 
 ## Text of a node or choice in `locale` (vi fallback, ADR-0056).
@@ -112,9 +118,10 @@ func _enter(node_id: String) -> Dictionary:
 	return current
 
 
-func _run_actions(actions: Variant) -> void:
+## Runs the actions in order; false (and the rest skipped) when a business action came back as a failed ApiResult.
+func _run_actions(actions: Variant) -> bool:
 	if not actions is Array:
-		return
+		return true
 	for a: Variant in actions as Array:
 		if not a is Dictionary:
 			continue
@@ -125,3 +132,6 @@ func _run_actions(actions: Variant) -> void:
 		if action_handler.is_valid():
 			var result: Variant = await action_handler.call(action)
 			last_results.append(result)
+			if result is ApiResult and not (result as ApiResult).ok:
+				return false
+	return true

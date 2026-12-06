@@ -53,3 +53,13 @@ make godot-export-check                           # export Web + ngân sách
 - **2026-11-29 — `godot-export-check` (T045):** `--export-pack "Android" build/check/EduWorld.pck` → 27 936 012 B, `scan_artifact: OK (1 artifact(s), 17 patterns)`; PCK có `audio_catalog.json` + `audio_manifest.json`, không có `config/env/mock.json`.
 - **Kịch bản 16, 17:** `node --test src/game/tools/audio/tests/` 18/18; `normalize.test.sh: all passed`; `lint_audio --measure --budget` (image `eduworld/audio-tools:local`) 58 file, 0 vi phạm.
 - **Còn lại (T046):** kịch bản 1–15, 19, 20 với backend thật và thiết bị (FPS Android tầm trung SC-005, nghe trên loa/tai nghe, chuyển tab trình duyệt/nền Android) — cần người và thiết bị lab.
+- **2026-12-06 — T046 với backend thật (stack compose `bd992c90`), client Godot 4.7.2 thật nối stack** (desktop Compatibility 1280×720, `--audio-driver Dummy`; driver TEST-ONLY `src/game/tools/live_world.gd`, `hs.an.3a` resume phiên, lượt cuối 39/39 kiểm tra đạt):
+  - **Kịch bản 2 ✅** Hub: nhạc `hub` + ambience `amb.main_hub`; qua cổng gió → `zone.learning_zone.math` crossfade 1,5 s, ambience `amb.learning_zone.math`; "Về Quảng trường" → nhạc `hub` (id khác nên phát lại, F137-AC-02); vào lại Hub từ Hub (cùng id) **không** phát lại: vị trí nhạc 15,8 s → 21,6 s.
+  - **Kịch bản 3 ✅** mở/đóng World map, Kho đồ, Cài đặt: nhạc vùng giữ nguyên, tiếng `ui_open`/`ui_close` ×3.
+  - **Kịch bản 12 ✅** thanh nhạc 0 % → bus im lặng; 50 % → nghe được, `bus_volume` 0,5; trả lại giá trị cũ.
+  - **Kịch bản 13 ✅ (mô phỏng)** `NOTIFICATION_APPLICATION_FOCUS_OUT` → nhạc giảm, `notification` không phát; `FOCUS_IN` → nhạc trở lại. ⏳ chuyển tab trình duyệt thật / nền Android thật.
+  - **Kịch bản 14 ✅** driver âm thanh Dummy: không lỗi thiếu file/giải mã (`missing {}`, `decode failed {}`), mọi màn vẫn chạy.
+  - **Kịch bản 15 ✅ một phần** preset Trung bình chạy 90 khung: 15 tiếng bước chân; tắt "Tiếng bước chân" → 0 (công tắc trả lại). ⏳ preset Thấp trên thiết bị.
+  - **Kịch bản 20 ✅** Cài đặt → Thông tin → Giấy phép (ảnh `screenshots/live-licenses-1280x720-vi-g1_3.jpg`).
+  - **Kịch bản 18 (lại, 2026-12-06)** `export.sh web`: `index.wasm` 39 514 754 B, `index.pck` 36 674 600 B, `check-build-size.mjs --web` tải đầu 36,10 MB Brotli ≤ 40 MB.
+  - **⏳ còn lại:** 1 (chỉ bản Web: nhạc chờ chạm đầu), 4–11 (giọng đọc, practice, bài kiểm tra có giờ, `timed_challenge`, quest/thưởng/lên cấp, boss/Arena, chat/chuông — cần nội dung có lồng tiếng, đề có giờ, boss/arena trên stack và người nghe), 19 (FPS Android tầm trung SC-005, thiết bị lab).

@@ -73,3 +73,19 @@ make godot-export-check                             # export + ngân sách (tíc
 - **Clip mới trên F068 (F138-AC-14, AC-20, AC-21):** `test_f068_kit_clips.gd` 10/10 (đỏ trước khi code: thiếu API). Nhân vật F068 chơi 22 clip `anim_kid_a` (vị trí `root` × 0,947 = hông F068 0,30 m / bộ clip 0,317 m; tay xoay ra 6°; time scale `walk`/`run` = tốc độ / (`ground_speed` × 0,947 × tỉ lệ dáng người trục Z)); mặt F068 theo `extras.face` (`sad_gentle`: nhắm mắt → bình thường 0,45 s → vui 1,3 s); `land` sau khi rơi; 6 emote của bánh xe dùng clip của bộ; không chớp tư thế nghỉ khi chuyển trạng thái; thiếu `anim_kid_a` → clip F068 nướng sẵn.
 - **Ảnh (agent xem từng ảnh):** `screenshots/chr_poses_kit_move-hybrid-mobile.jpg` (idle, walk, run, jump, fall, land, sit), `chr_poses_kit_emotes-hybrid-mobile.jpg` (wave, celebrate, cheer, clap, dance, thank, apologize), `chr_poses_kit_actions-hybrid-mobile.jpg` (nod, shake_head, think, sad_gentle, interact, pick_up, open, touch_board) + bản `-compatibility`, `chr_lineup-hybrid-mobile.jpg`; trong game (Web/Compatibility) `character-`, `hub_crowd-`, `hub_emote-`, `hub_emote_play-hybrid-web-{1280x720,844x390,740x360}-vi-{g1_3,g8_9}.jpg`. Nhận xét: tay F068 buông tự nhiên cạnh thân, không bưng khay; mặt đổi đúng (cười khi vẫy/cổ vũ, cố gắng khi chạy, ngạc nhiên khi nhảy, nhắm mắt khi buồn nhẹ); chân chạm đất ở mọi tư thế đứng; `jump` ở 35 % có tay giơ ngang (tư thế bật nhảy của clip, không phải T-pose); `thank`/`apologize` cúi sâu nên thấy đỉnh đầu. Tồn tại cũ của F068 (không đổi ở lượt này): ở khung tạo nhân vật cận cảnh trên Web, mảng mặt sáng hơn da đầu một chút; trong ảnh Hub/emote, camera sau lưng nên tay vẫy khó thấy — xem bảng tư thế.
 - **F138-4 (Hub 40 avatar, máy dev Intel Iris Xe, FPS khóa 60 — không đại diện):** số đo trước/sau ở [PERFORMANCE_BUDGET §8](../../docs/08-game-client/PERFORMANCE_BUDGET.md#8-ngân-sách-asset) và T053; vẫn vượt `scene_budget_hub`, FPS thiết bị lab chưa đo.
+
+### 5.4 Quickstart §2 với backend thật (2026-12-06, T041)
+
+Stack compose `bd992c90`, client Godot 4.7.2 thật nối stack (desktop Compatibility 1280×720; driver TEST-ONLY `src/game/tools/live_world.gd`; phiên lưu ngoài repo, đã xóa sau lượt chạy).
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 7 | ✅ S02 lần đầu vào game với 3 tài khoản chưa có hồ sơ (`hs.dung.7a`, `hs.em.4a`, học sinh `common` **tổng hợp** `e2e.f141g.e0883a`): 4 bước preset → tùy chỉnh → tên → xem lại; chọn preset 2, đổi tóc/màu tóc/da/trang phục **0 request** trong lúc chọn (preview cục bộ); "Xác nhận" `200`; vào Hub nhân vật đúng cấu hình đã chọn (`body_type`, `hair`, `outfit` khớp hồ sơ server). `hs.an.3a` đã có hồ sơ nên kiểm "avatar theo hồ sơ" ở Hub | `screenshots/live-s02_{preset,customize,name,preview}-1280x720-vi-g4_5.jpg`, `live-hub_after_s02-1280x720-vi-g4_5.jpg` |
+| 9 | ✅ một phần: `idle → jump → fall → land → idle`; emote `emote_wave`, `emote_clap` qua EmoteWheel (state `emote`); ngồi ghế/picnic/xích đu bằng clip `sit` (F140). ⏳ đánh giá độ mượt chuyển clip, mặt đổi theo trạng thái — cần người xem | log `LIVE_CHECK f138.*` |
+| 10 | ✅ Compatibility (renderer của Web) trên desktop; ⏳ Android (Mobile) | — |
+| 11 | ✅ Giấy phép có "Kenney" (sinh từ manifest) | `live-licenses-1280x720-vi-g1_3.jpg` (F137) |
+| 12 | ⏳ FPS thiết bị lab (Android tầm trung + Web) | — |
+| 13 | ✅ `export.sh web` 2026-12-06: tải đầu 36,10 MB ≤ 40 MB, `chr textured core` 0,88 MB ≤ 4 MB | log ngoài repo |
+| 8, 14 | ⏳ không chạy trong lượt này (cần bản build bỏ file / NPC Bưu tá có test scene `test_npc_hybrid.gd` pass) | — |
+
+Ảnh Tủ đồ (`live-wardrobe-1280x720-vi-g1_3.jpg`): xem trước nhân vật nhỏ so với khung trái — ghi nhận để rà UX, không chặn tiêu chí.

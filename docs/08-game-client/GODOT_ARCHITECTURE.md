@@ -283,7 +283,7 @@ Ví dụ "học sinh nói chuyện với NPC để nhận quest":
 
 1. `Interactable` (gameplay) phát `interacted(npc_id)`.
 2. `NPC` mở `DialogueRunner` với `NPCDialogue` lấy từ `ContentCache` (đã version).
-3. Node action `give_quest` → gọi `QuestService.accept(quest_id)` (intent).
+3. Node action `give_quest` → gọi `QuestService.accept(quest_id)` (intent). Action trả lỗi (vd. `404` quest chưa có) → hội thoại dừng ở câu dự phòng `ui.world.dialogue.unavailable`, xóa các nút lựa chọn, không đi tiếp sang nút sau (`DialogueRunner.stopped`, 2026-12-06).
 4. `QuestService` gọi `POST /api/v1/game/quests/{quest_id}:accept`, nhận `QuestProgress` từ server, cập nhật `AppState.quests`, phát `quest_progress_updated`.
 5. `QuestTracker` (UI) render lại. NPC không biết UI, UI không biết NPC.
 

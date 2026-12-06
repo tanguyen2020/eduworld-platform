@@ -79,6 +79,8 @@ type Checker interface {
 | Web export (Compatibility renderer) | Template phải chạy được; hiệu ứng nặng có bản giản lược |
 | Checker phía server | p95 ≤ 50 ms mỗi lần kiểm chứng |
 
+**Số đo `physics.lever@1` (F066 T048, 2026-12-06, máy dev Intel Iris Xe — không phải thiết bị lab):** gói template 10 file, 10 648 B thô / 9 639 B Brotli trong PCK (≤ 15 MB); nạp đã cache 33 ms tốt nhất 5 lần trên desktop (`tests/perf/test_simulation_lever_benchmark.gd`, ≤ 1 s), 248–265 ms trên bản Web export; Web export Chromium GPU (ANGLE D3D11): FPS p10 = p50 = 30 (chạm trần `Engine.max_fps` do QualityManager đặt), khung p95 33,3 ms, bản giản lược (`lite`) bật; Chromium SwiftShader (không GPU) p50 11,3 FPS — sàn của máy không có GPU, không phải mục tiêu. FPS trên DEV-AND-MID1 và DEV-WEB-MID: chờ thiết bị lab.
+
 ## 7. Dữ liệu (module learning)
 
 | Bảng | Cột chính |

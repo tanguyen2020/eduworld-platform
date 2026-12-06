@@ -308,7 +308,7 @@ Bước Tên:  Tên của em  [ Siêu Nhân Sao Băng            ] 18/32
 └──────────────────────────────────────────────────────────────┘
 ```
 
-**6. Thành phần.** `PlayerBadge` (avatar, nickname, danh hiệu, level — nickname **không bao giờ bị cắt** "…": thẻ rộng ra theo chỗ trống cạnh các nút trên cùng để tên nằm một dòng, thiếu chỗ thì xuống dòng giữa hai từ (hai dòng cân nhau, vd. 740×360), không thu nhỏ chữ dưới sàn của khối — F109 lượt delta 2026-11-27 theo quy tắc F125), `XpBar`, `CurrencyChip`, `NotificationBell`, `QuestTracker` (≤ 3 quest), `AreaTitle`, `EventChip`, `Minimap` (ảnh 2D + marker), `ContextActionButton`, `Joystick` (mobile), `ChatDock`, `PartyChip`, `HomeButton`, `ToastStack` (≤ 3 toast), `NextStepCard`, `OnboardingHint`.
+**6. Thành phần.** `PlayerBadge` (avatar, nickname, danh hiệu, level — nickname **không bao giờ bị cắt** "…": thẻ rộng ra theo chỗ trống cạnh các nút trên cùng để tên nằm một dòng, thiếu chỗ thì xuống dòng giữa hai từ (hai dòng cân nhau, vd. 740×360), không thu nhỏ chữ dưới sàn của khối — F109 lượt delta 2026-11-27 theo quy tắc F125), `XpBar`, `CurrencyChip`, `NotificationBell`, `QuestTracker` (≤ 3 quest; rộng tối thiểu `size_layout_280` nên tên quest nằm một dòng, bước tối đa hai dòng, đặt lại khi thanh nút trên cùng/cột phải đổi cỡ và không đè nút HUD — lỗi co thành cột một ký tự tìm thấy khi chạy client nối stack 2026-12-06), `AreaTitle`, `EventChip`, `Minimap` (ảnh 2D + marker), `ContextActionButton`, `Joystick` (mobile), `ChatDock`, `PartyChip`, `HomeButton`, `ToastStack` (≤ 3 toast), `NextStepCard`, `OnboardingHint`.
 
 **6a. Nút, "Việc tiếp theo", hướng dẫn lần đầu, camera (F096, [Confirmed — owner 2026-11-26 "thiết kế game thật dễ dùng và thu hút học sinh", F096 Clarifications Session 2026-11-26]).**
 

@@ -47,3 +47,13 @@ make godot-export-check                             # export + ngân sách gói 
 - Ảnh trong game: `screenshots/pg_{overview,gate,child_eye}-ingame-*`, `pg_parity-ingame-*`, trước F140 `pg_overview-ingame-before-f094-*`; chụp lại bằng `godot --path src/game --rendering-method mobile -s res://tools/capture_zone.gd -- --area=social_zone --out=<dir> --shots=pg_overview,pg_gate,pg_child_eye --kids=8 --kit=code --size=1280x720` (`--playground=off` cho ảnh trước).
 - 2026-12-03: owner duyệt (T018, T030) [Confirmed — owner delegated approval 2026-12-03] — bản phát hành vẽ sân chơi; ảnh ở cổng phát hành: thêm `--gate=release` (`pg_*-ingame-release-*`). Bot 10 phút + tap-to-move: `test_playground_walkable.gd` 10/10 (suite thường, bot chạy bằng bước vật lý nên ~15 s máy). Kiểm cổng phát hành: `test_release_adoption.gd`.
 - Còn mở: kịch bản §2 với backend thật và FPS thiết bị lab (đo trong xác minh local F132/F133).
+
+## 6. Quickstart §2 với backend thật (2026-12-06, T029)
+
+Stack compose `bd992c90`, client Godot 4.7.2 thật nối stack (desktop Compatibility 1280×720, driver TEST-ONLY `src/game/tools/live_world.gd`, `hs.an.3a` resume phiên lưu ngoài repo):
+
+- **Kịch bản 4 ✅** World map → Vườn Bạn Bè (`social_zone`) 2,1–2,4 s; có `Playground`; spawn không bị vật chắn (`screenshots/live-social_zone_spawn-1280x720-vi-g1_3.jpg`).
+- **Kịch bản 5 ✅ một phần** chạy chéo 240 khung từ spawn vào sân: đi được 16,3 m, không kẹt (`live-walked_into_the_playground-1280x720-vi-g1_3.jpg`); ⏳ tap-to-move vào góc sân trên thiết bị (bot 10 phút đã có ở `test_playground_walkable.gd`).
+- **Kịch bản 6 ✅** `playground.bench_east.0`, `playground.picnic.0`, `playground.swing.0`: `seated = true`, clip `sit`, **0 request** trong lúc ngồi.
+- **Kịch bản 11 ✅** `check-build-size.mjs --web` 2026-12-06: gói `social_zone` 1,53 MB ≤ 40 MB.
+- **⏳ còn lại:** 8 (parity Android Mobile), 10 (FPS thiết bị lab ≥ 30), 9 trên thiết bị.

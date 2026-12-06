@@ -85,6 +85,9 @@ func _on_next() -> void:
 
 func _on_notice(key: String) -> void:
 	_body.text = tr(key)
+	# The choices of the node are gone with the fallback line: "Đóng"/"Tiếp" only (the action is not retried silently).
+	for child: Node in _choices.get_children():
+		child.queue_free()
 	_next.visible = true
 
 

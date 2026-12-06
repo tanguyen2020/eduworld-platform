@@ -160,3 +160,9 @@ EW_E2E_PORTAL_URL=http://localhost:8060 EW_E2E_PASSWORD=<mật khẩu demo> \
 Ghi chú: bộ chặn sớm của mô phỏng chỉ kiểm template, mục tiêu và đại lượng; tham số bắt buộc do server kiểm theo luật template (`ACTIVITY_CONFIG_INVALID` hiện dưới form) — đúng chú thích "Early checks only" của `SimulationEditor`, không coi là lỗi.
 
 Còn lại cho Done: ~~chốt mã lỗi kịch bản 7~~ (✅ 2026-12-05, Clarification trong spec — bằng chứng API ở bảng trên), T048 (Web/thiết bị).
+
+**2026-12-06 — T048 phần Web export (TC-SIM-005, TC-PERF-020), máy dev Intel Iris Xe (không phải thiết bị lab):** bench TEST-ONLY `src/game/tests/perf/SimulationLeverBenchmark.tscn` (+ `simulation_lever_benchmark.gd`) dựng `SimulationRenderer` thật với `SimulationFixtures.attempt()` (`physics.lever@1`), mô phỏng học sinh chọn khối/khe/làm lại 20 lần, in `SIM_BENCH {json}`. GdUnit `tests/perf/test_simulation_lever_benchmark.gd` 3/3 (nạp đã cache tốt nhất 5 lần 33 ms ≤ 1 s; preset Thấp mở bản giản lược; vòng học sinh di chuyển đòn bẩy và làm lại).
+- `scripts/godot/export.sh web`: `index.wasm` 39 514 754 B, `index.pck` 36 674 600 B; `check_web_export`, `scan_artifact`, `check-secure-storage` OK; `check-build-size.mjs --web` tải đầu 36,10 MB Brotli ≤ 40 MB.
+- Gói template `physics.lever@1` trong PCK: 10 file, 10 648 B thô / 9 639 B Brotli (≤ 15 MB).
+- Bản Web export của bench (export tạm `main_scene` = bench, file dự án khôi phục sau đó) chạy trong Chromium (Playwright, `serve_web`): GPU ANGLE D3D11 — nạp 265 ms, FPS p10 = p50 = 30 (trần `Engine.max_fps` của QualityManager), khung p95 33,3 ms, `lite = true`, `web = true`, 0 lỗi trang; SwiftShader (không GPU) p50 11,3 FPS — sàn máy không có GPU.
+- ⏳ DEV-AND-MID1 (FPS/kích thước/thời gian nạp trên Android tầm trung) và DEV-WEB-MID — cần thiết bị lab.
