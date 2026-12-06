@@ -99,13 +99,24 @@ func condition_met(condition: Variant) -> bool:
 			any_met = any_met or condition_met(sub)
 		if not any_met:
 			return false
-	if c.has("grade_level_in") and not grade_level in (c["grade_level_in"] as Array):
+	if c.has("grade_level_in") and not _grade_listed(c["grade_level_in"]):
 		return false
 	if c.has("min_level") and player_level < int(c["min_level"]):
 		return false
 	if c.has("quest_status"):
 		return false
 	return true
+
+
+## The graph comes from JSON, whose numbers are floats ([3.0]); `3 in [3.0]` is false in GDScript, so compare as ints
+## (live run 2026-12-06: Ông Số's grade-3 mini-game choice never showed).
+func _grade_listed(grades: Variant) -> bool:
+	if not grades is Array:
+		return false
+	for g: Variant in grades as Array:
+		if (g is int or g is float) and int(g) == grade_level:
+			return true
+	return false
 
 
 func _enter(node_id: String) -> Dictionary:

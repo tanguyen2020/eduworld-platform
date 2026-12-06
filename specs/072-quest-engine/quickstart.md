@@ -43,3 +43,4 @@ make godot-test
 ## 4. Bằng chứng cần nộp
 
 - Kết quả test (pass/fail), trace_id kịch bản 7 (game → learning → event → game), truy vấn `game.quest_progress`, ảnh Quest Journal `g1_3` và `g6_9`.
+- **2026-12-06 — Quest Tracker trên điện thoại (client Godot thật nối stack `3198f5b0`, `hs.an.3a`, quest "Đèn sáng mỗi ngày"):** cửa sổ 844×390 và 740×360 → chế độ compact bật, canvas 1168×540 / 1110×540, thẻ 298×98 ở y 90–188, vùng nhân vật y 259–367 → không che nhân vật, không đè cột trái (`live_world.gd` bước `tracker_phone`, `--opt.window`); test `tests/scene/hud/test_quest_tracker_layout.gd` mọi khối ([STUDENT_GAME_UX_CORE S03](../../docs/05-ux/STUDENT_GAME_UX_CORE.md)).

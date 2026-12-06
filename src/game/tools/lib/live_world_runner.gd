@@ -91,8 +91,13 @@ func run(args: PackedStringArray) -> int:
 		printerr("live_world: --user and --out are required")
 		return 2
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	DisplayServer.window_set_size(Vector2i(1280, 720))
-	get_tree().root.size = Vector2i(1280, 720)
+	# `--opt.window=844x390`: a phone window (OrientationGuard then turns compact mode on, F125); default 1280×720.
+	var window: Vector2i = Vector2i(1280, 720)
+	var wanted: PackedStringArray = String(opts.get("window", "")).split("x")
+	if wanted.size() == 2 and wanted[0].is_valid_int() and wanted[1].is_valid_int():
+		window = Vector2i(wanted[0].to_int(), wanted[1].to_int())
+	DisplayServer.window_set_size(window)
+	get_tree().root.size = window
 	for i: int in 3:
 		await get_tree().process_frame
 	if not await _sign_in():
@@ -137,7 +142,8 @@ func shot(name: String) -> void:
 	await frames(SETTLE_FRAMES)
 	await RenderingServer.frame_post_draw
 	var image: Image = get_tree().root.get_texture().get_image()
-	var file: String = out_dir.path_join("%s-%s-%s-1280x720-%s.jpg" % [name, tag, user.replace(".", ""), TranslationServer.get_locale().substr(0, 2)])
+	var w: Vector2i = DisplayServer.window_get_size()
+	var file: String = out_dir.path_join("%s-%s-%s-%dx%d-%s.jpg" % [name, tag, user.replace(".", ""), w.x, w.y, TranslationServer.get_locale().substr(0, 2)])
 	image.save_jpg(file, JPG_QUALITY)
 	print("live_world: shot %s" % file)
 
@@ -445,7 +451,13 @@ func step_f071() -> void:
 			var choices: Array[Dictionary] = runner.visible_choices()
 			print("live_world: dialogue node '%s' choices %s" % [body.text, str(choices.map(func(c: Dictionary) -> String: return DialogueRunner.text_of(c)))])
 			if not choices.is_empty():
-				await bubble.call("_on_choice", 0)
+				# `--opt.choice=<words>`: the choice whose text contains them (else the first one).
+				var pick: int = 0
+				var wanted: String = String(opts.get("choice", ""))
+				for c: int in choices.size():
+					if not wanted.is_empty() and DialogueRunner.text_of(choices[c]).contains(wanted):
+						pick = c
+				await bubble.call("_on_choice", pick)
 			else:
 				await bubble.call("_on_next")
 			await frames(15)
@@ -456,6 +468,8 @@ func step_f071() -> void:
 		check("f071", "npc_action", true, "opened %s" % (String(opened) if not opened.is_empty() else "nothing (dialogue ended)"))
 		if not opened.is_empty():
 			await frames(60)
+			var host_node: Node = (world().get("panels") as Dictionary).get(opened) as Node
+			check("f071", "npc_activity_state", host_node != null, "%s state %s" % [opened, str(host_node.get("state")) if host_node != null else "-"])
 			await shot("f071-13-npc_activity_opened")
 			await close_screen(opened)
 			await frames(20)
@@ -1105,6 +1119,62 @@ func step_f063_manual() -> void:
 	await close_screen(&"activity_host")
 
 
+## F063 quickstart §2 #5 after the worked_example_ref fix (ab489467): on the assignment `--opt.title` (default the
+## re-seeded "(bản mới nhất)" formula quiz) pick "54" on question 1 → the option feedback AND "Xem ví dụ mẫu"; pressing it
+## opens the worked example lesson (`getLesson`).
+func step_f063_worked() -> void:
+	var title: String = String(opts.get("title", "[DEV] Công thức, gợi ý và phản hồi (bản mới nhất)"))
+	var intent: Dictionary = await _assignment_intent(title)
+	check("f063", "05_assignment_listed", not intent.is_empty(), title)
+	if intent.is_empty():
+		return
+	var h: Control = await _open_player(intent)
+	var q: QuestionRendererBase = _question()
+	check("f063", "05_on_question_1", q != null and q.item.position == 1, "state %s, item %s" % [_host_state(),
+			q.item.position if q != null else -1])
+	if q == null:
+		return
+	var wrong: int = _option_index(q, "54")
+	var graded: bool = await _answer(wrong if wrong >= 0 else 0)
+	var strip: Control = h.get("_feedback") as Control
+	var fb_text: String = (strip.get("_feedback") as RichTextLabel).get_parsed_text() if strip != null else ""
+	var ref: String = String(strip.get("worked_example_ref")) if strip != null else ""
+	var button: Button = strip.get("_worked") as Button if strip != null else null
+	check("f063", "05_option_feedback", graded and strip.visible and fb_text.contains("54"),
+			"chose index %d, feedback \"%s\"" % [wrong, fb_text])
+	check("f063", "05_worked_example_button", not ref.is_empty() and button != null and button.is_visible_in_tree(),
+			"worked_example_ref \"%s\", button \"%s\"" % [ref, tr(button.text) if button != null else "-"])
+	await shot("f063-05-worked_example_button")
+	if button != null and button.is_visible_in_tree():
+		button.pressed.emit()
+		var worked: Control = h.get("_worked") as Control
+		await until(func() -> bool: return worked.visible, 15.0)
+		await frames(20)
+		check("f063", "05_worked_example_opens", worked.visible, "lesson %s, GET lesson %d" % [ref,
+				Array(recorder.sent).filter(func(l: String) -> bool: return l.contains("/lessons/")).size()])
+		await shot("f063-05-worked_example_open")
+	await close_screen(&"activity_host")
+
+
+## Diagnostic (F071 #13): the graph `getNpcDialogue` serves for the student — version, start node, each node's choices
+## and actions — to tell a seed/version problem from a client one.
+func step_f071_dialogue() -> void:
+	var d: ApiResult = await AppState.get_services().world.fetch_dialogue(String(opts.get("npc", "npc.mr_numbers")))
+	var body: Dictionary = d.body()
+	var nodes: Array = []
+	var raw: Variant = body.get("nodes", [])
+	if raw is Array:
+		for n: Variant in (raw as Array):
+			if n is Dictionary:
+				var nd: Dictionary = n as Dictionary
+				var choices: Array = (nd.get("choices", []) as Array).map(func(c: Variant) -> String:
+					return "%s→%s%s" % [DialogueRunner.text_of(c as Dictionary), (c as Dictionary).get("next", ""),
+							"" if not (c as Dictionary).has("action") else " " + JSON.stringify((c as Dictionary).get("action"))]) if nd.get("choices") is Array else []
+				nodes.append("%s: %s" % [nd.get("node_id", nd.get("id", "?")), str(choices)])
+	check("f071", "13_dialogue_graph", d.ok, "version %s, grades %s, start %s, trace %s; %s" % [body.get("version", body.get("dialogue_version", "-")),
+			body.get("grade_levels"), body.get("start_node_id"), d.trace_id, " | ".join(PackedStringArray(nodes.map(func(x: Variant) -> String: return String(x))))])
+
+
 ## Quest Tracker on a phone (batch 3, run with --resolution 844x390 / 740x360): the first active quest of the server is
 ## tracked; the tracker must stay clear of the player (QuestTracker `player_zone`) and of the left column.
 func step_tracker_phone() -> void:
@@ -1129,7 +1199,7 @@ func step_tracker_phone() -> void:
 	check("tracker", "clear_of_player", tracker != null and tracker.visible and not rect.intersects(zone_rect)
 			and not rect.intersects(left.get_global_rect()), "compact %s, canvas %s, tracker %s, player %s" % [AppState.compact,
 			screen, rect, zone_rect])
-	await shot("tracker-phone-%dx%d" % [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y])
+	await shot("tracker-phone")
 
 
 ## F065 quickstart §2 #2: the System Admin gave th-demo-a a published platform video WITHOUT its media; opening it in

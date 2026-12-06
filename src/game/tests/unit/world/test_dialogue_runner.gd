@@ -103,6 +103,21 @@ func test_quest_conditions_are_never_assumed_met() -> void:
 	assert_bool(runner.condition_met({"all": [{"grade_level_in": [3]}, {"min_level": 5}]})).is_false()
 
 
+## Live run 2026-12-06 (F071 #13 on the stack): the server graph is decoded from JSON, so `grade_level_in` holds floats
+## ([3.0]) — `3 in [3.0]` is false in GDScript and the grade-3 choice "Chơi trò ghép thẻ bảng nhân!" never showed.
+func test_grade_condition_from_json_numbers_matches_the_grade() -> void:
+	var decoded: Variant = JSON.parse_string('{"grade_level_in": [3], "min_level": 1}')
+	runner.player_level = 1
+	assert_bool(runner.condition_met(decoded)).is_true()
+	assert_bool(runner.condition_met(JSON.parse_string('{"grade_level_in": [4, 5]}'))).is_false()
+	var graph: Dictionary = WorldFixtures.dialogue()
+	var choice: Dictionary = {"text": {"vi": "Chơi trò ghép thẻ bảng nhân!"}, "next": "", "condition": decoded}
+	((graph["nodes"] as Array)[0] as Dictionary)["choices"] = [choice]
+	assert_bool(runner.load_graph(JSON.parse_string(JSON.stringify(graph)) as Dictionary)).is_true()
+	await runner.start()
+	assert_int(runner.visible_choices().size()).is_equal(1)
+
+
 func test_activity_from_an_npc_returns_next_to_it_once() -> void:
 	var back: ActivityReturn = ActivityReturn.new()
 	back.remember("learning_zone.math", Vector3(4, 0, 2))
