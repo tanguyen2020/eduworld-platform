@@ -10533,7 +10533,8 @@ export interface components {
          *       "feedback": {
          *         "option_id": "o_a",
          *         "text": "Em đã cộng 3 + 6. Đề hỏi 3 túi, mỗi túi 6 quả, nên cần nhân.",
-         *         "worked_example_ref": "0f630000-0000-4000-8000-0000000000d1"
+         *         "worked_example_ref": "0f630000-0000-4000-8000-0000000000d1",
+         *         "worked_example_block_id": "we_mul_bags"
          *       },
          *       "hints_used": 1,
          *       "correct_response": null
@@ -10705,6 +10706,8 @@ export interface components {
             math_assets?: components["schemas"]["MathAssetRef"][];
             option_id?: components["schemas"]["ItemId"];
             text: string;
+            /** @description id khối worked_example mà câu hỏi tham chiếu (`worked_example_ref.block_id` của version câu hỏi đã ghim, QUESTION_BANK §2, F149); chỉ có khi có worked_example_ref — client mở `Lesson.worked_examples[]` có `id` này */
+            worked_example_block_id?: string;
             /** @description Lesson/learning material dạng ví dụ mẫu gợi ý xem lại */
             worked_example_ref?: components["schemas"]["Uuid"];
         };
@@ -11579,7 +11582,8 @@ export interface components {
          *           "feedback": {
          *             "option_id": "o_a",
          *             "text": "Em đã cộng 3 + 6. Đề hỏi 3 túi, mỗi túi 6 quả, nên cần nhân.",
-         *             "worked_example_ref": "0f630000-0000-4000-8000-0000000000d1"
+         *             "worked_example_ref": "0f630000-0000-4000-8000-0000000000d1",
+         *             "worked_example_block_id": "we_mul_bags"
          *           },
          *           "hints_used": 1,
          *           "is_correct": false,
@@ -13210,6 +13214,19 @@ export interface components {
             kind?: "discovery" | "collectible";
             rewards?: components["schemas"]["RewardGrantSummary"][];
             unlocked_quest_ids?: components["schemas"]["Uuid"][];
+        };
+        /**
+         * @description richContent cho người học (question.schema.json#/$defs/richContent, cùng hình dạng đề bài của render payload câu hỏi): `blocks[]` và
+         *     `audio_ref` tùy chọn. Khối `math` đã biến đổi thành `{type: math, math_ref: "math/<sha256>.svg", speech_text}` từ math_assets đã lưu
+         *     của version — không có `latex` hay SVG gốc (ADR-0055); công thức thiếu bản render mất `latex` và không có `math_ref` (client bỏ qua khối).
+         */
+        DisplayRichContent: {
+            audio_ref?: components["schemas"]["Uuid"];
+            blocks: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
         };
         /** @description drag_drop — draggable id → zone id */
         DragDropResponse: {
@@ -15085,7 +15102,102 @@ export interface components {
             en?: string;
             vi?: string;
         };
-        /** @description Lesson đã publish, ghim version theo lesson session (ADR-0043, F031); không chứa đáp án */
+        /**
+         * @description Lesson đã publish, ghim version theo lesson session (ADR-0043, F031); không chứa đáp án
+         * @example {
+         *       "lesson_id": "0f630000-0000-4000-8000-0000000000d1",
+         *       "version": 2,
+         *       "title": {
+         *         "vi": "Ví dụ mẫu: phép nhân trong bài toán có lời văn"
+         *       },
+         *       "summary": {
+         *         "vi": "Xem cách giải từng bước trước khi làm lại câu hỏi."
+         *       },
+         *       "subject_id": "0f630000-0000-4000-8000-0000000000a1",
+         *       "grade_level": 3,
+         *       "objective_ids": [
+         *         "0f630000-0000-4000-8000-0000000000e1"
+         *       ],
+         *       "activities": [],
+         *       "completion_rule": "view_only",
+         *       "completed_at": null,
+         *       "worked_examples": [
+         *         {
+         *           "id": "we_mul_bags",
+         *           "title": {
+         *             "vi": "Đếm cam trong các túi"
+         *           },
+         *           "problem": {
+         *             "blocks": [
+         *               {
+         *                 "type": "paragraph",
+         *                 "text": "Có 3 túi, mỗi túi 6 quả cam. Có tất cả bao nhiêu quả cam?"
+         *               }
+         *             ],
+         *             "audio_ref": "0f630000-0000-4000-8000-0000000000c2"
+         *           },
+         *           "steps": [
+         *             {
+         *               "content": {
+         *                 "blocks": [
+         *                   {
+         *                     "type": "paragraph",
+         *                     "text": "Mỗi túi có 6 quả, có 3 túi như nhau."
+         *                   }
+         *                 ]
+         *               },
+         *               "audio_ref": "0f630000-0000-4000-8000-0000000000c3"
+         *             },
+         *             {
+         *               "content": {
+         *                 "blocks": [
+         *                   {
+         *                     "type": "paragraph",
+         *                     "text": "Số cam bằng 6 lấy 3 lần:"
+         *                   },
+         *                   {
+         *                     "type": "math",
+         *                     "math_ref": "math/5f2b0c3e8d1a4f6b9c7e2d0a1b3c5e7f9a8b6d4c2e0f1a3b5c7d9e8f6a4b2c0d.svg",
+         *                     "speech_text": "sáu nhân ba bằng mười tám"
+         *                   }
+         *                 ]
+         *               }
+         *             },
+         *             {
+         *               "content": {
+         *                 "blocks": [
+         *                   {
+         *                     "type": "paragraph",
+         *                     "text": "Vậy có tất cả 18 quả cam."
+         *                   }
+         *                 ]
+         *               }
+         *             }
+         *           ],
+         *           "self_explain_prompt": {
+         *             "blocks": [
+         *               {
+         *                 "type": "paragraph",
+         *                 "text": "Vì sao ta nhân mà không cộng 3 với 6?"
+         *               }
+         *             ]
+         *           },
+         *           "media": [
+         *             {
+         *               "asset_id": "0f630000-0000-4000-8000-0000000000c2",
+         *               "url": "https://cdn.example.invalid/media/private/0f630000c2/ogg.ogg?exp=1765000000&sig=abc",
+         *               "kind": "audio"
+         *             },
+         *             {
+         *               "asset_id": "0f630000-0000-4000-8000-0000000000c3",
+         *               "url": "https://cdn.example.invalid/media/private/0f630000c3/ogg.ogg?exp=1765000000&sig=def",
+         *               "kind": "audio"
+         *             }
+         *           ]
+         *         }
+         *       ]
+         *     }
+         */
         Lesson: {
             activities: {
                 activity_id: components["schemas"]["Uuid"];
@@ -15105,6 +15217,8 @@ export interface components {
             summary?: components["schemas"]["LearningText"];
             title: components["schemas"]["LearningName"];
             version: number;
+            /** @description Ví dụ mẫu từng bước của chính version bài trả về (khối worked_example theo thứ tự khối; CONTENT_MODEL §9.2, F149) — an toàn hiển thị: công thức là `math_ref` + `speech_text`, không LaTeX, không objective_ids, không khối khác; vắng khi version không có ví dụ */
+            worked_examples?: components["schemas"]["WorkedExampleView"][];
         };
         LessonAuthoring: components["schemas"]["ContentVersion"] & components["schemas"]["LessonAuthoringInput"];
         LessonAuthoringInput: {
@@ -19199,6 +19313,31 @@ export interface components {
             /** @description Mặc định `xu` (ADR-0049); loại tiền thứ hai [TBD] OQ-14 */
             currency_code: string;
             daily_earn_remaining?: number;
+        };
+        /** @description Khối worked_example của version bài cho học sinh (CONTENT_MODEL §9.2, F149) — chỉ đọc, không phải evidence, không có khóa đáp án; công thức đã biến đổi như render payload câu hỏi (ADR-0055) */
+        WorkedExampleView: {
+            id: string;
+            /** @description URL có chữ ký (hết hạn sau media_signed_url_ttl, ADR-0044) của mọi audio_ref/media_ref trong ví dụ, mỗi asset một mục; asset chưa sẵn sàng hoặc đã xóa không có mục (client coi như không có file) */
+            media?: {
+                asset_id: components["schemas"]["Uuid"];
+                /** @enum {string} */
+                kind: "image" | "audio" | "video";
+                /** Format: uri */
+                url: string;
+            }[];
+            problem: components["schemas"]["DisplayRichContent"];
+            self_explain_prompt?: components["schemas"]["DisplayRichContent"];
+            /** @description Các bước theo đúng thứ tự soạn */
+            steps: {
+                /** @description Lồng tiếng của bước (khối 1–3, CONTENT_MODEL §8.1); URL ở `media[]` */
+                audio_ref?: components["schemas"]["Uuid"];
+                content: components["schemas"]["DisplayRichContent"];
+            }[];
+            /** @description i18nText (lesson.schema.json): chuỗi theo content_language của version hoặc {vi, en} */
+            title?: string | {
+                en?: string;
+                vi?: string;
+            };
         };
         WorldArea: {
             accessible: boolean;

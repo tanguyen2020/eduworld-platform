@@ -92,10 +92,26 @@ func TestPlayerSeedFilesValid(t *testing.T) {
 	}) {
 		t.Fatalf("lesson %s has no worked_example block %v", f.Lessons[0].Key, ref["block_id"])
 	}
-	// getLesson has no blocks: until the steps reach the student, the summary states them in plain text ([DEV]).
+	// A client without Lesson.worked_examples shows the title and the summary, which states the steps ([DEV]).
 	if s := f.Lessons[0].Summary; !strings.HasPrefix(s, "[DEV] ") || !strings.Contains(s, "49 + 7 = 56") || !strings.Contains(s, "7 × 8 = 56") {
 		t.Fatalf("lesson %s summary must state the steps: %q", f.Lessons[0].Key, s)
 	}
+	// F149-AC-14: step 1 of the worked example has a formula with its rendered SVG (lesson math_assets, checked like the
+	// formulas of the quiz) and the example ends with a self_explain_prompt.
+	var we map[string]any
+	for _, b := range f.Lessons[0].Blocks {
+		if m, _ := b.(map[string]any); m["id"] == ref["block_id"] {
+			we = m
+		}
+	}
+	steps, _ := we["steps"].([]any)
+	if len(steps) != 3 || we["self_explain_prompt"] == nil {
+		t.Fatalf("worked example %v: 3 steps and a self_explain_prompt", ref["block_id"])
+	}
+	if n := checkFormulaDocs(t, "lesson "+f.Lessons[0].Key, f.Lessons[0].MathAssets, steps[0]); n != 1 {
+		t.Fatalf("step 1 of the worked example: %d formulas, want 1", n)
+	}
+	checkFormulaDocs(t, "lesson "+f.Lessons[0].Key, f.Lessons[0].MathAssets, f.Lessons[0].Blocks)
 	types := []string{}
 	for _, key := range activityQuestions(t, acts["all-types"]) {
 		types = append(types, questions[key]["type"].(string))
@@ -158,6 +174,13 @@ func activityQuestions(t *testing.T, a LessonActivity) []string {
 // passes the allowlist and whose SVG is kept whole by the sanitizer of the server in monochrome; it returns the count.
 func checkFormulas(t *testing.T, key string, body map[string]any) int {
 	t.Helper()
+	assets, _ := body["math_assets"].([]any)
+	return checkFormulaDocs(t, "question "+key, assets, body["stem"], body["render_payload"])
+}
+
+// checkFormulaDocs applies the rules of checkFormulas to the math blocks of docs and their math assets.
+func checkFormulaDocs(t *testing.T, what string, assets []any, docs ...any) int {
+	t.Helper()
 	var latex []string
 	var walk func(v any)
 	walk = func(v any) {
@@ -175,11 +198,11 @@ func checkFormulas(t *testing.T, key string, body map[string]any) int {
 			}
 		}
 	}
-	walk(body["stem"])
-	walk(body["render_payload"])
-	assets, _ := body["math_assets"].([]any)
+	for _, d := range docs {
+		walk(d)
+	}
 	if len(latex) == 0 || len(assets) != len(latex) {
-		t.Fatalf("question %s: %d math blocks, %d math assets", key, len(latex), len(assets))
+		t.Fatalf("%s: %d math blocks, %d math assets", what, len(latex), len(assets))
 	}
 	for _, a := range assets {
 		m := a.(map[string]any)
@@ -187,14 +210,14 @@ func checkFormulas(t *testing.T, key string, body map[string]any) int {
 		svg, _ := m["svg"].(string)
 		speech, _ := m["speech_text"].(string)
 		if !slices.Contains(latex, l) || speech == "" {
-			t.Fatalf("question %s: asset %q without its math block or speech text", key, l)
+			t.Fatalf("%s: asset %q without its math block or speech text", what, l)
 		}
 		if err := mathx.ValidateLatex(l, mathx.DefaultLimits); err != nil {
-			t.Fatalf("question %s: LaTeX %q refused: %v", key, l, err)
+			t.Fatalf("%s: LaTeX %q refused: %v", what, l, err)
 		}
 		clean, err := mathx.SanitizeSVG([]byte(svg), mathx.MathProfile, mathx.DefaultLimits.SVGMaxBytes)
 		if err != nil || !strings.Contains(string(clean), "<path") || !strings.Contains(svg, `fill="currentColor"`) || otherPaint.MatchString(svg) {
-			t.Fatalf("question %s: SVG of %q not a monochrome MathJax SVG kept by the sanitizer (%v)", key, l, err)
+			t.Fatalf("%s: SVG of %q not a monochrome MathJax SVG kept by the sanitizer (%v)", what, l, err)
 		}
 	}
 	return len(latex)

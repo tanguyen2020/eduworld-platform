@@ -30,6 +30,8 @@ const SCHEMAS = [
   'GameLoginResponse', 'GameTokenRefreshResponse', 'GameLoginProblem', 'ClientVersionProblem', 'GameSession',
   'ActiveSessionConflict', 'MyAssignment', 'TelemetryBatch',
   'Attempt', 'ActivityResponseResult', 'HintResult', 'AttemptReview',
+  // F149: the lesson of the worked example overlay (worked_examples[] step by step).
+  'Lesson',
   'GameProfile', 'CharacterCatalog', 'NicknameSuggestion', 'AvatarPreset',
   'ExamSession', 'AttemptResult',
   // F069: progression, wallet, inventory, shop, collections, achievements, solo challenges.

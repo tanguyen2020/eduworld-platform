@@ -146,21 +146,22 @@ func Attempt(a attempt.Attempt, items []dto.QuestionRenderView, saved []dto.Save
 // AnswerFeedback returns the AnswerFeedback of an answer, called only where the feedback timing lets the item feedback
 // show (ACTIVITY_ENGINE §8.1, §8.2): the feedback of the chosen option ("" for none or a type without options) and,
 // after a wrong answer, the lesson/learning material of the worked example of the pinned version (worked_example_ref,
-// QUESTION_BANK §2, F063-AC-17). Nil when there is neither.
+// QUESTION_BANK §2, F063-AC-17) with its block_id (worked_example_block_id, F149-AC-06). Nil when there is neither.
 func AnswerFeedback(fb question.Feedback, optionID, lang string, wrong bool) *dto.AnswerFeedbackView {
 	var text string
 	if o, ok := fb.Options[optionID]; ok && optionID != "" {
 		text = Truncate(RichText(o.Feedback, lang), 2000)
 	}
 	var ref *uuid.UUID
+	var block string
 	if wrong && fb.WorkedExample != nil && fb.WorkedExample.ContentItemID != uuid.Nil {
 		id := fb.WorkedExample.ContentItemID
-		ref = &id
+		ref, block = &id, fb.WorkedExample.BlockID
 	}
 	if text == "" && ref == nil {
 		return nil
 	}
-	return &dto.AnswerFeedbackView{OptionID: optionID, Text: text, WorkedExampleRef: ref}
+	return &dto.AnswerFeedbackView{OptionID: optionID, Text: text, WorkedExampleRef: ref, WorkedExampleBlockID: block}
 }
 
 // SelectedOption is the option a stored response chose (single choice, or the first of a multiple choice), "" otherwise.

@@ -45,8 +45,9 @@ type LessonFile struct {
 // worked examples: "worked_example_ref": {"content_item_id": "{{lesson:<key>}}", "block_id": "<block id>"} (QUESTION_BANK
 // §2, F063-AC-17). A worked_example block without objective_ids gets the objectives of the lesson (F024-AC-08 asks for
 // one shared with the question). Found again by its title. Summary (optional, [DEV], LessonAuthoringInput.summary) is
-// what getLesson shows besides the title — the student Lesson has no blocks, so the worked example overlay of the game
-// reads the steps from it (F063-AC-17).
+// what the worked example overlay of a client without Lesson.worked_examples shows besides the title (F063-AC-17).
+// MathAssets (optional, LessonAuthoringInput.math_assets) are the formulas of the blocks with their MathJax 4 SVG, like
+// the math_assets of a question: getLesson gives them to the student as math_ref + speech_text (F149-AC-14).
 type LessonDoc struct {
 	Key            string   `json:"key"`
 	Title          string   `json:"title"`
@@ -55,6 +56,7 @@ type LessonDoc struct {
 	ObjectiveCodes []string `json:"objective_codes"`
 	CompletionRule string   `json:"completion_rule"`
 	Blocks         []any    `json:"blocks"`
+	MathAssets     []any    `json:"math_assets,omitempty"`
 }
 
 // LessonQuestion is a question of a topic; Versions are merge patches (QuestionAuthoringInput) of versions 2, 3, …
@@ -283,13 +285,16 @@ func workedExampleObjectives(blocks []any, objectives []string) []any {
 }
 
 // lessonBody is the authoring request of a lesson of the file (createLesson / the draft of a new version): the summary
-// only when the file has one, so its hash (converge) is unchanged for a lesson without summary.
+// and the math assets only when the file has them, so its hash (converge) is unchanged for a lesson without them.
 func lessonBody(f LessonFile, l LessonDoc, r curriculumRefs, owner string) map[string]any {
 	body := map[string]any{"title": map[string]any{"vi": l.Title}, "subject_id": r.subject, "grade_level": f.GradeLevel,
 		"curriculum_version_id": r.version, "topic_id": r.topic, "objective_ids": r.objectives, "owner_scope": owner,
 		"content_language": "vi", "completion_rule": l.CompletionRule, "blocks": workedExampleObjectives(l.Blocks, r.objectives)}
 	if l.Summary != "" {
 		body["summary"] = map[string]any{"vi": l.Summary}
+	}
+	if len(l.MathAssets) > 0 {
+		body["math_assets"] = l.MathAssets
 	}
 	if f.AudioExemptReason != "" {
 		body["audio_exempt_reason"] = f.AudioExemptReason

@@ -47,7 +47,7 @@
     },
     "openapi/ActivityResponseResult.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/ActivityResponseResult",
-      "sha256": "fc3413a3b3220eac29ceabf42a034f82ab66af4bc5ee17b862a4fd87787c2031"
+      "sha256": "a5ff9d56a9513d127f2d88b3c8e8e08d3fbfbf26f84b50168b58772f35abfdbd"
     },
     "openapi/HintResult.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/HintResult",
@@ -55,7 +55,11 @@
     },
     "openapi/AttemptReview.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/AttemptReview",
-      "sha256": "6cc17d7705bbb6d0f3658898fd43d22a1428150615d0b2847bef7a39fc9dc184"
+      "sha256": "ebbbf45b7110a604fcc75d3f25d1007d512c42869ef34e91e83d8816bbcc9c4a"
+    },
+    "openapi/Lesson.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/Lesson",
+      "sha256": "eaddeaefce674fb9893f42a0c48a626436033ab143cf26cfa931ed50f1908a75"
     },
     "openapi/GameProfile.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/GameProfile",

@@ -148,6 +148,9 @@ type AnswerFeedbackView struct {
 	Text     string `json:"text"`
 	// WorkedExampleRef is the lesson/learning material of the worked example to review after a wrong answer (F063-AC-17).
 	WorkedExampleRef *uuid.UUID `json:"worked_example_ref,omitempty"`
+	// WorkedExampleBlockID is the block_id of worked_example_ref in the pinned question version (F149-AC-06): the worked
+	// example of Lesson.worked_examples the overlay opens.
+	WorkedExampleBlockID string `json:"worked_example_block_id,omitempty"`
 }
 
 // ResponseResultView is ActivityResponseResult.

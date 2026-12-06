@@ -77,12 +77,17 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 	lesson := first.Lessons["worked-mul7"].String()
 	if r := must(t, c.answer(t, hsAn, id, 1, map[string]any{"option_id": "o_f1a"}, nil), http.StatusOK, "wrong answer"); r.str("is_correct") != "false" ||
 		r.str("feedback", "option_id") != "o_f1a" || !strings.HasPrefix(r.str("feedback", "text"), "Chưa đúng: 54 là 6 × 9") ||
-		r.str("feedback", "worked_example_ref") != lesson {
+		r.str("feedback", "worked_example_ref") != lesson || r.str("feedback", "worked_example_block_id") != "we_mul7_add" {
 		t.Fatalf("option feedback with the worked example %s: %s", lesson, r.raw)
 	}
 	if l := must(t, c.do(t, http.MethodGet, "/learning/lessons/"+lesson, hsAn, nil, nil), http.StatusOK, "student lesson"); (l.str("title", "vi") != f.Lessons[0].Title && l.str("title") != f.Lessons[0].Title) ||
-		l.str("summary", "vi") != f.Lessons[0].Summary || strings.Contains(l.raw, "\"blocks\"") {
+		l.str("summary", "vi") != f.Lessons[0].Summary {
 		t.Fatalf("student lesson: %s", l.raw)
+	} else if wes := l.items("worked_examples"); len(wes) != 1 || wes[0]["id"] != "we_mul7_add" || len(wes[0]["steps"].([]any)) != 3 ||
+		wes[0]["self_explain_prompt"] == nil || strings.Count(l.raw, `"math_ref":"math/`) != 1 || strings.Contains(l.raw, `"latex"`) ||
+		strings.Count(l.raw, "objective_ids") != 1 || len(answerKeysIn(l.raw)) > 0 {
+		// F149-AC-01, AC-02, AC-04, AC-14: the 3 steps of the seeded worked example, the formula of step 1 as math_ref.
+		t.Fatalf("student lesson worked examples: %s", l.raw)
 	}
 	ex := must(t, c.start(t, hsAn, first.Activities["all-types"].String(), nil, nil), http.StatusCreated, "start all types")
 	types := map[string]bool{}

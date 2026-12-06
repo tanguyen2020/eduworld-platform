@@ -547,7 +547,7 @@ Trường, lớp, khối, tỉnh của học sinh trả trong `PlayerBootstrap.s
 | GET | `/learning/subjects` | Môn học theo khối — `listSubjects` | Mọi role | T | P2 |
 | GET | `/learning/topics` | Cây chủ đề (`?subject_id&grade_level`) | Mọi role | T | P2 |
 | GET | `/learning/objectives` | Learning objectives | Mọi role | T | P2 |
-| GET | `/learning/lessons/{lesson_id}` | Lesson published + activities (version ghim theo lesson session) — `getLesson` | STU | T | P2 |
+| GET | `/learning/lessons/{lesson_id}` | Lesson published + activities + ví dụ mẫu từng bước `worked_examples` an toàn hiển thị (version ghim theo lesson session; F149) — `getLesson` | STU | T | P2 |
 | POST | `/learning/lessons/{lesson_id}:complete` | Đánh dấu hoàn thành bài học (server kiểm tra điều kiện xem/activity) — `completeLesson` | STU | B | P2 |
 | GET | `/learning/progress/me` | Tiến độ & mastery của mình (dạng thân thiện) — `getMyProgress` | STU (self) | T | P2 |
 | GET | `/learning/recommendations/me` | Gợi ý ôn tập theo LO yếu, câu sai đến hạn, bài sắp hết hạn — `getMyRecommendations` | STU (self) | T | P3 |

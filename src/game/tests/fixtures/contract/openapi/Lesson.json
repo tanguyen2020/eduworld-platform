@@ -1,0 +1,93 @@
+{
+  "lesson_id": "0f630000-0000-4000-8000-0000000000d1",
+  "version": 2,
+  "title": {
+    "vi": "Ví dụ mẫu: phép nhân trong bài toán có lời văn"
+  },
+  "summary": {
+    "vi": "Xem cách giải từng bước trước khi làm lại câu hỏi."
+  },
+  "subject_id": "0f630000-0000-4000-8000-0000000000a1",
+  "grade_level": 3,
+  "objective_ids": [
+    "0f630000-0000-4000-8000-0000000000e1"
+  ],
+  "activities": [],
+  "completion_rule": "view_only",
+  "completed_at": null,
+  "worked_examples": [
+    {
+      "id": "we_mul_bags",
+      "title": {
+        "vi": "Đếm cam trong các túi"
+      },
+      "problem": {
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Có 3 túi, mỗi túi 6 quả cam. Có tất cả bao nhiêu quả cam?"
+          }
+        ],
+        "audio_ref": "0f630000-0000-4000-8000-0000000000c2"
+      },
+      "steps": [
+        {
+          "content": {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Mỗi túi có 6 quả, có 3 túi như nhau."
+              }
+            ]
+          },
+          "audio_ref": "0f630000-0000-4000-8000-0000000000c3"
+        },
+        {
+          "content": {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Số cam bằng 6 lấy 3 lần:"
+              },
+              {
+                "type": "math",
+                "math_ref": "math/5f2b0c3e8d1a4f6b9c7e2d0a1b3c5e7f9a8b6d4c2e0f1a3b5c7d9e8f6a4b2c0d.svg",
+                "speech_text": "sáu nhân ba bằng mười tám"
+              }
+            ]
+          }
+        },
+        {
+          "content": {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Vậy có tất cả 18 quả cam."
+              }
+            ]
+          }
+        }
+      ],
+      "self_explain_prompt": {
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Vì sao ta nhân mà không cộng 3 với 6?"
+          }
+        ]
+      },
+      "media": [
+        {
+          "asset_id": "0f630000-0000-4000-8000-0000000000c2",
+          "url": "https://cdn.example.invalid/media/private/0f630000c2/ogg.ogg?exp=1765000000&sig=abc",
+          "kind": "audio"
+        },
+        {
+          "asset_id": "0f630000-0000-4000-8000-0000000000c3",
+          "url": "https://cdn.example.invalid/media/private/0f630000c3/ogg.ogg?exp=1765000000&sig=def",
+          "kind": "audio"
+        }
+      ]
+    }
+  ]
+}

@@ -27,11 +27,11 @@ Chỉ đọc trạng thái + khóa object để ký URL cho `audio_ref`/`media_r
 | Trường | Kiểu | Ràng buộc | Nguồn |
 |---|---|---|---|
 | `id` | string | `maxLength` 64, `^we_[a-z0-9_]{1,40}$` | khối `id` |
-| `title` | `LearningName` | tùy chọn | khối `title` |
+| `title` | i18nText (chuỗi ≤ 1000 hoặc `{vi, en}`) | tùy chọn | khối `title` (giữ nguyên dạng đã lưu) |
 | `problem` | `DisplayRichContent` | bắt buộc | khối `problem` sau Transform |
 | `steps[]` | `WorkedExampleStepView` | 1–8, giữ thứ tự | khối `steps` |
 | `self_explain_prompt` | `DisplayRichContent` | tùy chọn | khối `self_explain_prompt` sau Transform |
-| `media[]` | `{asset_id: Uuid, url: uri ≤ 2048, kind: image\|audio\|video}` | mỗi asset một mục, như `AttemptItem.media` | `audio_ref`/`media_ref` trong ví dụ, URL có chữ ký TTL `media_signed_url_ttl` |
+| `media[]` | `{asset_id: Uuid, url: uri ≤ 2048, kind: image\|audio\|video}` | ≤ 50, mỗi asset một mục, như `QuestionRender.media`; biến thể: audio `ogg`, ảnh `webp_1024` (rồi `png_1024`…), video Theora đầu tiên | `audio_ref`/`media_ref` trong ví dụ, URL có chữ ký TTL `media_signed_url_ttl` |
 
 Không có: `objective_ids`, `latex`, SVG gốc, khối khác của lesson.
 

@@ -212,3 +212,54 @@ func WithTimeline(v dto.AttemptView, vc videolesson.Config, assets map[uuid.UUID
 	}
 	return v
 }
+
+// ImageVariants are the image variants tried, in order, for an image of a rich content (pkg/media ImageSizes: the 1024 px
+// WebP first, which the game client decodes; MediaLoader also reads PNG).
+var ImageVariants = []string{"webp_1024", "png_1024", "webp_2048", "png_2048", "webp_256", "png_256"}
+
+// contentVariant is the variant the game client plays for an asset of a rich content: Ogg Vorbis for audio, the first
+// Theora variant for video, ImageVariants (else the first by name) for an image; "" when none.
+func contentVariant(a media.Asset) string {
+	switch a.Kind {
+	case media.KindAudio:
+		if _, ok := a.Variants[AudioVariant]; ok {
+			return AudioVariant
+		}
+	case media.KindVideo:
+		if v := theora(a); len(v) > 0 {
+			return v[0]
+		}
+	case media.KindImage:
+		for _, v := range ImageVariants {
+			if _, ok := a.Variants[v]; ok {
+				return v
+			}
+		}
+		return textVariant(a)
+	}
+	return ""
+}
+
+// ContentMedia are the signed media of the assets a rich content references ({asset_id, url, kind}: worked examples of
+// getLesson, F149-AC-03): one entry per ready image, audio or video asset with a playable variant, in the order of ids;
+// an asset that is not ready, not visible (other tenant, soft-deleted: absent from assets) or without variant has none.
+// Tenant media get signed URLs valid media_signed_url_ttl (ADR-0044, R31). Nil without signer.
+func ContentMedia(ids []uuid.UUID, assets map[uuid.UUID]media.Asset, signer port.URLSigner, now time.Time) []dto.ContentMediaView {
+	if signer == nil {
+		return nil
+	}
+	var out []dto.ContentMediaView
+	for _, id := range ids {
+		a, ok := assets[id]
+		if !ok || a.Status != media.StatusReady || (a.Kind != media.KindImage && a.Kind != media.KindAudio && a.Kind != media.KindVideo) {
+			continue
+		}
+		v, ok := a.Variants[contentVariant(a)]
+		if !ok {
+			continue
+		}
+		url, _ := signer.URL(a.Bucket, v.Key, now)
+		out = append(out, dto.ContentMediaView{AssetID: id, URL: url, Kind: string(a.Kind)})
+	}
+	return out
+}

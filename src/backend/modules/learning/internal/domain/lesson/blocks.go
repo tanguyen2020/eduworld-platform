@@ -44,6 +44,7 @@ type Step struct {
 type Block struct {
 	Kind              string          `json:"kind"`
 	ID                string          `json:"id,omitempty"`
+	Title             json.RawMessage `json:"title,omitempty"`
 	Content           json.RawMessage `json:"content,omitempty"`
 	MediaRef          *uuid.UUID      `json:"media_ref,omitempty"`
 	Problem           json.RawMessage `json:"problem,omitempty"`

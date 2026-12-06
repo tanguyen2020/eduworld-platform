@@ -479,7 +479,8 @@ func build(r *module.Registry) (*wiring, error) {
 		dq.Session = dashSession
 	}
 	h.Dashboards = dq
-	h.Lessons, h.LessonQueries = lessons, query.Lessons{Session: core.ReadSession, Model: read.LessonModel{}}
+	// F149: worked examples of getLesson with their signed media (media_signed_url_ttl of the signer).
+	h.Lessons, h.LessonQueries = lessons, query.Lessons{Session: core.ReadSession, Model: read.LessonModel{}, Media: read.MediaModel{}, Signer: signer}
 	rgd := command.Regrades{UoW: core.UoW, Store: write.RegradeRepo{}, Attempts: att, Audit: auditor, Metrics: observability.RegradeCounter{}, Exams: exams}
 	h.Regrades, h.RegradeQueries = rgd, query.Regrades{Session: core.ReadSession, Model: read.RegradeModel{}, Cursors: cursors}
 

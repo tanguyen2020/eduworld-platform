@@ -8,7 +8,8 @@
   "feedback": {
     "option_id": "o_a",
     "text": "Em đã cộng 3 + 6. Đề hỏi 3 túi, mỗi túi 6 quả, nên cần nhân.",
-    "worked_example_ref": "0f630000-0000-4000-8000-0000000000d1"
+    "worked_example_ref": "0f630000-0000-4000-8000-0000000000d1",
+    "worked_example_block_id": "we_mul_bags"
   },
   "hints_used": 1,
   "correct_response": null

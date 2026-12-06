@@ -1,5 +1,5 @@
 {
-  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): content for the live runs of the F063 activity player (quickstart scenarios 2–5, 9, 10), loaded by `make seed-content` after seed/content/math_g3.dev.json through the public CMS API (author cm.noidung, reviewer cm.duyet, activities reviewed by sa.admin) and assigned to th-demo-a only (ADR-0029). Quiz formula-quiz: 5 questions on MATH.G3.T01 with formulas as math blocks (math_assets: SVG rendered once with the MathJax 4 of the portal, packages base+ams, fontCache none, monochrome currentColor — the server sanitizes and stores it at math/<sha256>.svg), 2 hint levels each and a feedback on every option; question devseed-pl-f1 points to the worked example we_mul7_add of the lesson worked-mul7 (worked_example_ref, published and assigned like the rest), so a wrong answer shows the button \"Xem ví dụ mẫu\" (F063-AC-17, scenario 5). Interactive exercise all-types: fill_in_blank, short_answer, numeric, matching, ordering, drag_drop. Content in vi only (no en translation). Synthetic texts written for the seed, not copied from a textbook; fake data, not reviewed by EdTech, never for real tenants.",
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): content for the live runs of the F063 activity player (quickstart scenarios 2–5, 9, 10), loaded by `make seed-content` after seed/content/math_g3.dev.json through the public CMS API (author cm.noidung, reviewer cm.duyet, activities reviewed by sa.admin) and assigned to th-demo-a only (ADR-0029). Quiz formula-quiz: 5 questions on MATH.G3.T01 with formulas as math blocks (math_assets: SVG rendered once with the MathJax 4 of the portal, packages base+ams, fontCache none, monochrome currentColor — the server sanitizes and stores it at math/<sha256>.svg), 2 hint levels each and a feedback on every option; question devseed-pl-f1 points to the worked example we_mul7_add of the lesson worked-mul7 (worked_example_ref, published and assigned like the rest), so a wrong answer shows the button \"Xem ví dụ mẫu\" (F063-AC-17, scenario 5). Step 1 of we_mul7_add carries the formula 7 × 8 (lesson math_assets, the SVG of devseed-pl-f1) and the example ends with a self_explain_prompt, so getLesson.worked_examples shows a formula as math_ref + speech_text in the step-by-step overlay (F149-AC-14). Interactive exercise all-types: fill_in_blank, short_answer, numeric, matching, ordering, drag_drop. Content in vi only (no en translation). Synthetic texts written for the seed, not copied from a textbook; fake data, not reviewed by EdTech, never for real tenants.",
   "curriculum_code": "GDPT2018_SAMPLE",
   "subject_code": "math",
   "grade_level": 3,
@@ -36,6 +36,10 @@
                   {
                     "type": "paragraph",
                     "text": "7 × 8 là 8 lần 7, tức là 7 × 7 rồi thêm một lần 7."
+                  },
+                  {
+                    "type": "math",
+                    "latex": "7 \\times 8"
                   }
                 ]
               }
@@ -60,7 +64,22 @@
                 ]
               }
             }
-          ]
+          ],
+          "self_explain_prompt": {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Vì sao lại cộng thêm 7 vào 49?"
+              }
+            ]
+          }
+        }
+      ],
+      "math_assets": [
+        {
+          "latex": "7 \\times 8",
+          "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.028ex\" height=\"1.579ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -676 2222.4 698\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"7 \\times 8\"><g data-mml-node=\"mn\" data-latex=\"7\"><path data-c=\"37\" d=\"M475 604C482 613 485 626 485 644L243 644C174 644 135 648 128 657C125 660 122 667 120 676L89 676L55 464L88 464C98 520 106 550 112 555C115 558 146 560 205 560L401 560L295 410C214 295 174 171 174 36C174-3 190-22 223-22C256-22 272-3 272 36L272 87C272 239 296 349 343 416Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"\\times\" transform=\"translate(722.2,0)\"><path data-c=\"D7\" d=\"M630 32C630 39 628 44 623 49L422 250L623 451C628 456 630 461 630 468C630 481 620 491 607 491C600 491 595 489 590 484L389 283L188 484C183 489 178 491 171 491C158 491 148 481 148 468C148 461 150 456 155 451L356 250L155 49C150 44 148 39 148 32C148 19 158 9 171 9C178 9 183 11 188 16L389 217L590 16C595 11 600 9 607 9C620 9 630 19 630 32Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"8\" transform=\"translate(1722.4,0)\"><path data-c=\"38\" d=\"M250 666C201 666 158 650 122 618C86 586 68 546 68 497C68 456 83 419 113 386C120 378 142 361 179 335C88 288 42 227 42 153C42 100 64 57 107 24C147-7 194-22 249-22C305-22 354-4 395 32C436 68 457 115 457 170C457 216 441 257 408 294C396 307 365 330 316 361C393 402 431 454 431 515C431 606 344 666 250 666M379 515C379 463 348 418 286 381L167 459C136 479 120 505 120 536C120 596 185 633 249 633C318 633 379 584 379 515M250 14C168 14 99 73 99 153C99 220 136 274 210 315L328 240C376 209 400 174 400 134C400 62 325 14 250 14Z\"></path></g></g></g></svg>",
+          "speech_text": "7 nhân 8"
         }
       ]
     }

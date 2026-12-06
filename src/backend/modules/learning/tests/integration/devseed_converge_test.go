@@ -46,7 +46,8 @@ func (w *writeCounter) take() []string {
 // the question. Running the seed again with the file of today converges through the content workflow: exactly one new
 // published version of the question (from version 1, marked with the hash of the seed body), one of the quiz that pins
 // it and one of the lesson (the release pointer moves, version 1 stays published — R11, ADR-0043); nothing else is
-// written. The student getLesson of the worked example then has the summary that states the steps (F063-AC-17). An attempt started before keeps version 1 (no worked example
+// written. The student getLesson of the worked example then has the summary that states the steps (F063-AC-17) and, the
+// stack also predating the formula of step 1 (F149-AC-14), the worked example with that formula as math_ref + speech_text. An attempt started before keeps version 1 (no worked example
 // after a wrong answer, CONTENT_MODEL §5.2), an attempt started after gets the lesson of the worked example (F063-AC-17).
 // A third run writes nothing.
 func TestDevSeedConverges(t *testing.T) {
@@ -74,6 +75,16 @@ func TestDevSeedConverges(t *testing.T) {
 		t.Fatalf("lesson worked-mul7 has no summary in the seed file: %+v", old.Lessons)
 	}
 	old.Lessons[0].Summary = ""
+	// F149-AC-14: the stack also predates the formula of step 1, the self_explain_prompt and the lesson math_assets.
+	we, _ := old.Lessons[0].Blocks[0].(map[string]any)
+	steps, _ := we["steps"].([]any)
+	if we["id"] != "we_mul7_add" || we["self_explain_prompt"] == nil || len(old.Lessons[0].MathAssets) != 1 || len(steps) != 3 {
+		t.Fatalf("worked example of worked-mul7 without its formula or self_explain_prompt in the seed file: %v", we)
+	}
+	delete(we, "self_explain_prompt")
+	step1, _ := steps[0].(map[string]any)["content"].(map[string]any)
+	step1["blocks"] = step1["blocks"].([]any)[:1]
+	old.Lessons[0].MathAssets = nil
 
 	wc := &writeCounter{base: c.srv.Client().Transport}
 	cl := devseed.Client{BaseURL: c.srv.URL + "/api/v1", HTTP: &http.Client{Transport: wc}, Author: c.tokens[cmNoidung], Reviewer: c.tokens[cmDuyet],
@@ -136,12 +147,17 @@ func TestDevSeedConverges(t *testing.T) {
 	}
 	must(t, c.do(t, http.MethodPost, "/learning/activity-attempts/"+id+":submit", hsAn, idem(), nil), http.StatusOK, "submit the pinned attempt")
 	after := must(t, c.start(t, hsAn, quiz, nil, nil), http.StatusCreated, "start after the change").str("attempt_id")
-	if r := must(t, c.answer(t, hsAn, after, 1, map[string]any{"option_id": "o_f1a"}, nil), http.StatusOK, "wrong answer, v2"); r.str("feedback", "worked_example_ref") != lesson {
+	if r := must(t, c.answer(t, hsAn, after, 1, map[string]any{"option_id": "o_f1a"}, nil), http.StatusOK, "wrong answer, v2"); r.str("feedback", "worked_example_ref") != lesson ||
+		r.str("feedback", "worked_example_block_id") != "we_mul7_add" {
 		t.Fatalf("attempt started after the change: want worked_example_ref %s: %s", lesson, r.raw)
 	}
 	if l := must(t, c.do(t, http.MethodGet, "/learning/lessons/"+lesson, hsAn, nil, nil), http.StatusOK, "student lesson v2"); l.str("version") != "2" ||
 		l.str("summary", "vi") != f.Lessons[0].Summary {
 		t.Fatalf("student lesson after the change: want version 2 with the summary: %s", l.raw)
+	} else if wes := l.items("worked_examples"); len(wes) != 1 || wes[0]["id"] != "we_mul7_add" || wes[0]["self_explain_prompt"] == nil ||
+		!strings.Contains(l.raw, `"math_ref":"math/`) || !strings.Contains(l.raw, `"speech_text":"7 nhân 8"`) || strings.Contains(l.raw, `"latex"`) {
+		// F149-AC-14: the new version gives the formula of step 1 as math_ref + speech_text, never its LaTeX.
+		t.Fatalf("student lesson after the change: worked example with the formula of step 1: %s", l.raw)
 	}
 
 	third, err := devseed.RunLessons(ctx, cl, nil, as, f)

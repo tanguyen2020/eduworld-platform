@@ -64,7 +64,7 @@ func TestAnswerFeedbackWorkedExample(t *testing.T) {
 }
 
 // The AnswerFeedback JSON (learning.v1.yaml#/components/schemas/AnswerFeedback): worked_example_ref is the uuid of the
-// lesson/learning material, omitted when there is none; text is always present.
+// lesson/learning material with its block_id (F149), omitted when there is none; text is always present.
 func TestAnswerFeedbackJSON(t *testing.T) {
 	lesson := uuid.MustParse("0f630000-0000-4000-8000-0000000000d1")
 	fb := question.Feedback{WorkedExample: &question.WorkedExampleRef{ContentItemID: lesson, BlockID: "we_mul7"}}
@@ -72,11 +72,35 @@ func TestAnswerFeedbackJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(b) != `{"text":"","worked_example_ref":"0f630000-0000-4000-8000-0000000000d1"}` {
+	if string(b) != `{"text":"","worked_example_ref":"0f630000-0000-4000-8000-0000000000d1","worked_example_block_id":"we_mul7"}` {
 		t.Fatalf("json %s", b)
 	}
 	b, _ = json.Marshal(AnswerFeedback(question.Feedback{Options: map[string]question.OptionFeedback{"o_a": {Feedback: json.RawMessage(`"x"`)}}}, "o_a", "vi", true))
 	if string(b) != `{"option_id":"o_a","text":"x"}` {
 		t.Fatalf("json without ref %s", b)
+	}
+}
+
+// F149-AC-06 (QUESTION_BANK §2): with worked_example_ref the feedback also names the block_id of the pinned question
+// version; a correct answer or a question without a reference has neither.
+func TestAnswerFeedbackWorkedExampleBlockID(t *testing.T) {
+	lesson := uuid.MustParse("0f149000-0000-4000-8000-0000000000d1")
+	opts := map[string]question.OptionFeedback{"o_a": {Feedback: json.RawMessage(`"Em đang cộng."`)}, "o_b": {Feedback: json.RawMessage(`"Đúng."`)}}
+	withRef := question.Feedback{Options: opts, WorkedExample: &question.WorkedExampleRef{ContentItemID: lesson, BlockID: "we_mul7_add"}}
+	if got := AnswerFeedback(withRef, "o_a", "vi", true); got == nil || got.WorkedExampleBlockID != "we_mul7_add" {
+		t.Fatalf("wrong answer: %+v, want worked_example_block_id we_mul7_add", got)
+	}
+	if got := AnswerFeedback(withRef, "", "vi", true); got == nil || got.WorkedExampleBlockID != "we_mul7_add" {
+		t.Fatalf("wrong answer without options: %+v", got)
+	}
+	if got := AnswerFeedback(withRef, "o_b", "vi", false); got == nil || got.WorkedExampleBlockID != "" {
+		t.Fatalf("correct answer: %+v, want no block id", got)
+	}
+	if got := AnswerFeedback(question.Feedback{Options: opts}, "o_a", "vi", true); got == nil || got.WorkedExampleBlockID != "" {
+		t.Fatalf("no reference: %+v, want no block id", got)
+	}
+	b, _ := json.Marshal(AnswerFeedback(withRef, "", "vi", true))
+	if string(b) != `{"text":"","worked_example_ref":"0f149000-0000-4000-8000-0000000000d1","worked_example_block_id":"we_mul7_add"}` {
+		t.Fatalf("json %s", b)
 	}
 }

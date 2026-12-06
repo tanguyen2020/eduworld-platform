@@ -13,7 +13,8 @@ import (
 // AnswerFeedback carries worked_example_ref = the lesson of the worked example of the pinned question version, only
 // where the feedback timing lets the item feedback show (immediate: in the response; after_submit: in the review, never
 // in the response); a correct answer or a question without a worked example has none. A version 2 pointing to another
-// worked example published after the start does not change the pinned version (R11, R31).
+// worked example published after the start does not change the pinned version (R11, R31). F149-AC-06: the feedback
+// also names the block (worked_example_block_id) of the pinned version.
 func TestAttemptWorkedExampleRef(t *testing.T) {
 	ctx := context.Background()
 	c := newCurEnv(ctx, t)
@@ -42,11 +43,12 @@ func TestAttemptWorkedExampleRef(t *testing.T) {
 		r.str("feedback", "worked_example_ref") != lesson {
 		t.Fatalf("wrong answer: want worked_example_ref %s of the pinned version 1: %s", lesson, r.raw)
 	}
-	if strings.Contains(r.raw, other) || strings.Contains(r.raw, "we_mul7") || strings.Contains(r.raw, "block_id") {
-		t.Fatalf("the response carries the block, not only the lesson id of the contract: %s", r.raw)
+	// F149-AC-06: the block of the pinned version 1 comes with it (worked_example_block_id), never the one of version 2.
+	if r.str("feedback", "worked_example_block_id") != "we_mul7" || strings.Contains(r.raw, other) || strings.Contains(r.raw, "we_other") {
+		t.Fatalf("wrong answer: want worked_example_block_id we_mul7 of the pinned version 1: %s", r.raw)
 	}
 	r = must(t, c.answer(t, hsAn, id, 1, map[string]any{"option_id": right}, nil), http.StatusOK, "retry right")
-	if r.str("is_correct") != "true" || r.str("feedback", "text") == "" || strings.Contains(r.raw, "worked_example_ref") {
+	if r.str("is_correct") != "true" || r.str("feedback", "text") == "" || strings.Contains(r.raw, "worked_example_") {
 		t.Fatalf("correct answer: no worked example: %s", r.raw)
 	}
 	r = must(t, c.answer(t, hsAn, id, 2, map[string]any{"option_id": wrong}, nil), http.StatusOK, "wrong answer without worked example")
@@ -71,7 +73,8 @@ func TestAttemptWorkedExampleRef(t *testing.T) {
 	if len(ri) != 2 {
 		t.Fatalf("review: %s", rv.raw)
 	}
-	if fb, _ := ri[0]["feedback"].(map[string]any); fb == nil || fb["option_id"] != wrong || fb["worked_example_ref"] != lesson {
+	if fb, _ := ri[0]["feedback"].(map[string]any); fb == nil || fb["option_id"] != wrong || fb["worked_example_ref"] != lesson ||
+		fb["worked_example_block_id"] != "we_mul7" {
 		t.Fatalf("review of the wrong item: want worked_example_ref %s: %v", lesson, ri[0])
 	}
 	if fb, _ := ri[1]["feedback"].(map[string]any); fb == nil || fb["worked_example_ref"] != nil {
