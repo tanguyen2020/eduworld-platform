@@ -108,8 +108,11 @@ func test_gameplay_anchors_and_plaza_collision_stay() -> void:
 		spawns.append(point.spawn_point_id)
 	assert_bool("main_hub.default" in spawns and "main_hub.from_arena" in spawns).is_true()
 	for shape: String in ["FountainCollision", "SparkTreeCollision", "HallCollision", "LibraryCollision", "GateLeftCollision",
-			"GateRightCollision", "HedgeNorthCollision", "HedgeSouthCollision", "HedgeEastCollision", "HedgeWestCollision"]:
+			"GateRightCollision"]:
 		assert_object(zone.get_node_or_null("Static/" + shape)).override_failure_message(shape).is_not_null()
+	# F148: the hedge walls (invisible to the camera) are in the body Bounds, layer world only.
+	for shape: String in ["HedgeNorthCollision", "HedgeSouthCollision", "HedgeEastCollision", "HedgeWestCollision"]:
+		assert_object(zone.get_node_or_null("Bounds/" + shape)).override_failure_message(shape).is_not_null()
 	# The đình hall sits behind the wind-gate row: the portal triggers (radius 1.6 at z = -20) stay reachable.
 	var hall: CollisionShape3D = zone.get_node("Static/HallCollision") as CollisionShape3D
 	var hall_front: float = hall.position.z + (hall.shape as BoxShape3D).size.z * 0.5

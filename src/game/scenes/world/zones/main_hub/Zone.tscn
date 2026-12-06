@@ -100,6 +100,7 @@ directional_shadow_mode = 0
 directional_shadow_max_distance = 25.0
 
 [node name="Terrain" type="StaticBody3D" parent="."]
+collision_layer = 3
 
 [node name="Collision" type="CollisionShape3D" parent="Terrain"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -116,6 +117,7 @@ material_override = ExtResource("10_toon_flat")
 mesh = ExtResource("29_far")
 
 [node name="Static" type="StaticBody3D" parent="."]
+collision_layer = 3
 
 [node name="FountainCollision" type="CollisionShape3D" parent="Static"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
@@ -157,22 +159,6 @@ shape = SubResource("BoxShape3D_house_z")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 1.5, 22)
 shape = SubResource("BoxShape3D_house_wide")
 
-[node name="HedgeWestCollision" type="CollisionShape3D" parent="Static"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 1, -1)
-shape = SubResource("BoxShape3D_hedge_side")
-
-[node name="HedgeEastCollision" type="CollisionShape3D" parent="Static"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 1, -1)
-shape = SubResource("BoxShape3D_hedge_side")
-
-[node name="HedgeSouthCollision" type="CollisionShape3D" parent="Static"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 28)
-shape = SubResource("BoxShape3D_hedge_end")
-
-[node name="HedgeNorthCollision" type="CollisionShape3D" parent="Static"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -30.1)
-shape = SubResource("BoxShape3D_hedge_end")
-
 [node name="Buildings" type="MeshInstance3D" parent="Static"]
 material_override = ExtResource("9_toon")
 mesh = ExtResource("12_buildings")
@@ -186,6 +172,24 @@ material_override = ExtResource("9_toon")
 mesh = ExtResource("14_banyan")
 script = ExtResource("28_spark_tree")
 stage_meshes = Array[Mesh]([ExtResource("24_tree_s0"), ExtResource("25_tree_s1"), ExtResource("26_tree_s2"), ExtResource("14_banyan"), ExtResource("27_tree_s4")])
+
+[node name="Bounds" type="StaticBody3D" parent="."]
+
+[node name="HedgeWestCollision" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 1, -1)
+shape = SubResource("BoxShape3D_hedge_side")
+
+[node name="HedgeEastCollision" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 1, -1)
+shape = SubResource("BoxShape3D_hedge_side")
+
+[node name="HedgeSouthCollision" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 28)
+shape = SubResource("BoxShape3D_hedge_end")
+
+[node name="HedgeNorthCollision" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -30.1)
+shape = SubResource("BoxShape3D_hedge_end")
 
 [node name="Navigation" type="NavigationRegion3D" parent="."]
 
@@ -234,6 +238,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("BoxShape3D_board_area")
 
 [node name="Board" type="StaticBody3D" parent="Interactables/SchoolAssignmentsBoard"]
+collision_layer = 3
 
 [node name="Collision" type="CollisionShape3D" parent="Interactables/SchoolAssignmentsBoard/Board"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -1.2)
@@ -262,6 +267,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("BoxShape3D_board_area")
 
 [node name="Board" type="StaticBody3D" parent="Interactables/ExamBoard"]
+collision_layer = 3
 
 [node name="Collision" type="CollisionShape3D" parent="Interactables/ExamBoard/Board"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -1.2)
@@ -290,6 +296,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("BoxShape3D_board_area")
 
 [node name="Board" type="StaticBody3D" parent="Interactables/EventBoard"]
+collision_layer = 3
 
 [node name="Collision" type="CollisionShape3D" parent="Interactables/EventBoard/Board"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -1.2)

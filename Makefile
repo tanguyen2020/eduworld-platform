@@ -488,11 +488,12 @@ GAME_ENV ?= mock
 godot-import: ## Import the Godot project headless (global class cache, fonts); needed once after checkout
 	$(GODOT_HL) --import
 
-godot-lint: godot-import ## gdlint + typed check + theme override/layer/signal/art lints + baked art + brand images + translation keys + pseudo-locale + fixtures + no Admin UI
+godot-lint: godot-import ## gdlint + typed check + theme override/layer/physics layer/signal/art lints + baked art + brand images + translation keys + pseudo-locale + fixtures + no Admin UI
 	cd $(GAME_DIR) && $(GDLINT) scripts scenes tools tests
 	$(GODOT_HL) -s res://tools/check_typed.gd
 	$(GODOT_HL) -s res://tools/lint_theme_overrides.gd
 	$(GODOT_HL) -s res://tools/lint_layers.gd
+	$(GODOT_HL) -s res://tools/lint_physics_layers.gd
 	$(GODOT_HL) -s res://tools/lint_signals.gd
 	$(GODOT_HL) -s res://tools/lint_art.gd
 	$(GODOT_HL) -s res://tools/art/bake_art.gd -- --check

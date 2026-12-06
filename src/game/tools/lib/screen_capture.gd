@@ -73,6 +73,9 @@ const SCREENS: PackedStringArray = [
 	# Live run 2026-12-06 (batch 3): a mini-game that does not exist for the student (`404`) — "not available", only
 	# "Quay lại" (STUDENT_GAME_UX_LEARNING §3.5).
 	"minigame_not_available",
+	# F148 (F148-AC-11): the third-person camera at the Hub south edge (lake opening, back to the invisible boundary wall)
+	# and against the north wall of the south-west house zoomed in to 4 m.
+	"hub_edge_south", "hub_edge_house",
 ]
 ## F138: TEST-ONLY looks of the students around the player in `hub_crowd` (catalog codes; display only).
 const CROWD: Array = [
@@ -348,6 +351,37 @@ func _open_panel(world: Node, screen_id: StringName, args: Dictionary = {}) -> v
 	EventBus.ui_requested.emit(screen_id, args)
 	for i: int in 40:
 		await get_tree().process_frame
+
+
+## F148: the player at the Hub south edge (z = 26,8 in the lake opening), facing north towards the Spark Tree, the camera
+## behind it over the boundary wall (before F148 the SpringArm hit the 2 m invisible wall: camera inside the head).
+func _screen_hub_edge_south() -> Node:
+	return await _edge_world(Vector3(0.0, 0.0, 26.8), 0.0, CharacterDefaults.CAMERA_DISTANCE_DEFAULT)
+
+
+## F148: back to the north wall of the house HouseSouthWest, the camera turned to the house and zoomed in to 4 m: the
+## camera stays on the player's side of the wall; the avatar hides (shadow kept) while the camera touches it.
+func _screen_hub_edge_house() -> Node:
+	return await _edge_world(Vector3(-12.5, 0.0, 19.3), 0.0, CharacterDefaults.CAMERA_DISTANCE_MIN)
+
+
+func _edge_world(at: Vector3, yaw: float, distance: float) -> Node:
+	var world: Node = await _world()
+	var zone: ZoneRoot = world.get("zone") as ZoneRoot
+	if zone == null or zone.player == null:
+		return world
+	zone.player.global_position = at
+	zone.player.velocity = Vector3.ZERO
+	zone.player.call("face", yaw)
+	var rig: CameraRig = zone.player.get("camera_rig") as CameraRig
+	if rig != null and rig.spring_arm != null:
+		rig.spring_arm.spring_length = distance
+	for i: int in 10:
+		await get_tree().physics_frame
+	var arm: SpringArm3D = rig.spring_arm if rig != null else null
+	print("capture_screens: %s player %s spring %.2f / %.2f" % [_band, zone.player.global_position,
+			arm.get_hit_length() if arm != null else -1.0, arm.spring_length if arm != null else -1.0])
+	return world
 
 
 ## F138: the Wardrobe (CustomizationStudio) and its avatar preview.

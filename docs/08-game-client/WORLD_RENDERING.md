@@ -37,7 +37,8 @@ Cây node chuẩn của một zone:
 Zone (Node3D, script zone_root.gd)
 ├── Environment (WorldEnvironment + DirectionalLight3D)
 ├── Terrain        (StaticBody3D, mesh gộp, collision đơn giản hóa; F093: Ground gần có viền + Far cảnh xa không viền/bóng)
-├── Static         (MeshInstance3D/MultiMeshInstance3D — props tĩnh, đã gộp)
+├── Static         (StaticBody3D: MeshInstance3D/MultiMeshInstance3D — props tĩnh, đã gộp — + va chạm công trình/cây)
+├── Bounds         (StaticBody3D: tường biên vô hình Boundary*/Hedge*Collision — chỉ lớp `world`, F148)
 ├── Navigation     (NavigationRegion3D — cho NPC đi lại)
 ├── Occluders      (OccluderInstance3D)
 ├── SpawnPoints    (Marker3D, script spawn_point.gd)
@@ -48,6 +49,19 @@ Zone (Node3D, script zone_root.gd)
 ```
 
 `zone_root.gd` chỉ khai báo metadata (`area_id`, `default_spawn`, `music_id`) và đăng ký điểm neo với `SceneRouter`; không chứa logic học tập.
+
+### 2.1. Lớp vật lý (F148)
+
+Tên lớp đặt ở `project.godot` `[layer_names]`; hằng số client một nguồn ở `scripts/world/physics_layers.gd` (`PhysicsLayers`). [Proposed] (F148, 2026-12-06):
+
+| Lớp | Tên | Thuộc lớp | Không thuộc lớp |
+|---|---|---|---|
+| 1 | `world` | Mọi va chạm chặn di chuyển: `Terrain`, `Static`, `Bounds`, `Interactables/*/Board`, `Collision` của Sân Chơi Bạn Bè và body sinh lúc import (`-colonly`) của bộ kit | — |
+| 2 | `camera_block` | Chỉ hình học **nhìn thấy được**: mọi `StaticBody3D` của scene zone trừ `Bounds` (`collision_layer = 3`); body sinh lúc import của Sân Chơi được `PlaygroundRoot` gắn lớp này lúc chạy (`PhysicsLayers.mark_visible_geometry`) | `Bounds` (tường biên cao 2 m, phần nhìn thấy — hàng rào 1,1 m — luôn thấp hơn gốc camera 1,4 m); body người chơi cục bộ; `RemotePlayer`/NPC; `Area3D` |
+
+- `SpringArm3D` của camera góc ba chỉ có `collision_mask` = lớp `camera_block` (quy tắc camera ở [CHARACTER_SYSTEM §3](../01-game-design/CHARACTER_SYSTEM.md#3-camera-controller)). `CharacterBody3D` người chơi, `Area3D` vật tương tác, tia tap-to-move và bóng tròn giữ lớp/mask hiện có.
+- Generator giữ đúng lớp: `tools/gen_greybox_zones.mjs` (scene mới: `Terrain`/`Static` lớp 3, body `Bounds` rỗng), `tools/gen_playground.mjs` (`Collision` lớp 3). Navmesh bake từ va chạm mọi lớp nên không đổi.
+- Kiểm: lint `tools/lint_physics_layers.gd` (§10) và scene test `tests/scene/world/test_camera_block.gd` (nạp 12 vùng thật, bắt cả body sinh lúc import).
 
 ## 3. Area transition & streaming
 
@@ -234,3 +248,4 @@ Quyết định: [ADR-0107](../adr/ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit
 3. NavMesh bao phủ khu NPC; không có kẹt người chơi (test bot đi ngẫu nhiên 10 phút).
 4. Bundle mount/unmount không rò bộ nhớ (đo sau 20 lần chuyển zone).
 5. Review an toàn nội dung hình ảnh (không biểu tượng/ngôn từ không phù hợp).
+6. Lớp vật lý (§2.1, F148): [`tools/lint_physics_layers.gd`](../../src/game/tools/lint_physics_layers.gd) (luật ở [`tools/lib/physics_layer_rules.gd`](../../src/game/tools/lib/physics_layer_rules.gd), chạy trong `make godot-lint`) thoát mã 1 khi `project.godot` thiếu tên lớp `world`/`camera_block`, `SpringArm3D` của `Player.tscn` không chỉ mask `camera_block`, `Bounds` thuộc `camera_block`, `StaticBody3D` khác của scene zone thiếu `world` + `camera_block`, hoặc hình `Boundary*`/`Hedge*Collision` nằm ngoài `Bounds`; [`test_camera_block.gd`](../../src/game/tests/scene/world/test_camera_block.gd) nạp 12 vùng thật, đứng sát mọi cạnh tường biên và góc, camera quay ra ngoài ±30° giữ đủ độ dài đã chọn, tường biên vẫn chặn người chơi.

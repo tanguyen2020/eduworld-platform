@@ -81,6 +81,7 @@ directional_shadow_mode = 0
 directional_shadow_max_distance = 25.0
 
 [node name="Terrain" type="StaticBody3D" parent="."]
+collision_layer = 3
 
 [node name="Collision" type="CollisionShape3D" parent="Terrain"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -97,22 +98,7 @@ material_override = ExtResource("10_toon_flat")
 mesh = ExtResource("12_practicefar")
 
 [node name="Static" type="StaticBody3D" parent="."]
-
-[node name="BoundaryNorthCollision" type="CollisionShape3D" parent="Static"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -24)
-shape = SubResource("BoxShape3D_boundary_ns")
-
-[node name="BoundarySouthCollision" type="CollisionShape3D" parent="Static"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 24)
-shape = SubResource("BoxShape3D_boundary_ns")
-
-[node name="BoundaryEastCollision" type="CollisionShape3D" parent="Static"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1, 0)
-shape = SubResource("BoxShape3D_boundary_ew")
-
-[node name="BoundaryWestCollision" type="CollisionShape3D" parent="Static"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1, 0)
-shape = SubResource("BoxShape3D_boundary_ew")
+collision_layer = 3
 
 [node name="PracticeStationCollision" type="CollisionShape3D" parent="Static"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 1.25, -0.9)
@@ -173,6 +159,24 @@ mesh = ExtResource("17_practicedesks")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13)
 material_override = ExtResource("9_toon")
 mesh = ExtResource("18_practicebookarch")
+
+[node name="Bounds" type="StaticBody3D" parent="."]
+
+[node name="BoundaryNorthCollision" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -24)
+shape = SubResource("BoxShape3D_boundary_ns")
+
+[node name="BoundarySouthCollision" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 24)
+shape = SubResource("BoxShape3D_boundary_ns")
+
+[node name="BoundaryEastCollision" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1, 0)
+shape = SubResource("BoxShape3D_boundary_ew")
+
+[node name="BoundaryWestCollision" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1, 0)
+shape = SubResource("BoxShape3D_boundary_ew")
 
 [node name="Navigation" type="NavigationRegion3D" parent="."]
 

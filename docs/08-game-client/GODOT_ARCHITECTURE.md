@@ -142,7 +142,7 @@ src/game/
 │   ├── audio/{music,ambience,sfx,ui}/ .ogg + audio_manifest.json (license + sha256 từng file, ADR-0106, F137)
 ├── config/env/       local.json, dev.json, staging.json, production.json, mock.json (§4; không secret, không OIDC)
 ├── locale/           messages.pot (sinh), vi.po, en.po (gettext), xx_PS.po (pseudo-locale sinh, chỉ build debug)
-├── tools/            lint_theme_overrides.gd, lint_layers.gd, lint_signals.gd, check_typed.gd, extract_pot.gd, pseudo_locale.gd,
+├── tools/            lint_theme_overrides.gd, lint_layers.gd, lint_physics_layers.gd (F148), lint_signals.gd, check_typed.gd, extract_pot.gd, pseudo_locale.gd,
 │                     screenshot_gallery.gd, gen_fixtures.mjs, scan_artifact.sh, check_no_admin_ui.sh, lint_art.gd, capture_hub.gd,
 │                     art/ (công thức low-poly + bake_art.gd, F067) (`make godot-lint`, `make godot-test`, `make godot-art-bake`)
 └── tests/            unit/, scene/, contract/, integration/, fixtures/ (JSON response mẫu sinh bởi tools/gen_fixtures.mjs)
@@ -592,6 +592,7 @@ flowchart LR
 | Performance | Kiểm tra import asset + cảnh benchmark headless trong CI (frame time CPU, draw call, tam giác qua `RenderingServer`); thiết bị lab thật mỗi milestone | Không vượt ngân sách [PERFORMANCE_BUDGET](PERFORMANCE_BUDGET.md) §7–§8 quá 5%; AC-PERF-001…011 |
 | Theme / UI | `UiGallery.tscn` chụp ảnh từng density + lint override | Không màu/font hardcode trong `.tscn`; ảnh UI Gallery so với baseline (DESIGN_SYSTEM §9) |
 | Renderer parity | Chụp ảnh zone/nhân vật mẫu trên Mobile, Forward+, Compatibility | Sai khác vượt ngưỡng SSIM → cảnh báo cho Art/Game Director [Confirmed] |
+| Lớp vật lý (F148) | `tools/lint_physics_layers.gd` trong `make godot-lint` (khác `lint_layers.gd` — lint tầng kiến trúc R1/G-4) + scene test `test_camera_block.gd` | Tên lớp `world`/`camera_block`, mask camera, body `Bounds` và hình học thật của 12 vùng ([WORLD_RENDERING §2.1](WORLD_RENDERING.md#21-lớp-vật-lý-f148)) |
 
 Mục tiêu: service layer coverage ≥ 70% [Confirmed]; mọi bug liên quan dữ liệu nghiệp vụ phải có test tái hiện.
 

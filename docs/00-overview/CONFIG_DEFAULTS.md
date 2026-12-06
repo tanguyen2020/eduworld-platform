@@ -95,7 +95,9 @@ Quy ước sở hữu đã chốt cho các vùng chồng lấn: trần và giả
 |---|---|---|---|---|---|
 | `walk_speed` / `run_speed` | 3,0 / 5,5 | m/s | code | [Confirmed] | [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) |
 | `jump_height` | 1,0 | m | code | [Confirmed] | [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) |
-| `camera_distance` | 4–8 | m | code | [Confirmed] | [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) |
+| `camera_distance` | 4–8, mặc định 6 (khoảng cách camera góc ba học sinh chọn bằng cuộn chuột) | m | code (`CharacterDefaults`) | [Confirmed] | [CHARACTER_SYSTEM §3](../01-game-design/CHARACTER_SYSTEM.md#3-camera-controller) |
+| `camera_pitch` | −10 … −55 (góc nghiêng camera góc ba; góc ban đầu −20 theo STUDENT_GAME_UX_CORE §6a) | ° | code (`CharacterDefaults`) | [Confirmed] | [CHARACTER_SYSTEM §3](../01-game-design/CHARACTER_SYSTEM.md#3-camera-controller) |
+| `camera_collision_margin` | 0,2 (bán kính hình cầu SpringArm dò trên lớp `camera_block` và ngưỡng ẩn avatar cục bộ khi camera chạm hình bao) | m | code (`CharacterDefaults`) | [Proposed] (F148, 2026-12-06) | [CHARACTER_SYSTEM §3](../01-game-design/CHARACTER_SYSTEM.md#3-camera-controller) |
 | `emote_rate` | 1 lần/2 s | — | code | [Confirmed] | [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) |
 | `emote_wheel_slots` | 6 | ô | code | [Confirmed] | [CHARACTER_SYSTEM](../01-game-design/CHARACTER_SYSTEM.md) |
 | `chr_anim_blend_time` | 0,15 (chuyển giữa clip locomotion/emote của nhân vật; nhảy → rơi → tiếp đất 0,1) | s | code (`AnimationTree` xfade) | [Confirmed — owner "chốt hết" 2026-11-29] (F138) | [CHARACTER_SYSTEM §4](../01-game-design/CHARACTER_SYSTEM.md#4-animation-state-machine) |

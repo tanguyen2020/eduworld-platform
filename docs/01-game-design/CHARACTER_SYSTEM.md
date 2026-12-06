@@ -1,6 +1,6 @@
 # Character System
 
-> Trạng thái: Draft · Phiên bản: 0.9 · Owner: Game Director + Senior Godot Developer · Cập nhật: 2026-12-04 (thân bóng `ShadowBody`: nhân vật đổ bóng nắng từ thân low-poly ở Thấp/Trung bình — §4.2) · 2026-12-04 (F138-4: gộp mảnh avatar F068 của người chơi khác, impostor MultiMesh, không nhãn tên trên impostor — §4.2) · 2026-12-04 (F138 US6: NPC theo phong cách hybrid — §4.2 "NPC (hybrid)") · 2026-12-03 (F138 hybrid — quyết định coordinator, owner giao quyết định: bản phát hành giữ thân/tóc/trang phục F068, dùng bộ 22 clip `anim_kid_a` + dòng thời gian biểu cảm + crossfade cho nhân vật F068, viền mực chỉ trong 8 m — §4.2 "Bản phát hành (hybrid)") · 2026-11-29 (F138 v2 — owner giao quyết định: hình khối bo tròn, tư thế nghỉ tay buông, kiểu tóc khác dáng, mũ ôm mọi kiểu tóc, bộ 22 clip mới tự dựng có giải tiếp đất/không trượt chân, dòng thời gian biểu cảm theo clip — §4.2) · 2026-11-29 (ADR-0107 / F138: §4.2 nhân vật có texture — pack CC0 dựng bằng Blender, rig `kid_base` giữ tên xương, slot, 3 material + atlas, LOD, clip mới, `chr_anim_blend_time`, asset sinh bằng code làm dự phòng) · 2026-11-29 (§5.3: `nickname_reset_pending` trong GameProfile, ngưỡng nickname trong client-config — F136) · 2026-11-28 (ADR-0105: nickname tự gõ qua kiểm duyệt server, giữ gợi ý, báo cáo và đặt lại — §5.3, F136) · 2026-11-25 (ADR-0103: chibi anime cartoon 3D — rig `kid_base`, clip, biểu cảm, tỉ lệ, F068) · 2026-11-21 (ADR-0095: bỏ lớp, theo khối) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.10 · Owner: Game Director + Senior Godot Developer · Cập nhật: 2026-12-06 (F148: camera va chạm chỉ với lớp `camera_block`, tường biên vô hình không chắn camera, dò hình cầu `camera_collision_margin`, ẩn avatar cục bộ khi camera chạm hình bao — §3) · 2026-12-04 (thân bóng `ShadowBody`: nhân vật đổ bóng nắng từ thân low-poly ở Thấp/Trung bình — §4.2) · 2026-12-04 (F138-4: gộp mảnh avatar F068 của người chơi khác, impostor MultiMesh, không nhãn tên trên impostor — §4.2) · 2026-12-04 (F138 US6: NPC theo phong cách hybrid — §4.2 "NPC (hybrid)") · 2026-12-03 (F138 hybrid — quyết định coordinator, owner giao quyết định: bản phát hành giữ thân/tóc/trang phục F068, dùng bộ 22 clip `anim_kid_a` + dòng thời gian biểu cảm + crossfade cho nhân vật F068, viền mực chỉ trong 8 m — §4.2 "Bản phát hành (hybrid)") · 2026-11-29 (F138 v2 — owner giao quyết định: hình khối bo tròn, tư thế nghỉ tay buông, kiểu tóc khác dáng, mũ ôm mọi kiểu tóc, bộ 22 clip mới tự dựng có giải tiếp đất/không trượt chân, dòng thời gian biểu cảm theo clip — §4.2) · 2026-11-29 (ADR-0107 / F138: §4.2 nhân vật có texture — pack CC0 dựng bằng Blender, rig `kid_base` giữ tên xương, slot, 3 material + atlas, LOD, clip mới, `chr_anim_blend_time`, asset sinh bằng code làm dự phòng) · 2026-11-29 (§5.3: `nickname_reset_pending` trong GameProfile, ngưỡng nickname trong client-config — F136) · 2026-11-28 (ADR-0105: nickname tự gõ qua kiểm duyệt server, giữ gợi ý, báo cáo và đặt lại — §5.3, F136) · 2026-11-25 (ADR-0103: chibi anime cartoon 3D — rig `kid_base`, clip, biểu cảm, tỉ lệ, F068) · 2026-11-21 (ADR-0095: bỏ lớp, theo khối) · 2026-11-15
 > Liên quan: [DOMAIN_MODEL §5](../06-architecture/DOMAIN_MODEL.md) · [WORLD_RENDERING](../08-game-client/WORLD_RENDERING.md) · [WORLD_DESIGN](WORLD_DESIGN.md) · [GAME_NETWORKING](../08-game-client/GAME_NETWORKING.md) · [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) · [INVENTORY_ECONOMY](INVENTORY_ECONOMY.md) · [PROGRESSION_SYSTEM](PROGRESSION_SYSTEM.md)
 
 ## 1. Mục đích và phạm vi
@@ -37,7 +37,7 @@ Không có vũ khí, sát thương, máu, chiến đấu (§3.1 — không bạo
 
 ## 3. Camera Controller
 
-`camera_rig.gd`: `SpringArm3D` + `Camera3D`.
+`camera_rig.gd`: `SpringArm3D` + `Camera3D`. Giá trị số đọc từ `CharacterDefaults` (một nguồn client, đối chiếu [CONFIG_DEFAULTS](../00-overview/CONFIG_DEFAULTS.md) `camera_distance`, `camera_pitch`, `camera_collision_margin` bằng test).
 
 | Tham số | Giá trị | Ghi chú |
 |---|---|---|
@@ -45,7 +45,7 @@ Không có vũ khí, sát thương, máu, chiến đấu (§3.1 — không bạo
 | Góc pitch | −10° … −55° | Không cho nhìn từ dưới lên |
 | Xoay | chuột phải kéo / vuốt một ngón vùng trống / stick phải | |
 | Auto-follow | Từ từ quay về sau lưng khi di chuyển (bật mặc định cho lớp 1–5) | Giảm thao tác |
-| Va chạm | SpringArm tránh tường, có collision mask riêng `camera_block` | |
+| Va chạm | SpringArm tránh tường, có collision mask riêng `camera_block` (chỉ hình học nhìn thấy được — bảng lớp ở [WORLD_RENDERING §2.1](../08-game-client/WORLD_RENDERING.md#21-lớp-vật-lý-f148)); tường biên vô hình của vùng, body người chơi, người chơi khác, NPC không chắn camera. [Proposed] (F148): SpringArm dò bằng hình cầu bán kính `camera_collision_margin` (0,2 m) nên tâm camera luôn cách bề mặt `camera_block` ít nhất bán kính đó; khi hình cầu camera chạm hình bao hiển thị của avatar cục bộ (nới tới gốc camera — điểm camera xoay quanh, ngay trên đầu nhân vật chibi) thì mesh avatar chuyển sang chỉ đổ bóng (mesh không đổ bóng ra khỏi mọi lớp hiển thị; bóng tròn giữ nguyên), hết chạm thì hiện lại ngay; chỉ trên màn hình của chính học sinh, không gửi lên server. SpringArm duỗi lại tức thì khi hết vật chắn (làm mượt: Câu hỏi mở F148-1) | Khoảng cách học sinh chọn chỉ bị co tạm khi có hình học thật chắn |
 | Giảm chuyển động | Tắt camera shake, giảm FOV kick khi bật setting | Accessibility |
 | Chế độ hội thoại | Khi nói chuyện NPC: camera chuyển góc 2 shot, tween 0.4 s | |
 
@@ -288,6 +288,7 @@ sequenceDiagram
 |---|---|
 | Controller: tốc độ tối đa, dốc, step, không xuyên tường ở 30 FPS và 60 FPS | Scene test GdUnit4 |
 | `avatar_builder` với mọi tổ hợp slot hợp lệ; item thiếu visual → fallback | Unit |
+| Camera (F148): mask `camera_block`, hình cầu `camera_collision_margin`, zoom 4–8 m, góc nghiêng −10°…−55°, ẩn/hiện avatar cục bộ (`test_camera_rig.gd`); 12 vùng thật — sát mọi tường biên camera giữ đủ độ dài, tường nhà chắn camera ở phía nhân vật, người chơi khác không chắn (`test_camera_block.gd`); lint lớp vật lý (`lint_physics_layers.gd`) | Unit + scene test GdUnit4 + lint |
 | AnimationTree chuyển trạng thái đúng theo input logic | Scene test |
 | 40 RemotePlayer với avatar khác nhau đạt ngân sách cảnh Hub đông ([PERFORMANCE_BUDGET](../08-game-client/PERFORMANCE_BUDGET.md) §7, AC-PERF-001/002) | Benchmark CI + thiết bị lab |
 | Server từ chối item không sở hữu (422) | API test backend |

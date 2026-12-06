@@ -50,6 +50,8 @@ const FACE_DECAL_LIFT: float = 0.004
 ## that keeps a part's own casting setting while the body casts for it.
 const SHADOW_BODY_NAME: String = "ShadowBody"
 const META_SHADOW_CAST: StringName = &"shadow_body_cast"
+## F148: render layers of a mesh that casts no shadow while the local camera hides the avatar (`set_camera_hidden`).
+const META_CAMERA_LAYERS: StringName = &"camera_hidden_layers"
 
 ## Face meshes loaded on this client (display data), by expression.
 static var _faces: Dictionary = {}
@@ -98,6 +100,8 @@ var _merged: MeshInstance3D = null
 ## True while the sun shadow of this avatar comes from its ShadowBody (`set_shadow_body`) instead of its meshes.
 var shadow_body: bool = false
 var _shadow_body: MeshInstance3D = null
+## F148: true while the local player's camera hides this avatar (`set_camera_hidden`).
+var camera_hidden: bool = false
 
 
 func _ready() -> void:
@@ -285,34 +289,77 @@ func set_shadow_body(on: bool) -> void:
 	_apply_shadow_body()
 
 
+## F148 (CHARACTER_SYSTEM §3, F148-AC-07): the local player's camera is against this avatar (CameraRig) — every mesh
+## stops being drawn by the camera but keeps its sun shadow: a mesh that casts one turns shadow-only, a mesh that casts
+## none (or whose shadow the ShadowBody casts) leaves every render layer; off restores each mesh exactly. A rebuild
+## (`apply`) keeps the state. Display only, this client only (never sent, other players see the avatar as usual).
+func set_camera_hidden(on: bool) -> void:
+	if camera_hidden == on:
+		return
+	camera_hidden = on
+	_apply_shadow_body()
+
+
+## F148: bounds of the drawn avatar meshes in this node's space (rest pose; ShadowBody and BlobShadow excluded).
+## Needs the avatar in the tree; empty when nothing is drawn.
+func visual_bounds() -> AABB:
+	var out: AABB = AABB()
+	if skeleton == null or not is_inside_tree():
+		return out
+	var to_local: Transform3D = global_transform.affine_inverse()
+	var first: bool = true
+	for node: Node in skeleton.find_children("*", "GeometryInstance3D", true, false):
+		var g: GeometryInstance3D = node as GeometryInstance3D
+		if g == _shadow_body or g.is_queued_for_deletion():
+			continue
+		var box: AABB = to_local * g.global_transform * g.get_aabb()
+		out = box if first else out.merge(box)
+		first = false
+	return out
+
+
+## Casting setting and render layers of every avatar mesh from its own setting (kept in META_SHADOW_CAST while changed),
+## the ShadowBody (`set_shadow_body`) and the local camera (`set_camera_hidden`).
 func _apply_shadow_body() -> void:
 	if skeleton == null:
 		return
 	if shadow_body and _shadow_body == null:
 		var mesh: ArrayMesh = ShadowBody.mesh_for(skeleton)
-		if mesh == null:
-			return
-		_shadow_body = MeshInstance3D.new()
-		_shadow_body.name = SHADOW_BODY_NAME
-		skeleton.add_child(_shadow_body)
-		_shadow_body.skeleton = _shadow_body.get_path_to(skeleton)
-		_shadow_body.mesh = mesh
-		_shadow_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		_shadow_body.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		_shadow_body.visibility_range_end = _far_cutoff
+		if mesh != null:
+			_shadow_body = MeshInstance3D.new()
+			_shadow_body.name = SHADOW_BODY_NAME
+			skeleton.add_child(_shadow_body)
+			_shadow_body.skeleton = _shadow_body.get_path_to(skeleton)
+			_shadow_body.mesh = mesh
+			_shadow_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			_shadow_body.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			_shadow_body.visibility_range_end = _far_cutoff
 	if _shadow_body != null:
 		_shadow_body.visible = shadow_body
+	var body_casts: bool = shadow_body and _shadow_body != null
 	for node: Node in skeleton.find_children("*", "GeometryInstance3D", true, false):
 		var g: GeometryInstance3D = node as GeometryInstance3D
 		if g == _shadow_body or g.is_queued_for_deletion():
 			continue
-		if shadow_body:
+		var own: GeometryInstance3D.ShadowCastingSetting = g.cast_shadow
+		if g.has_meta(META_SHADOW_CAST):
+			own = int(g.get_meta(META_SHADOW_CAST)) as GeometryInstance3D.ShadowCastingSetting
+		var cast: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if body_casts else own
+		var off_layers: bool = camera_hidden and cast == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if camera_hidden and not off_layers:
+			cast = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if body_casts or camera_hidden:
 			if not g.has_meta(META_SHADOW_CAST):
-				g.set_meta(META_SHADOW_CAST, g.cast_shadow)
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				g.set_meta(META_SHADOW_CAST, own)
 		elif g.has_meta(META_SHADOW_CAST):
-			g.cast_shadow = int(g.get_meta(META_SHADOW_CAST)) as GeometryInstance3D.ShadowCastingSetting
 			g.remove_meta(META_SHADOW_CAST)
+		g.cast_shadow = cast
+		if off_layers and not g.has_meta(META_CAMERA_LAYERS):
+			g.set_meta(META_CAMERA_LAYERS, g.layers)
+			g.layers = 0
+		elif not off_layers and g.has_meta(META_CAMERA_LAYERS):
+			g.layers = int(g.get_meta(META_CAMERA_LAYERS))
+			g.remove_meta(META_CAMERA_LAYERS)
 
 
 func _apply_body(c: AvatarConfigModel) -> void:

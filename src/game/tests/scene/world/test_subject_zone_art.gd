@@ -254,7 +254,8 @@ func test_static_collision_keeps_spawn_anchors_and_lanes_reachable() -> void:
 	for area: String in ZONES:
 		var zone: ZoneRoot = _zone(area)
 		var shapes: Array[CollisionShape3D] = []
-		for node: Node in zone.get_node("Static").get_children():
+		# F148: the boundary walls moved from Static to the body Bounds (world only); both still block the player.
+		for node: Node in zone.get_node("Static").get_children() + zone.get_node("Bounds").get_children():
 			if node is CollisionShape3D and not ((node as CollisionShape3D).shape is ConvexPolygonShape3D):
 				shapes.append(node as CollisionShape3D)  # a convex shape is a walkable deck (the Number Bridge)
 		assert_int(shapes.size()).is_greater(4)

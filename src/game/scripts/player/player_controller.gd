@@ -34,6 +34,9 @@ func _ready() -> void:
 	add_to_group(Interactable.PLAYER_GROUP)
 	if avatar != null:
 		_avatar_home = avatar.position
+	# F148-AC-07: the camera hides this (local) avatar while it is pushed onto it.
+	if camera_rig != null and avatar is AvatarBuilder:
+		camera_rig.set_avatar(avatar as AvatarBuilder)
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	if tap_to_move != null:
 		tap_to_move.set_band(AppState.grade_band)

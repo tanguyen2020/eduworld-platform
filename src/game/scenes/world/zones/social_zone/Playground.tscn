@@ -110,6 +110,7 @@ script = ExtResource("1_root")
 [node name="Decor" type="Node3D" parent="."]
 
 [node name="Collision" type="StaticBody3D" parent="."]
+collision_layer = 3
 
 [node name="Seats" type="Node3D" parent="."]
 

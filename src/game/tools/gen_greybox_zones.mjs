@@ -7,6 +7,8 @@
 // Hand-made scenes keep everything above the marker and get only a generated block (anchors of F071) between the
 // markers: main_hub (F062/F067/F068, a few anchors placed by hand) and every zone of an art pass (F093) — a scene
 // that already carries the BEGIN marker is never regenerated as a greybox.
+// F148 (WORLD_RENDERING §2 "Lớp vật lý"): Terrain/Static are on layers world + camera_block (collision_layer = 3); the
+// boundary walls go in the body Bounds (world only: invisible to the third-person camera) — tools/lint_physics_layers.gd.
 //
 //   node src/game/tools/gen_greybox_zones.mjs           write the scenes
 //   node src/game/tools/gen_greybox_zones.mjs --check   exit 1 when a scene differs from the seed
@@ -95,6 +97,7 @@ directional_shadow_mode = 0
 directional_shadow_max_distance = 25.0
 
 [node name="Terrain" type="StaticBody3D" parent="."]
+collision_layer = 3
 
 [node name="Collision" type="CollisionShape3D" parent="Terrain"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -105,6 +108,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 mesh = SubResource("BoxMesh_ground")
 
 [node name="Static" type="StaticBody3D" parent="."]
+collision_layer = 3
+
+[node name="Bounds" type="StaticBody3D" parent="."]
 
 [node name="Navigation" type="NavigationRegion3D" parent="."]
 

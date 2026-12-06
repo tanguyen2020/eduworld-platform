@@ -840,8 +840,9 @@ func step_f138_creation() -> void:
 	await shot("f138-07-hub_after_s02")
 
 
-## The third-person camera keeps its distance behind the player (SpringArm3D not pulled into the avatar).
-func _camera_check(step: String) -> void:
+## The third-person camera keeps its distance behind the player (SpringArm3D not pulled into the avatar). `full`: the
+## real arm length must be the chosen one (F148-AC-12: nothing on `camera_block` between the player and the camera).
+func _camera_check(step: String, full: bool = false) -> void:
 	var p: CharacterBody3D = zone().player
 	var arm: SpringArm3D = p.find_child("SpringArm3D", true, false) as SpringArm3D
 	var cam: Camera3D = get_viewport().get_camera_3d()
@@ -855,9 +856,31 @@ func _camera_check(step: String) -> void:
 		var r: Dictionary = p.get_world_3d().direct_space_state.intersect_ray(q)
 		if not r.is_empty():
 			blocker = "%s at %s" % [(r["collider"] as Node).get_path() if r["collider"] is Node else str(r["collider"]), r["position"]]
-	check(step, "camera_behind_player", arm != null and hit >= 1.5, "spawn %s, player %s, spring %.2f/%.2f, camera→head %.2f m, blocker %s" % [
+	var ok: bool = arm != null and (absf(hit - arm.spring_length) <= 0.01 if full else hit >= 1.5)
+	check(step, "camera_behind_player", ok, "spawn %s, player %s, spring %.2f/%.2f, camera→head %.2f m, blocker %s" % [
 			AppState.spawn_point_id, p.global_position, hit, arm.spring_length if arm != null else -1.0,
 			cam.global_position.distance_to(head) if cam != null else -1.0, blocker])
+
+
+
+## F148 quickstart §2 step 7 (F148-AC-12): at the Hub spawn and at the Hub south edge (lake opening, back to the
+## invisible boundary wall) the SpringArm keeps the chosen length — before F148 it shrank to ≈ 0,36 m there.
+func step_f148() -> void:
+	var z: ZoneRoot = zone()
+	if not check("f148", "in_hub", z != null and z.area_id == "main_hub" and z.player != null, z.area_id if z != null else "no zone"):
+		return
+	z.return_home()
+	await frames(SETTLE_FRAMES)
+	_camera_check("f148", true)
+	await shot("f148-01-spawn")
+	var left: float = await walk_to(Vector3(0.0, 0.0, 26.8), 0.4, 30.0)
+	z.player.call("face", 0.0)
+	await frames(SETTLE_FRAMES)
+	check("f148", "at_south_edge", left <= 0.6 and z.player.global_position.z < 27.5, "player %s, %.2f m left" % [z.player.global_position, left])
+	_camera_check("f148", true)
+	await shot("f148-02-south_edge")
+	z.return_home()
+	await frames(SETTLE_FRAMES)
 
 
 # ---------- F063 activity player, F065 video not ready, F071 #2/#3 (batch 3) ----------

@@ -14,7 +14,8 @@ extends Node3D
 ##   `TexturedKit.zone_kit_approved`); otherwise this node gives way to `fallback` (the F094 playground corner);
 ## - sun shadow from LOD1 (PERFORMANCE_BUDGET §8 "bóng từ LOD1"): a piece with LODs casts its shadow from its LOD1 mesh
 ##   at every distance — LOD0 draws without casting and a shadow-only copy of LOD1 covers the LOD0 range — so the
-##   shadow pass of the Mobile renderer does not redraw the full LOD0 meshes (`add_shadow_proxies`).
+##   shadow pass of the Mobile renderer does not redraw the full LOD0 meshes (`add_shadow_proxies`);
+## - physics layers (F148): every body of the kit is on `world` + `camera_block` (PhysicsLayers.mark_visible_geometry).
 
 ## CONFIG_DEFAULTS `env_lod_distances` (PERFORMANCE_BUDGET §8): LOD0 → LOD1 → LOD2 of the imported environment (m).
 const LOD_DISTANCES: Array[float] = [10.0, 25.0]
@@ -47,6 +48,9 @@ func _ready() -> void:
 		if other != null:
 			other.queue_free()
 		add_shadow_proxies(self)
+		# F148 (WORLD_RENDERING §2 "Lớp vật lý"): the bodies of the imported pieces (`-colonly`) are visible geometry —
+		# the third-person camera stops at them (`camera_block`), as at the generated `Collision` body.
+		PhysicsLayers.mark_visible_geometry(self)
 	else:
 		if other != null:
 			other.visible = true

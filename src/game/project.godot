@@ -181,6 +181,13 @@ camera_zoom_out={
 locale/translations=PackedStringArray("res://locale/vi.po", "res://locale/en.po")
 locale/fallback="vi"
 
+; F148 (WORLD_RENDERING §2, CHARACTER_SYSTEM §3): layer 1 blocks movement, layer 2 is the visible geometry the
+; third-person camera stops at (tools/lint_physics_layers.gd).
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="camera_block"
+
 ; F067: outline fade distance of the quality preset (QualityPolicy `outline_distance`, PERFORMANCE_BUDGET §5), set by
 ; ZoneArtQuality; 0 = outline at every distance.
 [shader_globals]

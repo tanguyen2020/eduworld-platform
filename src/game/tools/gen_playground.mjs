@@ -161,8 +161,10 @@ export function build(game = GAME) {
   const nodeName = (s) => s.split(/[._-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('');
 
   node('[node name="Playground" type="Node3D"]\nscript = ExtResource("1_root")\n');
+  // F148 (WORLD_RENDERING §2 "Lớp vật lý"): the playground collision is visible geometry — layers world + camera_block.
   for (const group of ['Ground', 'Items', 'Fences', 'Trees', 'Decor', 'Collision', 'Seats']) {
-    node(`[node name="${group}" type="${group === 'Collision' ? 'StaticBody3D' : 'Node3D'}" parent="."]\n`);
+    const body = group === 'Collision';
+    node(`[node name="${group}" type="${body ? 'StaticBody3D' : 'Node3D'}" parent="."]\n${body ? 'collision_layer = 3\n' : ''}`);
   }
   // Unique pieces: ground and items that are not repeated models.
   const multi = new Map(); // model → [transform]
