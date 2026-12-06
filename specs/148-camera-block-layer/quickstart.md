@@ -73,4 +73,14 @@ godot --headless --path src/game -s res://tools/world/bake_navmesh.gd -- --area=
 | `hub_edge_house` trước | 844×390, 740×360, 1280×720 | 0,41 / 4,00 m | như `g1_3` | như `g1_3` | Nửa dưới màn hình là đỉnh đầu nhân vật |
 | `hub_edge_house` sau | 844×390, 740×360, 1280×720 | 0,20 / 4,00 m, avatar ẩn | như `g1_3` | như `g1_3` | Camera ở phía nhân vật của tường, không thấy mặt trong tường/đầu; lần chụp đầu (hình bao chưa nới tới gốc camera) vẫn "đầy tóc" → sửa, chụp lại sạch |
 
-Chạy thật `live_world.gd --steps=hub,f148` (F148-AC-12): **chưa chạy** — cần học sinh đăng nhập trên stack, lượt này không đăng nhập mật khẩu; bước `step_f148` có sẵn trong `tools/lib/live_world_runner.gd`.
+Chạy thật `live_world.gd --steps=hub,f148` (F148-AC-12): **xanh** — 2026-12-06 11:51:50–11:52:30 UTC, client Godot 4.7.2 thật (Compatibility/OpenGL3 1280×720, `main` `5e829fac` + bước `step_f148`) nối stack local (`core-api`/`worker`/`realtime` dựng lại 11:24 UTC), `hs.an.3a` (`th-demo-a`, `g1_3`) vào lại bằng refresh token (đăng nhập mật khẩu duy nhất của lượt 11:47:58 UTC; phiên lưu ngoài repo, đã xóa sau lượt). 7/7 `LIVE_CHECK ok`:
+
+```text
+LIVE_CHECK ok hub.in_world main_hub
+LIVE_CHECK ok f148.in_hub main_hub
+LIVE_CHECK ok f148.camera_behind_player spawn , player (0.0, 0.000061, 9.0), spring 6.00/6.00, camera→head 6.07 m, blocker -
+LIVE_CHECK ok f148.at_south_edge player (0.0, 0.000061, 26.41669), 0.38 m left
+LIVE_CHECK ok f148.camera_behind_player spawn , player (0.0, 0.000061, 26.41669), spring 6.00/6.00, camera→head 6.07 m, blocker -
+```
+
+Ở mép nam Hub (còn 0,38 m tới tường biên vô hình) SpringArm giữ đủ 6,00/6,00 m (trước F148: ≈ 0,36 m, camera trong đầu nhân vật); ảnh `screenshots/live-f148-01-spawn.jpg`, `screenshots/live-f148-02-south_edge.jpg` (đã xem: nhân vật trọn vẹn từ sau lưng, nhìn về Cây Tia Sáng).

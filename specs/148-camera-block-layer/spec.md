@@ -1,6 +1,6 @@
 # Feature Specification: F148 — Camera không chui vào nhân vật và tường: lớp va chạm `camera_block`
 
-**Feature Branch**: `148-camera-block-layer` · **Created**: 2026-12-06 · **Status**: In progress · **Module**: `src/game/` · **Mốc**: M3 · **Phụ thuộc**: F062, F068, F093, F094, F096
+**Feature Branch**: `148-camera-block-layer` · **Created**: 2026-12-06 · **Status**: Done · **Module**: `src/game/` · **Mốc**: M3 · **Phụ thuộc**: F062, F068, F093, F094, F096
 **Input**: Lỗi tìm thấy khi chạy thật Godot (2026-12-06): ở Quảng trường Tia Sáng, đứng sát bức tường biên vô hình phía nam (z ≈ 27,5), `SpringArm3D` của camera góc ba co còn ≈ 0,36 m và camera chui vào đầu nhân vật. [CHARACTER_SYSTEM §3](../../docs/01-game-design/CHARACTER_SYSTEM.md#3-camera-controller) yêu cầu "SpringArm tránh tường, có collision mask riêng `camera_block`", nhưng client chưa có lớp đó: `project.godot` không đặt tên lớp vật lý, mọi body ở lớp 1, `SpringArm3D` của `Player.tscn` dùng mask mặc định (lớp 1) nên va vào tường biên cao 2 m (hàng rào nhìn thấy chỉ cao 1,1 m; lối mở nhìn ra hồ ở phía nam không có hàng rào). Ngoài ra `CameraRig` kẹp zoom 3–9 m và góc nghiêng −60°…−5°, lệch với `camera_distance` 4–8 m và −10°…−55° của tài liệu sở hữu. Chỉ đổi client; không đổi contract, server hay luật nghiệp vụ (AGENTS R1, R33, R34). FR nguồn: FR-GAME-003 (camera controller); FR-GAME-009 (máy tầm trung — kiểm thêm mỗi khung phải rẻ); NFR-COMP-001.
 
 ## Clarifications

@@ -6,7 +6,7 @@ Test của mỗi story viết trước phần code của story và phải FAIL t
 
 ## Phase 1: Setup
 
-- [ ] T001 Worktree riêng, `npm ci --prefix scripts`, Godot `--import` hai lần; chạy `live_world.gd --steps=hub` trên stack local và ghi số đo hiện tại (độ dài SpringArm ở mép nam ≈ 0,36 m) làm bằng chứng "trước" (ảnh "trước" ở T017) — F148-AC-12
+- [x] T001 Worktree riêng, `npm ci --prefix scripts`, Godot `--import` hai lần; chạy `live_world.gd --steps=hub` trên stack local và ghi số đo hiện tại (độ dài SpringArm ở mép nam ≈ 0,36 m) làm bằng chứng "trước" (ảnh "trước" ở T017) — F148-AC-12
   - 2026-12-06: worktree, `npm ci --prefix scripts`, `--import` ×2 xong. Số đo "trước" ngoại tuyến (cùng code `origin/main`): `test_camera_block.gd` đỏ — mép nam Hub (0; 27,1) SpringArm 0,41 / 6,00 m (yaw 0°), 0,48 m (±30°), 429 vị trí sát tường biên ở 12 vùng co; ảnh "trước" `hub_edge_south` 0,73–0,76 / 6,00 m, `hub_edge_house` 0,41 / 4,00 m. **Còn mở**: lượt chạy thật `live_world.gd --steps=hub` trên stack (cần đăng nhập học sinh — lượt này không đăng nhập mật khẩu).
 
 ## Phase 2: Foundational (chặn mọi user story)
@@ -55,7 +55,7 @@ Test của mỗi story viết trước phần code của story và phải FAIL t
 ## Phase 6: User Story 4 — Bằng chứng trên màn thật (P2)
 
 - [x] T017 [US4] `tools/lib/screen_capture.gd` (TEST-ONLY), rồi chụp ảnh **trước** bằng công cụ mới trên scene/script của `origin/main` (worktree tạm, không commit scene cũ) cùng cỡ/khối như T018: màn `hub_edge_south` (nhân vật (0, 0, 26,8), quay về bắc, camera sau lưng hướng ra hồ) và `hub_edge_house` (sát mặt bắc nhà `HouseSouthWest`, camera xoay về nhà, zoom 4 m); `tools/lib/live_world_runner.gd` (TEST-ONLY): bước `f148` — `_camera_check` ở spawn và sau khi đưa nhân vật tới mép nam bằng điều khiển cục bộ, yêu cầu `get_hit_length` = `spring_length` — F148-AC-11, F148-AC-12
-- [ ] T018 [US4] Chụp ảnh sau theo [quickstart §2 bước 6](quickstart.md#2-kịch-bản-kiểm-tra) (844×390, 1280×720; `g1_3`, `g6_7`, `g8_9`), xem từng ảnh, sửa lỗi hoặc ghi Câu hỏi mở; chép ảnh trước/sau vào `specs/148-camera-block-layer/screenshots/`; chạy thật `live_world.gd --steps=hub,f148` trên stack local, ghi `LIVE_CHECK` + commit stack vào quickstart §4 — F148-AC-11, F148-AC-12
+- [x] T018 [US4] Chụp ảnh sau theo [quickstart §2 bước 6](quickstart.md#2-kịch-bản-kiểm-tra) (844×390, 1280×720; `g1_3`, `g6_7`, `g8_9`), xem từng ảnh, sửa lỗi hoặc ghi Câu hỏi mở; chép ảnh trước/sau vào `specs/148-camera-block-layer/screenshots/`; chạy thật `live_world.gd --steps=hub,f148` trên stack local, ghi `LIVE_CHECK` + commit stack vào quickstart §4 — F148-AC-11, F148-AC-12
   - 2026-12-06: ảnh trước/sau 36 file trong `screenshots/` (844×390, 740×360, 1280×720 × `g1_3`/`g6_7`/`g8_9`), đã xem từng ảnh — xem quickstart §4. Lần chụp đầu `hub_edge_house` còn "đầy tóc" (hình bao 1,2 m thấp hơn gốc camera 1,4 m) → sửa: hình bao nới tới gốc camera (spec Clarifications), chụp lại sạch. **Còn mở**: chạy thật `live_world.gd --steps=hub,f148` trên stack local (bước `step_f148` đã có trong `live_world_runner.gd`).
 
 ## Phase 7: Polish & Cross-Cutting
@@ -75,3 +75,4 @@ Test của mỗi story viết trước phần code của story và phải FAIL t
 - Mọi F148-AC-* có test GdUnit4/lint pass hoặc bằng chứng ảnh/chạy thật (quickstart §4); ảnh trong `screenshots/`.
 - Gate T020 xanh; không mock trong đường chạy thật (công cụ ảnh/chạy thật gắn nhãn TEST-ONLY — R17).
 - Tài liệu sở hữu, CONFIG_DEFAULTS, RTM, CHANGELOG cập nhật trong cùng push; trạng thái F148 trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật.
+| T001, T018 (chạy thật) | `live_world.gd --steps=hub,f148` trên stack local 2026-12-06 11:51 UTC (`hs.an.3a`, refresh token) | 7/7 `LIVE_CHECK ok`; mép nam Hub SpringArm 6,00/6,00 m (số đo "trước" ≈ 0,36 m lấy từ lỗi chạy thật 2026-12-06 và ảnh "trước" của T017 — 0,73–0,76 m); chi tiết [quickstart §4.1](quickstart.md#41-kết-quả-lượt-hiện-thực-2026-12-06) |

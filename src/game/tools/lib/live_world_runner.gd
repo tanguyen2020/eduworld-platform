@@ -31,11 +31,27 @@ class Recorder:
 	var inner: HttpTransport = null
 	var base_url: String = ""
 	var sent: PackedStringArray = []
+	## F149: "METHOD /path trace=<trace id of the traceparent sent>", same order as `sent` (evidence of live runs).
+	var traces: PackedStringArray = []
 
 	func send(method: HTTPClient.Method, url: String, headers: PackedStringArray, body: String) -> HttpTransport.Response:
 		var names: PackedStringArray = ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "TRACE", "CONNECT", "PATCH"]
-		sent.append("%s %s" % [names[int(method)], url.trim_prefix(base_url).split("?")[0]])
+		var line: String = "%s %s" % [names[int(method)], url.trim_prefix(base_url).split("?")[0]]
+		sent.append(line)
+		var trace: String = ""
+		for h: String in headers:
+			if h.begins_with("traceparent: "):
+				trace = TraceContext.trace_id_of(h.trim_prefix("traceparent: "))
+		traces.append("%s trace=%s" % [line, trace])
 		return await inner.send(method, url, headers, body)
+
+	## The trace lines of the requests sent from index `from` with `method` whose URL contains `fragment`.
+	func traces_of(method: String, fragment: String, from: int = 0) -> PackedStringArray:
+		var out: PackedStringArray = []
+		for i: int in range(from, traces.size()):
+			if traces[i].begins_with(method + " ") and traces[i].contains(fragment):
+				out.append(traces[i])
+		return out
 
 	func count(prefix: String) -> int:
 		var n: int = 0
@@ -1140,6 +1156,134 @@ func step_f063_manual() -> void:
 			"%s, \"%s\"; review calls %d" % [_host_state(), tr(later.text) if later != null else "-", Array(recorder.sent).filter(func(l: String) -> bool: return l.ends_with("/review")).size()])
 	await shot("f063-09-results_later-after_fix")
 	await close_screen(&"activity_host")
+
+
+## F149 quickstart §2 #2, #4, #5 (T023, F149-AC-16; F063 #5) on the seeded "worked-mul7" lesson of hs.an.3a: getLesson
+## returns the step-by-step example (also the readiness check of the stack), a wrong "54" on question 1 of the formula
+## quiz carries `worked_example_block_id`, the button opens the overlay (problem, "Bước 1/3", "Tiếp" ×2 with the
+## formula SVG, "Em thử nghĩ:"), the overlay sends nothing but getLesson + CDN GETs, "Đóng" goes back to the question.
+## When the attempt resumes past question 1 the attempt is finished first (synthetic DEV data) and the next one opened.
+## --opt.lesson=<worked-mul7 lesson id>, --opt.title=<assignment title>.
+func step_f149() -> void:
+	var svc: LearningService = AppState.get_services().learning
+	var lesson_id: String = String(opts.get("lesson", "01a24a09-f0dc-76c1-9922-03d68dbcd777"))
+	var res: ApiResult = await svc.call("_send", ApiRequest.make_get(LearningService.PATH_LESSON % lesson_id))
+	var lesson: Dictionary = res.body() if res.ok else {}
+	var examples: Array[WorkedExample] = WorkedExample.list_from(lesson)
+	var first: WorkedExample = examples[0] if not examples.is_empty() else null
+	check("f149", "02_get_lesson_worked_examples", first != null and first.id == "we_mul7_add" and first.steps.size() == 3,
+			"status %d trace %s; lesson v%s, %d examples, id %s, steps %d, prompt %s, media %d" % [res.status, res.trace_id,
+			lesson.get("version"), examples.size(), first.id if first != null else "-", first.steps.size() if first != null else 0,
+			first.has_self_explain() if first != null else false, first.media.size() if first != null else 0])
+	if first == null:
+		return
+	var scan: String = JSON.stringify(lesson.get("worked_examples"))
+	var leaked: PackedStringArray = []
+	for key: String in ["latex", "answer_key", "correct_option_id", "explanation", "hints", "feedback", "objective_ids"]:
+		if scan.contains("\"%s\"" % key):
+			leaked.append(key)
+	var maths: PackedStringArray = []
+	for i: int in first.steps.size():
+		for b: Variant in RichText.blocks_of(first.step_content(i)):
+			if String((b as Dictionary).get("type", "")) == "math":
+				maths.append("step %d %s \"%s\"" % [i + 1, (b as Dictionary).get("math_ref"), (b as Dictionary).get("speech_text")])
+	check("f149", "02_safe_and_math_ref", leaked.is_empty() and not maths.is_empty(), "forbidden keys %s; %s" % [str(leaked), "; ".join(maths)])
+	var title: String = String(opts.get("title", "[DEV] Công thức, gợi ý và phản hồi (bản mới nhất)"))
+	var intent: Dictionary = await _assignment_intent(title)
+	if intent.is_empty():
+		check("f149", "04_assignment_listed", false, title)
+		return
+	var h: Control = await _open_player(intent)
+	var q: QuestionRendererBase = _question()
+	if q == null or q.item.position != 1:
+		print("live_world: f149 attempt at item %s state %s — finishing it" % [q.item.position if q != null else -1, _host_state()])
+		var guard: int = 0
+		while guard < 16 and _host_state() in ["PRESENTING", "FEEDBACK"]:
+			guard += 1
+			if _host_state() == "PRESENTING":
+				await _answer(0)
+			else:
+				await h.call("press_primary")
+				await until(func() -> bool: return _host_state() in ["PRESENTING", "RESULT", "RESULTS_LATER", "ERROR"], 20.0)
+			await frames(10)
+		print("live_world: f149 finished the attempt, state %s" % _host_state())
+		await close_screen(&"activity_host")
+		intent = await _assignment_intent(title)
+		h = await _open_player(intent)
+		q = _question()
+	check("f149", "04_on_question_1", q != null and q.item.position == 1, "state %s, item %s" % [_host_state(),
+			q.item.position if q != null else -1])
+	if q == null or q.item.position != 1:
+		await close_screen(&"activity_host")
+		return
+	var from: int = recorder.sent.size()
+	var wrong: int = _option_index(q, "54")
+	var graded: bool = await _answer(wrong if wrong >= 0 else 0)
+	var strip: Control = h.get("_feedback") as Control
+	var block: String = String(strip.get("worked_example_block_id"))
+	var ref: String = String(strip.get("worked_example_ref"))
+	check("f149", "04_feedback_block_id", graded and block == "we_mul7_add" and ref == lesson_id, "chose index %d; ref %s block %s; %s" % [
+			wrong, ref, block, ", ".join(recorder.traces_of("POST", "/learning/activity-attempts/", from))])
+	await shot("f149-04-wrong_answer")
+	var button: Button = strip.get("_worked") as Button
+	if button == null or not button.is_visible_in_tree():
+		check("f149", "05_button", false, "button hidden")
+		return
+	from = recorder.sent.size()
+	button.pressed.emit()
+	var worked: Control = h.get("_worked") as Control
+	await until(func() -> bool: return worked.visible, 15.0)
+	await frames(40)
+	check("f149", "05_overlay_step1", worked.visible and String(worked.get("example_id")) == "we_mul7_add" \
+			and int(worked.call("shown_step_count")) == 1 and (worked.get_node("%Next") as Control).is_visible_in_tree(),
+			"title \"%s\", example %s, steps %d; %s" % [worked.call("title_text"), worked.get("example_id"),
+			worked.call("shown_step_count"), _visible_texts(worked)])
+	await shot("f149-05-step1")
+	worked.call("next_step")
+	await frames(30)
+	await shot("f149-05-step2")
+	worked.call("next_step")
+	await frames(40)
+	var formulas: Array[Node] = worked.find_children("*", "MathInline", true, false)
+	var loaded: int = formulas.filter(func(n: Node) -> bool: return bool(n.get("loaded"))).size()
+	var cdn: PackedStringArray = []
+	var cache: MathSvgCache = AppState.get_services().math_svg
+	for n: Node in formulas:
+		var a: MathAssetRefModel = n.get("asset") as MathAssetRefModel
+		if a != null:
+			var r: HttpTransport.Response = await cache.transport.send(HTTPClient.METHOD_GET, a.url(cache.cdn_base_url),
+					PackedStringArray(["Accept: image/svg+xml"]), "")
+			cdn.append("%s → %d" % [a.url(cache.cdn_base_url), r.status])
+	check("f149", "05_three_steps_formula_think", int(worked.call("shown_step_count")) == 3 \
+			and not (worked.get_node("%Next") as Control).visible and (worked.get_node("%Think") as Control).is_visible_in_tree() \
+			and formulas.size() > 0 and loaded == formulas.size(), "steps %d, formulas %d/%d loaded (CDN %s); %s" % [
+			worked.call("shown_step_count"), loaded, formulas.size(), ", ".join(cdn), _visible_texts(worked)])
+	await shot("f149-05-last_step")
+	# Only getLesson and CDN GETs (formula SVG, signed media) — no attempt, no evidence (F149-AC-09). Client telemetry
+	# (`/game/telemetry`, e.g. MathSvgCache reporting an SVG it could not download) is not learning data.
+	var other: PackedStringArray = []
+	var lessons: int = 0
+	for line: String in recorder.sent.slice(from):
+		if line.begins_with("GET ") and line.contains("/learning/lessons/"):
+			lessons += 1
+		elif not (line.begins_with("GET ") and not line.contains("/api/")) and not line.contains("/game/telemetry"):
+			other.append(line)
+	check("f149", "05_only_get_lesson", other.is_empty() and lessons == 1,
+			"getLesson %d, other API requests %s; %s" % [lessons, str(other), ", ".join(recorder.traces_of("GET", "/learning/lessons/", from))])
+	(worked.get_node("%Close") as Button).pressed.emit()
+	await frames(20)
+	check("f149", "05_close_back_to_question", not worked.visible and _host_state() == "FEEDBACK", "state %s" % _host_state())
+	await shot("f149-05-closed")
+	await close_screen(&"activity_host")
+
+
+func _visible_texts(node: Node) -> String:
+	var texts: PackedStringArray = []
+	for n: Node in node.find_children("*", "Label", true, false):
+		var t: String = (n as Label).text.strip_edges()
+		if (n as CanvasItem).is_visible_in_tree() and not t.is_empty():
+			texts.append(tr(t))
+	return " | ".join(texts)
 
 
 ## F063 quickstart §2 #5 after the worked_example_ref fix (ab489467): on the assignment `--opt.title` (default the

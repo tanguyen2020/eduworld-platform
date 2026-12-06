@@ -38,6 +38,18 @@ make godot-lint && make godot-test         # test_worked_example*.gd, F063 suite
 
 - Kết quả test (số pass/fail), số câu hỏi trỏ learning material (bước 1), trace_id bước 2 và 4, ảnh chọn lọc trong `specs/149-worked-example-steps/screenshots/` (tự duyệt).
 
-| Bước | Kết quả | Ghi chú |
+**Lượt client 2026-12-06 11:47–11:51 UTC** — client Godot 4.7.2 thật (`main` `5e829fac` + bước TEST-ONLY `step_f149` của `tools/lib/live_world_runner.gd`, Compatibility/OpenGL3 1280×720) nối stack local (`core-api`/`worker` dựng lại 11:24 UTC có F149 backend `10816287`, seed "worked-mul7" v3), `hs.an.3a` (`th-demo-a`, `g1_3`): **một** lần đăng nhập mật khẩu 11:47:58 UTC, các lượt sau vào lại bằng refresh token; phiên lưu ngoài repo, đã xóa sau lượt.
+
+| Bước | Kết quả | Ghi chú (trace_id) |
 |---|---|---|
-| — | (điền khi triển khai) | — |
+| 1 | ⏳ chưa đếm — cần SQL chỉ đọc trên `eduworld_learning` (không đọc secret từ container trong lượt này) | Câu hỏi mở F149-1 giữ nguyên |
+| 2 | ✅ `getLesson` `200`, lesson v3, `worked_examples[0].id = we_mul7_add`, 3 bước đúng thứ tự, có `self_explain_prompt`; bước 1 có khối `{type: math, math_ref: math/daf47681….svg, speech_text: "7 nhân 8"}`; quét `worked_examples` không có `latex`, `answer_key`, `correct_option_id`, `explanation`, `hints`, `feedback`, `objective_ids`; `media` rỗng (seed chưa có audio) | `013e8b3bf68ce0eb8d730ca7ec2002c8` (lượt đầu `ef605d6a9faa594e6dfd338922f46b85`) |
+| 3 | ⏳ không chạy thật (cần đăng nhập thêm tài khoản tenant B/nhân sự); phủ bằng integration `TestStudentLessonWorkedExamples` (tenant B `404`, nhân sự bị từ chối) | — |
+| 4 | ✅ bài giao "[DEV] Công thức, gợi ý và phản hồi (bản mới nhất)": attempt cũ đang ở câu 2 nên bước chạy làm hết rồi mở attempt mới (DEV), câu 1 chọn "54" → `feedback.worked_example_ref = 01a24a09-f0dc-76c1-9922-03d68dbcd777`, `worked_example_block_id = we_mul7_add` | responses `c95665d8bbf94270cf85dd51e927d030` |
+| 5 | ✅ một phần: nút "Xem ví dụ giải từng bước" → một `getLesson` → overlay "[DEV] Ví dụ mẫu: 7 × 8 từ 7 × 7", "Đề bài", "Bước 1/3"; "Tiếp" ×2 → 3 bước cộng dồn, "Tiếp" ẩn, "Em thử nghĩ: Vì sao lại cộng thêm 7 vào 49?"; "Đóng" → về câu hỏi (trạng thái `FEEDBACK`); ngoài `getLesson` chỉ có `POST /game/telemetry` (báo SVG công thức tải lỗi), không attempt/evidence. ❌ **công thức SVG không hiện** (chữ dự phòng "7 nhân 8"): `http://localhost:8090/math/daf47681….svg` → `404`, tệp có ở `/ew-media-public/math/…` (`200`) — cùng lỗi backend/CDN của [F063 #3](../063-activity-player/quickstart.md) (khối `math` chỉ có `math_ref`, không `svg_url`); đề câu 1 trong player cũng chỉ hiện chữ dự phòng | getLesson `a3096aca5197b25f8e152ac0cd9dfb4c`; ảnh `screenshots/live-f149-04-wrong_answer.jpg`, `live-f149-05-step1.jpg`, `live-f149-05-step2.jpg`, `live-f149-05-last_step.jpg`, `live-f149-05-closed.jpg` (đã xem) |
+| 6 | ⏳ seed "worked-mul7" chưa có audio (`media` rỗng): overlay hiện icon loa tắt, không nút "Đọc to"; tự phát/đọc lại/dừng phủ bằng GdUnit `test_worked_example_voice.gd` (5/5) | — |
+| 7 | ✅ GdUnit `test_refused_lesson_shows_not_available_without_retry` (`404` → "chưa xem được" + "Đóng", 1 request, attempt còn, nút dùng lại được) | — |
+| 8 | ⏳ việc seed của coordinator (`TestDevSeedConverges` xanh ở lượt backend) | — |
+| 9 | ✅ ảnh `capture_screens.gd` 24 ảnh (3 màn × 844×390/740×360/1280×720 × `g1_3`/`g8_9` + `g6_7` 844×390/1280×720), tự xem, đã sửa lỗi thấy được (tasks T022) | `screenshots/worked_example_*` |
+
+Kết luận: F149 **chưa Done** — F149-AC-16 cần công thức SVG hiện trên stack (chặn bởi lỗi backend/CDN F063 #3), bước 1, 3, 6, 8 còn ⏳.
