@@ -82,6 +82,34 @@ func TestRoutingBoss(t *testing.T) {
 	}
 }
 
+// F146-AC-08 (regression): the five platform data types the "Dữ liệu tenant" picker gains in F146 are routed to their
+// owner module and assignable; the clone allowlist is unchanged (only learning_material, AGENTS R22).
+func TestRoutingTenantDataTypes(t *testing.T) {
+	cases := []struct {
+		rt, owner string
+		clonable  bool
+	}{
+		{"learning_material", platformadmin.ModuleLearning, true},
+		{"activity", platformadmin.ModuleLearning, false},
+		{"shop_item", platformadmin.ModuleGame, false},
+		{"event_template", platformadmin.ModuleGame, false},
+		{"sticker_pack", platformadmin.ModuleChat, false},
+	}
+	for _, c := range cases {
+		t.Run(c.rt, func(t *testing.T) {
+			if m, err := platformadmin.Owner(c.rt); err != nil || m != c.owner {
+				t.Fatalf("owner = %q %v, want %q", m, err, c.owner)
+			}
+			if !platformadmin.Assignable(c.rt) {
+				t.Fatal("must be assignable")
+			}
+			if platformadmin.Clonable(c.rt) != c.clonable {
+				t.Fatalf("clonable = %v, want %v", platformadmin.Clonable(c.rt), c.clonable)
+			}
+		})
+	}
+}
+
 // Every value of the ResourceType enum of the merged public spec (source of truth) has an owner, so filtering or
 // restoring the trash by any type is routed.
 func TestRoutingCoversResourceTypeEnum(t *testing.T) {

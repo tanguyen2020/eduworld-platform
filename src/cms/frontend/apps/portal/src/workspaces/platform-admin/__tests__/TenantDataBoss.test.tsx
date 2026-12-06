@@ -19,6 +19,8 @@ afterEach(() => stopPortals());
 // "[DEV] Hộ Vệ Đèn Lồng" of the F110 seed (any UUID works against the MOCK backend).
 const BOSS = '0193a5f4-6c1e-7b2a-9d1f-000000110101';
 const URL_ = `/platform-admin/tenant-data?resource_type=boss&resource_id=${BOSS}`;
+// first find after a whole-portal render: generous on the throttled shared CPU
+const FIRST = { timeout: 90_000 };
 const UUIDV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 describe('Dữ liệu tenant — Boss (F145-AC-11)', () => {
@@ -29,7 +31,10 @@ describe('Dữ liệu tenant — Boss (F145-AC-11)', () => {
 
   it('the type picker offers Boss; boss + id lists its assigned tenants', async () => {
     const { backend, user } = await renderPlatform('/platform-admin/tenant-data');
-    await user.click(await screen.findByRole('combobox', { name: 'Loại dữ liệu' }));
+    // F146: the picker lists 19 types, more than the virtual list renders at once — search like a user does
+    const picker = await screen.findByRole('combobox', { name: 'Loại dữ liệu' }, FIRST);
+    await user.click(picker);
+    await user.type(picker, 'Boss');
     await user.click((await screen.findAllByTitle('Boss')).at(-1)!);
     await user.type(screen.getByRole('textbox', { name: 'Mã bản ghi (UUID)' }), BOSS);
     await user.click(screen.getByRole('button', { name: 'Xem tenant được gán' }));
@@ -41,7 +46,7 @@ describe('Dữ liệu tenant — Boss (F145-AC-11)', () => {
 
   it('"Gán cho tenant" sends assignToTenants boss with an Idempotency-Key; the tab lists the tenant', async () => {
     const { backend, user } = await renderPlatform(URL_);
-    await user.click(await screen.findByRole('button', { name: 'Gán cho tenant' }));
+    await user.click(await screen.findByRole('button', { name: 'Gán cho tenant' }, FIRST));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('combobox', { name: 'Tenant' }));
     await user.click((await screen.findAllByTitle('TH Demo A (th-demo-a)')).at(-1)!);
@@ -68,7 +73,7 @@ describe('Dữ liệu tenant — Boss, quyền và lỗi backend (F145-AC-12)', 
   it('a boss not published (409 CONTENT_NOT_PUBLISHED) shows the translated message, nothing listed', async () => {
     const { backend, user } = await renderPlatform(URL_);
     backend.overrides.unshift((r) => (r.method === 'POST' && r.path === '/admin/tenant-assignments' ? problem(409, 'CONTENT_NOT_PUBLISHED') : undefined));
-    await user.click(await screen.findByRole('button', { name: 'Gán cho tenant' }));
+    await user.click(await screen.findByRole('button', { name: 'Gán cho tenant' }, FIRST));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('combobox', { name: 'Tenant' }));
     await user.click((await screen.findAllByTitle('TH Demo A (th-demo-a)')).at(-1)!);

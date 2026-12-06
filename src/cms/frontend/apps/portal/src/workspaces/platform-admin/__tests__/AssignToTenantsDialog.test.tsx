@@ -14,6 +14,8 @@ configure({ asyncUtilTimeout: 30_000 });
 afterEach(() => stopPortals());
 
 const URL_ = `/platform-admin/tenant-data?resource_type=question_set&resource_id=${IDS.questionSet}`;
+// first find after a whole-portal render: over 30 s on the throttled shared CPU (F146 T006)
+const FIRST = { timeout: 90_000 };
 const UUIDV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function pickTenants(user: Awaited<ReturnType<typeof renderPlatform>>['user'], dialog: HTMLElement, titles: string[]) {
@@ -50,7 +52,7 @@ describe('Gán cho tenant (F057-AC-05)', () => {
 
   it('[Proposed] "Mọi tenant hiện tại" sends apply_to_all_tenants without tenant_ids', async () => {
     const { backend, user } = await renderPlatform(URL_);
-    await user.click(await screen.findByRole('button', { name: 'Gán cho tenant' }));
+    await user.click(await screen.findByRole('button', { name: 'Gán cho tenant' }, FIRST));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('checkbox', { name: 'Mọi tenant hiện tại' }));
     await user.click(within(dialog).getByRole('button', { name: 'Xác nhận' }));
@@ -62,7 +64,7 @@ describe('Gán cho tenant (F057-AC-05)', () => {
     const { backend, user } = await renderPlatform(URL_);
     let failed = false;
     backend.overrides.unshift((r) => (r.method === 'POST' && r.path === '/admin/tenant-assignments' && !failed ? ((failed = true), problem(500, 'INTERNAL')) : undefined));
-    await user.click(await screen.findByRole('button', { name: 'Gán cho tenant' }));
+    await user.click(await screen.findByRole('button', { name: 'Gán cho tenant' }, FIRST));
     const dialog = await screen.findByRole('dialog');
     await pickTenants(user, dialog, ['TH Demo A (th-demo-a)']);
     await user.click(within(dialog).getByRole('button', { name: 'Xác nhận' }));

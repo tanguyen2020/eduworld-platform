@@ -80,6 +80,31 @@ describe('resource types (F057-AC-08, AGENTS R22)', () => {
     expect([...TRASH_TYPES].sort()).toEqual(enumOf.enum.filter((x) => x !== 'boss').sort());
   });
 
+  // F146-AC-01 (AGENTS R33): the "Gán cho tenant" picker is derived from the contract enum — every ResourceType except
+  // the four owned by module identity (not platform data), in enum order, no duplicate. Fails as soon as the enum gains
+  // a type the portal does not offer. F147-AC-07 later removes `assignment` too.
+  const IDENTITY_TYPES = ['school_settings', 'tenant_settings', 'user', 'student'];
+  it('F146-AC-01: ASSIGNABLE_TYPES = ResourceType minus the identity types, in enum order', () => {
+    expect([...ASSIGNABLE_TYPES]).toEqual(enumOf.enum.filter((x) => !IDENTITY_TYPES.includes(x)));
+    expect(new Set(ASSIGNABLE_TYPES).size).toBe(ASSIGNABLE_TYPES.length);
+    for (const x of ['learning_material', 'activity', 'shop_item', 'event_template', 'sticker_pack']) expect(ASSIGNABLE_TYPES as readonly string[]).toContain(x);
+  });
+
+  it('F146-AC-01: every assignable type has a vi and en label', () => {
+    for (const x of ASSIGNABLE_TYPES) {
+      expect((vi.resourceType as Record<string, string>)[x], `vi ${x}`).toBeTruthy();
+      expect((en.resourceType as Record<string, string>)[x], `en ${x}`).toBeTruthy();
+    }
+  });
+
+  // F146-AC-07 (AGENTS R34): F146 changes neither the trash filter (enum minus boss, asserted above) nor the clone list.
+  it('F146-AC-07: the clone types are unchanged', () => {
+    expect([...CLONABLE_TYPES]).toEqual([
+      'curriculum', 'lesson', 'question', 'question_set', 'assessment_blueprint', 'media', 'assignment',
+      'challenge_template', 'school_settings', 'tenant_settings',
+    ]);
+  });
+
   it('the clone wizard offers no student data type', () => {
     for (const x of ['user', 'student', 'enrollment', 'attempt', 'result', 'chat', 'mastery', 'xp']) expect(CLONABLE_TYPES as readonly string[]).not.toContain(x);
   });

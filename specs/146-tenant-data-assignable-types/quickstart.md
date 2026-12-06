@@ -39,3 +39,21 @@ Chạy lại (một tiến trình testcontainers mỗi lần): integration gán 
 ## 4. Bằng chứng cần nộp
 
 - Số pass/fail của Vitest và go test; trace_id của bước 3 và bước 7; ảnh màn hình bộ chọn loại (vi) và tab "Tenant được gán" của sticker pack.
+
+## 5. Kết quả chạy (2026-12-06)
+
+Phần tự động và kiểm portal với MOCK backend đã chạy (bằng chứng ở [tasks.md](tasks.md#bằng-chứng)); các bước cần stack local (đăng nhập Keycloak, NATS, trace_id) chưa chạy — chờ build lại image.
+
+| # | Trạng thái | Bằng chứng |
+|---|---|---|
+| 1 | ✅ MOCK (Vitest + ảnh vi/en) · ⏳ chờ chạy trên stack | `TenantDataAssignableTypes` "the picker offers …", `limits.test.ts` F146-AC-01; ảnh bộ chọn |
+| 2 | ✅ MOCK · ⏳ chờ chạy trên stack | `TenantDataAssignableTypes` (`GET /admin/tenant-assignments` đúng `resource_type`) |
+| 3 | ✅ MOCK + integration identity (`TestF146LearningTypesAssignments`: `tenant_data.assigned` `owner_module = learning`) · ⏳ chờ chạy trên stack (trace_id, NATS) | |
+| 4 | ✅ như bước 3 (`activity`) · ⏳ chờ chạy trên stack | |
+| 5 | ✅ MOCK + `TestOwnerGatewayGameAssignments`, `TestGameAdminReleases` · ⏳ chờ chạy trên stack | |
+| 6 | ✅ MOCK (`409 CONTENT_NOT_PUBLISHED` → thông báo dịch) · ⏳ chờ chạy trên stack | |
+| 7 | ✅ MOCK (gán/gỡ gán sticker pack, ảnh tab) + `TestOwnerGatewayChatAssignments`, `TestChatAssignmentsFacade` · ⏳ chờ chạy trên stack (trace_id, `tenant_data.unassigned` `owner_module = chat`) | |
+| 8 | ✅ MOCK (link sâu `event_template` điền sẵn; `user` và mã không phải UUID không gọi API) · ⏳ chờ chạy trên stack | |
+| 9 | ✅ MOCK (thiếu `action.platform_admin.tenant_data.assign` → không nút; thiếu `.view` → không tab) | |
+| 10 | ✅ integration identity `TestF146TenantDataTypesDenied` (6 role × 5 loại × 3 thao tác → `403`, audit `authz.denied`) · ⏳ chờ chạy trên stack | |
+| 11 | ✅ `limits.test.ts` (Thùng rác = enum trừ `boss`, Clone không đổi), `TrashPage` xanh · ⏳ chờ chạy trên stack | |
