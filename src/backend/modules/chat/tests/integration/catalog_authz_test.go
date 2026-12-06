@@ -209,9 +209,21 @@ func TestCatalogAuthz(t *testing.T) {
 			t.Fatalf("politics in tenant B: %v", cat)
 		}
 	}
+	// F012 T059: school_admin reads the categories of its tenant (the "Chat policy trường" screen), never a term;
+	// academic_manager has no chat.sensitive_terms.read.
 	if r = c.do(http.MethodGet, "/tenant/chat/categories", c.staff(c.tenantA, "school_admin"), map[string]string{"X-Tenant-Id": c.tenantA.String()},
-		nil); r.code() != "PERMISSION_DENIED" {
+		nil); r.status != http.StatusOK || len(r.data()) != 10 || strings.Contains(r.raw, `"term"`) || strings.Contains(r.raw, "zq") {
 		t.Fatalf("school_admin categories: %d %s", r.status, r.raw)
+	}
+	if r = c.do(http.MethodGet, "/tenant/chat/categories", c.staff(c.tenantA, "academic_manager"), map[string]string{"X-Tenant-Id": c.tenantA.String()},
+		nil); r.code() != "PERMISSION_DENIED" {
+		t.Fatalf("academic_manager categories: %d %s", r.status, r.raw)
+	}
+	for _, p := range []string{"/admin/chat/sensitive-terms", "/admin/chat/tenant-terms", "/admin/chat/sensitive-allowlist"} {
+		if r = c.admin(c.staff(c.tenantA, "school_admin"), http.MethodGet, p, nil, hdrA...); r.status != http.StatusForbidden ||
+			strings.Contains(r.raw, "zq") {
+			t.Errorf("school_admin reads %s: %d %s", p, r.status, r.raw)
+		}
 	}
 	// Cross-tenant on the tenant route: a tenant admin of A asking for tenant B → TENANT_MISMATCH (403).
 	if r = c.do(http.MethodGet, "/tenant/chat/categories", c.staff(c.tenantA, "tenant_admin"), map[string]string{"X-Tenant-Id": c.tenantB.String()},

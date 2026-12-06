@@ -164,7 +164,7 @@ describe('Gán UserRole (F059-AC-07/08/10/26)', () => {
     const dialog = await findDialog();
     fireEvent.change(within(dialog).getByLabelText('Mã người dùng (UUID)'), { target: { value: AIDS.cmDuyet } });
     await pick(user, dialog, 'Role', 'safety_moderator — Role safety_moderator');
-    expect(await within(dialog).findByText('Role safety_moderator cần ngày hoàn thành đào tạo an toàn trẻ em.')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Role Safety Team (safety_moderator, safety_lead) cần ngày hoàn thành đào tạo an toàn trẻ em.')).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Kiểm duyệt viên mới' } });
     await user.click(within(dialog).getByRole('button', { name: 'Gán role' }));
     expect(await within(dialog).findByText('Nhập ngày hoàn thành đào tạo.')).toBeInTheDocument();

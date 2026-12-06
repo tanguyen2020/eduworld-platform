@@ -17,7 +17,7 @@ import { useTenantDirectory } from '../api/tenants';
 import { useGrantUserRole, useTenantSchools, useTenantStaff, type UserRoleGrantRequest, type UserRoleScopeType } from '../api/userRoles';
 import { isUuid, LIMITS, PRINCIPAL_CACHE_TTL_SECONDS } from '../limits';
 import { applyFieldErrors, ReasonField } from '../ui';
-import { grantableRoles, grantableScopes, scopeNeedsId, TRAINING_REQUIRED_ROLE, validRange, type AccountKind } from './grantableRoles';
+import { grantableRoles, grantableScopes, scopeNeedsId, needsTrainingDate, validRange, type AccountKind } from './grantableRoles';
 import { SearchSelect } from '@eduworld/ops-ui';
 
 interface FormValues {
@@ -72,7 +72,7 @@ export function GrantUserRoleDialog({ preset, onClose }: { preset?: GrantPreset;
   const staff = useTenantStaff(kind === 'tenant' ? target : undefined, staffSearch);
   const schools = useTenantSchools(kind === 'tenant' && scopeType === 'school' ? target : undefined);
   const grant = useGrantUserRole();
-  const needsTraining = offered.find((r) => r.role_id === roleId)?.code === TRAINING_REQUIRED_ROLE;
+  const needsTraining = needsTrainingDate(offered.find((r) => r.role_id === roleId)?.code);
   const scopes = grantableScopes(kind);
 
   const submit = async () => {

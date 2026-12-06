@@ -54,6 +54,14 @@ func expand(patterns []string, exclude ...Permission) []Permission {
 	return out
 }
 
+// safetyModerator is the permission set of the Platform Safety Team (ADMIN_PORTAL §2.3, ADR-0072), held by
+// safety_moderator and safety_lead.
+var safetyModerator = []string{
+	"moderation.case.read", "moderation.case.act", "moderation.case.messages.read", "moderation.sanction.read",
+	"moderation.sanction.write", "moderation.school_notification.send", "chat.sensitive_terms.read",
+	"chat.tenant_terms.write", "chat.tenant_category.toggle",
+}
+
 // SystemRoles returns the system roles of ADMIN_PORTAL §2.3. There is no teacher or tenant_moderator role
 // (ADR-0072). Deviations recorded in the F002 clarifications [Proposed]: report.export goes to
 // tenant_admin, school_admin and academic_manager; school_admin also holds social.club.approve and
@@ -62,7 +70,10 @@ func expand(patterns []string, exclude ...Permission) []Permission {
 // curriculum (curriculum.read, ADMIN_PORTAL §2.2 "read mọi role"); school_admin reads the tenant roles it assigns
 // (tenant.role.read, F012 Clarifications 2026-11-22, read-only, grant counts of its schools only); tenant_admin does not hold learning_content.re_evaluate (§2.4 matrix);
 // content_reviewer also holds learning_content.read; media.upload goes to every system role holding learning_content.write
-// (tenant_admin, school_admin, academic_manager, content_admin, tenant_content_editor — OQ F027-2, F002 T059).
+// (tenant_admin, school_admin, academic_manager, content_admin, tenant_content_editor — OQ F027-2, F002 T059);
+// school_admin reads the moderation categories of its tenant (chat.sensitive_terms.read: listTenantSensitiveCategories
+// only — every term list is platform staff only, F012 T059); safety_lead is the shift lead of the Platform Safety Team:
+// the permissions of safety_moderator plus moderation.case.lead (F012 T060, F121, MODERATION §6).
 func SystemRoles() []RoleDef {
 	return []RoleDef{
 		{Name: "tenant_admin", ScopeKind: RoleScopeTenant, Permissions: expand([]string{
@@ -75,7 +86,7 @@ func SystemRoles() []RoleDef {
 			"school.*", "tenant.user.read", "tenant.user.lock", "tenant.school.read", "tenant.role.read", "tenant.user_role.write", "lms.*", "curriculum.read",
 			"learning_content.read",
 			"learning_content.write", "learning_content.review", "learning_content.publish", "analytics.school.read",
-			"moderation.school_notification.read", "moderation.school_notification.acknowledge",
+			"moderation.school_notification.read", "moderation.school_notification.acknowledge", "chat.sensitive_terms.read",
 			"tenant.sis.import", "social.club.approve", "tenant.audit.read", "report.export", "media.upload",
 		})},
 		{Name: "academic_manager", ScopeKind: RoleScopeTenant, Permissions: expand([]string{
@@ -103,11 +114,8 @@ func SystemRoles() []RoleDef {
 			"content.release.rollback", "game.liveops.read", "game.analytics.read", "competition.config.season.write",
 		})},
 		{Name: "competition_admin", ScopeKind: RoleScopePlatform, Permissions: expand([]string{"competition.config.*"})},
-		{Name: "safety_moderator", ScopeKind: RoleScopePlatform, Permissions: expand([]string{
-			"moderation.case.read", "moderation.case.act", "moderation.case.messages.read", "moderation.sanction.read",
-			"moderation.sanction.write", "moderation.school_notification.send", "chat.sensitive_terms.read",
-			"chat.tenant_terms.write", "chat.tenant_category.toggle",
-		})},
+		{Name: "safety_moderator", ScopeKind: RoleScopePlatform, Permissions: expand(safetyModerator)},
+		{Name: "safety_lead", ScopeKind: RoleScopePlatform, Permissions: expand(append([]string{"moderation.case.lead"}, safetyModerator...))},
 	}
 }
 

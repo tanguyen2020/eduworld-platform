@@ -295,7 +295,7 @@ Tài khoản demo (mật khẩu chung `Demo@12345`, **chỉ local**):
 | `sa.admin` | system_admin | Platform (không có tenant gốc), liên tenant; đăng nhập chỉ bằng mật khẩu demo (không OTP — ADR-0094); System Admin bootstrap của seed identity |
 | `sa.admin2` | system_admin thứ hai, kiêm `game.economy.adjust` | Platform; người duyệt thứ hai cho điều chỉnh kinh tế (tạo bởi `sa.admin`) và yêu cầu break-glass (người duyệt khác người tạo) |
 | `sm.antoan` | safety_moderator | Platform (không có tenant gốc); hàng đợi moderation mọi tenant, đọc tin nhắn chỉ trong case (`tenancy.Bypass(ctx, "moderation_case")`); đăng nhập chỉ bằng mật khẩu như mọi role platform (ADR-0094) — ADR-0072 |
-| `sm.truongca` | safety_moderator + `moderation.case.lead` | Platform; trưởng ca Safety Team (phân case, lịch trực) |
+| `sm.truongca` | safety_lead (= safety_moderator + `moderation.case.lead`, F012 T060) | Platform; trưởng ca Safety Team (phân case, lịch trực, đọc mọi case, sanction nặng) |
 
 Mọi tài khoản không phải học sinh có `user_type = staff` (ADR-0081): tài khoản trường/đơn vị có `primary_tenant_id` và chỉ có role tenant; tài khoản platform (`cm.*`, `gd.*`, `lo.*`, `tc.*`, `sa.*`, `sm.*`) có `primary_tenant_id = NULL` và chỉ có role platform. Seed vi phạm bất biến này bị trigger `user_roles_scope_chk` chặn. Không có tài khoản giáo viên: Release 1.0 không có vai trò giáo viên (ADR-0072).
 

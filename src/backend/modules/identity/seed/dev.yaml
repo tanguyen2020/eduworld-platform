@@ -80,7 +80,8 @@ platform_staff:
   - username: sm.truongca
     email: sm.truongca@example.invalid
     display_name: Trưởng ca an toàn (demo)
-    roles: [{role: safety_moderator, training: true}]
+    # safety_lead = safety_moderator + moderation.case.lead (F012 T060, F121 T047)
+    roles: [{role: safety_lead, training: true}]
 
 # tenant = home tenant (primary_tenant_id); a role without tenant is granted in the home tenant.
 tenant_staff:

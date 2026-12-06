@@ -8,8 +8,11 @@ import type { User, UserRoleScopeType } from '../api/userRoles';
 
 export type AccountKind = 'platform' | 'tenant';
 
-/** Role code that needs a training date (F012-AC-24, ADR-0072, CHILD_SAFETY). */
-export const TRAINING_REQUIRED_ROLE = 'safety_moderator';
+/** Role codes that need a training date: the Platform Safety Team roles (F012-AC-24, F012 T060, ADR-0072, CHILD_SAFETY §11). */
+export const TRAINING_REQUIRED_ROLES: readonly string[] = ['safety_moderator', 'safety_lead'];
+
+/** The role needs training_completed_at when granted, so it is never an initial role of a new account. */
+export const needsTrainingDate = (code: string | undefined): boolean => !!code && TRAINING_REQUIRED_ROLES.includes(code);
 
 export const accountKindOf = (user: Pick<User, 'primary_tenant_id'>): AccountKind => (user.primary_tenant_id ? 'tenant' : 'platform');
 

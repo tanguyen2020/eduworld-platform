@@ -116,7 +116,7 @@ var grantErrors = map[error]struct{ field, msg string }{
 	domainauthz.ErrStudentRole:     {"user_id", "a student cannot hold a portal role"},
 	domainauthz.ErrPlatformStaff:   {"role_id", "platform staff hold platform roles only (ADR-0081)"},
 	domainauthz.ErrTenantStaff:     {"role_id", "tenant staff hold tenant roles only (ADR-0081)"},
-	domainauthz.ErrTrainingMissing: {"training_completed_at", "required for safety_moderator"},
+	domainauthz.ErrTrainingMissing: {"training_completed_at", "required for safety_moderator and safety_lead"},
 	domainauthz.ErrValidity:        {"valid_to", "must be after valid_from"},
 }
 

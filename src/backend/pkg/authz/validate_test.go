@@ -16,7 +16,8 @@ func TestSystemRolesValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"tenant_admin", "school_admin", "academic_manager", "tenant_content_editor", "tenant_content_reviewer",
-		"system_admin", "content_admin", "content_reviewer", "game_designer", "liveops", "competition_admin", "safety_moderator"}
+		"system_admin", "content_admin", "content_reviewer", "game_designer", "liveops", "competition_admin", "safety_moderator",
+		"safety_lead"}
 	got := map[string]authz.RoleDef{}
 	for _, r := range authz.SystemRoles() {
 		got[r.Name] = r
@@ -50,7 +51,7 @@ func TestSystemRolesValid(t *testing.T) {
 			t.Fatalf("%s must hold media.upload", r)
 		}
 	}
-	for _, r := range []string{"tenant_content_reviewer", "content_reviewer", "game_designer", "safety_moderator"} {
+	for _, r := range []string{"tenant_content_reviewer", "content_reviewer", "game_designer", "safety_moderator", "safety_lead"} {
 		if got[r].Has(authz.PermMediaUpload) {
 			t.Fatalf("%s must not hold media.upload", r)
 		}
@@ -61,6 +62,24 @@ func TestSystemRolesValid(t *testing.T) {
 	}
 	if !got["safety_moderator"].Has(authz.PermModerationCaseMessagesRead) || got["safety_moderator"].Has(authz.PermChatPolicyToggle) {
 		t.Fatal("safety_moderator permissions")
+	}
+	// F012 T060: safety_lead = safety_moderator + moderation.case.lead (a platform role, never a tenant one — R20);
+	// safety_moderator does not lead.
+	lead, sm := got["safety_lead"], got["safety_moderator"]
+	if lead.ScopeKind != authz.RoleScopePlatform || !lead.Has(authz.PermModerationCaseLead) || sm.Has(authz.PermModerationCaseLead) ||
+		len(lead.Permissions) != len(sm.Permissions)+1 {
+		t.Fatalf("safety_lead = %v, want safety_moderator + moderation.case.lead", lead.Permissions)
+	}
+	for _, p := range sm.Permissions {
+		if !lead.Has(p) {
+			t.Fatalf("safety_lead misses %s of safety_moderator", p)
+		}
+	}
+	// F012 T059: school_admin reads the moderation categories of its tenant, never edits terms or toggles categories (R20).
+	sa := got["school_admin"]
+	if !sa.Has(authz.PermChatSensitiveTermsRead) || sa.Has(authz.PermChatTenantTermsWrite) || sa.Has(authz.PermChatTenantCategoryToggle) ||
+		sa.Has(authz.PermChatSensitiveTermsWrite) {
+		t.Fatal("school_admin: chat.sensitive_terms.read only")
 	}
 	if !got["system_admin"].Has(authz.PermPlatformCrossTenantRead) || !got["system_admin"].Has(authz.PermChatPolicyToggle) {
 		t.Fatal("system_admin permissions")

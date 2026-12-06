@@ -114,7 +114,7 @@
 
 - [x] T045 [P] Mục runbook on-call p1 (`runbook_url` của alert) và bảng alert — file: `docs/11-operations/MONITORING.md` — **Bằng chứng:** MONITORING §5 (bảng alert + runbook `#moderation-p1-unclaimed`)
 - [x] T046 [P] Cập nhật DATABASE_DESIGN §2.12 (cột mới, `school_safety_notifications`), MODERATION §5 (đường dẫn API `/admin/moderation/*`), ghi chú ±10/±20 tin — file: `docs/07-backend/DATABASE_DESIGN.md`, `docs/03-social-multiplayer/MODERATION.md` — **Bằng chứng:** DATABASE_DESIGN §2.12/§2.16 (cột mới, `school_safety_notifications`, ±10 theo MODERATION §5)
-- [ ] T047 [P] Seed local `sm.truongca` [Confirmed] — file: `deploy/keycloak/realm/seed-users.local.json` — **Chưa làm:** `sm.truongca` đã có trong seed identity/Keycloak nhưng chưa có role cấp `moderation.case.lead` (thuộc F012/identity, câu hỏi mở)
+- [x] T047 [P] Seed local `sm.truongca` [Confirmed] — file: `deploy/keycloak/realm/seed-users.local.json` — ~~**Chưa làm:** `sm.truongca` đã có trong seed identity/Keycloak nhưng chưa có role cấp `moderation.case.lead` (thuộc F012/identity, câu hỏi mở)~~ — ✅ 2026-12-07 (F012 T060): seed identity `src/backend/modules/identity/seed/dev.yaml` cấp `sm.truongca` role platform `safety_lead` (= `safety_moderator` + `moderation.case.lead`, có ngày đào tạo); user Keycloak `sm.truongca` đã có trong `deploy/keycloak/realm-eduworld.dev.json` (chỉ realm role `platform_staff`, không đổi, không mật khẩu mới)
 - [x] T048 [P] CHANGELOG — file: `CHANGELOG.md` — **Bằng chứng:** CHANGELOG
 - [ ] T049 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — **Chưa chạy:** cần stack compose (`make up-app`); kịch bản đã phủ bằng 13 test tích hợp
 

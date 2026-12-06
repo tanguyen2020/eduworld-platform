@@ -9,7 +9,7 @@ import { filterFromParams, isPermissionAction, PERMISSION_AUDIT_ACTIONS } from '
 import { endReasonKey } from '../api/loginEvents';
 import { rejectedPermissions } from '../api/roles';
 import { groupByTenant } from '../api/userRoles';
-import { accountKindOf, canHavePortalRole, grantableRoles, grantableScopes, memberTenantsOf, scopeNeedsId, validRange } from './grantableRoles';
+import { accountKindOf, canHavePortalRole, grantableRoles, grantableScopes, memberTenantsOf, needsTrainingDate, scopeNeedsId, validRange } from './grantableRoles';
 
 describe('role editor errors (F059-AC-04)', () => {
   it('422 PERMISSION_NOT_ALLOWED_FOR_SCOPE → the rejected codes', () => {
@@ -79,5 +79,14 @@ describe('audit and login labels (F059-AC-15/16/18)', () => {
   it('end_reason → Vietnamese label key; open session', () => {
     expect(endReasonKey('replaced_by_other_device')).toBe('platform.loginEvents.endReason.replaced_by_other_device');
     expect(endReasonKey(null)).toBe('platform.loginEvents.endReason.open');
+  });
+});
+
+describe('training date of the Safety Team roles (F012-AC-24, F012 T060)', () => {
+  it('safety_moderator and safety_lead need training_completed_at; other roles do not', () => {
+    expect(needsTrainingDate('safety_moderator')).toBe(true);
+    expect(needsTrainingDate('safety_lead')).toBe(true);
+    expect(needsTrainingDate('liveops')).toBe(false);
+    expect(needsTrainingDate(undefined)).toBe(false);
   });
 });

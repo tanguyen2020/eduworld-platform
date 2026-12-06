@@ -198,7 +198,7 @@ export function withAccessMock(backend: MockPortalBackend, state: AccessState = 
       if (!r) return problem(422, 'ROLE_NOT_FOUND');
       const tenant = rec.headers['x-tenant-id'] ?? null;
       if (r.role_scope_kind === 'platform' && (tenant || body.scope_type !== 'platform')) return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'scope_type', code: 'INVALID' }] });
-      if (r.code === 'safety_moderator' && !body.training_completed_at) return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'training_completed_at', code: 'REQUIRED' }] });
+      if ((r.code === 'safety_moderator' || r.code === 'safety_lead') && !body.training_completed_at) return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'training_completed_at', code: 'REQUIRED' }] });
       if (s.userRoles.some((u) => u.user_id === body.user_id && u.role_id === body.role_id && u.tenant_id === tenant)) return problem(409, 'CONFLICT');
       const ur = { user_role_id: `0193a4d2-9200-7000-8000-0000000001${String(s.userRoles.length).padStart(2, '0')}`, user_id: body.user_id, role_id: r.role_id, role_code: r.code, tenant_id: tenant, scope_type: body.scope_type, scope_id: body.scope_id ?? null, valid_from: body.valid_from ?? '2026-11-19T08:00:00Z', valid_to: body.valid_to ?? null, source: 'manual', granted_by: '0193a4d2-1111-7000-8000-000000000003' };
       s.userRoles.push(ur);

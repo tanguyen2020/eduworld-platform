@@ -109,8 +109,8 @@ func (s *safetyEnv) moderator(role string, lead bool) *moderator {
 	s.t.Helper()
 	d := authztest.Platform(role).PrincipalData
 	if lead {
-		d.Grants = append(d.Grants, authz.Grant{Role: "safety_lead", ScopeKind: authz.RoleScopePlatform,
-			Permissions: []authz.Permission{authz.PermModerationCaseLead}})
+		// the shift lead holds the system role safety_lead (safety_moderator + moderation.case.lead, F012 T060), as sm.truongca
+		d.Grants = append(d.Grants, authztest.Platform("safety_lead").Grants...)
 	}
 	sub := "kc-mod-" + uuid.NewString()
 	s.res.Set(sub, d)

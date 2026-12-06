@@ -129,3 +129,24 @@ func TestSafetyModeratorPermissions(t *testing.T) {
 	}
 	t.Fatal("no role safety_moderator")
 }
+
+// F012 T060 (F121 lead operations, AGENTS R20): the shift lead role safety_lead is a platform role with the permissions of
+// safety_moderator plus moderation.case.lead — still nothing outside moderation and no platform.cross_tenant.read.
+func TestSafetyLeadPermissions(t *testing.T) {
+	for _, r := range authz.SystemRoles() {
+		if r.Name != "safety_lead" {
+			continue
+		}
+		if r.ScopeKind != authz.RoleScopePlatform || !r.Has(authz.PermModerationCaseLead) || r.Has(authz.PermPlatformCrossTenantRead) {
+			t.Fatalf("safety_lead = %s %v", r.ScopeKind, r.Permissions)
+		}
+		for _, p := range r.Permissions {
+			if !strings.HasPrefix(string(p), "moderation.") && !slices.Contains([]authz.Permission{authz.PermChatSensitiveTermsRead,
+				authz.PermChatTenantTermsWrite, authz.PermChatTenantCategoryToggle}, p) {
+				t.Errorf("safety_lead holds %s outside moderation", p)
+			}
+		}
+		return
+	}
+	t.Fatal("no role safety_lead")
+}

@@ -29,6 +29,10 @@ func TestCheckGrant(t *testing.T) {
 			g.RoleCode, g.RoleKind, g.ScopeType, g.UserHasHome = "safety_moderator", KindPlatform, ScopePlatform, false
 			return g
 		}, ErrTrainingMissing},
+		"safety_lead without training": {func(g Grant) Grant {
+			g.RoleCode, g.RoleKind, g.ScopeType, g.UserHasHome = "safety_lead", KindPlatform, ScopePlatform, false
+			return g
+		}, ErrTrainingMissing},
 		"validity": {func(g Grant) Grant { g.ValidityOrder = false; return g }, ErrValidity},
 	}
 	for name, c := range cases {
@@ -39,6 +43,10 @@ func TestCheckGrant(t *testing.T) {
 	sm := Grant{RoleCode: "safety_moderator", RoleKind: KindPlatform, ScopeType: ScopePlatform, UserType: "staff", TrainingDone: true, ValidityOrder: true}
 	if err := CheckGrant(sm); err != nil {
 		t.Fatalf("trained safety_moderator: %v", err)
+	}
+	sm.RoleCode = "safety_lead"
+	if err := CheckGrant(sm); err != nil {
+		t.Fatalf("trained safety_lead: %v", err)
 	}
 }
 

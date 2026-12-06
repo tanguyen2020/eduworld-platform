@@ -15,7 +15,7 @@ import { useTenantSchools } from '../api/userRoles';
 import { useCreatePlatformUser, useCreateTenantUser, type PlatformUserCreateRequest, type TenantUserCreateRequest } from '../api/users';
 import { isUuid, LIMITS } from '../limits';
 import { applyFieldErrors, LimitedField, ReasonField } from '../ui';
-import { grantableRoles, TRAINING_REQUIRED_ROLE } from '../user-roles/grantableRoles';
+import { grantableRoles, needsTrainingDate } from '../user-roles/grantableRoles';
 import { SearchSelect } from '@eduworld/ops-ui';
 
 const LOCALES = ['vi-VN', 'en-US'] as const;
@@ -131,7 +131,7 @@ export function CreateUserDialog({ kinds, onClose }: { kinds: readonly CreateKin
                 optionFilterProp="label"
                 loading={platformRoles.isFetching}
                 options={grantableRoles(platformRoles.data ?? [], 'platform')
-                  .filter((r) => r.code !== TRAINING_REQUIRED_ROLE)
+                  .filter((r) => !needsTrainingDate(r.code))
                   .map((r) => ({ value: r.role_id, label: `${r.code} — ${r.name.vi}` }))}
               />
             </Form.Item>

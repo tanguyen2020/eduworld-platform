@@ -1,5 +1,5 @@
 // Package authz holds the role assignment rules of module identity (ADR-0066, ADR-0072, ADR-0081): which
-// scopes a role kind accepts, who may hold portal roles, and the training rule of safety_moderator. The
+// scopes a role kind accepts, who may hold portal roles, and the training rule of the Safety Team roles. The
 // database triggers repeat the user and scope rules as a second layer.
 package authz
 
@@ -23,9 +23,15 @@ var (
 	ErrStudentRole     = errors.New("authz: a student never holds a portal role")
 	ErrPlatformStaff   = errors.New("authz: staff without home tenant hold platform roles only")
 	ErrTenantStaff     = errors.New("authz: staff with a home tenant hold tenant roles only")
-	ErrTrainingMissing = errors.New("authz: safety_moderator requires training_completed_at")
+	ErrTrainingMissing = errors.New("authz: safety_moderator and safety_lead require training_completed_at")
 	ErrValidity        = errors.New("authz: valid_to must be after valid_from")
 )
+
+// NeedsTraining reports a role whose grant requires training_completed_at: the Platform Safety Team roles, which hold
+// moderation.case.* (CHILD_SAFETY §11, F012-AC-24; safety_lead F012 T060).
+func NeedsTraining(roleCode string) bool {
+	return roleCode == "safety_moderator" || roleCode == "safety_lead"
+}
 
 // Grant is a role assignment to validate.
 type Grant struct {
@@ -66,7 +72,7 @@ func CheckGrant(g Grant) error {
 	if g.UserHasHome && g.RoleKind == KindPlatform {
 		return ErrTenantStaff
 	}
-	if g.RoleCode == "safety_moderator" && !g.TrainingDone {
+	if NeedsTraining(g.RoleCode) && !g.TrainingDone {
 		return ErrTrainingMissing
 	}
 	if !g.ValidityOrder {
