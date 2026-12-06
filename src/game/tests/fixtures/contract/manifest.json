@@ -43,7 +43,7 @@
     },
     "openapi/Attempt.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/Attempt",
-      "sha256": "2e2626436132a72299694497fa1024f508468765b806229e217bb17ac310c520"
+      "sha256": "961cec971df96cbcd342181138323166650784dba4013fa0d156f2910507ae74"
     },
     "openapi/ActivityResponseResult.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/ActivityResponseResult",
@@ -143,7 +143,7 @@
     },
     "openapi/ChallengeNextActivity.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/ChallengeNextActivity",
-      "sha256": "d97b18b0c6092f6aa7e162588a468d645d952c3eb67e4895cf7766b533e7e803"
+      "sha256": "72d6073076a120cab936c8475645299348b20f6f69ca3503f0364a42fd99acb8"
     },
     "openapi/Notification.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/Notification",

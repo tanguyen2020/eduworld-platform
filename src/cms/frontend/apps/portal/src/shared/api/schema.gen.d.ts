@@ -8747,8 +8747,9 @@ export interface paths {
         };
         /**
          * Danh sách SIS connection (không trả credential/secret_ref)
-         * @description Quyền `platform.sis_connection.manage` (System Admin lọc bằng `tenant_ids`, audit `cross_tenant.accessed`) hoặc `tenant.sis.read` (chỉ connection
-         *     gắn trường trong scope). Route chỉ có trên gateway nội bộ; không API nào trả `secret_ref`/credential (F011-AC-27).
+         * @description Chỉ quyền platform `platform.sis_connection.manage` (System Admin lọc bằng `tenant_ids`, audit `cross_tenant.accessed`); role tenant
+         *     (kể cả có `tenant.sis.read`) → `403` (least privilege, chốt 2026-12-06). Route chỉ có trên gateway nội bộ; không API nào trả
+         *     `secret_ref`/credential (F011-AC-27).
          */
         get: operations["listSisConnections"];
         put?: never;
@@ -11398,16 +11399,24 @@ export interface components {
          *               "blocks": [
          *                 {
          *                   "type": "paragraph",
-         *                   "text": "Đặt điểm 18 trên tia số."
+         *                   "text": "Đặt quả cân lên đĩa bên phải để cân thăng bằng."
          *                 }
          *               ]
          *             },
-         *             "widget": "number_line",
+         *             "widget": "balance_scale",
          *             "widget_version": "1.0",
          *             "config": {
-         *               "min": 0,
-         *               "max": 30,
-         *               "step": 6
+         *               "left_weights": [
+         *                 5,
+         *                 3
+         *               ],
+         *               "available_weights": [
+         *                 1,
+         *                 2,
+         *                 4,
+         *                 8
+         *               ],
+         *               "max_moves": 6
          *             }
          *           }
          *         }
