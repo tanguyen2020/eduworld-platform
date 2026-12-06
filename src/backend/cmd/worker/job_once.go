@@ -53,12 +53,14 @@ func runJobOnce(ctx context.Context, name string, once bool, d jobOnceDeps, stdo
 		fmt.Fprintf(stderr, "worker: unknown or ambiguous job %q; declared jobs: %s\n", name, strings.Join(reg.JobNames(), ", "))
 		return jobOnceExitBadArgs
 	}
-	n, err := run(tenancy.WithModule(ctx, mod))
+	short := strings.TrimPrefix(name, mod+".")
+	// Same run as one scheduled tick (module.RunJobOnce): platform_job bypasses audited once, only when rows were handled.
+	n, err := module.RunJobOnce(tenancy.WithModule(ctx, mod), mod, short, run)
 	if err != nil {
-		fmt.Fprintf(stderr, "worker: job %s.%s failed: %v\n", mod, name, err)
+		fmt.Fprintf(stderr, "worker: job %s.%s failed: %v\n", mod, short, err)
 		return jobOnceExitFailed
 	}
-	fmt.Fprintf(stdout, "job %s done: count=%d\n", name, n)
+	fmt.Fprintf(stdout, "job %s.%s done: count=%d\n", mod, short, n)
 	return jobOnceExitOK
 }
 

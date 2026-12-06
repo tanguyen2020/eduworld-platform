@@ -147,6 +147,26 @@ func TestSchoolImportJob(t *testing.T) {
 		_, err := get.Get(authztest.Ctx(ctx, authztest.Platform("system_admin")), uuid.New())
 		return err
 	}())
+	// Cross-tenant: the job writes only into the tenant of X-Tenant-Id (another tenant keeps no school of the file),
+	// a job is never readable from a tenant session (its own tenant included) and an unknown id is 404.
+	other := uuid.New()
+	if _, err := e.platform.ExecContext(ctx, `INSERT INTO platform.tenants (tenant_id, created_at, updated_at, code, name, tenant_type, keycloak_org_alias, settings)
+		VALUES ($1, now(), now(), 'pgd-sij-b', 'PGD SIJ B', 'unit', 'pgd-sij-b', '{}')`, other); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(ctx, t, e.platform, `SELECT count(*) FROM org.schools WHERE code LIKE 'sij-%' AND tenant_id <> $1`, tid); n != 0 {
+		t.Fatalf("the import wrote %d schools outside its target tenant", n)
+	}
+	authztest.ExpectDenied(t, func() error {
+		_, err := get.Get(authztest.Ctx(ctx, authztest.Staff(other, "tenant_admin")), dry.ImportID)
+		return err
+	}())
+	authztest.ExpectDenied(t, func() error {
+		_, err := create.Handle(authztest.Ctx(ctx, authztest.Staff(other, "tenant_admin")), command.CreateSchoolImportInput{File: []byte(file)})
+		return err
+	}())
+	authztest.Cover(t, "importSchools", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "getSchoolImport", authztest.CrossTenant, authztest.RoleDenied)
 }
 
 // F011 T039 through the HTTP chain: multipart importSchools (X-Tenant-Id, Idempotency-Key replay) and
