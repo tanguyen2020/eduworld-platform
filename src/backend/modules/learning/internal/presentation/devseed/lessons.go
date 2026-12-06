@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -43,10 +44,13 @@ type LessonFile struct {
 // LessonDoc is a lesson of the file, published before the questions so that a question may point to one of its
 // worked examples: "worked_example_ref": {"content_item_id": "{{lesson:<key>}}", "block_id": "<block id>"} (QUESTION_BANK
 // §2, F063-AC-17). A worked_example block without objective_ids gets the objectives of the lesson (F024-AC-08 asks for
-// one shared with the question). Found again by its title.
+// one shared with the question). Found again by its title. Summary (optional, [DEV], LessonAuthoringInput.summary) is
+// what getLesson shows besides the title — the student Lesson has no blocks, so the worked example overlay of the game
+// reads the steps from it (F063-AC-17).
 type LessonDoc struct {
 	Key            string   `json:"key"`
 	Title          string   `json:"title"`
+	Summary        string   `json:"summary,omitempty"`
 	TopicCode      string   `json:"topic_code"`
 	ObjectiveCodes []string `json:"objective_codes"`
 	CompletionRule string   `json:"completion_rule"`
@@ -75,6 +79,9 @@ type LessonActivity struct {
 	Difficulty     int            `json:"difficulty"`
 	Config         map[string]any `json:"config"`
 }
+
+// maxLearningText is the maxLength of a LearningText (learning.v1.yaml, ADR-0041).
+const maxLearningText = 20000
 
 var (
 	seedKey     = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
@@ -111,6 +118,9 @@ func (f LessonFile) Validate() error {
 		if !seedKey.MatchString(l.Key) || lessons[l.Key] || !strings.HasPrefix(l.Title, "[DEV] ") || l.TopicCode == "" || len(l.ObjectiveCodes) == 0 ||
 			l.CompletionRule == "" || len(l.Blocks) == 0 {
 			return fmt.Errorf("devseed: lesson %q: unique key, [DEV] title, topic_code, objective_codes, completion_rule and blocks required", l.Key)
+		}
+		if l.Summary != "" && (!strings.HasPrefix(l.Summary, "[DEV] ") || utf8.RuneCountInString(l.Summary) > maxLearningText) {
+			return fmt.Errorf("devseed: lesson %q: summary must start with [DEV] and have at most %d characters", l.Key, maxLearningText)
 		}
 		lessons[l.Key] = true
 	}
@@ -272,6 +282,21 @@ func workedExampleObjectives(blocks []any, objectives []string) []any {
 	return out
 }
 
+// lessonBody is the authoring request of a lesson of the file (createLesson / the draft of a new version): the summary
+// only when the file has one, so its hash (converge) is unchanged for a lesson without summary.
+func lessonBody(f LessonFile, l LessonDoc, r curriculumRefs, owner string) map[string]any {
+	body := map[string]any{"title": map[string]any{"vi": l.Title}, "subject_id": r.subject, "grade_level": f.GradeLevel,
+		"curriculum_version_id": r.version, "topic_id": r.topic, "objective_ids": r.objectives, "owner_scope": owner,
+		"content_language": "vi", "completion_rule": l.CompletionRule, "blocks": workedExampleObjectives(l.Blocks, r.objectives)}
+	if l.Summary != "" {
+		body["summary"] = map[string]any{"vi": l.Summary}
+	}
+	if f.AudioExemptReason != "" {
+		body["audio_exempt_reason"] = f.AudioExemptReason
+	}
+	return body
+}
+
 // LessonResult lists what RunLessons found or created.
 type LessonResult struct {
 	SubjectID string
@@ -335,13 +360,7 @@ func RunLessons(ctx context.Context, c Client, m *MediaClient, a Assigner, f Les
 		if err != nil {
 			return out, err
 		}
-		body := map[string]any{"title": map[string]any{"vi": l.Title}, "subject_id": r.subject, "grade_level": f.GradeLevel,
-			"curriculum_version_id": r.version, "topic_id": r.topic, "objective_ids": r.objectives, "owner_scope": c.owner(),
-			"content_language": "vi", "completion_rule": l.CompletionRule, "blocks": workedExampleObjectives(l.Blocks, r.objectives)}
-		if f.AudioExemptReason != "" {
-			body["audio_exempt_reason"] = f.AudioExemptReason
-		}
-		id, err := c.doc(ctx, "lesson", "/cms/learning/lessons", l.Title, body, &out.Published)
+		id, err := c.doc(ctx, "lesson", "/cms/learning/lessons", l.Title, lessonBody(f, l, r, c.owner()), &out.Published)
 		if err != nil {
 			return out, fmt.Errorf("lesson %s: %w", l.Key, err)
 		}

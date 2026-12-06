@@ -42,10 +42,11 @@ func (w *writeCounter) take() []string {
 }
 
 // LOCAL_DEVELOPMENT §5, seed/README.md (re-run semantics) — the stack of 2026-12-06: the player content was seeded while
-// question devseed-pl-f1 had no worked_example_ref, and the quiz pins its version 1. Running the seed again with the file
-// of today converges through the content workflow: exactly one new published version of the question (from version 1,
-// marked with the hash of the seed body) and one of the quiz that pins it (the release pointer moves, version 1 stays
-// published — R11, ADR-0043); nothing else is written. An attempt started before keeps version 1 (no worked example
+// question devseed-pl-f1 had no worked_example_ref and the lesson worked-mul7 no summary, and the quiz pins version 1 of
+// the question. Running the seed again with the file of today converges through the content workflow: exactly one new
+// published version of the question (from version 1, marked with the hash of the seed body), one of the quiz that pins
+// it and one of the lesson (the release pointer moves, version 1 stays published — R11, ADR-0043); nothing else is
+// written. The student getLesson of the worked example then has the summary that states the steps (F063-AC-17). An attempt started before keeps version 1 (no worked example
 // after a wrong answer, CONTENT_MODEL §5.2), an attempt started after gets the lesson of the worked example (F063-AC-17).
 // A third run writes nothing.
 func TestDevSeedConverges(t *testing.T) {
@@ -69,6 +70,10 @@ func TestDevSeedConverges(t *testing.T) {
 		t.Fatalf("%s has no worked_example_ref in the seed file", changed)
 	}
 	delete(old.Questions[i].Body, "worked_example_ref")
+	if len(old.Lessons) != 1 || old.Lessons[0].Summary == "" {
+		t.Fatalf("lesson worked-mul7 has no summary in the seed file: %+v", old.Lessons)
+	}
+	old.Lessons[0].Summary = ""
 
 	wc := &writeCounter{base: c.srv.Client().Transport}
 	cl := devseed.Client{BaseURL: c.srv.URL + "/api/v1", HTTP: &http.Client{Transport: wc}, Author: c.tokens[cmNoidung], Reviewer: c.tokens[cmDuyet],
@@ -92,9 +97,12 @@ func TestDevSeedConverges(t *testing.T) {
 		t.Fatal(err)
 	}
 	writes := wc.take()
-	if second.Published != 2 || len(writes) != 10 || !slices.Contains(writes, "POST /cms/learning/questions/"+question+"/versions") ||
-		!slices.Contains(writes, "POST /cms/learning/activities/"+quiz+"/versions") {
-		t.Fatalf("second run: published %d (want 2: the question and the quiz), writes %v", second.Published, writes)
+	if second.Published != 3 || len(writes) != 15 || !slices.Contains(writes, "POST /cms/learning/questions/"+question+"/versions") ||
+		!slices.Contains(writes, "POST /cms/learning/activities/"+quiz+"/versions") || !slices.Contains(writes, "POST /cms/learning/lessons/"+lesson+"/versions") {
+		t.Fatalf("second run: published %d (want 3: the question, the quiz and the lesson), writes %v", second.Published, writes)
+	}
+	if second.Lessons["worked-mul7"].String() != lesson {
+		t.Fatalf("lesson worked-mul7: %s ≠ %s", second.Lessons["worked-mul7"], lesson)
 	}
 	for k, id := range first.Activities {
 		if second.Activities[k] != id {
@@ -106,7 +114,7 @@ func TestDevSeedConverges(t *testing.T) {
 			t.Fatalf("question %s: version %s → %s", k, vs[0], second.Versions[k][0])
 		}
 	}
-	for _, it := range []struct{ typ, id string }{{"question", question}, {"activity", quiz}} {
+	for _, it := range []struct{ typ, id string }{{"question", question}, {"activity", quiz}, {"lesson", lesson}} {
 		h := must(t, c.do(t, http.MethodGet, "/cms/learning/content/"+it.typ+"/"+it.id+"/versions", cmNoidung, nil, nil), http.StatusOK, it.typ+" versions")
 		vs := h.items("data")
 		if h.str("current_version") != "2" || len(vs) != 2 {
@@ -130,6 +138,10 @@ func TestDevSeedConverges(t *testing.T) {
 	after := must(t, c.start(t, hsAn, quiz, nil, nil), http.StatusCreated, "start after the change").str("attempt_id")
 	if r := must(t, c.answer(t, hsAn, after, 1, map[string]any{"option_id": "o_f1a"}, nil), http.StatusOK, "wrong answer, v2"); r.str("feedback", "worked_example_ref") != lesson {
 		t.Fatalf("attempt started after the change: want worked_example_ref %s: %s", lesson, r.raw)
+	}
+	if l := must(t, c.do(t, http.MethodGet, "/learning/lessons/"+lesson, hsAn, nil, nil), http.StatusOK, "student lesson v2"); l.str("version") != "2" ||
+		l.str("summary", "vi") != f.Lessons[0].Summary {
+		t.Fatalf("student lesson after the change: want version 2 with the summary: %s", l.raw)
 	}
 
 	third, err := devseed.RunLessons(ctx, cl, nil, as, f)

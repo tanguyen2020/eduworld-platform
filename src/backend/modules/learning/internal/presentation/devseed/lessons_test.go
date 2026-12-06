@@ -330,3 +330,56 @@ func TestMediaClientUploadsOnceAndWaits(t *testing.T) {
 		t.Fatalf("missing variant not reported: %v", err)
 	}
 }
+
+// F063-AC-17 (the "Xem ví dụ giải từng bước" overlay reads getLesson, whose Lesson has a summary but no blocks): the
+// summary of a lesson of the file goes into the authoring request (LessonAuthoringInput.summary, a LearningText); it is
+// part of the seed hash and of the legacy view, so a lesson published without it gets exactly one new version (converge)
+// and the version that has it is kept.
+func TestLessonBodySummary(t *testing.T) {
+	f := LessonFile{GradeLevel: 3, AudioExemptReason: "r"}
+	r := curriculumRefs{version: "cv", subject: "s", topic: "t", objectives: []string{"o1"}}
+	l := LessonDoc{Key: "l1", Title: "[DEV] L", TopicCode: "T", ObjectiveCodes: []string{"O"}, CompletionRule: "view_only",
+		Blocks: []any{map[string]any{"kind": "worked_example", "id": "we_a"}}}
+	without := lessonBody(f, l, r, "platform")
+	if _, ok := without["summary"]; ok {
+		t.Fatalf("a lesson without summary sends one: %v", without)
+	}
+	l.Summary = "[DEV] 7 × 7 = 49, thêm một lần 7: 49 + 7 = 56."
+	with := lessonBody(f, l, r, "platform")
+	if s, _ := with["summary"].(map[string]any); s["vi"] != l.Summary || with["audio_exempt_reason"] != "r" || with["completion_rule"] != "view_only" {
+		t.Fatalf("lesson body: %v", with)
+	}
+	h1, _ := ContentHash(without)
+	h2, _ := ContentHash(with)
+	if h1 == h2 {
+		t.Fatal("the summary is not part of the seed hash")
+	}
+	legacy := authoredDoc(with)
+	published := normalizeJSON(map[string]any{"title": map[string]any{"vi": l.Title}, "completion_rule": "view_only", "blocks": with["blocks"]})
+	if covers(published, legacy) {
+		t.Fatal("a version without the summary is taken for the seed")
+	}
+	published.(map[string]any)["summary"] = map[string]any{"vi": l.Summary}
+	if !covers(published, legacy) {
+		t.Fatalf("the version with the summary differs from the seed: %v vs %v", published, legacy)
+	}
+}
+
+// LessonAuthoringInput.summary is a LearningText (vi maxLength 20000) shown to students: [DEV] like the title.
+func TestLessonSummaryValidate(t *testing.T) {
+	f := LessonFile{CurriculumCode: "C", SubjectCode: "math", GradeLevel: 3, TenantCodes: []string{"t"},
+		Lessons: []LessonDoc{{Key: "l1", Title: "[DEV] L", Summary: "[DEV] S", TopicCode: "T", ObjectiveCodes: []string{"O"}, CompletionRule: "view_only",
+			Blocks: []any{map[string]any{"kind": "worked_example", "id": "we_a"}}}},
+		Activities: []LessonActivity{{Key: "a", ActivityType: "quiz", TopicCode: "T", ObjectiveCodes: []string{"O"}, Title: "[DEV] A", Config: map[string]any{}}}}
+	if err := f.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for name, s := range map[string]string{"not [DEV]": "S", "too long": "[DEV] " + strings.Repeat("ạ", 20000)} {
+		g := f
+		g.Lessons = slices.Clone(f.Lessons)
+		g.Lessons[0].Summary = s
+		if g.Validate() == nil {
+			t.Errorf("summary %s accepted", name)
+		}
+	}
+}

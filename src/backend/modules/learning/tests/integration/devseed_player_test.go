@@ -80,7 +80,8 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 		r.str("feedback", "worked_example_ref") != lesson {
 		t.Fatalf("option feedback with the worked example %s: %s", lesson, r.raw)
 	}
-	if l := must(t, c.do(t, http.MethodGet, "/learning/lessons/"+lesson, hsAn, nil, nil), http.StatusOK, "student lesson"); l.str("title", "vi") != f.Lessons[0].Title && l.str("title") != f.Lessons[0].Title {
+	if l := must(t, c.do(t, http.MethodGet, "/learning/lessons/"+lesson, hsAn, nil, nil), http.StatusOK, "student lesson"); (l.str("title", "vi") != f.Lessons[0].Title && l.str("title") != f.Lessons[0].Title) ||
+		l.str("summary", "vi") != f.Lessons[0].Summary || strings.Contains(l.raw, "\"blocks\"") {
 		t.Fatalf("student lesson: %s", l.raw)
 	}
 	ex := must(t, c.start(t, hsAn, first.Activities["all-types"].String(), nil, nil), http.StatusCreated, "start all types")

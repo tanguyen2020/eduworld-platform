@@ -92,6 +92,10 @@ func TestPlayerSeedFilesValid(t *testing.T) {
 	}) {
 		t.Fatalf("lesson %s has no worked_example block %v", f.Lessons[0].Key, ref["block_id"])
 	}
+	// getLesson has no blocks: until the steps reach the student, the summary states them in plain text ([DEV]).
+	if s := f.Lessons[0].Summary; !strings.HasPrefix(s, "[DEV] ") || !strings.Contains(s, "49 + 7 = 56") || !strings.Contains(s, "7 × 8 = 56") {
+		t.Fatalf("lesson %s summary must state the steps: %q", f.Lessons[0].Key, s)
+	}
 	types := []string{}
 	for _, key := range activityQuestions(t, acts["all-types"]) {
 		types = append(types, questions[key]["type"].(string))
