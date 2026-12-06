@@ -10,7 +10,6 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { registerUnsavedChanges } from '../../../session/unsavedChangesGuard';
-import { useMe } from '../../../shared/api/hooks/useMe';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { useIdempotentMutation } from '../../../shared/api/useIdempotentMutation';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -24,6 +23,7 @@ import { PublishDialog } from '../release/PublishDialog';
 import { useRelease } from '../release/useRelease';
 import { ReviewFieldComments } from '../review/ReviewFieldComments';
 import { useContentAccess } from '../shared/access';
+import { useAuthorship } from '../shared/authorship';
 import { AssignedBadge } from '../shared/AssignedBadge';
 import { CONTENT_AUTOSAVE_DEBOUNCE_MS, CONTENT_AUTOSAVE_INTERVAL_MS, EDITOR_MIN_WIDTH_QUERY, LIMITS } from '../shared/config';
 import { CONTENT_TYPES } from '../shared/contentTypes';
@@ -82,7 +82,7 @@ function DocumentEditorForm<S>({ type, id, title, empty, fromServer, toBody, blo
   const navigate = useNavigate();
   const access = useContentAccess();
   const wide = useMediaQuery(EDITOR_MIN_WIDTH_QUERY);
-  const me = useMe();
+  const authorship = useAuthorship(server?.author_id);
   const dapi = useDocumentApi(type);
   const { transition } = useWorkflow();
   const { newDraft } = useRelease();
@@ -205,8 +205,8 @@ function DocumentEditorForm<S>({ type, id, title, empty, fromServer, toBody, blo
           version: server?.version ?? 1,
           saveState: autosave.state,
           lastSavedAt: autosave.lastSavedAt,
-          can: { write: access.question.write, review: access.question.review, publish: access.question.publish },
-          isAuthor: !!server?.author_id && server.author_id === me.data?.user_id,
+          can: { write: access.question.write, review: access.question.review && authorship.mayReview, publish: access.question.publish },
+          isAuthor: authorship.isAuthor,
           readOnly: !wide || assigned,
           blockers: [...local, ...errorBlockers],
           busy,

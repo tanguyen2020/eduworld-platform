@@ -20,6 +20,8 @@ export interface RenderPublishingOptions {
   disabledMenus?: string[];
   width?: number;
   setup?: (m: MockPublishing) => void;
+  /** Runs on the shell MOCK backend before the first render (per-test overrides, e.g. holding an answer). */
+  before?: (backend: MockPortalBackend) => void;
 }
 
 export async function renderPublishing(url: string, opts: RenderPublishingOptions = {}) {
@@ -29,6 +31,7 @@ export async function renderPublishing(url: string, opts: RenderPublishingOption
   backend.disabledMenus = opts.disabledMenus ?? [];
   const mock = new MockPublishing(backend);
   opts.setup?.(mock);
+  opts.before?.(backend);
   if (opts.width) setViewportWidth(opts.width);
   const r = await renderPortal({ url, backend });
   return { ...r, mock };

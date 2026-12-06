@@ -24,7 +24,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAutosave } from '@eduworld/ops-ui/content';
 import { registerUnsavedChanges } from '../../../session/unsavedChangesGuard';
-import { useMe } from '../../../shared/api/hooks/useMe';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { useIdempotentMutation } from '../../../shared/api/useIdempotentMutation';
 import { RegradeEntryButton } from '../regrade/RegradeEntryButton';
@@ -35,6 +34,7 @@ import { useMediaQuery } from '../../../shell/useMediaQuery';
 import { MediaPicker } from '../media/MediaPicker';
 import { ReviewFieldComments } from '../review/ReviewFieldComments';
 import { gateQuestionAction, useContentAccess } from '../shared/access';
+import { useAuthorship } from '../shared/authorship';
 import { AssignedBadge } from '../shared/AssignedBadge';
 import { ASSETS_PER_VERSION_MAX, CONTENT_AUTOSAVE_DEBOUNCE_MS, CONTENT_AUTOSAVE_INTERVAL_MS, EDITOR_MIN_WIDTH_QUERY, LIMITS } from '../shared/config';
 import { audioGate, mediaGate, mediaRefs, originalMissing, serverGates, translationPartial, type Gate } from '../shared/gates';
@@ -99,7 +99,7 @@ function QuestionEditorForm({ questionId, server, etag, reload }: { questionId?:
   const navigate = useNavigate();
   const access = useContentAccess();
   const wide = useMediaQuery(EDITOR_MIN_WIDTH_QUERY);
-  const me = useMe();
+  const authorship = useAuthorship(server?.author_id);
   const qapi = useQuestionApi();
   const { transition, publish } = useWorkflow();
   const initial = useMemo<EditorState>(() => (server ? fromAuthoring(server) : { draft: newQuestionDraft('single_choice'), meta: { content_language: 'vi' } }), [server]);
@@ -268,8 +268,8 @@ function QuestionEditorForm({ questionId, server, etag, reload }: { questionId?:
           version: server?.version ?? 1,
           saveState: autosave.state,
           lastSavedAt: autosave.lastSavedAt,
-          can: { write: access.question.write, review: access.question.review, publish: access.question.publish },
-          isAuthor: !!server?.author_id && server.author_id === me.data?.user_id,
+          can: { write: access.question.write, review: access.question.review && authorship.mayReview, publish: access.question.publish },
+          isAuthor: authorship.isAuthor,
           readOnly: !wide || assigned,
           blockers,
           warnings,

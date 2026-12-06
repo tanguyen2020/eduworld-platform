@@ -904,6 +904,7 @@ sequenceDiagram
 - **ReviewTask**: `task_id`, `tenant_id` (NULL với lane platform), `content_type`, `content_version_id`, `review_lane` (`tenant` | `platform_learning` | `platform_game`), `assignee_scope`, `assignee_id?`, `status`, `due_at`, `comments[]` (gắn field path).
 - Hàng đợi review lọc theo lane, tenant và scope reviewer. Reviewer tenant không bao giờ thấy task lane platform hay task của tenant khác. Task chờ quá `content_review_sla_days` = 3 ngày hiển thị cảnh báo; `due_at` = thời điểm gửi duyệt + `content_review_sla_days`.
 - Duyệt hàng loạt tối đa `content_review_bulk_max` = 50 item mỗi lần; mỗi item gọi riêng với `Idempotency-Key` riêng và vẫn kiểm tra reviewer ≠ author.
+- Nút "Duyệt"/"Từ chối" của workspace B (trình soạn câu hỏi, activity, bộ câu hỏi, bài học, blueprint và trang task duyệt) **ẩn với tác giả của version**: so `author_id` với `user_id` của `getMe`. Khi `getMe` chưa trả về hoặc lỗi thì chưa biết người dùng là ai nên hai nút không hiện (không hiện rồi mới ẩn); thông báo "Bạn là tác giả…" chỉ hiện khi đã biết. Chỉ là hiển thị: backend vẫn từ chối quyết định của tác giả (`403`).
 - System Admin (phạm vi platform, bộ lọc tenant ở header) mở task lane `tenant` **cho đúng tenant của task**: trang task đọc version, diff, preview và gửi quyết định (duyệt từng item hoặc hàng loạt) với `X-Tenant-Id` = `tenant_id` của task (R20: thao tác ghi của System Admin luôn có một tenant đích); tenant user luôn dùng tenant của phiên (2026-11-28, E2E F058 T040).
 - Khóa sửa đồng thời và autosave: §1.4.
 

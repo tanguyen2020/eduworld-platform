@@ -2,21 +2,22 @@
 // version students get now (or the previous version for a first publication) and the student preview of the version
 // under review; "Duyệt" (with the audio-exemption acknowledgement when the version has one) and "Từ chối" (reason
 // required + per-field comments sent as `field_comments[]` — JSON pointer path, ≤ 50, OQ F054-1). Comments of an
-// earlier rejection of the same version are shown above. The author of the version gets no decision buttons (the
-// server refuses anyway: reviewer ≠ author). Deciding works on every breakpoint; the diff needs ≥ 1024 px.
+// earlier rejection of the same version are shown above. The author of the version gets no decision buttons, and nobody
+// gets them before the principal (getMe) has answered (useAuthorship; the server refuses anyway: reviewer ≠ author).
+// Deciding works on every breakpoint; the diff needs ≥ 1024 px.
 import { DomainTag, PageHeader } from '@eduworld/ops-ui';
 import { Alert, AutoComplete, App as AntApp, Button, Card, Checkbox, Flex, Form, Input, Modal, Result, Skeleton, Space, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { ActionGate } from '../../../permissions/ActionGate';
-import { useMe } from '../../../shared/api/hooks/useMe';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { PreviewPanel } from '../preview/PreviewPanel';
 import { useVersionDetail, useVersions, type ItemRef } from '../release/useRelease';
 import { VersionDiffView } from '../release/VersionDiffView';
 import { useContentAccess } from '../shared/access';
+import { useAuthorship } from '../shared/authorship';
 import { CONTENT_TYPES } from '../shared/contentTypes';
 import { FIELDS, LIMITS } from '../shared/fieldSchemas';
 import { ReviewFieldComments } from './ReviewFieldComments';
@@ -33,8 +34,8 @@ export function ReviewTaskPage({ item, version }: { item: ItemRef; version: numb
   const navigate = useNavigate();
   const { message } = AntApp.useApp();
   const access = useContentAccess();
-  const me = useMe();
   const detail = useVersionDetail(item, version);
+  const authorship = useAuthorship(detail.data?.data.author_id);
   const history = useVersions(item);
   const decision = useReviewDecision();
   const [ack, setAck] = useState(false);
@@ -46,9 +47,8 @@ export function ReviewTaskPage({ item, version }: { item: ItemRef; version: numb
   const v = detail.data.data;
   const current = history.data?.current_version;
   const against = current !== undefined && current !== version ? current : version > 1 ? version - 1 : undefined;
-  const isAuthor = !!v.author_id && v.author_id === me.data?.user_id;
   const exemption = v.audio_exempt_reason;
-  const canDecide = v.status === 'in_review' && access.question.review && !isAuthor;
+  const canDecide = v.status === 'in_review' && access.question.review && authorship.mayReview;
   const back = () => navigate('../../../', { relative: 'path' });
   const lang = v.content_language === 'en' ? 'en' : 'vi';
   // suggestions for the field pointer: the top-level fields of the version under review (free text stays allowed)
@@ -69,7 +69,7 @@ export function ReviewTaskPage({ item, version }: { item: ItemRef; version: numb
   return (
     <Flex vertical gap="middle" data-testid="review-task">
       <PageHeader title={t('content_studio.review.taskTitle', { type: t(`content_studio.contentTypeInline.${item.contentType}`), version })} extra={<DomainTag kind="content_status" value={v.status} />} />
-      {isAuthor && <Alert type="info" showIcon message={t('content_studio.review.ownContent')} />}
+      {authorship.isAuthor && <Alert type="info" showIcon message={t('content_studio.review.ownContent')} />}
       <ReviewFieldComments item={item} version={version} />
       {decision.error ? <ProblemMessage error={decision.error} /> : null}
       {canDecide && (

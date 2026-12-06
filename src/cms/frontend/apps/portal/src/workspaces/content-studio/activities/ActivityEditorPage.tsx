@@ -26,7 +26,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { registerUnsavedChanges } from '../../../session/unsavedChangesGuard';
-import { useMe } from '../../../shared/api/hooks/useMe';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { useIdempotentMutation } from '../../../shared/api/useIdempotentMutation';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
@@ -41,6 +40,7 @@ import { PublishDialog } from '../release/PublishDialog';
 import { useRelease } from '../release/useRelease';
 import { ReviewFieldComments } from '../review/ReviewFieldComments';
 import { useContentAccess } from '../shared/access';
+import { useAuthorship } from '../shared/authorship';
 import { AssignedBadge } from '../shared/AssignedBadge';
 import { CONTENT_AUTOSAVE_DEBOUNCE_MS, CONTENT_AUTOSAVE_INTERVAL_MS, EDITOR_MIN_WIDTH_QUERY, LIMITS } from '../shared/config';
 import { CONTENT_TYPES } from '../shared/contentTypes';
@@ -112,7 +112,7 @@ function ActivityForm({ id, type, server, etag, reload }: { id?: string; type: A
   const navigate = useNavigate();
   const access = useContentAccess();
   const wide = useMediaQuery(EDITOR_MIN_WIDTH_QUERY);
-  const me = useMe();
+  const authorship = useAuthorship(server?.author_id);
   const types = useActivityTypes();
   const api = useActivityApi();
   const { transition } = useWorkflow();
@@ -303,8 +303,8 @@ function ActivityForm({ id, type, server, etag, reload }: { id?: string; type: A
           version: server?.version ?? 1,
           saveState: autosave.state,
           lastSavedAt: autosave.lastSavedAt,
-          can: { write: access.activity.write, review: access.activity.review, publish: access.activity.publish && !preview },
-          isAuthor: !!server?.author_id && server.author_id === me.data?.user_id,
+          can: { write: access.activity.write, review: access.activity.review && authorship.mayReview, publish: access.activity.publish && !preview },
+          isAuthor: authorship.isAuthor,
           readOnly: !wide || assigned,
           blockers: [...local, ...submitGates, ...errorBlockers],
           busy,
