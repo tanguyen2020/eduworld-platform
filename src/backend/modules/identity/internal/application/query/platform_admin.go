@@ -216,6 +216,7 @@ type TenantAssignmentItem struct {
 	ResourceType string    `json:"resource_type"`
 	ResourceID   uuid.UUID `json:"resource_id"`
 	TenantID     uuid.UUID `json:"tenant_id"`
+	TenantName   string    `json:"tenant_name,omitempty"`
 	AssignedBy   uuid.UUID `json:"assigned_by"`
 	AssignedAt   time.Time `json:"assigned_at"`
 }
@@ -244,11 +245,25 @@ func (q PlatformAdmin) ListTenantAssignments(ctx context.Context, in Assignments
 		return out, err
 	}
 	out = AssignmentsPage{Data: []TenantAssignmentItem{}, Page: page.Info{Limit: limit, HasMore: res.HasMore, NextCursor: res.NextCursor}}
+	var tenants []uuid.UUID
 	for _, a := range res.Data {
 		if a.Active {
 			out.Data = append(out.Data, TenantAssignmentItem{ResourceType: a.ResourceType, ResourceID: a.ResourceID, TenantID: a.TenantID,
 				AssignedBy: a.AssignedBy, AssignedAt: a.AssignedAt})
+			tenants = append(tenants, a.TenantID)
 		}
+	}
+	if len(tenants) == 0 {
+		return out, nil
+	}
+	// tenant_name from identity's own platform.tenants, one lookup per page (R13: never the owner's database); a
+	// tenant without a live row keeps it absent.
+	names, err := q.Model.TenantNames(pctx, tenants)
+	if err != nil {
+		return out, err
+	}
+	for i := range out.Data {
+		out.Data[i].TenantName = names[out.Data[i].TenantID]
 	}
 	return out, nil
 }

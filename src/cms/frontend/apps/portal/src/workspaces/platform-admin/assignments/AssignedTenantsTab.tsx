@@ -1,7 +1,8 @@
 // Tab "Tenant được gán" (F057 T021, F057-AC-05/06): listTenantAssignments of one platform record (cursor), button
 // "Gán cho tenant" (AssignToTenantsDialog) and per-tenant "Gỡ gán" after a confirmation stating that learning history
 // and assigned work are kept (ADMIN_PORTAL §9), then unassignFromTenants (optional reason ≤ 500, Idempotency-Key); the
-// checkbox "Bỏ luôn quy tắc gán mặc định" sends `remove_default: true` (OQ F045-9, F057 T054).
+// checkbox "Bỏ luôn quy tắc gán mặc định" sends `remove_default: true` (OQ F045-9, F057 T054). The Tenant column shows
+// `tenant_name` (filled by module identity); without one a short IdLabel ("Đơn vị #a1b2c3"), never the raw UUID.
 // Exported for the record pages of workspaces A/B.
 import { App as AntApp, Button, Checkbox, Space, Table, Typography } from 'antd';
 import { EmptyState, ListToolbar } from '@eduworld/ops-ui';
@@ -16,6 +17,7 @@ import type { ResourceType } from '../api/common';
 import { LIMITS } from '../limits';
 import { formatTime, useLargeScreen } from '../ui';
 import { AssignToTenantsDialog } from '../../../shared/assignments/AssignToTenantsDialog';
+import { IdLabel, idTail } from '../../../shared/ui/IdLabel';
 
 export function AssignedTenantsTab({ resourceType, resourceId }: { resourceType: ResourceType; resourceId: string }) {
   const { t } = useTranslation();
@@ -28,7 +30,7 @@ export function AssignedTenantsTab({ resourceType, resourceId }: { resourceType:
   const [removeDefault, setRemoveDefault] = useState(false);
 
   const columns: ColumnsType<TenantAssignment> = [
-    { key: 'tenant', title: t('platform.common.tenant'), render: (_, r) => r.tenant_name ?? r.tenant_id },
+    { key: 'tenant', title: t('platform.common.tenant'), render: (_, r) => r.tenant_name ?? <IdLabel kind="tenant" id={r.tenant_id} /> },
     { key: 'assigned_at', title: t('platform.assign.assignedAt'), render: (_, r) => formatTime(r.assigned_at) },
   ];
   if (large) {
@@ -66,7 +68,7 @@ export function AssignedTenantsTab({ resourceType, resourceId }: { resourceType:
       <AssignToTenantsDialog resourceType={resourceType} resourceId={resourceId} open={assignOpen} onClose={() => setAssignOpen(false)} />
       <ReasonDialog
         open={!!removing}
-        title={removing ? t('platform.assign.unassignTitle', { name: removing.tenant_name ?? removing.tenant_id }) : ''}
+        title={removing ? t('platform.assign.unassignTitle', { name: removing.tenant_name ?? t('shell.ids.tenant', { id: idTail(removing.tenant_id) }) }) : ''}
         description={
           <Space direction="vertical" size="small">
             <span>{t('platform.assign.unassignContent')}</span>

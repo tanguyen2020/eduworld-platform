@@ -77,12 +77,32 @@ describe('Gán cho tenant (F057-AC-05)', () => {
   });
 });
 
+describe('Cột Tenant của "Tenant được gán" (F057-AC-05, F145 live run)', () => {
+  it('shows the tenant name from listTenantAssignments; without tenant_name a short label, never the raw UUID', async () => {
+    const GONE = '0193a4d2-0000-7000-8000-0000000c0ffe'; // no live tenant row: the backend omits tenant_name
+    const state = (await import('../../../test/platform-backend')).platformState();
+    state.assignments.set(`question_set:${IDS.questionSet}`, [
+      { tenant_id: TENANTS.thDemoA.tenant_id, assigned_at: '2026-11-19T08:00:00Z' },
+      { tenant_id: GONE, assigned_at: '2026-11-19T08:00:00Z' },
+    ]);
+    const { user } = await renderPlatform(URL_, { state });
+    const tab = (await screen.findByText('TH Demo A')).closest('section')!; // the "Tenant được gán" region
+    expect(tab).toHaveAttribute('aria-label', 'Tenant được gán');
+    expect(within(tab).queryByText(TENANTS.thDemoA.tenant_id)).toBeNull();
+    const fallback = within(tab).getByText('Đơn vị #0c0ffe');
+    expect(within(tab).queryByText(GONE)).toBeNull();
+    // the confirmation names the tenant the same way
+    await user.click(within(fallback.closest('tr')!).getByRole('button', { name: 'Gỡ gán' }));
+    expect(await screen.findByText('Gỡ gán khỏi Đơn vị #0c0ffe?')).toBeInTheDocument();
+  });
+});
+
 describe('Gỡ gán (F057-AC-06)', () => {
   it('confirmation states learning history is kept, then unassignFromTenants with reason + Idempotency-Key', async () => {
     const state = (await import('../../../test/platform-backend')).platformState();
     state.assignments.set(`question_set:${IDS.questionSet}`, [
-      { tenant_id: TENANTS.thDemoA.tenant_id, tenant_name: 'TH Demo A', assigned_at: '2026-11-19T08:00:00Z' },
-      { tenant_id: TENANTS.pgdDemo.tenant_id, tenant_name: 'Phòng GD Demo', assigned_at: '2026-11-19T08:00:00Z' },
+      { tenant_id: TENANTS.thDemoA.tenant_id, assigned_at: '2026-11-19T08:00:00Z' },
+      { tenant_id: TENANTS.pgdDemo.tenant_id, assigned_at: '2026-11-19T08:00:00Z' },
     ]);
     const { backend, user } = await renderPlatform(URL_, { state });
     const row = (await screen.findByText('Phòng GD Demo')).closest('tr')!;

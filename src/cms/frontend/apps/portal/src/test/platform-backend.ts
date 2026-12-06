@@ -66,7 +66,8 @@ export interface PlatformState {
   /** Page size the mock uses for listTenants (to exercise cursor paging). */
   tenantPageSize: number;
   versions: Map<string, number>;
-  assignments: Map<string, { tenant_id: string; tenant_name: string; assigned_at: string }[]>;
+  /** Active assignments per `resource_type:resource_id`; tenant_name is resolved on read like module identity does. */
+  assignments: Map<string, { tenant_id: string; assigned_at: string }[]>;
   cloneFinal: 'succeeded' | 'partially_failed' | 'failed';
   clonePolls: number;
   trash: Record<string, unknown>[];
@@ -181,15 +182,20 @@ export function withPlatformMock(backend: MockPortalBackend, state: PlatformStat
     // assignments
     const aKey = (rt: unknown, id: unknown) => `${rt}:${id}`;
     if (route === 'GET /admin/tenant-assignments') {
-      const data = (s.assignments.get(aKey(q.get('resource_type'), q.get('resource_id'))) ?? []).map((a) => ({ ...a, resource_type: q.get('resource_type'), resource_id: q.get('resource_id') }));
+      // Like module identity: tenant_name from its own tenants (one lookup per page), absent for a tenant it has no live row of.
+      const data = (s.assignments.get(aKey(q.get('resource_type'), q.get('resource_id'))) ?? []).map((a) => {
+        const name = s.tenants.find((t) => t.tenant_id === a.tenant_id)?.name;
+        return { ...a, ...(name ? { tenant_name: name } : {}), resource_type: q.get('resource_type'), resource_id: q.get('resource_id') };
+      });
       return json(200, { data, page: { has_more: false, limit: 50 } });
     }
     if (route === 'POST /admin/tenant-assignments') {
       const k = aKey(body.resource_type, body.resource_id);
       const ids = body.apply_to_all_tenants ? s.tenants.map((t) => t.tenant_id) : ((body.tenant_ids as string[]) ?? []);
       const list = s.assignments.get(k) ?? [];
-      for (const id of ids) if (!list.some((a) => a.tenant_id === id)) list.push({ tenant_id: id, tenant_name: s.tenants.find((t) => t.tenant_id === id)?.name ?? id, assigned_at: '2026-11-19T08:00:00Z' });
+      for (const id of ids) if (!list.some((a) => a.tenant_id === id)) list.push({ tenant_id: id, assigned_at: '2026-11-19T08:00:00Z' });
       s.assignments.set(k, list);
+      // assignToTenants answers without tenant_name (as the backend does); the portal refreshes the list instead.
       return json(200, { data: list.map((a) => ({ ...a, resource_type: body.resource_type, resource_id: body.resource_id })) });
     }
     if (route === 'DELETE /admin/tenant-assignments') {

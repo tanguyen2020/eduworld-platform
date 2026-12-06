@@ -54,6 +54,33 @@ func (m PlatformAdminModel) ActiveTenantIDs(ctx context.Context) (out []uuid.UUI
 	return out, err
 }
 
+// TenantNames implements read.PlatformAdminReadModel: one query for the tenants of a page (no N+1).
+func (m PlatformAdminModel) TenantNames(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]string, error) {
+	out := make(map[uuid.UUID]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	err := m.tx(ctx, func(tx *sql.Tx) error {
+		// tenancyguard:ok platform.tenants is global (G): the names of the listed live tenants (System Admin)
+		rows, err := tx.QueryContext(ctx, `SELECT tenant_id, name FROM platform.tenants
+			WHERE tenant_id = ANY($1::uuid[]) AND deleted_at IS NULL`, uuidList(ids))
+		if err != nil {
+			return fmt.Errorf("tenant names: %w", err)
+		}
+		defer func() { _ = rows.Close() }()
+		for rows.Next() {
+			var id uuid.UUID
+			var name string
+			if err := rows.Scan(&id, &name); err != nil {
+				return err
+			}
+			out[id] = name
+		}
+		return rows.Err()
+	})
+	return out, err
+}
+
 func sagaSteps(ctx context.Context, tx *sql.Tx, sagaID uuid.UUID) ([]read.SagaStepView, error) {
 	// tenancyguard:ok platform.saga_steps is global (G), keyed by its saga
 	rows, err := tx.QueryContext(ctx, `SELECT step_no, service, action, status, response, coalesce(error, '')

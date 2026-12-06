@@ -106,8 +106,9 @@ func TestPlatformAdminAssignments(t *testing.T) {
 	authztest.Cover(t, "assignToTenants", authztest.RoleDenied)
 
 	// listTenantAssignments from the owning module.
+	// tenant_name: the name of the tenant from identity's platform.tenants (seedTenant names it after its code).
 	if r = p.do(t, "GET", "/admin/tenant-assignments?resource_type=question_set&resource_id="+qs.String(), sa, nil, nil); r.status != 200 ||
-		len(r.body["data"].([]any)) != 1 {
+		len(r.body["data"].([]any)) != 1 || r.body["data"].([]any)[0].(map[string]any)["tenant_name"] != "pgd-as-a" {
 		t.Fatalf("list assignments: %d %s", r.status, r.raw)
 	}
 	authztest.Cover(t, "listTenantAssignments", authztest.RoleDenied)

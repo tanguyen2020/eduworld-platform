@@ -51,7 +51,7 @@
 ### Implementation cho User Story 2
 
 - [x] T020 [P] [US2] Hook gán — file: `…/platform/api/assignments.ts` — **2026-11-19:** `api/assignments.ts`
-- [x] T021 [US2] `AssignToTenantsDialog`, `AssignedTenantsTab` (export cho workspace A/B) — file: `…/platform/assignments/AssignToTenantsDialog.tsx`, `AssignedTenantsTab.tsx` — **2026-11-19:** `assignments/AssignToTenantsDialog.tsx`, `AssignedTenantsTab.tsx` (export cho A/B; `tenantData/TenantDataPage.tsx` mở theo `?resource_type=&resource_id=`)
+- [x] T021 [US2] `AssignToTenantsDialog`, `AssignedTenantsTab` (export cho workspace A/B) — file: `…/platform/assignments/AssignToTenantsDialog.tsx`, `AssignedTenantsTab.tsx` — **2026-11-19:** `assignments/AssignToTenantsDialog.tsx`, `AssignedTenantsTab.tsx` (export cho A/B; `tenantData/TenantDataPage.tsx` mở theo `?resource_type=&resource_id=`) · **2026-12-06 (sửa lỗi):** cột Tenant và tiêu đề "Gỡ gán" dùng `IdLabel` ("Đơn vị #a1b2c3") khi vắng `tenant_name`, không hiện UUID thô; MOCK `platform-backend.ts` trả đúng hình dạng backend; test "Cột Tenant của Tenant được gán" trong `AssignToTenantsDialog.test.tsx`
 
 ## Phase 5: User Story 3 — Clone giữa tenant (Priority: P2)
 

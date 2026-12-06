@@ -52,6 +52,9 @@ type UserMergeView struct {
 type PlatformAdminReadModel interface {
 	// ActiveTenantIDs returns every live, active tenant (tenant_ids empty = every active tenant, F045-AC-01).
 	ActiveTenantIDs(ctx context.Context) ([]uuid.UUID, error)
+	// TenantNames returns the name of each live tenant of ids in one query (a missing or deleted tenant has no entry):
+	// the Tenant column of listTenantAssignments without one lookup per row.
+	TenantNames(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]string, error)
 	// CloneJob returns a job (nil when absent).
 	CloneJob(ctx context.Context, id uuid.UUID) (*CloneJobView, error)
 	// UserMerge returns a merge (nil when absent).

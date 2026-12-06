@@ -63,7 +63,7 @@ describe('Dữ liệu tenant — Boss (F145-AC-11)', () => {
 describe('Dữ liệu tenant — Boss, quyền và lỗi backend (F145-AC-12)', () => {
   it('hides "Gán cho tenant" and "Gỡ gán" without action.platform_admin.tenant_data.assign', async () => {
     const state = (await import('../../../test/platform-backend')).platformState();
-    state.assignments.set(`boss:${BOSS}`, [{ tenant_id: TENANTS.thDemoA.tenant_id, tenant_name: 'TH Demo A', assigned_at: '2026-12-06T08:00:00Z' }]);
+    state.assignments.set(`boss:${BOSS}`, [{ tenant_id: TENANTS.thDemoA.tenant_id, assigned_at: '2026-12-06T08:00:00Z' }]);
     await renderPlatform(URL_, { state, disabledActions: ['action.platform_admin.tenant_data.assign'] });
     expect(await screen.findByText('TH Demo A')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Gán cho tenant' })).toBeNull();

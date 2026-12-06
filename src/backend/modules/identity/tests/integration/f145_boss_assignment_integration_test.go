@@ -230,7 +230,12 @@ func TestF145BossAssignments(t *testing.T) {
 		}
 		return r.body["data"].([]any)
 	}
-	if l := list(); len(l) != 1 || l[0].(map[string]any)["tenant_id"] != a.tenant {
+	// tenant_name from identity's own platform.tenants (the name, not the code; F145 live run): the portal Tenant column.
+	if _, err := e.platform.ExecContext(ctx, `UPDATE platform.tenants SET name = 'Phòng GD F145 A' WHERE tenant_id = $1`, a.tenant); err != nil {
+		t.Fatal(err)
+	}
+	if l := list(); len(l) != 1 || l[0].(map[string]any)["tenant_id"] != a.tenant ||
+		l[0].(map[string]any)["tenant_name"] != "Phòng GD F145 A" {
 		t.Fatalf("list boss: %v", l)
 	}
 

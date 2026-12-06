@@ -121,7 +121,7 @@ describe('Dữ liệu tenant — lỗi backend và quyền (F146-AC-05, F146-AC-
 
   it.each(TYPES)('%s: without action.platform_admin.tenant_data.assign the list shows but no assign/unassign button', async (rt) => {
     const state = (await import('../../../test/platform-backend')).platformState();
-    state.assignments.set(`${rt}:${ID}`, [{ tenant_id: TENANTS.thDemoA.tenant_id, tenant_name: 'TH Demo A', assigned_at: '2026-12-06T08:00:00Z' }]);
+    state.assignments.set(`${rt}:${ID}`, [{ tenant_id: TENANTS.thDemoA.tenant_id, assigned_at: '2026-12-06T08:00:00Z' }]);
     await renderPlatform(url(rt), { state, disabledActions: ['action.platform_admin.tenant_data.assign'] });
     expect(await screen.findByText('TH Demo A', {}, FIRST)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Gán cho tenant' })).toBeNull();
