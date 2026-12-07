@@ -5260,6 +5260,17 @@
     ]
   },
   {
+    "operation_id": "previewTenantClone",
+    "module": "identity",
+    "method": "POST",
+    "path": "/admin/tenant-clones:preview",
+    "tenant_scoped": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
     "operation_id": "previewTenantStudentCleanup",
     "module": "identity",
     "method": "GET",

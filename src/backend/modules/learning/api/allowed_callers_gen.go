@@ -20,6 +20,7 @@ var AllowedCallers = map[string][]string{
 	"listResourceAssignments":        {"identity"},
 	"listTrash":                      {"identity"},
 	"mergeUserData":                  {"identity"},
+	"previewTenantDataClone":         {"identity"},
 	"restoreStudentData":             {"identity"},
 	"restoreTrashItem":               {"identity"},
 	"revealPlanItem":                 {"competition"},

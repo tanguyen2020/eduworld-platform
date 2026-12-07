@@ -115,6 +115,7 @@ type Facade interface {
 	RevokeTenantAssignments(ctx context.Context, req api.RevokeTenantAssignmentsRequestObject) (api.RevokeTenantAssignmentsResponseObject, error)
 	ListResourceAssignments(ctx context.Context, req api.ListResourceAssignmentsRequestObject) (api.ListResourceAssignmentsResponseObject, error)
 	ExecuteTenantCloneStep(ctx context.Context, req api.ExecuteTenantCloneStepRequestObject) (api.ExecuteTenantCloneStepResponseObject, error)
+	PreviewTenantDataClone(ctx context.Context, req api.PreviewTenantDataCloneRequestObject) (api.PreviewTenantDataCloneResponseObject, error)
 	ListTrash(ctx context.Context, req api.ListTrashRequestObject) (api.ListTrashResponseObject, error)
 	RestoreTrashItem(ctx context.Context, req api.RestoreTrashItemRequestObject) (api.RestoreTrashItemResponseObject, error)
 	CleanupStudentData(ctx context.Context, req api.CleanupStudentDataRequestObject) (api.CleanupStudentDataResponseObject, error)
@@ -494,6 +495,8 @@ func build(r *module.Registry) (*wiring, error) {
 		Assignments: query.ListResourceAssignments{Session: core.ReadSession, Assignments: read.AssignmentReadModel{}, Cursors: cursors},
 		Trash:       query.ListTrash{Session: core.ReadSession, Resources: resources, Cursors: cursors},
 		Restore:     command.RestoreResource{TrashDeps: trash},
+		// F045 T058: previewTenantDataClone, the dependency graph of a clone (read-only).
+		Preview: query.PreviewClone{Session: core.ReadSession, Resources: resources, Assignments: read.AssignmentReadModel{}, Tenants: read.TenantDirectory{}},
 		Clone: command.ExecuteCloneStep{CloneDeps: command.CloneDeps{UoW: core.UoW, Resources: resources, Tenants: read.TenantDirectory{},
 			Audit: auditor}},
 		AttemptOpener: att, AttemptResults: attq,

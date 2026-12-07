@@ -107,3 +107,42 @@ type MergeUserDataResult struct {
 	Status        string // done | blocked | nothing_to_do
 	BlockedReason string
 }
+
+// ClonePreviewGateway reads the dependency graph of a clone from the module owning the resource type
+// (previewTenantDataClone, F045 T058, OQ F057-1): read-only, no Idempotency-Key. A module without the operation is
+// 503 UNAVAILABLE, never a guessed graph.
+type ClonePreviewGateway interface {
+	PreviewClone(ctx context.Context, module string, req ClonePreviewRequest) (ClonePreview, error)
+}
+
+// ClonePreviewRequest is the body of previewTenantDataClone (the body of createTenantClone).
+type ClonePreviewRequest struct {
+	Source       uuid.UUID
+	Target       uuid.UUID
+	ResourceType string
+	ResourceIDs  []uuid.UUID
+}
+
+// ClonePreviewNode is one resource of the graph: Action clone | keep_reference | conflict, Reason for a conflict.
+type ClonePreviewNode struct {
+	ResourceType string    `json:"resource_type"`
+	ResourceID   uuid.UUID `json:"resource_id"`
+	Action       string    `json:"action"`
+	Root         bool      `json:"root"`
+	Reason       string    `json:"reason_code,omitempty"`
+}
+
+// ClonePreviewEdge goes from a resource to one of its dependencies.
+type ClonePreviewEdge struct {
+	FromType string    `json:"from_resource_type"`
+	FromID   uuid.UUID `json:"from_id"`
+	ToType   string    `json:"to_resource_type"`
+	ToID     uuid.UUID `json:"to_id"`
+}
+
+// ClonePreview is the graph answered by one module.
+type ClonePreview struct {
+	Nodes     []ClonePreviewNode
+	Edges     []ClonePreviewEdge
+	Truncated bool
+}

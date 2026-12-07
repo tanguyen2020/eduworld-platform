@@ -417,7 +417,7 @@ func build(r *module.Registry, m *Module, in Imports) error {
 			Audit: auditor, Issuers: issuers, SelfReg: write.SelfRegistrationRepo{}, Crypto: selfCrypto},
 		Cleanup: cleanup}
 	platformH := identityhttp.PlatformAdminHandlers{
-		Reads:  query.PlatformAdmin{Model: read.PlatformAdminModel{Session: core.ReadSession}, Owners: gw, Cursors: cursors},
+		Reads:  query.PlatformAdmin{Model: read.PlatformAdminModel{Session: core.ReadSession}, Owners: gw, Previews: gw, Cursors: cursors},
 		Assign: command.AssignToTenants{PlatformAdminDeps: pad}, Unassign: command.UnassignFromTenants{PlatformAdminDeps: pad},
 		Restore: command.RestoreTrashItem{PlatformAdminDeps: pad}, Clone: command.CreateTenantClone{PlatformAdminDeps: pad},
 		Merge: command.MergeUsers{PlatformAdminDeps: pad}}

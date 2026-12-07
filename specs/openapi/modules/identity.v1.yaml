@@ -2608,6 +2608,45 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /admin/tenant-clones:preview:
+    post:
+      x-service: identity
+      tags:
+        - admin
+      operationId: previewTenantClone
+      x-portal-action: action.platform_admin.tenant_data.clone
+      summary: Xem trước đồ thị phụ thuộc của một clone (chỉ đọc, ADMIN_PORTAL §3.7 bước 3, OQ F057-1)
+      description: |
+        Cùng body và cùng kiểm tra với `createTenantClone` (loại được clone, hai tenant khác nhau và đang hoạt động, 1–500 bản ghi)
+        nhưng **không** tạo job, không ghi, không phát event, không cần `Idempotency-Key`. Module identity gom đồ thị từ module sở
+        hữu loại tài nguyên qua facade `previewTenantDataClone` (learning; module chưa có facade → `503 UNAVAILABLE`). Mỗi nút có
+        `action`: `clone` (bản ghi của tenant nguồn sẽ được sao, vd. câu hỏi của tenant trong bộ câu hỏi), `keep_reference` (dữ liệu
+        platform đã gán cho tenant đích — giữ tham chiếu, không clone) hoặc `conflict` (bản sao sẽ tham chiếu dữ liệu tenant đích
+        không đọc được, hoặc gốc không phải của tenant nguồn; `reason_code` nói lý do). Không bao giờ chứa dữ liệu học sinh (R22).
+      x-internal: true
+      security:
+        - keycloakAdminBearer: []
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeaderOptional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantCloneRequest'
+      responses:
+        '200':
+          description: Đồ thị phụ thuộc của clone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantClonePreview'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /admin/tenant-clones/{job_id}:
     get:
       x-service: identity
@@ -8394,6 +8433,94 @@ components:
           $ref: '#/components/schemas/Timestamp'
         finished_at:
           $ref: '#/components/schemas/Timestamp'
+    TenantClonePreview:
+      type: object
+      description: |
+        Đồ thị phụ thuộc của một clone (previewTenantClone, ADMIN_PORTAL §3.7 bước 3). Nút gốc là các `resource_ids` của request
+        theo thứ tự, sau đó là phụ thuộc theo chiều rộng; cạnh đi từ bản ghi tới phụ thuộc của nó.
+      required:
+        - source_tenant_id
+        - target_tenant_id
+        - resource_type
+        - nodes
+        - edges
+        - conflict_count
+        - truncated
+      properties:
+        source_tenant_id:
+          $ref: '#/components/schemas/Uuid'
+        target_tenant_id:
+          $ref: '#/components/schemas/Uuid'
+        resource_type:
+          $ref: '#/components/schemas/ResourceType'
+        nodes:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/TenantClonePreviewNode'
+        edges:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/TenantClonePreviewEdge'
+        conflict_count:
+          type: integer
+          minimum: 0
+          description: Số nút `conflict`; lớn hơn 0 thì portal chặn bước chạy clone
+        truncated:
+          type: boolean
+          description: '`true` khi đồ thị vượt 5000 nút và bị cắt (phụ thuộc còn lại không được liệt kê) — portal coi như có xung đột'
+    TenantClonePreviewNode:
+      type: object
+      required:
+        - resource_type
+        - resource_id
+        - action
+        - root
+      properties:
+        resource_type:
+          $ref: '#/components/schemas/ResourceType'
+        resource_id:
+          $ref: '#/components/schemas/Uuid'
+        action:
+          type: string
+          enum:
+            - clone
+            - keep_reference
+            - conflict
+        root:
+          type: boolean
+          description: '`true` = một trong `resource_ids` của request'
+        reason_code:
+          type: string
+          description: |
+            Chỉ có khi `action = conflict`: `not_in_source_tenant` (gốc không phải bản ghi còn sống của tenant nguồn — bước clone
+            sẽ bỏ qua), `no_cloner` (module sở hữu chưa clone được loại này), `source_tenant_reference` (bản sao giữ nguyên tham chiếu
+            tới dữ liệu của tenant nguồn mà tenant đích không đọc được), `other_tenant_reference`, `platform_not_assigned` (dữ liệu
+            platform chưa gán cho tenant đích — gán trước rồi clone), `not_found` (phụ thuộc không còn tồn tại).
+          enum:
+            - not_in_source_tenant
+            - no_cloner
+            - source_tenant_reference
+            - other_tenant_reference
+            - platform_not_assigned
+            - not_found
+    TenantClonePreviewEdge:
+      type: object
+      required:
+        - from_resource_type
+        - from_id
+        - to_resource_type
+        - to_id
+      properties:
+        from_resource_type:
+          $ref: '#/components/schemas/ResourceType'
+        from_id:
+          $ref: '#/components/schemas/Uuid'
+        to_resource_type:
+          $ref: '#/components/schemas/ResourceType'
+        to_id:
+          $ref: '#/components/schemas/Uuid'
     AccountSource:
       type: string
       enum:

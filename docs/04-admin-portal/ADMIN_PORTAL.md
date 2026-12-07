@@ -609,7 +609,7 @@ Permission `platform.tenant_data.assign`. Tenant chỉ đọc dữ liệu đư�
 |---|---|
 | 1. Chọn tenant nguồn (dropdown), loại tài nguyên, bản ghi (chọn nhiều) | Chỉ dữ liệu cấu hình/nội dung: nội dung học tập, ngân hàng câu hỏi, lớp mẫu **không có học sinh**, giao bài mẫu, cài đặt trường/tenant |
 | 2. Chọn **một** tenant đích | Không cho chọn "tất cả tenant" |
-| 3. Xem trước đồ thị phụ thuộc | Ví dụ question set → question → media; phụ thuộc là dữ liệu platform thì giữ tham chiếu, không clone |
+| 3. Xem trước đồ thị phụ thuộc | Ví dụ question set → question → media; phụ thuộc là dữ liệu platform thì giữ tham chiếu, không clone. `POST /api/v1/admin/tenant-clones:preview` (chỉ đọc) trả nút `clone`/`keep_reference`/`conflict`; có xung đột thì không cho chạy — quy tắc ở [MULTITENANCY §10](../06-architecture/MULTITENANCY.md#10-gán-và-clone-dữ-liệu-giữa-tenant-adr-0029) |
 | 4. Chạy | `POST /api/v1/admin/tenant-clones` (`Idempotency-Key`), worker xử lý bất đồng bộ; theo dõi `GET /api/v1/admin/tenant-clones/{job_id}` |
 | 5. Kết quả | Bản sao ở tenant đích, ID mới, trạng thái `draft` (nội dung có workflow), cột `cloned_from_id`, `cloned_from_tenant_id`, `cloned_at`, `cloned_by`; audit ở cả tenant nguồn và đích |
 

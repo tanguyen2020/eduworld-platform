@@ -392,6 +392,57 @@ func (e QuestionType) Valid() bool {
 	}
 }
 
+// Defines values for TenantDataClonePreviewNodeAction.
+const (
+	Clone         TenantDataClonePreviewNodeAction = "clone"
+	Conflict      TenantDataClonePreviewNodeAction = "conflict"
+	KeepReference TenantDataClonePreviewNodeAction = "keep_reference"
+)
+
+// Valid indicates whether the value is a known member of the TenantDataClonePreviewNodeAction enum.
+func (e TenantDataClonePreviewNodeAction) Valid() bool {
+	switch e {
+	case Clone:
+		return true
+	case Conflict:
+		return true
+	case KeepReference:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantDataClonePreviewNodeReasonCode.
+const (
+	NoCloner              TenantDataClonePreviewNodeReasonCode = "no_cloner"
+	NotFound              TenantDataClonePreviewNodeReasonCode = "not_found"
+	NotInSourceTenant     TenantDataClonePreviewNodeReasonCode = "not_in_source_tenant"
+	OtherTenantReference  TenantDataClonePreviewNodeReasonCode = "other_tenant_reference"
+	PlatformNotAssigned   TenantDataClonePreviewNodeReasonCode = "platform_not_assigned"
+	SourceTenantReference TenantDataClonePreviewNodeReasonCode = "source_tenant_reference"
+)
+
+// Valid indicates whether the value is a known member of the TenantDataClonePreviewNodeReasonCode enum.
+func (e TenantDataClonePreviewNodeReasonCode) Valid() bool {
+	switch e {
+	case NoCloner:
+		return true
+	case NotFound:
+		return true
+	case NotInSourceTenant:
+		return true
+	case OtherTenantReference:
+		return true
+	case PlatformNotAssigned:
+		return true
+	case SourceTenantReference:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommonInternalCommonV1ProcessedEventIdStatus.
 const (
 	DeadLettered CommonInternalCommonV1ProcessedEventIdStatus = "dead_lettered"
@@ -1076,6 +1127,59 @@ type QuestionResponse12 struct {
 // QuestionType Đồng bộ với specs/schemas/common/enums.schema.json#/$defs/QuestionType.
 type QuestionType string
 
+// TenantDataClonePreview defines model for TenantDataClonePreview.
+type TenantDataClonePreview struct {
+	Edges []TenantDataClonePreviewEdge `json:"edges"`
+	Nodes []TenantDataClonePreviewNode `json:"nodes"`
+
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145); `assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147).
+	ResourceType CommonInternalCommonV1ResourceType `json:"resource_type"`
+
+	// Truncated Đồ thị vượt 5000 nút và bị cắt
+	Truncated bool `json:"truncated"`
+}
+
+// TenantDataClonePreviewEdge defines model for TenantDataClonePreviewEdge.
+type TenantDataClonePreviewEdge struct {
+	FromId openapi_types.UUID `json:"from_id"`
+
+	// FromResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145); `assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147).
+	FromResourceType CommonInternalCommonV1ResourceType `json:"from_resource_type"`
+	ToId             openapi_types.UUID                 `json:"to_id"`
+
+	// ToResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145); `assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147).
+	ToResourceType CommonInternalCommonV1ResourceType `json:"to_resource_type"`
+}
+
+// TenantDataClonePreviewNode defines model for TenantDataClonePreviewNode.
+type TenantDataClonePreviewNode struct {
+	Action TenantDataClonePreviewNodeAction `json:"action"`
+
+	// ReasonCode Chỉ có khi `action = conflict` (nghĩa từng mã ở `TenantClonePreviewNode` của API public).
+	ReasonCode *TenantDataClonePreviewNodeReasonCode `json:"reason_code,omitempty"`
+	ResourceId openapi_types.UUID                    `json:"resource_id"`
+
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145); `assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147).
+	ResourceType CommonInternalCommonV1ResourceType `json:"resource_type"`
+	Root         bool                               `json:"root"`
+}
+
+// TenantDataClonePreviewNodeAction defines model for TenantDataClonePreviewNode.Action.
+type TenantDataClonePreviewNodeAction string
+
+// TenantDataClonePreviewNodeReasonCode Chỉ có khi `action = conflict` (nghĩa từng mã ở `TenantClonePreviewNode` của API public).
+type TenantDataClonePreviewNodeReasonCode string
+
+// TenantDataClonePreviewRequest defines model for TenantDataClonePreviewRequest.
+type TenantDataClonePreviewRequest struct {
+	ResourceIds []openapi_types.UUID `json:"resource_ids"`
+
+	// ResourceType Loại tài nguyên dùng chung cho Thùng rác, gán và clone — giữ đồng bộ với `ResourceType` của API public (eduworld-api.v1.yaml); `boss` (F103) gán tenant qua module game (F145); `assignment` (bài giao của nhà trường, dữ liệu tenant) chỉ dùng cho Thùng rác và clone, không gán cho tenant — gán/gỡ/xem gán trả `422` (F147).
+	ResourceType   CommonInternalCommonV1ResourceType `json:"resource_type"`
+	SourceTenantId openapi_types.UUID                 `json:"source_tenant_id"`
+	TargetTenantId openapi_types.UUID                 `json:"target_tenant_id"`
+}
+
 // CommonInternalCommonV1OutboxEventId defines model for common_internal-common.v1_OutboxEventId.
 type CommonInternalCommonV1OutboxEventId struct {
 	CreatedAt time.Time          `json:"created_at"`
@@ -1469,6 +1573,9 @@ type RevokeTenantAssignmentsJSONRequestBody = CommonInternalCommonV1TenantAssign
 
 // ExecuteTenantCloneStepJSONRequestBody defines body for ExecuteTenantCloneStep for application/json ContentType.
 type ExecuteTenantCloneStepJSONRequestBody = CommonInternalCommonV1TenantCloneStepRequest
+
+// PreviewTenantDataCloneJSONRequestBody defines body for PreviewTenantDataClone for application/json ContentType.
+type PreviewTenantDataCloneJSONRequestBody = TenantDataClonePreviewRequest
 
 // RestoreTrashItemJSONRequestBody defines body for RestoreTrashItem for application/json ContentType.
 type RestoreTrashItemJSONRequestBody = CommonInternalCommonV1RestoreRequest
@@ -1877,6 +1984,9 @@ type ServerInterface interface {
 	// ExecuteTenantCloneStep Thực thi bước clone thuộc module này trong một job clone tenant (saga do module identity điều phối)
 	// (POST /internal/v1/platform/tenant-clones/{job_id}/steps)
 	ExecuteTenantCloneStep(w http.ResponseWriter, r *http.Request, jobId CommonInternalCommonV1JobIdPath)
+	// PreviewTenantDataClone Đồ thị phụ thuộc của một clone tenant (chỉ đọc) — module identity gộp cho previewTenantClone (OQ F057-1, F045 T058)
+	// (POST /internal/v1/platform/tenant-clones:preview)
+	PreviewTenantDataClone(w http.ResponseWriter, r *http.Request)
 	// ListTrash Liệt kê bản ghi đã soft-delete của module này (Thùng rác, ADR-0028)
 	// (GET /internal/v1/platform/trash)
 	ListTrash(w http.ResponseWriter, r *http.Request, params ListTrashParams)
@@ -2394,6 +2504,20 @@ func (siw *ServerInterfaceWrapper) ExecuteTenantCloneStep(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewTenantDataClone operation middleware
+func (siw *ServerInterfaceWrapper) PreviewTenantDataClone(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewTenantDataClone(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTrash operation middleware
 func (siw *ServerInterfaceWrapper) ListTrash(w http.ResponseWriter, r *http.Request) {
 
@@ -2778,6 +2902,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/v1/platform/tenant-assignments:apply", wrapper.ApplyTenantAssignments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/v1/platform/tenant-assignments:revoke", wrapper.RevokeTenantAssignments)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/v1/platform/tenant-clones/{job_id}/steps", wrapper.ExecuteTenantCloneStep)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/v1/platform/tenant-clones:preview", wrapper.PreviewTenantDataClone)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/internal/v1/platform/trash", wrapper.ListTrash)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/v1/platform/trash/{resource_type}/{resource_id}:restore", wrapper.RestoreTrashItem)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/v1/platform/users/{user_id}:anonymize", wrapper.AnonymizeUserData)
@@ -3947,6 +4072,92 @@ func (response ExecuteTenantCloneStep503ApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type PreviewTenantDataCloneRequestObject struct {
+	Body *PreviewTenantDataCloneJSONRequestBody
+}
+
+type PreviewTenantDataCloneResponseObject interface {
+	VisitPreviewTenantDataCloneResponse(w http.ResponseWriter) error
+}
+
+type PreviewTenantDataClone200JSONResponse TenantDataClonePreview
+
+func (response PreviewTenantDataClone200JSONResponse) VisitPreviewTenantDataCloneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewTenantDataClone400ApplicationProblemPlusJSONResponse struct {
+	CommonInternalCommonV1BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewTenantDataClone400ApplicationProblemPlusJSONResponse) VisitPreviewTenantDataCloneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewTenantDataClone401ApplicationProblemPlusJSONResponse struct {
+	CommonInternalCommonV1UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewTenantDataClone401ApplicationProblemPlusJSONResponse) VisitPreviewTenantDataCloneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewTenantDataClone403ApplicationProblemPlusJSONResponse struct {
+	CommonInternalCommonV1CallerNotAllowedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewTenantDataClone403ApplicationProblemPlusJSONResponse) VisitPreviewTenantDataCloneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewTenantDataClone422ApplicationProblemPlusJSONResponse struct {
+	CommonInternalCommonV1ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewTenantDataClone422ApplicationProblemPlusJSONResponse) VisitPreviewTenantDataCloneResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTrashRequestObject struct {
 	Params ListTrashParams
 }
@@ -4584,6 +4795,9 @@ type StrictServerInterface interface {
 	// ExecuteTenantCloneStep Thực thi bước clone thuộc module này trong một job clone tenant (saga do module identity điều phối)
 	// (POST /internal/v1/platform/tenant-clones/{job_id}/steps)
 	ExecuteTenantCloneStep(ctx context.Context, request ExecuteTenantCloneStepRequestObject) (ExecuteTenantCloneStepResponseObject, error)
+	// PreviewTenantDataClone Đồ thị phụ thuộc của một clone tenant (chỉ đọc) — module identity gộp cho previewTenantClone (OQ F057-1, F045 T058)
+	// (POST /internal/v1/platform/tenant-clones:preview)
+	PreviewTenantDataClone(ctx context.Context, request PreviewTenantDataCloneRequestObject) (PreviewTenantDataCloneResponseObject, error)
 	// ListTrash Liệt kê bản ghi đã soft-delete của module này (Thùng rác, ADR-0028)
 	// (GET /internal/v1/platform/trash)
 	ListTrash(ctx context.Context, request ListTrashRequestObject) (ListTrashResponseObject, error)
@@ -5062,6 +5276,37 @@ func (sh *strictHandler) ExecuteTenantCloneStep(w http.ResponseWriter, r *http.R
 	}
 }
 
+// PreviewTenantDataClone operation middleware
+func (sh *strictHandler) PreviewTenantDataClone(w http.ResponseWriter, r *http.Request) {
+	var request PreviewTenantDataCloneRequestObject
+
+	var body PreviewTenantDataCloneJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PreviewTenantDataClone(ctx, request.(PreviewTenantDataCloneRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewTenantDataClone")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewTenantDataCloneResponseObject); ok {
+		if err := validResponse.VisitPreviewTenantDataCloneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListTrash operation middleware
 func (sh *strictHandler) ListTrash(w http.ResponseWriter, r *http.Request, params ListTrashParams) {
 	var request ListTrashRequestObject
@@ -5299,6 +5544,7 @@ type Fake struct {
 	ApplyTenantAssignmentsFunc         func(ctx context.Context, request ApplyTenantAssignmentsRequestObject) (ApplyTenantAssignmentsResponseObject, error)
 	RevokeTenantAssignmentsFunc        func(ctx context.Context, request RevokeTenantAssignmentsRequestObject) (RevokeTenantAssignmentsResponseObject, error)
 	ExecuteTenantCloneStepFunc         func(ctx context.Context, request ExecuteTenantCloneStepRequestObject) (ExecuteTenantCloneStepResponseObject, error)
+	PreviewTenantDataCloneFunc         func(ctx context.Context, request PreviewTenantDataCloneRequestObject) (PreviewTenantDataCloneResponseObject, error)
 	ListTrashFunc                      func(ctx context.Context, request ListTrashRequestObject) (ListTrashResponseObject, error)
 	RestoreTrashItemFunc               func(ctx context.Context, request RestoreTrashItemRequestObject) (RestoreTrashItemResponseObject, error)
 	AnonymizeUserDataFunc              func(ctx context.Context, request AnonymizeUserDataRequestObject) (AnonymizeUserDataResponseObject, error)
@@ -5420,6 +5666,14 @@ func (f *Fake) ExecuteTenantCloneStep(a0 context.Context, a1 ExecuteTenantCloneS
 		return nil, ErrNotFaked
 	}
 	return f.ExecuteTenantCloneStepFunc(a0, a1)
+}
+
+// PreviewTenantDataClone calls PreviewTenantDataCloneFunc.
+func (f *Fake) PreviewTenantDataClone(a0 context.Context, a1 PreviewTenantDataCloneRequestObject) (PreviewTenantDataCloneResponseObject, error) {
+	if f.PreviewTenantDataCloneFunc == nil {
+		return nil, ErrNotFaked
+	}
+	return f.PreviewTenantDataCloneFunc(a0, a1)
 }
 
 // ListTrash calls ListTrashFunc.

@@ -43,6 +43,24 @@ type ResourceHandler interface {
 	Clone(ctx context.Context, in CloneInput) (uuid.UUID, error)
 }
 
+// CloneDependency is one resource the clone of an item references (F045 T058, ADMIN_PORTAL §3.7 step 3): the clone
+// either copies it along (Follow, only when it belongs to the source tenant — a tenant question of a question set) or
+// keeps the reference as it is, whoever owns it (the media of a version, the activity of a lesson block).
+type CloneDependency struct {
+	ResourceType contentmodel.ResourceType
+	ID           uuid.UUID
+	// Follow is true when Clone copies the dependency if it belongs to the source tenant (platform ones are kept).
+	Follow bool
+}
+
+// CloneDependencyLister is implemented by the handlers whose Clone references other resources: it lists, for the
+// version Clone would copy (the latest one), the dependencies exactly as Clone treats them, without writing
+// (ctx carries tenancy.Bypass(tenant_clone), mode read). A handler without it clones a self-contained item.
+// An id that is not an item of the handler yields no dependency (the preview reports the root itself).
+type CloneDependencyLister interface {
+	CloneDependencies(ctx context.Context, id uuid.UUID) ([]CloneDependency, error)
+}
+
 // ErrNotInSourceTenant: a clone source that is not a live item of the source tenant (F020-AC-29).
 var ErrNotInSourceTenant = errors.New("port: resource does not belong to the source tenant")
 

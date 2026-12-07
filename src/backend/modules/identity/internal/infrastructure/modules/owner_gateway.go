@@ -32,6 +32,8 @@ type LearningPlatformOps interface {
 	RevokeTenantAssignments(ctx context.Context, req learningapi.RevokeTenantAssignmentsRequestObject) (learningapi.RevokeTenantAssignmentsResponseObject, error)
 	ListResourceAssignments(ctx context.Context, req learningapi.ListResourceAssignmentsRequestObject) (learningapi.ListResourceAssignmentsResponseObject, error)
 	ExecuteTenantCloneStep(ctx context.Context, req learningapi.ExecuteTenantCloneStepRequestObject) (learningapi.ExecuteTenantCloneStepResponseObject, error)
+	// PreviewTenantDataClone is the dependency graph of a clone (F045 T058, OQ F057-1), read-only.
+	PreviewTenantDataClone(ctx context.Context, req learningapi.PreviewTenantDataCloneRequestObject) (learningapi.PreviewTenantDataCloneResponseObject, error)
 }
 
 // LearningMergeOps is mergeUserData of module learning (F030 T056, OQ F016-2, F045-3).
@@ -104,7 +106,10 @@ type Gateway struct {
 	Deadlines map[modcall.Kind]time.Duration
 }
 
-var _ port.OwnerServiceGateway = Gateway{}
+var (
+	_ port.OwnerServiceGateway = Gateway{}
+	_ port.ClonePreviewGateway = Gateway{}
+)
 
 func notWired(module, op string) error {
 	return problem.New(problem.Unavailable, "").Retry().Wrap(fmt.Errorf("module %s does not serve %s in this binary", module, op))

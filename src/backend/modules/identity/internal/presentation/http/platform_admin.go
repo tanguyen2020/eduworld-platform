@@ -35,6 +35,7 @@ var PlatformAdminOperations = map[string]httpx.Operation{
 	"unassignFromTenants":    portalOp2("unassignFromTenants", http.MethodDelete, "/admin/tenant-assignments", httpx.TenantOptional, httpx.IdempotencyRequired, 204),
 	"createTenantClone":      portalOp2("createTenantClone", http.MethodPost, "/admin/tenant-clones", httpx.TenantOptional, httpx.IdempotencyRequired, 202),
 	"getTenantClone":         portalOp2("getTenantClone", http.MethodGet, "/admin/tenant-clones/{job_id}", httpx.TenantNone, httpx.IdempotencyNone, 200),
+	"previewTenantClone":     portalOp2("previewTenantClone", http.MethodPost, "/admin/tenant-clones:preview", httpx.TenantOptional, httpx.IdempotencyNone, 200),
 	"mergeUsers":             portalOp2("mergeUsers", http.MethodPost, "/admin/users:merge", httpx.TenantRequired, httpx.IdempotencyRequired, 202),
 	"getUserMerge":           portalOp2("getUserMerge", http.MethodGet, "/admin/user-merges/{merge_id}", httpx.TenantNone, httpx.IdempotencyNone, 200),
 	"listTenantTrash":        portalOp2("listTenantTrash", http.MethodGet, "/tenant/trash", httpx.TenantRequired, httpx.IdempotencyNone, 200),
@@ -51,6 +52,7 @@ func RegisterPlatformAdmin(s *httpx.Server, h PlatformAdminHandlers) error {
 		"unassignFromTenants":    h.unassignFromTenants,
 		"createTenantClone":      h.createTenantClone,
 		"getTenantClone":         h.getTenantClone,
+		"previewTenantClone":     h.previewTenantClone,
 		"mergeUsers":             h.mergeUsers,
 		"getUserMerge":           h.getUserMerge,
 		"listTenantTrash":        h.listTenantTrash,
@@ -281,6 +283,22 @@ func (h PlatformAdminHandlers) getUserMerge(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	out, err := h.Reads.GetUserMerge(r.Context(), id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// previewTenantClone serves the dependency graph of a clone (F045 T058): same body as createTenantClone, read-only.
+func (h PlatformAdminHandlers) previewTenantClone(w http.ResponseWriter, r *http.Request) {
+	var b cloneBody
+	if err := decode(r, &b); err != nil {
+		fail(w, r, err)
+		return
+	}
+	out, err := h.Reads.PreviewTenantClone(r.Context(), query.ClonePreviewInput{Source: b.SourceTenantID, Target: b.TargetTenantID,
+		ResourceType: b.ResourceType, ResourceIDs: b.ResourceIDs})
 	if err != nil {
 		fail(w, r, err)
 		return

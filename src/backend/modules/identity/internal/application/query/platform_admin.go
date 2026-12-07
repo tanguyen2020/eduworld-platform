@@ -21,9 +21,11 @@ import (
 // the assignments of a platform resource, clone jobs and merges. Data of other modules is read through their
 // facade (OwnerServiceGateway), never their database (R13, R29).
 type PlatformAdmin struct {
-	Model   read.PlatformAdminReadModel
-	Owners  port.OwnerServiceGateway
-	Cursors *page.Codec
+	Model  read.PlatformAdminReadModel
+	Owners port.OwnerServiceGateway
+	// Previews reads the dependency graph of a clone from the owning module (F045 T058); nil = 503 UNAVAILABLE.
+	Previews port.ClonePreviewGateway
+	Cursors  *page.Codec
 }
 
 // TrashInput is the query of listTrash / listTenantTrash (TenantIDs is ignored for a tenant user, AC-02).

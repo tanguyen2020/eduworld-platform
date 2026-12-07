@@ -27,6 +27,8 @@ type fakeLearning struct {
 	err      error
 	sleep    time.Duration
 	tenantID uuid.UUID
+	// previewBody is the last body of previewTenantDataClone (F045 T058).
+	previewBody *learningapi.PreviewTenantDataCloneJSONRequestBody
 }
 
 type seenCall struct {

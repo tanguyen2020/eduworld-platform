@@ -1855,6 +1855,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/tenant-clones:preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xem trước đồ thị phụ thuộc của một clone (chỉ đọc, ADMIN_PORTAL §3.7 bước 3, OQ F057-1)
+         * @description Cùng body và cùng kiểm tra với `createTenantClone` (loại được clone, hai tenant khác nhau và đang hoạt động, 1–500 bản ghi)
+         *     nhưng **không** tạo job, không ghi, không phát event, không cần `Idempotency-Key`. Module identity gom đồ thị từ module sở
+         *     hữu loại tài nguyên qua facade `previewTenantDataClone` (learning; module chưa có facade → `503 UNAVAILABLE`). Mỗi nút có
+         *     `action`: `clone` (bản ghi của tenant nguồn sẽ được sao, vd. câu hỏi của tenant trong bộ câu hỏi), `keep_reference` (dữ liệu
+         *     platform đã gán cho tenant đích — giữ tham chiếu, không clone) hoặc `conflict` (bản sao sẽ tham chiếu dữ liệu tenant đích
+         *     không đọc được, hoặc gốc không phải của tenant nguồn; `reason_code` nói lý do). Không bao giờ chứa dữ liệu học sinh (R22).
+         */
+        post: operations["previewTenantClone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/tenant-clones/{job_id}": {
         parameters: {
             query?: never;
@@ -18818,6 +18843,43 @@ export interface components {
             status: "queued" | "running" | "succeeded" | "partially_failed" | "failed";
             target_tenant_id: components["schemas"]["Uuid"];
         };
+        /**
+         * @description Đồ thị phụ thuộc của một clone (previewTenantClone, ADMIN_PORTAL §3.7 bước 3). Nút gốc là các `resource_ids` của request
+         *     theo thứ tự, sau đó là phụ thuộc theo chiều rộng; cạnh đi từ bản ghi tới phụ thuộc của nó.
+         */
+        TenantClonePreview: {
+            /** @description Số nút `conflict`; lớn hơn 0 thì portal chặn bước chạy clone */
+            conflict_count: number;
+            edges: components["schemas"]["TenantClonePreviewEdge"][];
+            nodes: components["schemas"]["TenantClonePreviewNode"][];
+            resource_type: components["schemas"]["ResourceType"];
+            source_tenant_id: components["schemas"]["Uuid"];
+            target_tenant_id: components["schemas"]["Uuid"];
+            /** @description `true` khi đồ thị vượt 5000 nút và bị cắt (phụ thuộc còn lại không được liệt kê) — portal coi như có xung đột */
+            truncated: boolean;
+        };
+        TenantClonePreviewEdge: {
+            from_id: components["schemas"]["Uuid"];
+            from_resource_type: components["schemas"]["ResourceType"];
+            to_id: components["schemas"]["Uuid"];
+            to_resource_type: components["schemas"]["ResourceType"];
+        };
+        TenantClonePreviewNode: {
+            /** @enum {string} */
+            action: "clone" | "keep_reference" | "conflict";
+            /**
+             * @description Chỉ có khi `action = conflict`: `not_in_source_tenant` (gốc không phải bản ghi còn sống của tenant nguồn — bước clone
+             *     sẽ bỏ qua), `no_cloner` (module sở hữu chưa clone được loại này), `source_tenant_reference` (bản sao giữ nguyên tham chiếu
+             *     tới dữ liệu của tenant nguồn mà tenant đích không đọc được), `other_tenant_reference`, `platform_not_assigned` (dữ liệu
+             *     platform chưa gán cho tenant đích — gán trước rồi clone), `not_found` (phụ thuộc không còn tồn tại).
+             * @enum {string}
+             */
+            reason_code?: "not_in_source_tenant" | "no_cloner" | "source_tenant_reference" | "other_tenant_reference" | "platform_not_assigned" | "not_found";
+            resource_id: components["schemas"]["Uuid"];
+            resource_type: components["schemas"]["ResourceType"];
+            /** @description `true` = một trong `resource_ids` của request */
+            root: boolean;
+        };
         TenantCloneRequest: {
             resource_ids: components["schemas"]["Uuid"][];
             resource_type: components["schemas"]["ResourceType"];
@@ -24503,6 +24565,40 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    previewTenantClone: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Người dùng tenant: **bắt buộc** (thiếu → `400 TENANT_HEADER_REQUIRED`). Role platform (System Admin, content_admin…):
+                 *     vắng mặt = phạm vi platform / đọc liên tenant bằng `tenant_ids`; có giá trị = tenant đích của thao tác ghi (ADR-0027, ADR-0065).
+                 *     Có giá trị thì luôn được kiểm tra như `TenantIdHeader`.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeaderOptional"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantCloneRequest"];
+            };
+        };
+        responses: {
+            /** @description Đồ thị phụ thuộc của clone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantClonePreview"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getTenantClone: {

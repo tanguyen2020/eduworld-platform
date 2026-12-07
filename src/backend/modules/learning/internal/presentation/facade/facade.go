@@ -31,6 +31,8 @@ type Facade struct {
 	Trash       query.ListTrashHandler
 	Restore     command.RestoreResourceHandler
 	Clone       command.ExecuteCloneStepHandler
+	// Preview serves previewTenantDataClone (F045 T058): the dependency graph of a clone, read-only; nil = 503.
+	Preview query.ClonePreviewHandler
 	// AttemptOpener and AttemptResults serve createAttempt / getAttemptResult for module game (F030 US5).
 	AttemptOpener  AttemptOpener
 	AttemptResults AttemptResults

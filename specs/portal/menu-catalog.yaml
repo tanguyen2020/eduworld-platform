@@ -2044,7 +2044,7 @@ workspaces:
             label_key: portal.action.platform_admin.tenant_data.clone
             title: Clone dữ liệu giữa tenant
             required_permissions: [platform.tenant_data.clone]
-            operation_ids: [createTenantClone, getTenantClone]
+            operation_ids: [createTenantClone, getTenantClone, previewTenantClone]
             can_disable: true
       - key: menu.platform_admin.catalog
         label_key: portal.menu.platform_admin.catalog

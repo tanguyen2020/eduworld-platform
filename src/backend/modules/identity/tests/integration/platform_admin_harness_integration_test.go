@@ -77,7 +77,7 @@ func platformHTTP(ctx context.Context, t *testing.T, e *env, owners func(port.Ow
 		t.Fatal(err)
 	}
 	if err := identityhttp.RegisterPlatformAdmin(srv, identityhttp.PlatformAdminHandlers{
-		Reads:  query.PlatformAdmin{Model: read.PlatformAdminModel{Session: e.read}, Owners: gw, Cursors: codec},
+		Reads:  query.PlatformAdmin{Model: read.PlatformAdminModel{Session: e.read}, Owners: gw, Previews: modules.Gateway{Learning: learn}, Cursors: codec},
 		Assign: command.AssignToTenants{PlatformAdminDeps: deps}, Unassign: command.UnassignFromTenants{PlatformAdminDeps: deps},
 		Restore: command.RestoreTrashItem{PlatformAdminDeps: deps}, Clone: command.CreateTenantClone{PlatformAdminDeps: deps},
 		Merge: command.MergeUsers{PlatformAdminDeps: deps}}); err != nil {
@@ -131,16 +131,17 @@ type fakeAssignment struct {
 // 404 for unknown or deleted resources, 422 for tenant resources, idempotent apply, clone steps replayed per
 // (job, resource_type), unique code on restore (409), tenant principals limited to their tenant (404).
 type fakeLearningFacade struct {
-	mu          sync.Mutex
-	items       map[uuid.UUID]*fakeItem
-	assignments map[[2]uuid.UUID]*fakeAssignment
-	cloneDone   map[string]learningapi.ExecuteTenantCloneStep200JSONResponse
-	cloneCalls  int
-	failClone   int // transient failures to inject before succeeding (F045-AC-17)
-	failAfter   int // transient failures injected after the step took effect (its replay must not clone twice)
-	trashSeen   []learningapi.ListTrashParams
-	trashTenant []*uuid.UUID
-	down        bool // every call fails with an infrastructure error (F045-AC-25)
+	mu           sync.Mutex
+	items        map[uuid.UUID]*fakeItem
+	assignments  map[[2]uuid.UUID]*fakeAssignment
+	cloneDone    map[string]learningapi.ExecuteTenantCloneStep200JSONResponse
+	cloneCalls   int
+	previewCalls int // previewTenantDataClone calls (F045 T058)
+	failClone    int // transient failures to inject before succeeding (F045-AC-17)
+	failAfter    int // transient failures injected after the step took effect (its replay must not clone twice)
+	trashSeen    []learningapi.ListTrashParams
+	trashTenant  []*uuid.UUID
+	down         bool // every call fails with an infrastructure error (F045-AC-25)
 }
 
 func newFakeLearning() *fakeLearningFacade {
@@ -372,6 +373,31 @@ func (f *fakeLearningFacade) ListResourceAssignments(ctx context.Context, req le
 		}
 	}
 	return learningapi.ListResourceAssignments200JSONResponse(f.list(req.Params.ResourceType, req.Params.ResourceId, tenants)), nil
+}
+
+// PreviewTenantDataClone imitates previewTenantDataClone (F045 T058): platform principal only; each root is cloned when it
+// is a live item of the source tenant, else a conflict not_in_source_tenant; it never writes (previewCalls counts calls).
+func (f *fakeLearningFacade) PreviewTenantDataClone(ctx context.Context, req learningapi.PreviewTenantDataCloneRequestObject) (learningapi.PreviewTenantDataCloneResponseObject, error) {
+	if _, err := platformPrincipal(ctx); err != nil {
+		return nil, err
+	}
+	if err := f.infra(); err != nil {
+		return nil, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.previewCalls++
+	out := learningapi.PreviewTenantDataClone200JSONResponse{ResourceType: req.Body.ResourceType, Nodes: []learningapi.TenantDataClonePreviewNode{},
+		Edges: []learningapi.TenantDataClonePreviewEdge{}}
+	for _, id := range req.Body.ResourceIds {
+		n := learningapi.TenantDataClonePreviewNode{ResourceType: req.Body.ResourceType, ResourceId: id, Action: learningapi.Clone, Root: true}
+		if src, ok := f.items[id]; !ok || src.deleted != nil || src.tenant == nil || *src.tenant != req.Body.SourceTenantId {
+			r := learningapi.NotInSourceTenant
+			n.Action, n.ReasonCode = learningapi.Conflict, &r
+		}
+		out.Nodes = append(out.Nodes, n)
+	}
+	return out, nil
 }
 
 func (f *fakeLearningFacade) ExecuteTenantCloneStep(ctx context.Context, req learningapi.ExecuteTenantCloneStepRequestObject) (learningapi.ExecuteTenantCloneStepResponseObject, error) {
