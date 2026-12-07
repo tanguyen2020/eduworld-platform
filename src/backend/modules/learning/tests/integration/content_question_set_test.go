@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
 	"testing"
@@ -41,7 +42,7 @@ func TestQuestionSetAuthoring(t *testing.T) {
 		t.Fatalf("items %d", n)
 	}
 	rule := map[string]any{"filters": map[string]any{"subject_id": qc.subject}, "count": 2}
-	must(t, c.do(t, http.MethodPost, setsPath, qlcmA, idem(), setBody(qc, map[string]any{"kind": "rule_based", "purpose": "minigame",
+	ruleSet := must(t, c.do(t, http.MethodPost, setsPath, qlcmA, idem(), setBody(qc, map[string]any{"kind": "rule_based", "purpose": "minigame",
 		"selection_rules": []any{rule}})), http.StatusCreated, "rule_based")
 	must(t, c.do(t, http.MethodPost, setsPath, qlcmA, idem(), setBody(qc, map[string]any{"kind": "mixed", "purpose": "quest",
 		"items": []any{map[string]any{"question_version_id": q1}}, "selection_rules": []any{rule}})), http.StatusCreated, "mixed")
@@ -93,6 +94,35 @@ func TestQuestionSetAuthoring(t *testing.T) {
 	must(t, c.do(t, http.MethodGet, setsPath+"/"+id, qlcmA, nil, nil), http.StatusOK, "get")
 	must(t, c.do(t, http.MethodGet, setsPath+"/"+id, qlcmB, nil, nil), http.StatusNotFound, "tenant B get")
 	must(t, c.do(t, http.MethodGet, setsPath+"/"+id, noRoleA, nil, nil), http.StatusForbidden, "no role")
+	// List (F002 T060): the sets of the session tenant only; no role 403.
+	listed := func(sub string) map[string]bool {
+		out := map[string]bool{}
+		for _, it := range must(t, c.do(t, http.MethodGet, setsPath+"?limit=100", sub, nil, nil), http.StatusOK, "list "+sub).items("data") {
+			out[fmt.Sprint(it["content_id"])] = true
+		}
+		return out
+	}
+	if a := listed(qlcmA); !a[id] || !a[ruleSet.str("content_id")] {
+		t.Fatalf("tenant A list misses its sets: %v", a)
+	}
+	if b := listed(qlcmB); b[id] || b[ruleSet.str("content_id")] {
+		t.Fatalf("tenant B lists the sets of tenant A: %v", b)
+	}
+	must(t, c.do(t, http.MethodGet, setsPath, noRoleA, nil, nil), http.StatusForbidden, "list without role")
+	// Delete (soft, ADR-0028): tenant B 404, no role 403 — the set stays; its owner tenant deletes it (204, then 404).
+	rid := ruleSet.str("content_id")
+	etag := must(t, c.do(t, http.MethodGet, setsPath+"/"+rid, qlcmA, nil, nil), http.StatusOK, "get rule set").header.Get("ETag")
+	must(t, c.do(t, http.MethodDelete, setsPath+"/"+rid, qlcmB, ifm(etag), nil), http.StatusNotFound, "tenant B delete")
+	must(t, c.do(t, http.MethodDelete, setsPath+"/"+rid, noRoleA, ifm(etag), nil), http.StatusForbidden, "delete without role")
+	must(t, c.do(t, http.MethodGet, setsPath+"/"+rid, qlcmA, nil, nil), http.StatusOK, "refused deletes leave the set")
+	must(t, c.do(t, http.MethodDelete, setsPath+"/"+rid, qlcmA, ifm(etag), nil), http.StatusNoContent, "delete")
+	must(t, c.do(t, http.MethodGet, setsPath+"/"+rid, qlcmA, nil, nil), http.StatusNotFound, "deleted")
+	if n := count(ctx, t, c.platform, "SELECT count(*) FROM content.question_sets WHERE question_set_id = $1 AND deleted_at IS NOT NULL", rid); n != 1 {
+		t.Fatalf("the delete is soft: %d", n)
+	}
+	authztest.Cover(t, "listCmsQuestionSets", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "getCmsQuestionSet", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "deleteCmsQuestionSet", authztest.CrossTenant, authztest.RoleDenied)
 	_ = uuid.Nil
 }
 

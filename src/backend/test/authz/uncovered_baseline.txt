@@ -2,35 +2,3 @@
 # to the real routes of pkg/module.Registry (F002 T060, OQ F011-3; TestRouteMatrixCoversMountedOperations in
 # cmd/internal/wiring). Debt to pay down: only ever remove lines (a covered or unmounted entry fails the test).
 # Format: <operationId> <module> <missing cases>
-approveMatchVoid competition cross_tenant role_denied
-createIntegrityReview competition cross_tenant role_denied
-createMatchVoid competition cross_tenant role_denied
-dismissIntegrityReview competition cross_tenant role_denied
-getIntegrityReview competition cross_tenant role_denied
-getMatchVoid competition cross_tenant role_denied
-listChallengeTemplates competition cross_tenant role_denied
-listIntegrityReviews competition role_denied
-listMatchVoids competition role_denied
-rejectMatchVoid competition cross_tenant role_denied
-createGameAnalyticsExport game cross_tenant
-exportGameTranslations game role_denied
-getGameFunnel game cross_tenant
-getGameTranslationJob game cross_tenant role_denied
-importGameTranslations game role_denied
-acceptCalibrationProposal learning cross_tenant role_denied
-createLmsReport learning cross_tenant role_denied
-createPlatformReport learning cross_tenant role_denied
-createTenantReport learning cross_tenant role_denied
-deleteCmsQuestionSet learning cross_tenant role_denied
-dismissCalibrationProposal learning cross_tenant role_denied
-getCmsQuestionSet learning cross_tenant role_denied
-getExamSessionReport learning cross_tenant role_denied
-getLmsReport learning cross_tenant role_denied
-getPlatformReport learning cross_tenant role_denied
-getQuestionStats learning cross_tenant role_denied
-getRegulationReferenceReport learning cross_tenant role_denied
-getTenantReport learning cross_tenant role_denied
-listActivityTypes learning cross_tenant
-listCalibrationProposals learning cross_tenant role_denied
-listCmsQuestionSets learning cross_tenant role_denied
-listSimulationTemplates learning cross_tenant

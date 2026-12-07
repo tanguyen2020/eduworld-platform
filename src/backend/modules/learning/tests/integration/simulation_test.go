@@ -229,7 +229,7 @@ func TestSimulationConfigAndTemplates(t *testing.T) {
 	ctx := context.Background()
 	c := newCurEnv(ctx, t)
 	s := c.simSetup(ctx, t)
-	authztest.Cover(t, "listSimulationTemplates", authztest.RoleDenied)
+	authztest.Cover(t, "listSimulationTemplates", authztest.CrossTenant, authztest.RoleDenied)
 	for name, mutate := range map[string]func(map[string]any){
 		"out of range": func(m map[string]any) {
 			m["content"].(map[string]any)["parameters"] = map[string]any{"arm_length_m": 9, "slots_per_side": 4, "mass_1_kg": 2, "mass_2_kg": 1}
@@ -258,6 +258,15 @@ func TestSimulationConfigAndTemplates(t *testing.T) {
 	}
 	if r := c.do(t, http.MethodGet, "/cms/learning/simulation-templates", hsAn, nil, nil); r.status != http.StatusForbidden {
 		t.Fatalf("student reads the templates: %d", r.status)
+	}
+	// F002 T060: the catalog is platform data, the same for every tenant; staff naming another tenant is 403
+	// TENANT_MISMATCH, a staff member without learning_content.read 403.
+	if r := c.do(t, http.MethodGet, "/cms/learning/simulation-templates", qlcmA, hdr{"X-Tenant-Id": c.tenantB.String()}, nil); r.status != http.StatusForbidden ||
+		r.str("code") != "TENANT_MISMATCH" {
+		t.Fatalf("templates naming tenant B: %d %s", r.status, r.raw)
+	}
+	if r := c.do(t, http.MethodGet, "/cms/learning/simulation-templates", noRoleA, nil, nil); r.status != http.StatusForbidden {
+		t.Fatalf("templates without role: %d", r.status)
 	}
 }
 

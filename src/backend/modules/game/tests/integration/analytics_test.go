@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -537,6 +538,20 @@ func TestAnalyticsAdminQueries(t *testing.T) {
 		r.body["steps"].([]any)[0].(map[string]any)["count"].(float64) != 8 || r.body["steps"].([]any)[1].(map[string]any)["count"] != nil {
 		t.Fatalf("funnel (step 2 has 4 players: hidden): %d %s", r.status, r.raw)
 	}
+	// Tenant isolation of the funnel (F002 T060): tenant_ids of B only reads no player of A (every step empty); of A the 8.
+	if r := get(lo, "/admin/analytics/game/funnels/onboarding?from="+g.d0+"&to="+g.d0+"&tenant_ids="+e.tenantB.String()); r.status != http.StatusOK ||
+		r.body["steps"].([]any)[0].(map[string]any)["count"] != nil {
+		t.Fatalf("funnel of tenant B shows players of A: %d %s", r.status, r.raw)
+	}
+	if r := get(lo, "/admin/analytics/game/funnels/onboarding?from="+g.d0+"&to="+g.d0+"&tenant_ids="+e.tenantA.String()); r.status != http.StatusOK ||
+		r.body["steps"].([]any)[0].(map[string]any)["count"].(float64) != 8 {
+		t.Fatalf("funnel of tenant A: %d %s", r.status, r.raw)
+	}
+	// A tenant role naming its own tenant still has no platform analytics (403).
+	if r := e.do(t, http.MethodGet, "/admin/analytics/game/funnels/onboarding?from="+g.d0+"&to="+g.d0, e.staffToken(e.staff(e.tenantA, "tenant_admin")),
+		map[string]string{"X-Tenant-Id": e.tenantA.String()}, nil); r.status != http.StatusForbidden {
+		t.Fatalf("tenant role with its tenant on the funnel: %d %s", r.status, r.raw)
+	}
 	if r := get(lo, "/admin/analytics/game/funnels/unknown?from="+g.d0+"&to="+g.d0); r.status != http.StatusNotFound {
 		t.Fatalf("unknown funnel: %d", r.status)
 	}
@@ -583,7 +598,7 @@ func TestAnalyticsAdminQueries(t *testing.T) {
 	}
 	authztest.Cover(t, "getGameMetrics", authztest.RoleDenied)
 	authztest.Cover(t, "getGameRetention", authztest.RoleDenied)
-	authztest.Cover(t, "getGameFunnel", authztest.RoleDenied)
+	authztest.Cover(t, "getGameFunnel", authztest.RoleDenied, authztest.CrossTenant)
 	authztest.Cover(t, "getGameContentStats", authztest.RoleDenied)
 	authztest.Cover(t, "getGamePerformance", authztest.RoleDenied)
 }
@@ -619,6 +634,39 @@ func TestAnalyticsExport(t *testing.T) {
 	if e.audits(ctx, t, "report.exported") != 1 {
 		t.Fatal("report.exported")
 	}
+	// Tenant isolation of the export (F002 T060): the job reads the tenants named in its parameters only — tenant_ids of B
+	// exports no value of the players of A (dau 8 on D0 for tenant A above).
+	values := func(file string) []string {
+		var out []string
+		for i, line := range strings.Split(strings.TrimSpace(file), "\n") {
+			if f := strings.Split(strings.TrimRight(line, "\r"), ","); i > 0 && len(f) >= 2 {
+				out = append(out, f[len(f)-2])
+			}
+		}
+		return out
+	}
+	if !slices.Contains(values(csv), "8") {
+		t.Fatalf("csv of tenant A has no dau 8: %q", csv)
+	}
+	bBody := map[string]any{"report": "metrics", "params": map[string]any{"from": g.d0, "to": g.d1, "metric_codes": []any{"dau"},
+		"tenant_ids": []any{e.tenantB.String()}}}
+	rb := e.do(t, http.MethodPost, "/admin/analytics/game/exports", lo, idem(), bBody)
+	if rb.status != http.StatusAccepted {
+		t.Fatalf("create B: %d %s", rb.status, rb.raw)
+	}
+	if n, err := k.exports.RunOnce(ctx); err != nil || n != 1 {
+		t.Fatalf("worker B: %d %v", n, err)
+	}
+	for _, v := range values(string(k.files.files["game-analytics/"+rb.body["job_id"].(string)+".csv"])) {
+		if v != "" && v != "0" {
+			t.Fatalf("export of tenant B carries a value of tenant A: %q", v)
+		}
+	}
+	// Staff of a tenant naming another tenant: TENANT_MISMATCH before any job.
+	if r := e.do(t, http.MethodPost, "/admin/analytics/game/exports", e.staffToken(e.staff(e.tenantA, "tenant_admin")), withTenant(idem(), e.tenantB),
+		body); r.status != http.StatusForbidden {
+		t.Fatalf("tenant role naming tenant B: %d %s", r.status, r.raw)
+	}
 	other := e.staffToken(e.platformStaff("liveops"))
 	if r := e.do(t, http.MethodGet, "/admin/analytics/game/exports/"+id, other, nil, nil); r.status != http.StatusNotFound {
 		t.Fatalf("other user: %d", r.status)
@@ -638,7 +686,7 @@ func TestAnalyticsExport(t *testing.T) {
 	if r := e.do(t, http.MethodGet, "/admin/analytics/game/exports/"+id, e.staffToken(e.staff(e.tenantA, "tenant_admin")), nil, nil); r.status != http.StatusForbidden {
 		t.Fatalf("tenant role get: %d", r.status)
 	}
-	authztest.Cover(t, "createGameAnalyticsExport", authztest.RoleDenied)
+	authztest.Cover(t, "createGameAnalyticsExport", authztest.RoleDenied, authztest.CrossTenant)
 	authztest.Cover(t, "getGameAnalyticsExport", authztest.RoleDenied, authztest.CrossTenant)
 }
 

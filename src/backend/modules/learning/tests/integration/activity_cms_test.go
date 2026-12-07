@@ -52,7 +52,7 @@ func TestActivityRegistryAndConfig(t *testing.T) {
 	ctx := context.Background()
 	c := newCurEnv(ctx, t)
 	qc := c.qbSetup(ctx, t)
-	authztest.Cover(t, "listActivityTypes", authztest.RoleDenied)
+	authztest.Cover(t, "listActivityTypes", authztest.CrossTenant, authztest.RoleDenied)
 	q1 := c.published(ctx, t, qlcmA, qc, nil)
 
 	r := must(t, c.do(t, http.MethodGet, "/cms/learning/activity-types", qlcmA, nil, nil), http.StatusOK, "types")
@@ -70,6 +70,15 @@ func TestActivityRegistryAndConfig(t *testing.T) {
 	}
 	if r := c.do(t, http.MethodGet, "/cms/learning/activity-types", hsAn, nil, nil); r.status != http.StatusForbidden {
 		t.Fatalf("student reads the registry: %d", r.status)
+	}
+	// F002 T060: the catalog is platform data, the same for every tenant; staff naming another tenant is 403
+	// TENANT_MISMATCH, a staff member without learning_content.read 403.
+	if r := c.do(t, http.MethodGet, "/cms/learning/activity-types", qlcmA, hdr{"X-Tenant-Id": c.tenantB.String()}, nil); r.status != http.StatusForbidden ||
+		r.str("code") != "TENANT_MISMATCH" {
+		t.Fatalf("registry naming tenant B: %d %s", r.status, r.raw)
+	}
+	if r := c.do(t, http.MethodGet, "/cms/learning/activity-types", noRoleA, nil, nil); r.status != http.StatusForbidden {
+		t.Fatalf("registry without role: %d", r.status)
 	}
 
 	// AC-20: every type of the release has its plugin since F073 (minigame); a minigame with the config of a quiz breaks the

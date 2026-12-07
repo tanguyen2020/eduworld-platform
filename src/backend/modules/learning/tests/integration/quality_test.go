@@ -23,7 +23,10 @@ import (
 )
 
 // rvA is a tenant_content_reviewer of tenant A (learning_content.review, F044 US5).
-const rvA = "rv.noidung.a"
+const (
+	rvA = "rv.noidung.a"
+	rvB = "rv.noidung.b" // tenant_content_reviewer of tenant B
+)
 
 // answerSeed is one synthetic graded answer (fixture of F044 T003): attempt score ratio, correctness, rapid guess, hint, option.
 type answerSeed struct {
@@ -143,6 +146,9 @@ func TestItemAnalysisAndCalibration(t *testing.T) {
 	if x := c.do(t, http.MethodGet, "/cms/learning/questions/"+question.String()+"/stats", qlcmB, nil, nil); x.status != http.StatusNotFound {
 		t.Fatalf("tenant B reads stats of tenant A: %d", x.status)
 	}
+	if x := c.do(t, http.MethodGet, "/cms/learning/questions/"+question.String()+"/stats", noRoleA, nil, nil); x.status != http.StatusForbidden {
+		t.Fatalf("stats without learning_content.read: %d", x.status)
+	}
 
 	// Weekly calibration (sample threshold lowered to the fixture size; the table is QUESTION_BANK §9.1).
 	c.quality.Config.Calibration.MinResponses = 30
@@ -161,6 +167,28 @@ func TestItemAnalysisAndCalibration(t *testing.T) {
 	proposed := props[0]["proposed_difficulty"].(float64)
 	if x := c.do(t, http.MethodPost, "/cms/learning/calibration-proposals/"+pid+":accept", edA, idem(), nil); x.status != http.StatusForbidden {
 		t.Fatalf("without learning_content.review = %d", x.status)
+	}
+	// F002 T060: the queue and the decisions stay in the tenant — a reviewer of tenant B neither lists nor decides the
+	// proposal of tenant A (404); without learning_content.review the queue and dismiss are 403 too.
+	c.user(rvB, authztest.Staff(c.tenantB, "tenant_content_reviewer").PrincipalData, true)
+	if l := must(t, c.do(t, http.MethodGet, "/cms/learning/calibration-proposals", rvB, nil, nil), http.StatusOK, "queue of B"); strings.Contains(l.raw, pid) {
+		t.Fatalf("tenant B lists the proposal of tenant A: %s", l.raw)
+	}
+	for _, sub := range []string{edA, noRoleA} {
+		if x := c.do(t, http.MethodGet, "/cms/learning/calibration-proposals", sub, nil, nil); x.status != http.StatusForbidden {
+			t.Fatalf("queue as %s = %d", sub, x.status)
+		}
+		if x := c.do(t, http.MethodPost, "/cms/learning/calibration-proposals/"+pid+":dismiss", sub, idem(), nil); x.status != http.StatusForbidden {
+			t.Fatalf("dismiss as %s = %d", sub, x.status)
+		}
+	}
+	for _, action := range []string{":accept", ":dismiss"} {
+		if x := c.do(t, http.MethodPost, "/cms/learning/calibration-proposals/"+pid+action, rvB, idem(), nil); x.status != http.StatusNotFound {
+			t.Fatalf("tenant B %s = %d %s", action, x.status, x.raw)
+		}
+	}
+	if n := count(ctx, t, c.platform, `SELECT count(*) FROM content.difficulty_calibration_proposals WHERE proposal_id = $1 AND status = 'pending'`, pid); n != 1 {
+		t.Fatal("a refused decision changed the proposal")
 	}
 	key := idem()
 	acc := must(t, c.do(t, http.MethodPost, "/cms/learning/calibration-proposals/"+pid+":accept", rvA, key, nil), http.StatusOK, "accept")
@@ -202,6 +230,10 @@ func TestItemAnalysisAndCalibration(t *testing.T) {
 	if dis.str("status") != "dismissed" {
 		t.Fatalf("dismiss = %s", dis.raw)
 	}
+	authztest.Cover(t, "getQuestionStats", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "listCalibrationProposals", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "acceptCalibrationProposal", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "dismissCalibrationProposal", authztest.CrossTenant, authztest.RoleDenied)
 }
 
 // TestExamQualityReport checks F044-AC-22…AC-25 (TC-EXM-001, TC-EXM-004, TC-TEN-001): a 4-variant independent_draw session
@@ -283,6 +315,10 @@ func TestExamQualityReport(t *testing.T) {
 	if x := c.do(t, http.MethodGet, examSessionsPath+"/"+id.String()+"/report", hsAn, nil, nil); x.status != http.StatusForbidden {
 		t.Fatalf("student = %d", x.status)
 	}
+	if x := c.do(t, http.MethodGet, examSessionsPath+"/"+id.String()+"/report", noRoleA, nil, nil); x.status != http.StatusForbidden {
+		t.Fatalf("no role = %d", x.status)
+	}
+	authztest.Cover(t, "getExamSessionReport", authztest.CrossTenant, authztest.RoleDenied)
 }
 
 // TestReferenceLevels checks F044-AC-11, AC-12, AC-14, AC-15 (TC-LRN-018): the nightly computation maps the masteries of
@@ -359,6 +395,22 @@ func TestReferenceLevels(t *testing.T) {
 	if x := c.do(t, http.MethodGet, path, "qlcm.van.a", nil, nil); x.status != http.StatusForbidden || x.str("code") != "PERMISSION_DENIED" {
 		t.Fatalf("subject out of scope = %d %s", x.status, x.raw)
 	}
+	// F002 T060: no role and a student are 403; a school-scoped role of tenant B gets 404 for the school of A, and the
+	// tenant-wide academic manager of B never reads a level of A (rows of the session tenant only).
+	for _, sub := range []string{noRoleA, hsAn} {
+		if x := c.do(t, http.MethodGet, path, sub, nil, nil); x.status != http.StatusForbidden {
+			t.Fatalf("%s = %d %s", sub, x.status, x.raw)
+		}
+	}
+	c.user("ad.ref.b", authztest.Staff(c.tenantB, "school_admin", authztest.AtSchool(uuid.New())).PrincipalData, true)
+	if x := c.do(t, http.MethodGet, path, "ad.ref.b", nil, nil); x.status != http.StatusNotFound {
+		t.Fatalf("school of A for a school role of B = %d %s", x.status, x.raw)
+	}
+	if x := c.do(t, http.MethodGet, path, qlcmB, nil, nil); (x.status != http.StatusOK && x.status != http.StatusNotFound) || len(x.items("items")) != 0 ||
+		strings.Contains(x.raw, c.users[hsAn].UserID.String()) {
+		t.Fatalf("school of A for tenant B = %d %s", x.status, x.raw)
+	}
+	authztest.Cover(t, "getRegulationReferenceReport", authztest.CrossTenant, authztest.RoleDenied)
 	// Export of the reference report: disclaimer at the top and bottom, audit learning.reference_report_exported.
 	job := must(t, c.do(t, http.MethodPost, "/lms/reports", qlcmA, idem(), map[string]any{"report_type": "regulation_reference", "format": "csv",
 		"school_id": k.school.String(), "subject_id": k.s.qc.subject, "period": "end_term_2", "academic_year": 2026}), http.StatusAccepted,

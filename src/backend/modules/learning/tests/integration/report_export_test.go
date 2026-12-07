@@ -20,8 +20,11 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
 )
 
-// amB is an academic_manager of school SB (tenant B).
-const amB = "dash.am.b"
+const (
+	amB    = "dash.am.b" // academic_manager of school SB (tenant B)
+	taB    = "dash.ta.b" // tenant_admin of tenant B
+	saDsh2 = "dash.sa.2" // a second system_admin
+)
 
 // reportKit is the dashboard dataset of F043 plus, in school S (grade 3), a closed graded math assignment (a1 8/10 submitted,
 // a2 3/10 late with rapid guesses), a closed practice math assignment and a closed graded Vietnamese assignment (b1) —
@@ -180,6 +183,39 @@ func TestReportExportScopeAndLimits(t *testing.T) {
 	if r := c.do(t, http.MethodGet, "/tenant/reports/"+job, amM, nil, nil); r.status != http.StatusNotFound {
 		t.Fatalf("job read through another route = %d", r.status)
 	}
+	// F002 T060: an LMS export of an assignment of tenant A asked in tenant B is 404 (the object does not exist there).
+	if r := c.do(t, http.MethodPost, "/lms/reports", amB, idem(), mBody); r.status != http.StatusNotFound {
+		t.Fatalf("assignment of A exported in tenant B = %d %s", r.status, r.raw)
+	}
+	// Tenant reports: report.export of the session tenant only — no role and a student 403, the header of another tenant
+	// 403 TENANT_MISMATCH, tenant_ids 422; the job is read by its creator in its tenant (tenant B 404, another user 404).
+	tBody := map[string]any{"report_type": "grade_progress", "format": "csv", "from": "2026-12-01", "to": "2026-12-09"}
+	for _, sub := range []string{noRoleA, hsA1} {
+		if r := c.do(t, http.MethodPost, "/tenant/reports", sub, idem(), tBody); r.status != http.StatusForbidden {
+			t.Fatalf("tenant report as %s = %d %s", sub, r.status, r.raw)
+		}
+	}
+	if r := c.do(t, http.MethodPost, "/tenant/reports", taDash, hdr{"Idempotency-Key": uuid.NewString(), "X-Tenant-Id": c.tenantB.String()}, tBody); r.status !=
+		http.StatusForbidden || r.str("code") != "TENANT_MISMATCH" {
+		t.Fatalf("tenant report naming tenant B = %d %s", r.status, r.raw)
+	}
+	if r := c.do(t, http.MethodPost, "/tenant/reports", taDash, idem(), map[string]any{"report_type": "grade_progress", "format": "csv",
+		"from": "2026-12-01", "to": "2026-12-09", "tenant_ids": []string{c.tenantB.String()}}); r.status != http.StatusUnprocessableEntity {
+		t.Fatalf("tenant report with tenant_ids = %d %s", r.status, r.raw)
+	}
+	tJob := must(t, c.do(t, http.MethodPost, "/tenant/reports", taDash, idem(), tBody), http.StatusAccepted, "tenant report").str("report_id")
+	c.user(taB, authztest.Staff(c.tenantB, "tenant_admin").PrincipalData, true)
+	for _, sub := range []string{taB, adS} {
+		if r := c.do(t, http.MethodGet, "/tenant/reports/"+tJob, sub, nil, nil); r.status != http.StatusNotFound {
+			t.Fatalf("tenant report read by %s = %d %s", sub, r.status, r.raw)
+		}
+	}
+	for _, sub := range []string{noRoleA, hsA1} {
+		if r := c.do(t, http.MethodGet, "/tenant/reports/"+tJob, sub, nil, nil); r.status != http.StatusForbidden {
+			t.Fatalf("tenant report read as %s = %d", sub, r.status)
+		}
+	}
+	must(t, c.do(t, http.MethodGet, "/tenant/reports/"+tJob, taDash, nil, nil), http.StatusOK, "tenant report by its creator")
 	if r := c.do(t, http.MethodGet, "/lms/reports/"+job, hsA1, nil, nil); r.status != http.StatusForbidden {
 		t.Fatalf("student = %d", r.status)
 	}
@@ -218,6 +254,10 @@ func TestReportExportScopeAndLimits(t *testing.T) {
 	if r := c.do(t, http.MethodGet, "/lms/reports/"+job, noRoleA, nil, nil); r.status != http.StatusForbidden {
 		t.Fatalf("read without report.export = %d", r.status)
 	}
+	authztest.Cover(t, "createLmsReport", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "getLmsReport", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "createTenantReport", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "getTenantReport", authztest.CrossTenant, authztest.RoleDenied)
 }
 
 // TestPlatformReport checks F044-AC-06 (TC-TEN-004, TC-TEN-018): System Admin exports a cross-tenant summary with a tenant
@@ -240,12 +280,26 @@ func TestPlatformReport(t *testing.T) {
 	if r := c.do(t, http.MethodPost, "/admin/reports", taDash, idem(), body); r.status != http.StatusForbidden {
 		t.Fatalf("tenant role on /admin/reports = %d %s", r.status, r.raw)
 	}
+	// R20 (F002 T060): a platform role other than the System Admin has no cross-tenant export.
+	if r := c.do(t, http.MethodPost, "/admin/reports", smMod, idem(), body); r.status != http.StatusForbidden {
+		t.Fatalf("safety moderator on /admin/reports = %d %s", r.status, r.raw)
+	}
 	before := c.audits(ctx, t, audit.ActionCrossTenantAccessed, nil)
 	job := must(t, c.do(t, http.MethodPost, "/admin/reports", saDsh, idem(), body), http.StatusAccepted, "platform report").str("report_id")
 	c.runReports(ctx, t)
 	got := must(t, c.do(t, http.MethodGet, "/admin/reports/"+job, saDsh, nil, nil), http.StatusOK, "platform report done")
 	if got.str("status") != "succeeded" || got.num("row_count") != 2 {
 		t.Fatalf("platform report = %s", got.raw)
+	}
+	// The job is read by its System Admin only: another System Admin 404; a tenant role and the Safety Moderator 403.
+	c.user(saDsh2, authztest.Platform("system_admin").PrincipalData, true)
+	if r := c.do(t, http.MethodGet, "/admin/reports/"+job, saDsh2, nil, nil); r.status != http.StatusNotFound {
+		t.Fatalf("platform report of another System Admin = %d %s", r.status, r.raw)
+	}
+	for _, sub := range []string{taDash, smMod} {
+		if r := c.do(t, http.MethodGet, "/admin/reports/"+job, sub, nil, nil); r.status != http.StatusForbidden {
+			t.Fatalf("platform report read as %s = %d %s", sub, r.status, r.raw)
+		}
 	}
 	_, file := download(t, got.str("download_url"))
 	s := string(file)
@@ -267,6 +321,8 @@ func TestPlatformReport(t *testing.T) {
 	if _, file = download(t, got.str("download_url")); strings.Contains(string(file), c.tenantB.String()) {
 		t.Fatalf("QA tenant in the export: %s", file)
 	}
+	authztest.Cover(t, "createPlatformReport", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "getPlatformReport", authztest.CrossTenant, authztest.RoleDenied)
 }
 
 // TestGradeReports checks F044 after ADR-0095 (TC-DASH-009): school_monthly of a school by grade × subject, grade_progress

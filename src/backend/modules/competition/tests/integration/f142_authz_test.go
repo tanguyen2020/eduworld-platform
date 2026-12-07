@@ -83,9 +83,10 @@ func TestF142AuthzIsolation(t *testing.T) {
 		t.Fatal("a refused request decided the void")
 	}
 
-	// X-Tenant-Id of another tenant: the rows of A do not exist (404, no leak); writes too.
+	// X-Tenant-Id of another tenant: the rows of A do not exist (404, no leak); writes too — a review or a void of a match
+	// of A opened in tenant B is 404 (the match does not exist there) and writes nothing.
 	for name, o := range ops {
-		if strings.HasPrefix(name, "list") || name == "createIntegrityReview" || name == "createMatchVoid" {
+		if strings.HasPrefix(name, "list") {
 			continue
 		}
 		idem := ""
@@ -95,6 +96,12 @@ func TestF142AuthzIsolation(t *testing.T) {
 		if r := v.sa(v.sa2, v.tenantB, o.method, o.path, idem, o.body); r.status != http.StatusNotFound {
 			t.Fatalf("%s in tenant B: %d %s", name, r.status, r.raw)
 		}
+	}
+	if n := v.count(`SELECT count(*) FROM competition.match_voids WHERE tenant_id = $1`, v.tenantB); n != 0 {
+		t.Fatalf("a void of a match of A written in tenant B: %d", n)
+	}
+	if n := v.count(`SELECT count(*) FROM competition.integrity_reviews WHERE tenant_id = $1`, v.tenantB); n != 0 {
+		t.Fatalf("a review of a match of A written in tenant B: %d", n)
 	}
 	// A list with tenant_ids of B only does not show A.
 	if r := v.sa(v.sa1, uuid.Nil, http.MethodGet, "/game-admin/match-voids?tenant_ids="+v.tenantB.String(), "", nil); r.status != http.StatusOK ||
@@ -126,4 +133,13 @@ func TestF142AuthzIsolation(t *testing.T) {
 	if len(v.audits("authz.denied")) == 0 {
 		t.Fatal("the refusals are not audited")
 	}
+	authztest.Cover(t, "listIntegrityReviews", authztest.RoleDenied)
+	authztest.Cover(t, "listMatchVoids", authztest.RoleDenied)
+	authztest.Cover(t, "createIntegrityReview", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "getIntegrityReview", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "dismissIntegrityReview", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "createMatchVoid", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "getMatchVoid", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "approveMatchVoid", authztest.CrossTenant, authztest.RoleDenied)
+	authztest.Cover(t, "rejectMatchVoid", authztest.CrossTenant, authztest.RoleDenied)
 }

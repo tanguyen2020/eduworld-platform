@@ -569,7 +569,7 @@ Tự sinh test từ bảng `permissions × roles × scope relation` (cùng lớp
 
 Route người chơi: test tự sinh mỗi route × {school_admin, tenant_admin, safety_moderator, system_admin} → `403 GAME_ACCESS_STUDENT_ONLY` (cơ chế ở §5.3b). Endpoint internal: cơ chế ở §5.5.
 
-Danh sách operation phải có ca `role_denied`/`cross_tenant` (`authztest.Cover`) lấy từ **route thật đã mount** bởi `pkg/module.Registry` trên `core-api` (`TestRouteMatrixCoversMountedOperations`, thư viện `tools/routematrix/matrix`), không chỉ từ literal `httpx.Operation` mà lệnh `routematrix check` đọc được — nên route tạo bằng helper `op(...)` cũng bị kiểm (OQ F011-3, F002 T060). Operation đã mount mà chưa có ca bắt buộc ghi trong `src/backend/test/authz/uncovered_baseline.txt` (nợ, chỉ được xóa dòng; operation mới thiếu ca → test fail) [Confirmed — owner "chốt hết", 2026-12-07].
+Danh sách operation phải có ca `role_denied`/`cross_tenant` (`authztest.Cover`) lấy từ **route thật đã mount** bởi `pkg/module.Registry` trên `core-api` (`TestRouteMatrixCoversMountedOperations`, thư viện `tools/routematrix/matrix`), không chỉ từ literal `httpx.Operation` mà lệnh `routematrix check` đọc được — nên route tạo bằng helper `op(...)` cũng bị kiểm (OQ F011-3, F002 T060). Operation đã mount mà chưa có ca bắt buộc ghi trong `src/backend/test/authz/uncovered_baseline.txt` (nợ, chỉ được xóa dòng; operation mới thiếu ca → test fail; 2026-12-07: mọi module đã đủ ca, baseline không còn dòng nợ) [Confirmed — owner "chốt hết", 2026-12-07].
 
 ## 14. Rate limiting [Confirmed]
 

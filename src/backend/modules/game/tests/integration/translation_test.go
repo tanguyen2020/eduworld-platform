@@ -21,6 +21,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/infrastructure/persistence/read"
 	writerepo "github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/infrastructure/persistence/write"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/internal/infrastructure/translation"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
 	pkgmedia "github.com/tanguyen2020/eduworld-platform/src/backend/pkg/media"
 )
 
@@ -231,10 +232,24 @@ func TestTranslationExport(t *testing.T) {
 		t.Fatalf("system admin: %d %s", r.status, r.raw)
 	}
 	before := e.audits(ctx, t, "authz.denied")
-	for name, tok := range map[string]string{"reviewer": a.reviewer, "tenant admin": e.staffToken(e.staff(e.tenantA, "tenant_admin"))} {
+	// The three operations (F002 T060): a platform role without game.content.translate and a tenant role — even naming its
+	// own tenant — are 403 on export, import and the job; the job never answers outside its requester (404 above).
+	importBody := map[string]any{"asset_id": uuid.NewString(), "format": "csv", "target_language": "en"}
+	tenantAdmin := e.staffToken(e.staff(e.tenantA, "tenant_admin"))
+	for name, tok := range map[string]string{"reviewer": a.reviewer, "tenant admin": tenantAdmin, "liveops": e.platformToken("liveops")} {
 		if r := e.adminCall(t, http.MethodPost, "/game-admin/translations:export", tok, "", body); r.status != http.StatusForbidden {
-			t.Errorf("%s: %d %s", name, r.status, r.raw)
+			t.Errorf("%s export: %d %s", name, r.status, r.raw)
 		}
+		if r := e.adminCall(t, http.MethodPost, "/game-admin/translations:import", tok, "", importBody); r.status != http.StatusForbidden {
+			t.Errorf("%s import: %d %s", name, r.status, r.raw)
+		}
+		if r := e.adminCall(t, http.MethodGet, "/game-admin/translations/jobs/"+job, tok, "", nil); r.status != http.StatusForbidden {
+			t.Errorf("%s job: %d %s", name, r.status, r.raw)
+		}
+	}
+	if r := e.do(t, http.MethodGet, "/game-admin/translations/jobs/"+job, tenantAdmin, map[string]string{"X-Tenant-Id": e.tenantA.String()}, nil); r.status !=
+		http.StatusForbidden {
+		t.Errorf("tenant admin naming its tenant: %d %s", r.status, r.raw)
 	}
 	if after := e.audits(ctx, t, "authz.denied"); after <= before {
 		t.Fatal("no authz.denied")
@@ -269,6 +284,9 @@ func TestTranslationExport(t *testing.T) {
 			t.Errorf("%s: %d %s", name, r.status, r.raw)
 		}
 	}
+	authztest.Cover(t, "exportGameTranslations", authztest.RoleDenied)
+	authztest.Cover(t, "importGameTranslations", authztest.RoleDenied)
+	authztest.Cover(t, "getGameTranslationJob", authztest.CrossTenant, authztest.RoleDenied)
 }
 
 // F082-AC-13, AC-14: import jobs (dry run, draft written, new draft of a published version, report lines, broken file).

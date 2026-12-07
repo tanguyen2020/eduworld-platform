@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx/httpxtest"
 )
 
 func fieldOf(r presp) string {
@@ -176,6 +177,52 @@ func TestF107ChallengeAuthz(t *testing.T) {
 	if r := e.call(k, http.MethodPost, "/lms/challenges", key(), body); r.status != 403 {
 		t.Fatalf("student: %d %s", r.status, r.raw)
 	}
+}
+
+// F107-AC-01, AC-03 (F002 T060, OQ F011-3): listChallengeTemplates lists the templates assigned to the session tenant
+// only — a template assigned to tenant B never shows in tenant A and the other way round; the header of another tenant
+// is 403 TENANT_MISMATCH; a tenant role without lms.challenge.write, a staff member without role and a student are 403.
+func TestF107ChallengeTemplatesAuthz(t *testing.T) {
+	e := setupTrn(t)
+	e.assignTpl(e.tenantA, tplSingleElim)
+	e.assignTpl(e.tenantB, tplRoundRobin)
+	const path = "/lms/catalog/challenge-templates"
+	ids := func(r presp) map[string]bool {
+		out := map[string]bool{}
+		for _, d := range r.data() {
+			id, _ := d["template_id"].(string)
+			out[id] = true
+		}
+		return out
+	}
+	a := e.staff(e.adminOf(e.tenantA, e.schoolA), e.tenantA, http.MethodGet, path, "", nil)
+	if a.status != 200 || !ids(a)[tplSingleElim.String()] || ids(a)[tplRoundRobin.String()] || len(a.data()) != 1 {
+		t.Fatalf("tenant A templates: %d %s", a.status, a.raw)
+	}
+	b := e.staff(e.adminOf(e.tenantB, e.schoolB), e.tenantB, http.MethodGet, path, "", nil)
+	if b.status != 200 || !ids(b)[tplRoundRobin.String()] || ids(b)[tplSingleElim.String()] || len(b.data()) != 1 {
+		t.Fatalf("tenant B templates: %d %s", b.status, b.raw)
+	}
+	if sa := e.staff(e.sysAdmin(e.tenantA), e.tenantA, http.MethodGet, path, "", nil); sa.status != 200 || ids(sa)[tplRoundRobin.String()] {
+		t.Fatalf("system admin in tenant A: %d %s", sa.status, sa.raw)
+	}
+	if r := e.staff(e.adminOf(e.tenantA, e.schoolA), e.tenantB, http.MethodGet, path, "", nil); r.status != 403 || r.code() != "TENANT_MISMATCH" {
+		t.Fatalf("header of another tenant: %d %s", r.status, r.raw)
+	}
+	for _, role := range []string{"academic_manager", "tenant_admin"} {
+		if r := e.staff(e.staffToken(e.tenantA, role), e.tenantA, http.MethodGet, path, "", nil); r.status != 403 || r.code() != "PERMISSION_DENIED" {
+			t.Fatalf("%s: %d %s", role, r.status, r.raw)
+		}
+	}
+	sub := "kc-none-" + uuid.NewString()
+	e.res.Set(sub, authztest.NoRole(e.tenantA).PrincipalData)
+	if r := e.staff(e.idp.Token(sub, httpxtest.PortalClient, time.Now()), e.tenantA, http.MethodGet, path, "", nil); r.status != 403 {
+		t.Fatalf("no role: %d %s", r.status, r.raw)
+	}
+	if r := e.call(e.kid(e.tenantA, e.schoolA, 3), http.MethodGet, path, "", nil); r.status != 403 {
+		t.Fatalf("student: %d %s", r.status, r.raw)
+	}
+	authztest.Cover(t, "listChallengeTemplates", authztest.CrossTenant, authztest.RoleDenied)
 }
 
 // T010 / F107-AC-06: list (grade, status, keyset pages), get (another school 404), cancel (soft: cancelled with its reason
