@@ -54,6 +54,10 @@ done
 expect_route public 19080 GET /api/v1/game/client-config "public client config"
 expect public 19080 GET /api/v1/game/profile "= 400" "missing X-Tenant-Id → 400 TENANT_HEADER_REQUIRED"
 expect public 19080 POST /api/v1/auth/game/login "!= 404" "login route"
+# F004 T046: routes of the rate profiles load (uri_regex rendered as route vars, ew-api-rate key_uri_segment).
+expect_route public 19080 POST /api/v1/learning/activity-attempts/x/responses "answer profile route (uri_regex)"
+expect_route public 19080 POST /api/v1/schools/x/sis-imports "CSV import profile route (uri_regex)"
+expect_route public 19080 POST /api/v1/auth/logout "auth profile route"
 # F133: CORS preflight of the Web build (play origin of routes/env/local.env EW_CORS_GAME_ORIGINS) is answered on
 # the game routes with the game headers, and never on the portal cookie route.
 acao() { # port path origin [host] → Access-Control-Allow-Origin of a preflight
@@ -73,6 +77,7 @@ cors_expect "portal login from the Web build" "$(acao 19080 /api/v1/auth/portal/
 cors_expect "game login from an unknown origin" "$(acao 19080 /api/v1/auth/game/login https://evil.example)" ""
 # Internal: platform prefixes present, player routes absent.
 expect_route internal 19180 GET /api/v1/admin/tenants "admin on the internal gateway"
+expect_route internal 19180 POST /api/v1/cms/media:presign-upload "media presign profile route"
 expect_no_route internal 19180 GET /api/v1/game/profile "player route on the internal gateway"
 expect_no_route internal 19180 POST /api/v1/auth/game/login "login route on the internal gateway"
 

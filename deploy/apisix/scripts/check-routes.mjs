@@ -28,11 +28,12 @@ export function operations(spec) {
 
 const matches = (pattern, uri) => (pattern.endsWith('*') ? uri.startsWith(pattern.slice(0, -1)) : uri === pattern);
 
-// route returns the route APISIX would pick on gateway for (method, uri): highest priority wins.
+// route returns the route APISIX would pick on gateway for (method, uri): highest priority wins; a route with
+// uri_regex (rendered as vars ["uri", "~~", regex]) matches only when the regex does too.
 export function route(src, gateway, method, uri) {
   return src.routes
     .filter((r) => (r.gateway === gateway || r.gateway === 'both') && (!r.methods || r.methods.includes(method))
-      && r.uris.some((u) => matches(u, uri)))
+      && r.uris.some((u) => matches(u, uri)) && (!r.uri_regex || new RegExp(r.uri_regex).test(uri)))
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))[0];
 }
 
@@ -50,6 +51,15 @@ export function check(src, spec) {
     }
     if (r.uris.some((u) => u === '/api/v1/*' || u === '/*')) p.push(`route ${r.id}: catch-all uri would expose internal prefixes`);
     if (r.auth === 'oidc' && !(r.rate && src.rate_profiles?.[r.rate])) p.push(`route ${r.id}: authenticated route without rate profile (api_rate_default)`);
+    if (r.rate && r.auth !== 'oidc') p.push(`route ${r.id}: rate profile without openid-connect (ew-api-rate counts per sub)`);
+    if (r.uri_regex !== undefined && !/^\^\/.*\$$/.test(String(r.uri_regex))) p.push(`route ${r.id}: uri_regex must be anchored (^/...$)`);
+  }
+  for (const [name, prof] of Object.entries(src.rate_profiles ?? {})) {
+    if (!/^[a-z][a-z_]*$/.test(name)) p.push(`rate profile ${name}: name must match ^[a-z][a-z_]*$ (ew-api-rate key)`);
+    for (const k of ['read_count', 'write_count']) {
+      if (!Number.isInteger(prof?.[k]) || prof[k] < 1) p.push(`rate profile ${name}: ${k} must be a positive integer`);
+    }
+    if (prof?.window !== undefined && (!Number.isInteger(prof.window) || prof.window < 1)) p.push(`rate profile ${name}: window must be a positive integer (seconds)`);
   }
   for (const op of operations(spec)) {
     const where = `${op.method} ${op.path} (${op.id})`;

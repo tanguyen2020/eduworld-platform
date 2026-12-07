@@ -179,9 +179,9 @@ routes:
       ew-tenant-header:
         mode: required
       ew-api-rate:
-        name: api
-        read_count: 300
-        write_count: 60
+        name: auth
+        read_count: 20
+        write_count: 20
         redis_host: valkey
         redis_port: 6379
         redis_username: default
@@ -312,9 +312,169 @@ routes:
         redis_port: 6379
         redis_username: default
         allow_degradation: true
-  - id: public-tenant-optional
+  - id: public-principal
     uris:
       - /api/v1/auth/me
+    priority: 210
+    upstream_id: core-api
+    plugins:
+      request-id:
+        header_name: X-Request-Id
+        include_in_response: true
+      prometheus:
+        prefer_name: true
+      opentelemetry:
+        sampler:
+          name: always_on
+      cors:
+        allow_origins: http://localhost:5173
+        allow_methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+        allow_headers: >-
+          Authorization,Content-Type,X-Tenant-Id,Idempotency-Key,If-Match,X-Request-Id,X-Device-Id,X-EW-CSRF,traceparent,X-Client-Version,X-Client-Platform
+        expose_headers: X-Request-Id,Idempotent-Replayed,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Reset,ETag
+        allow_credential: true
+        max_age: 600
+      client-control:
+        max_body_size: 1048576
+      openid-connect:
+        client_id: eduworld-api
+        client_secret: bearer-only-not-used
+        discovery: http://keycloak:8180/realms/eduworld/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        token_signing_alg_values_expected: RS256
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        claim_validator:
+          issuer:
+            valid_issuers:
+              - http://localhost:8180/realms/eduworld
+              - http://keycloak:8180/realms/eduworld
+          audience:
+            claim: aud
+            required: true
+            match_with_client_id: true
+      ew-tenant-header:
+        mode: optional
+      ew-api-rate:
+        name: auth
+        read_count: 20
+        write_count: 20
+        redis_host: valkey
+        redis_port: 6379
+        redis_username: default
+        allow_degradation: true
+  - id: public-auth-other
+    uris:
+      - /api/v1/auth/*
+    priority: 110
+    upstream_id: core-api
+    plugins:
+      request-id:
+        header_name: X-Request-Id
+        include_in_response: true
+      prometheus:
+        prefer_name: true
+      opentelemetry:
+        sampler:
+          name: always_on
+      cors:
+        allow_origins: http://localhost:5173,http://localhost:8060
+        allow_methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+        allow_headers: >-
+          Authorization,Content-Type,X-Tenant-Id,Idempotency-Key,If-Match,X-Request-Id,X-Device-Id,X-EW-CSRF,traceparent,X-Client-Version,X-Client-Platform
+        expose_headers: X-Request-Id,Idempotent-Replayed,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Reset,ETag
+        allow_credential: true
+        max_age: 600
+      client-control:
+        max_body_size: 262144
+      openid-connect:
+        client_id: eduworld-api
+        client_secret: bearer-only-not-used
+        discovery: http://keycloak:8180/realms/eduworld/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        token_signing_alg_values_expected: RS256
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        claim_validator:
+          issuer:
+            valid_issuers:
+              - http://localhost:8180/realms/eduworld
+              - http://keycloak:8180/realms/eduworld
+          audience:
+            claim: aud
+            required: true
+            match_with_client_id: true
+      ew-tenant-header:
+        mode: required
+      ew-api-rate:
+        name: auth
+        read_count: 20
+        write_count: 20
+        redis_host: valkey
+        redis_port: 6379
+        redis_username: default
+        allow_degradation: true
+  - id: public-media-presign
+    uris:
+      - /api/v1/cms/media:presign-upload
+    priority: 210
+    upstream_id: core-api
+    plugins:
+      request-id:
+        header_name: X-Request-Id
+        include_in_response: true
+      prometheus:
+        prefer_name: true
+      opentelemetry:
+        sampler:
+          name: always_on
+      cors:
+        allow_origins: http://localhost:5173
+        allow_methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+        allow_headers: >-
+          Authorization,Content-Type,X-Tenant-Id,Idempotency-Key,If-Match,X-Request-Id,X-Device-Id,X-EW-CSRF,traceparent,X-Client-Version,X-Client-Platform
+        expose_headers: X-Request-Id,Idempotent-Replayed,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Reset,ETag
+        allow_credential: true
+        max_age: 600
+      client-control:
+        max_body_size: 1048576
+      openid-connect:
+        client_id: eduworld-api
+        client_secret: bearer-only-not-used
+        discovery: http://keycloak:8180/realms/eduworld/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        token_signing_alg_values_expected: RS256
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        claim_validator:
+          issuer:
+            valid_issuers:
+              - http://localhost:8180/realms/eduworld
+              - http://keycloak:8180/realms/eduworld
+          audience:
+            claim: aud
+            required: true
+            match_with_client_id: true
+      ew-tenant-header:
+        mode: optional
+      ew-api-rate:
+        name: media_presign
+        read_count: 30
+        write_count: 30
+        redis_host: valkey
+        redis_port: 6379
+        redis_username: default
+        allow_degradation: true
+    methods:
+      - POST
+  - id: public-tenant-optional
+    uris:
       - /api/v1/me/permissions
       - /api/v1/catalog/countries*
       - /api/v1/catalog/provinces*
@@ -451,6 +611,181 @@ routes:
         allow_degradation: true
     methods:
       - GET
+  - id: public-school-sis-import
+    uris:
+      - /api/v1/schools/*
+    priority: 150
+    upstream_id: core-api
+    plugins:
+      request-id:
+        header_name: X-Request-Id
+        include_in_response: true
+      prometheus:
+        prefer_name: true
+      opentelemetry:
+        sampler:
+          name: always_on
+      cors:
+        allow_origins: http://localhost:5173
+        allow_methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+        allow_headers: >-
+          Authorization,Content-Type,X-Tenant-Id,Idempotency-Key,If-Match,X-Request-Id,X-Device-Id,X-EW-CSRF,traceparent,X-Client-Version,X-Client-Platform
+        expose_headers: X-Request-Id,Idempotent-Replayed,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Reset,ETag
+        allow_credential: true
+        max_age: 600
+      client-control:
+        max_body_size: 1048576
+      openid-connect:
+        client_id: eduworld-api
+        client_secret: bearer-only-not-used
+        discovery: http://keycloak:8180/realms/eduworld/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        token_signing_alg_values_expected: RS256
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        claim_validator:
+          issuer:
+            valid_issuers:
+              - http://localhost:8180/realms/eduworld
+              - http://keycloak:8180/realms/eduworld
+          audience:
+            claim: aud
+            required: true
+            match_with_client_id: true
+      ew-tenant-header:
+        mode: required
+      ew-api-rate:
+        name: school_import
+        read_count: 10
+        write_count: 10
+        window: 3600
+        key_uri_segment: 4
+        redis_host: valkey
+        redis_port: 6379
+        redis_username: default
+        allow_degradation: true
+    methods:
+      - POST
+    vars:
+      - - uri
+        - ~~
+        - ^/api/v1/schools/[^/]+/sis-imports$
+  - id: public-learning-answer
+    uris:
+      - /api/v1/learning/activity-attempts/*
+    priority: 150
+    upstream_id: core-api
+    plugins:
+      request-id:
+        header_name: X-Request-Id
+        include_in_response: true
+      prometheus:
+        prefer_name: true
+      opentelemetry:
+        sampler:
+          name: always_on
+      cors:
+        allow_origins: http://localhost:5173,http://localhost:8060
+        allow_methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+        allow_headers: >-
+          Authorization,Content-Type,X-Tenant-Id,Idempotency-Key,If-Match,X-Request-Id,X-Device-Id,X-EW-CSRF,traceparent,X-Client-Version,X-Client-Platform
+        expose_headers: X-Request-Id,Idempotent-Replayed,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Reset,ETag
+        allow_credential: true
+        max_age: 600
+      client-control:
+        max_body_size: 262144
+      openid-connect:
+        client_id: eduworld-api
+        client_secret: bearer-only-not-used
+        discovery: http://keycloak:8180/realms/eduworld/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        token_signing_alg_values_expected: RS256
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        claim_validator:
+          issuer:
+            valid_issuers:
+              - http://localhost:8180/realms/eduworld
+              - http://keycloak:8180/realms/eduworld
+          audience:
+            claim: aud
+            required: true
+            match_with_client_id: true
+      ew-tenant-header:
+        mode: required
+      ew-api-rate:
+        name: answer
+        read_count: 60
+        write_count: 60
+        redis_host: valkey
+        redis_port: 6379
+        redis_username: default
+        allow_degradation: true
+    methods:
+      - POST
+    vars:
+      - - uri
+        - ~~
+        - ^/api/v1/learning/activity-attempts/[^/]+/responses$
+  - id: public-game-telemetry
+    uris:
+      - /api/v1/game/telemetry
+    priority: 150
+    upstream_id: core-api
+    plugins:
+      request-id:
+        header_name: X-Request-Id
+        include_in_response: true
+      prometheus:
+        prefer_name: true
+      opentelemetry:
+        sampler:
+          name: always_on
+      cors:
+        allow_origins: http://localhost:5173,http://localhost:8060
+        allow_methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+        allow_headers: >-
+          Authorization,Content-Type,X-Tenant-Id,Idempotency-Key,If-Match,X-Request-Id,X-Device-Id,X-EW-CSRF,traceparent,X-Client-Version,X-Client-Platform
+        expose_headers: X-Request-Id,Idempotent-Replayed,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Reset,ETag
+        allow_credential: true
+        max_age: 600
+      client-control:
+        max_body_size: 262144
+      openid-connect:
+        client_id: eduworld-api
+        client_secret: bearer-only-not-used
+        discovery: http://keycloak:8180/realms/eduworld/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+        token_signing_alg_values_expected: RS256
+        set_access_token_header: false
+        set_id_token_header: false
+        set_userinfo_header: false
+        claim_validator:
+          issuer:
+            valid_issuers:
+              - http://localhost:8180/realms/eduworld
+              - http://keycloak:8180/realms/eduworld
+          audience:
+            claim: aud
+            required: true
+            match_with_client_id: true
+      ew-tenant-header:
+        mode: required
+      ew-api-rate:
+        name: telemetry
+        read_count: 30
+        write_count: 30
+        redis_host: valkey
+        redis_port: 6379
+        redis_username: default
+        allow_degradation: true
+    methods:
+      - POST
   - id: public-portal-tenant
     uris:
       - /api/v1/schools/*
@@ -509,7 +844,6 @@ routes:
         allow_degradation: true
   - id: public-player
     uris:
-      - /api/v1/auth/*
       - /api/v1/me/*
       - /api/v1/students/*
       - /api/v1/learning/*

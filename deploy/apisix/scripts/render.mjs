@@ -92,6 +92,9 @@ export function build(src, env, gateway) {
     }
     const route = { id: `${gateway}-${r.id}`, uris: r.uris, priority: r.priority ?? 0, upstream_id: r.upstream, plugins };
     if (r.methods) route.methods = r.methods;
+    // uri_regex: extra condition on the URI (PCRE, nginx ~~), the default router radixtree_host_uri having no
+    // path parameters — /schools/{school_id}/sis-imports is uris [/api/v1/schools/*] + uri_regex.
+    if (r.uri_regex) route.vars = [['uri', '~~', r.uri_regex]];
     if (r.host) route.host = r.host;
     if (r.websocket) route.enable_websocket = true;
     routes.push(route);

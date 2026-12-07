@@ -215,7 +215,7 @@ ZCARD ew:rl:chat:<uid>:60s         # so với limit từ ChatPolicy
 EXPIRE ew:rl:chat:<uid>:60s 60
 ```
 
-Fixed-window cho API đơn giản: `INCR ew:rl:api:<sub>:<route>:<minute>` + `EXPIRE 60`. APISIX hiện thực bằng plugin Lua `ew-api-rate` (F004): khóa `ew:rl:api:<sub>:<profile>:<read|write>:<cửa sổ>` (`profile` = `api`/`session` trong `deploy/apisix/routes/routes.yaml`), user ACL `apisix_ratelimit` chỉ prefix `~ew:rl:*` và lệnh `INCR`, `EXPIRE`; mật khẩu từ biến môi trường gateway `EW_APISIX_VALKEY_PASSWORD`. Valkey không phản hồi → cho qua và ghi cảnh báo (allow_degradation).
+Fixed-window cho API đơn giản: `INCR ew:rl:api:<sub>:<route>:<minute>` + `EXPIRE 60`. APISIX hiện thực bằng plugin Lua `ew-api-rate` (F004): khóa `ew:rl:api:<sub>:<profile>[:<segment>]:<read|write>:<cửa sổ>` (`profile` = `api`, `session` hoặc profile nhóm route của [API_DESIGN §8](API_DESIGN.md#8-rate-limit) — `auth`, `answer`, `media_presign`, `telemetry`, `school_import` — trong `deploy/apisix/routes/routes.yaml`; `segment` = một đoạn đường dẫn khi profile có `key_uri_segment`, ví dụ `school_id` của `school_import`, đoạn lạ gộp vào `_`; cửa sổ cố định theo profile, mặc định 60 s, `school_import` 3600 s), user ACL `apisix_ratelimit` chỉ prefix `~ew:rl:*` và lệnh `INCR`, `EXPIRE`; mật khẩu từ biến môi trường gateway `EW_APISIX_VALKEY_PASSWORD`. Valkey không phản hồi → cho qua và ghi cảnh báo (allow_degradation).
 
 ### 4.6. Idempotency
 

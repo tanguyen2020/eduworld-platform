@@ -9,7 +9,8 @@
 # ew-login-key profile) · rate (plugin ew-api-rate profile, api_rate_default per user; required with
 # auth oidc) · body_max (bytes) · sensitive (never log/trace the body) · priority · cors game (route
 # of the game client: CORS also allows the Web play origin(s) EW_CORS_GAME_ORIGINS, F133 — never on the
-# portal cookie routes).
+# portal cookie routes) · uri_regex (extra PCRE condition on the URI, rendered as route `vars`: the
+# default router radixtree_host_uri has no path parameters, so /a/{id}/b is uris [/a/*] + uri_regex).
 
 upstreams:
   core-api: ${EW_UPSTREAM_CORE_API}
@@ -25,10 +26,20 @@ login_profiles:
 
 # api_rate_default (SECURITY_ARCHITECTURE §14): per user (`sub`), reads and writes counted apart, in Valkey (ACL user
 # EW_RATELIMIT_VALKEY_USERNAME: `apisix` on staging/production, deploy/valkey/users.acl.template).
+# One profile per gateway-level row of API_DESIGN §8 (F004 T046); a route without its own row uses `api`
+# ("Đọc chung"/"Ghi chung"). Counts come from the environment (CONFIG_DEFAULTS api_rate_default, answer_rate);
+# window in seconds (default 60). Rows counted by a module (party invitations, friend requests, chat) stay there.
 rate_store: { host: ${EW_RATELIMIT_VALKEY_HOST}, port: ${EW_RATELIMIT_VALKEY_PORT}, username: ${EW_RATELIMIT_VALKEY_USERNAME} }
 rate_profiles:
   api: { read_count: ${EW_RATE_API_READ_PER_MIN}, write_count: ${EW_RATE_API_WRITE_PER_MIN} }
   session: { read_count: ${EW_RATE_SESSION_PER_MIN}, write_count: ${EW_RATE_SESSION_PER_MIN} }
+  auth: { read_count: ${EW_RATE_AUTH_PER_MIN}, write_count: ${EW_RATE_AUTH_PER_MIN} }
+  answer: { read_count: ${EW_RATE_ANSWER_PER_MIN}, write_count: ${EW_RATE_ANSWER_PER_MIN} }
+  media_presign: { read_count: ${EW_RATE_MEDIA_PRESIGN_PER_MIN}, write_count: ${EW_RATE_MEDIA_PRESIGN_PER_MIN} }
+  telemetry: { read_count: ${EW_RATE_TELEMETRY_PER_MIN}, write_count: ${EW_RATE_TELEMETRY_PER_MIN} }
+  # per user and school (key_uri_segment 4 = {school_id} of /api/v1/schools/{school_id}/sis-imports), per hour
+  school_import: { read_count: ${EW_RATE_SCHOOL_IMPORT_PER_HOUR}, write_count: ${EW_RATE_SCHOOL_IMPORT_PER_HOUR}, window: 3600,
+                   key_uri_segment: 4 }
 
 routes:
   - id: auth-game-login
@@ -97,7 +108,7 @@ routes:
     upstream: core-api
     modules: [identity]
     auth: oidc
-    rate: api
+    rate: auth
     tenant_header: required
     body_max: 4096
     sensitive: true
@@ -143,9 +154,48 @@ routes:
     body_max: 16384
     priority: 250
 
+  # API_DESIGN §8 "/api/v1/auth/* (còn lại)": rate profile auth. getMe takes X-Tenant-Id optionally (portal on both
+  # gateways); logout and revoke-all of the bearer session require it (route auth-other).
+  - id: principal
+    gateway: both
+    uris: [/api/v1/auth/me]
+    upstream: core-api
+    modules: [identity]
+    auth: oidc
+    rate: auth
+    tenant_header: optional
+    body_max: 1048576
+    priority: 210
+
+  - id: auth-other
+    gateway: public
+    cors: game
+    uris: [/api/v1/auth/*]
+    upstream: core-api
+    modules: [identity]
+    auth: oidc
+    rate: auth
+    tenant_header: required
+    body_max: 262144
+    sensitive: true
+    priority: 110
+
+  # API_DESIGN §8 "/cms/media:presign-upload".
+  - id: media-presign
+    gateway: both
+    uris: [/api/v1/cms/media:presign-upload]
+    methods: [POST]
+    upstream: core-api
+    modules: [learning]
+    auth: oidc
+    rate: media_presign
+    tenant_header: optional
+    body_max: 1048576
+    priority: 210
+
   - id: tenant-optional
     gateway: both
-    uris: [/api/v1/auth/me, /api/v1/me/permissions, /api/v1/catalog/countries*, /api/v1/catalog/provinces*, /api/v1/catalog/schools*, /api/v1/cms/*]
+    uris: [/api/v1/me/permissions, /api/v1/catalog/countries*, /api/v1/catalog/provinces*, /api/v1/catalog/schools*, /api/v1/cms/*]
     upstream: core-api
     modules: [identity, learning]
     auth: oidc
@@ -181,6 +231,50 @@ routes:
     body_max: 1024
     priority: 200
 
+  # API_DESIGN §8 "/schools/*/sis-imports" (CSV import, F011): per user and school, per hour. Only the POST of the
+  # collection; the status of an import (GET .../sis-imports/{import_id}) stays on portal-tenant.
+  - id: school-sis-import
+    gateway: both
+    uris: [/api/v1/schools/*]
+    uri_regex: ^/api/v1/schools/[^/]+/sis-imports$
+    methods: [POST]
+    upstream: core-api
+    modules: [identity]
+    auth: oidc
+    rate: school_import
+    tenant_header: required
+    body_max: 1048576
+    priority: 150
+
+  # API_DESIGN §8 "/learning/activity-attempts/*/responses" (answer_rate).
+  - id: learning-answer
+    gateway: public
+    cors: game
+    uris: [/api/v1/learning/activity-attempts/*]
+    uri_regex: ^/api/v1/learning/activity-attempts/[^/]+/responses$
+    methods: [POST]
+    upstream: core-api
+    modules: [learning]
+    auth: oidc
+    rate: answer
+    tenant_header: required
+    body_max: 262144
+    priority: 150
+
+  # API_DESIGN §8 "/game/telemetry".
+  - id: game-telemetry
+    gateway: public
+    cors: game
+    uris: [/api/v1/game/telemetry]
+    methods: [POST]
+    upstream: core-api
+    modules: [game]
+    auth: oidc
+    rate: telemetry
+    tenant_header: required
+    body_max: 262144
+    priority: 150
+
   - id: portal-tenant
     gateway: both
     uris: [/api/v1/schools/*, /api/v1/tenant/*, /api/v1/lms/*, /api/v1/catalog/*]
@@ -195,7 +289,7 @@ routes:
   - id: player
     gateway: public
     cors: game
-    uris: [/api/v1/auth/*, /api/v1/me/*, /api/v1/students/*, /api/v1/learning/*, /api/v1/exams/*, /api/v1/game/*,
+    uris: [/api/v1/me/*, /api/v1/students/*, /api/v1/learning/*, /api/v1/exams/*, /api/v1/game/*,
            /api/v1/multiplayer/*, /api/v1/competition/*, /api/v1/leaderboards, /api/v1/leaderboards/*, /api/v1/chat/*,
            /api/v1/social/*,
            /api/v1/notifications, /api/v1/notifications/*, /api/v1/notifications:read-all]

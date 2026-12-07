@@ -1,8 +1,10 @@
--- ew-api-rate (F004 T029): api_rate_default per user (SECURITY_ARCHITECTURE §14, CONFIG_DEFAULTS
--- api_rate_default) on authenticated routes. Runs after openid-connect has verified the bearer token,
+-- ew-api-rate (F004 T029, T046): api_rate_default per user (SECURITY_ARCHITECTURE §14, CONFIG_DEFAULTS
+-- api_rate_default) on authenticated routes, one profile per route group of API_DESIGN §8 (`name` = the
+-- profile of deploy/apisix/routes/routes.yaml). Runs after openid-connect has verified the bearer token,
 -- takes its `sub` and counts in Valkey with a fixed window (VALKEY_DESIGN: INCR
--- ew:rl:api:<sub>:<profile>:<read|write>:<window> + EXPIRE), shared by every gateway node.
--- Reads (GET/HEAD/OPTIONS) and writes have separate limits. Over the limit → 429 Problem Details
+-- ew:rl:api:<sub>:<profile>[:<segment>]:<read|write>:<window> + EXPIRE), shared by every gateway node.
+-- `key_uri_segment` adds one path segment to the key (/schools/{school_id}/sis-imports counts per user
+-- and school). Reads (GET/HEAD/OPTIONS) and writes have separate limits. Over the limit → 429 Problem Details
 -- RATE_LIMITED with Retry-After and RateLimit-*. Valkey unavailable → allow (allow_degradation, research
 -- R3) and log a warning. Never keyed by client IP (school NAT, AGENTS R30); the token is never logged.
 local core = require("apisix.core")
@@ -13,10 +15,12 @@ local plugin_name = "ew-api-rate"
 local schema = {
     type = "object",
     properties = {
-        name = { type = "string", default = "api" },
+        name = { type = "string", default = "api", pattern = "^[a-z][a-z_]*$", maxLength = 32 },
         read_count = { type = "integer", minimum = 1 },
         write_count = { type = "integer", minimum = 1 },
         window = { type = "integer", minimum = 1, default = 60 },
+        -- 1-based index of a path segment added to the key (4 = school_id of /api/v1/schools/{id}/...).
+        key_uri_segment = { type = "integer", minimum = 1, maximum = 16 },
         redis_host = { type = "string", minLength = 1 },
         redis_port = { type = "integer", minimum = 1, default = 6379 },
         redis_username = { type = "string" },
@@ -64,6 +68,22 @@ local function subject(ctx)
     return claims.sub
 end
 
+-- segment returns the n-th path segment of the request URI when it is a plain identifier (at most 64
+-- characters of [A-Za-z0-9_-]); anything else shares the "_" bucket, so a crafted path cannot grow the keys.
+local function segment(n)
+    local i = 0
+    for part in (ngx.var.uri or ""):gmatch("[^/]+") do
+        i = i + 1
+        if i == n then
+            if #part <= 64 and part:match("^[%w_%-]+$") then
+                return part
+            end
+            return "_"
+        end
+    end
+    return "_"
+end
+
 local function incr(conf, key, ttl)
     local red = redis:new()
     red:set_timeouts(conf.redis_timeout, conf.redis_timeout, conf.redis_timeout)
@@ -107,7 +127,11 @@ function _M.access(conf, ctx)
     local now = ngx.time()
     local slot = math.floor(now / conf.window)
     local reset = (slot + 1) * conf.window - now
-    local key = "ew:rl:api:" .. sub .. ":" .. conf.name .. ":" .. kind .. ":" .. slot
+    local scope = conf.name
+    if conf.key_uri_segment then
+        scope = scope .. ":" .. segment(conf.key_uri_segment)
+    end
+    local key = "ew:rl:api:" .. sub .. ":" .. scope .. ":" .. kind .. ":" .. slot
     local n, err = incr(conf, key, conf.window + 1)
     if not n then
         core.log.warn("ew-api-rate: valkey unavailable (", err, ")")

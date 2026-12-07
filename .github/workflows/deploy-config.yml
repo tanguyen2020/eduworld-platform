@@ -80,6 +80,9 @@ jobs:
           node deploy/apisix/scripts/check-no-body-logging.mjs
           node deploy/apisix/scripts/check-no-hardcode.mjs
           node --test deploy/apisix/scripts/
+      # F004 T044/T046: unit tests of the custom Lua plugins (ew-api-rate profiles, ew-login-key) in the gateway image.
+      - name: Lua plugin unit tests
+        run: bash deploy/apisix/scripts/test-lua.sh
       - name: boot rendered gateways
         run: bash deploy/apisix/scripts/validate-standalone.sh
       # F130 T052: the ADC output with the pinned adc (deploy/apisix/adc.env) against throwaway etcd + both gateways in

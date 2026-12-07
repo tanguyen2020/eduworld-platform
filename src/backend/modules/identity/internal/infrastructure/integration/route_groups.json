@@ -90,6 +90,11 @@
     "service": "core-api"
   },
   {
+    "prefix": "/api/v1/cms/media:presign-upload",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
     "prefix": "/api/v1/competition/",
     "gateway": "public",
     "service": "core-api"
@@ -110,6 +115,11 @@
     "service": "core-api"
   },
   {
+    "prefix": "/api/v1/game/telemetry",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
     "prefix": "/api/v1/leaderboards",
     "gateway": "public",
     "service": "core-api"
@@ -121,6 +131,11 @@
   },
   {
     "prefix": "/api/v1/learning/",
+    "gateway": "public",
+    "service": "core-api"
+  },
+  {
+    "prefix": "/api/v1/learning/activity-attempts/",
     "gateway": "public",
     "service": "core-api"
   },
@@ -226,6 +241,11 @@
   },
   {
     "prefix": "/api/v1/cms/",
+    "gateway": "internal",
+    "service": "core-api"
+  },
+  {
+    "prefix": "/api/v1/cms/media:presign-upload",
     "gateway": "internal",
     "service": "core-api"
   },

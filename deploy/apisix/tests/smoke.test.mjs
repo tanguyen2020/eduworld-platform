@@ -99,7 +99,8 @@ run('api_rate_default: writes per user are limited in Valkey (Problem 429), read
   const headers = { 'X-Tenant-Id': randomUUID() };
   let last;
   for (let i = 0; i < 61; i++) {
-    last = await call(PUB, '/api/v1/game/telemetry', { method: 'POST', token: t, headers, body: {} });
+    // A general write (no profile of its own): core-api answers 405, the gateway counts it before.
+    last = await call(PUB, '/api/v1/game/profile', { method: 'POST', token: t, headers, body: {} });
     if (last.status === 429) break;
   }
   assert.equal(last.status, 429);
@@ -110,6 +111,24 @@ run('api_rate_default: writes per user are limited in Valkey (Problem 429), read
   const read = await call(PUB, '/api/v1/game/profile', { token: t, headers });
   assert.notEqual(read.status, 429, 'reads have their own counter');
   assert.equal(read.headers.get('ratelimit-limit'), '300');
+});
+
+run('F004 T046: route group profiles (API_DESIGN §8) have their own counter and limit', async () => {
+  const t = await gameToken();
+  const headers = { 'X-Tenant-Id': randomUUID() };
+  let last;
+  for (let i = 0; i < 31; i++) {
+    last = await call(PUB, '/api/v1/game/telemetry', { method: 'POST', token: t, headers, body: {} });
+    if (last.status === 429) break;
+  }
+  assert.equal(last.status, 429);
+  assert.equal(last.json.code, 'RATE_LIMITED');
+  assert.equal(last.headers.get('ratelimit-limit'), '30', 'telemetry profile');
+  const answer = await call(PUB, `/api/v1/learning/activity-attempts/${randomUUID()}/responses`, { method: 'POST', token: t, headers, body: {} });
+  assert.notEqual(answer.status, 429, 'answer profile counts apart from telemetry');
+  assert.equal(answer.headers.get('ratelimit-limit'), '60', 'answer profile (answer_rate)');
+  const me = await call(PUB, '/api/v1/auth/me', { token: t });
+  assert.equal(me.headers.get('ratelimit-limit'), '20', '/auth/* (rest) profile');
 });
 
 run('F004-AC-21: CORS preflight allows only the allowlisted origin', async () => {
