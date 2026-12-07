@@ -697,7 +697,8 @@
         "$value": "{color.text.primary}",
         "$description": "Question stem text (StemLabel).",
         "$extensions": { "eduworld": { "contrastWith": [{ "token": "component.question_card.bg", "level": "normal" }] } }
-      }
+      },
+      "side_min_width": { "$type": "dimension", "$value": "{size.layout.280}", "$description": "Narrowest column the question card keeps beside a widget in the phone side layout (balance_scale on the compact canvas); a narrower board stacks the widget under the card instead (STUDENT_GAME_UX_LEARNING §4.3)." }
     },
     "drop_zone": {
       "bg": { "$type": "color", "$value": "{palette.white}", "$description": "Drop zone / matching target background (F097)." },

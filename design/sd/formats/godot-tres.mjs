@@ -582,6 +582,12 @@ export function formatTheme(map, band, version, label) {
     ['StemLabel/colors/font_color', c('component.question_card.text')],
     ['StemLabel/font_sizes/font_size', String(stem)],
     ['StemLabel/fonts/font', 'ExtResource("3_heading")'],
+    // Phone side layout of a widget question (balance_scale): the stem in a narrow column beside the widget, heading
+    // font halfway between the band body and stem sizes (STUDENT_GAME_UX_LEARNING §4.3).
+    ['StemLabelCompact/base_type', '&"Label"'],
+    ['StemLabelCompact/colors/font_color', c('component.question_card.text')],
+    ['StemLabelCompact/font_sizes/font_size', String(Math.round((font + stem) / 2))],
+    ['StemLabelCompact/fonts/font', 'ExtResource("3_heading")'],
     ['FieldBox/base_type', '&"VBoxContainer"'],
     ['FieldBox/constants/separation', String(space4)],
     ['FormBox/base_type', '&"VBoxContainer"'],

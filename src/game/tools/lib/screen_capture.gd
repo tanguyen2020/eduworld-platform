@@ -12,6 +12,8 @@ const SETTINGS_PATH: String = "user://capture_screens_settings.cfg"
 const SIZES: Dictionary = {
 	"1280x720": Vector2i(1280, 720), "1024x600": Vector2i(1024, 600), "844x390": Vector2i(844, 390),
 	"740x360": Vector2i(740, 360),
+	# The smallest phone (360×640) held sideways and upright (the upright window shows the rotate prompt).
+	"640x360": Vector2i(640, 360), "360x640": Vector2i(360, 640),
 	"390x844": Vector2i(390, 844),
 }
 ## Screen name → builder method. Order follows the student journey (STUDENT_GAME_UX §11).
@@ -30,6 +32,8 @@ const SCREENS: PackedStringArray = [
 	# (formula blocks / a formula written alone) next to a tile with words around a formula (fresh, then chosen).
 	"activity_balance_scale_live", "activity_balance_scale_level", "activity_formula_options",
 	"activity_formula_options_selected",
+	# Phone layout of long choices: four tiles of words around a formula (two columns on a phone).
+	"activity_formula_options_long",
 	"result", "world_map", "settings", "about",
 	# F114: the Settings window per tab, the logout confirmation over it.
 	"settings_graphics", "settings_sound", "settings_access", "settings_info", "settings_logout",
@@ -921,25 +925,17 @@ func _inline_math_host() -> Control:
 
 ## Live run 2026-12-06 (F063 #3): "Phép nhân nào có kết quả bằng 24?" — answers that are one formula, sent as a formula
 ## block (4 × 6, as the seed does) or written alone (5 × 5, 3 × 9), show only the formula, drawn big; the last tile has
-## words around a formula (word size). Real MathJax SVGs.
-func _formula_options_host() -> Control:
-	var attempt: Dictionary = LearningFixtures.attempt_with_types(PackedStringArray(["single_choice"]))
-	var payload: Dictionary = ((attempt["items"] as Array)[0] as Dictionary)["render_payload"] as Dictionary
-	payload["stem"] = {"blocks": [{"type": "paragraph", "text": "Phép nhân nào có kết quả bằng 24?"}]}
-	payload["shuffle_options"] = false
-	var block: Dictionary = LearningFixtures.mathjax_ref(LearningFixtures.MUL_4X6_SHA)
-	block["type"] = "math"
-	var contents: Array = [{"blocks": [block]}]
-	for sha: String in [LearningFixtures.MUL_5X5_SHA, LearningFixtures.MUL_3X9_SHA]:
-		contents.append({"blocks": [{"type": "paragraph", "text": "[[math:%s]]" % sha}],
-			"math_assets": [LearningFixtures.mathjax_ref(sha)]})
-	contents.append({"blocks": [{"type": "paragraph",
-		"text": "Lấy 6 bốn lần: [[math:%s]]" % LearningFixtures.MUL_6X4_SHA}],
-		"math_assets": [LearningFixtures.mathjax_ref(LearningFixtures.MUL_6X4_SHA)]})
-	var options: Array = payload["options"] as Array
-	for i: int in mini(options.size(), contents.size()):
-		(options[i] as Dictionary)["content"] = contents[i]
-	return await _activity_host([], attempt)
+## words around a formula (word size; on a phone that tile takes the width its words need). Real MathJax SVGs.
+func _formula_options_host(long_count: int = 1) -> Control:
+	return await _activity_host([], LearningFixtures.formula_options_attempt(long_count))
+
+
+## Phone layout of long choices: four tiles of words around a formula stand in two columns on a phone.
+func _screen_activity_formula_options_long() -> Node:
+	var host: Control = await _formula_options_host(4)
+	for i: int in 20:
+		await get_tree().process_frame
+	return host
 
 
 func _screen_activity_formula_options() -> Node:

@@ -31,6 +31,9 @@ var tray_buttons: Array[WeightBlock] = []
 ## own tap is being handled).
 var plate_buttons: Dictionary = {}
 
+## Phone side layout (`set_side`): the balance stands right of the question card and is planned for the whole height.
+var side_mode: bool = false
+
 var _view: BalanceScaleView = null
 var _tile_side: float = float(UiTokens.SIZE_CONTROL_88)
 var _band: String = ""
@@ -97,6 +100,8 @@ func plate_slots() -> Array[int]:
 func fit_to(height: float) -> float:
 	if _view == null:
 		return get_combined_minimum_size().y
+	if side_mode:
+		return _fit_side(height)
 	_view.fit_width = _view.size.x if _view.size.x > _tile_side else INF
 	var names: bool = not AppState.compact
 	_show_names(names)
@@ -117,6 +122,101 @@ func fit_to(height: float) -> float:
 	_view.fit_width = best_width
 	_set_side(side)
 	return _height_at(side)
+
+
+## Phone side layout on (the question card stands left of the balance) or off (stacked, the default).
+func set_side(on: bool) -> void:
+	side_mode = on
+	if _view == null:
+		return
+	_view.fixed_width = on
+	# Weights on a plate sit half the band spacing apart beside the question (the compact row spacing), else the tray gap.
+	_view.gap = float(get_theme_constant(&"separation", &"AnswerBoxCompact") if on \
+			else get_theme_constant(&"h_separation", &"AnswerFlow"))
+	var tray: VBoxContainer = %Tray as VBoxContainer
+	# Beside the drawing the tray is as wide as its columns of weights (`_fit_side`); stacked, it shares the row.
+	tray.size_flags_horizontal = Control.SIZE_FILL if on else Control.SIZE_EXPAND_FILL
+	if not on:
+		tray.custom_minimum_size.x = 0.0
+		_view.custom_minimum_size.x = 0.0
+		_view.fit_width = INF
+	_show_names(not AppState.compact)
+
+
+## Phone side layout (STUDENT_GAME_UX_LEARNING §4.3): the whole balance — status line, both plates, the tray and the
+## moves left — fits `height`, the full height of the board beside the question card. The drawing is as wide as plates
+## holding every tray weight in two rows need, the tray beside it has the fewest columns of weights that fit the height;
+## the weights shrink from the band answer height towards the band touch target (never below it) until both fit.
+## Plate names and the tray title stay hidden (compact canvas). Returns the height the balance then needs.
+func _fit_side(height: float) -> float:
+	_show_names(false)
+	var smallest: float = minf(_view.tile_min, _tile_side)
+	var side: float = _tile_side
+	while side > smallest and _side_height(side, _tray_columns(side, height)) > height:
+		side = maxf(smallest, side - 2.0)
+	var columns: int = _tray_columns(side, height)
+	var flow: HFlowContainer = %Weights as HFlowContainer
+	var h_gap: float = float(flow.get_theme_constant(&"h_separation"))
+	_view.fit_width = _drawing_width(side)
+	_view.custom_minimum_size.x = _view.fit_width
+	(%Tray as Control).custom_minimum_size.x = float(columns) * side + float(columns - 1) * h_gap
+	_set_side(side)
+	return _side_height(side, columns)
+
+
+## Width of the drawing whose plates hold the fixed weights and every tray weight in at most two rows.
+func _drawing_width(side: float) -> float:
+	var most: int = maxi(model.left_weights.size(), model.slots.size())
+	var columns: int = maxi(2, ceili(float(most) / float(BalanceScaleView.ROWS_PER_PLATE)))
+	return _view.width_for(columns, side)
+
+
+## Fewest tray columns whose rows of weights (with the moves line) fit `height`; every weight on one row otherwise.
+func _tray_columns(side: float, height: float) -> int:
+	var count: int = maxi(tray_buttons.size(), 1)
+	for columns: int in range(1, count + 1):
+		if _tray_height(side, columns) <= height:
+			return columns
+	return count
+
+
+## Height of the tray column with `columns` weights of `side` per row (title hidden on the phone).
+func _tray_height(side: float, columns: int) -> float:
+	var tray: VBoxContainer = %Tray as VBoxContainer
+	var flow: HFlowContainer = %Weights as HFlowContainer
+	var v_gap: float = float(flow.get_theme_constant(&"v_separation"))
+	var rows: int = ceili(float(tray_buttons.size()) / float(maxi(columns, 1)))
+	var h: float = rows * side + maxi(rows - 1, 0) * v_gap
+	for label: Label in [%TrayTitle as Label, %Moves as Label]:
+		if label.visible:
+			h += _label_height(label, float(columns) * side) + float(tray.get_theme_constant(&"separation"))
+	return h
+
+
+## Height of the side layout: the drawing column (status line above the drawing) or the tray, whichever is taller.
+func _side_height(side: float, columns: int) -> float:
+	var column: VBoxContainer = _view.get_parent() as VBoxContainer
+	var status: Label = %Status as Label
+	var kept_max: float = _view.tile_max
+	var kept_width: float = _view.fit_width
+	_view.tile_max = side
+	_view.fit_width = _drawing_width(side)
+	var drawing: float = ceilf(_view.needed_height())
+	_view.tile_max = kept_max
+	_view.fit_width = kept_width
+	if status.visible:
+		drawing += _label_height(status, _drawing_width(side)) + float(column.get_theme_constant(&"separation"))
+	return maxf(drawing, _tray_height(side, columns))
+
+
+## Height of the wrapped `label` at `width` (its current width when it is wider already).
+static func _label_height(label: Label, width: float) -> float:
+	var font: Font = label.get_theme_font(&"font")
+	var px: int = label.get_theme_font_size(&"font_size")
+	var box: StyleBox = label.get_theme_stylebox(&"normal")
+	var text: Vector2 = font.get_multiline_string_size(label.atr(label.text), HORIZONTAL_ALIGNMENT_LEFT,
+			maxf(maxf(width, label.size.x), 1.0), px)
+	return ceilf(text.y) + (box.get_minimum_size().y if box != null else 0.0)
 
 
 ## Largest weight side, from the band answer height down to the touch target, at which the balance fits `height`.
@@ -180,7 +280,7 @@ func _fit_height() -> void:
 		return
 	var h: float = ceilf(_view.needed_height())
 	if not is_equal_approx(_view.custom_minimum_size.y, h):
-		_view.set_deferred("custom_minimum_size", Vector2(0.0, h))
+		_view.set_deferred("custom_minimum_size", Vector2(_view.custom_minimum_size.x, h))
 	_view.call_deferred("_layout_tiles")
 
 
@@ -218,7 +318,7 @@ func _set_side(side: float) -> void:
 			b.custom_minimum_size = Vector2(side, side)
 	var h: float = ceilf(_view.needed_height())
 	if not is_equal_approx(_view.custom_minimum_size.y, h):
-		_view.custom_minimum_size = Vector2(0.0, h)
+		_view.custom_minimum_size = Vector2(_view.custom_minimum_size.x, h)
 	_view.queue_redraw()
 	_view.call_deferred("_layout_tiles")
 

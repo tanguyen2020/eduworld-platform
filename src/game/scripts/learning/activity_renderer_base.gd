@@ -37,6 +37,8 @@ signal choice_tapped(repeated: bool)
 ## F099: the coach line of the player changed (media renderers: `coach_hint()`); the host refreshes Mây's bubble.
 @warning_ignore("unused_signal")
 signal coach_hint_changed()
+## The question asked for its layout to be fitted again (QuestionRendererBase.layout_invalidated); the host balances.
+signal layout_invalidated()
 
 var attempt: AttemptModel = null
 var context: RendererContext = null
@@ -53,6 +55,7 @@ func wire_question(q: QuestionRendererBase) -> void:
 	# F099: the question keeps its own height so a centred box (media question overlay) centres it.
 	q.size_flags_vertical = Control.SIZE_FILL
 	q.read_aloud_requested.connect(func() -> void: read_aloud_requested.emit())
+	q.layout_invalidated.connect(func() -> void: layout_invalidated.emit())
 
 
 ## Whether the question stem is drawn on screen (F096-3: the host then shows no caption repeating it).

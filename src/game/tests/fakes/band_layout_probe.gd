@@ -26,6 +26,11 @@ const WINDOWS: Dictionary = {
 	"1280x720": Vector2(1280, 720), "1024x600": Vector2(1024, 600), "844x390": Vector2(844, 390),
 	"740x360": Vector2(740, 360),
 }
+## The smallest phone held sideways (a 360×640 phone: 640×360 → logical 960×540 in compact mode, the narrowest
+## compact canvas, 16:9). Checked by the question-screen phone tests (`logical_size`), not by every band matrix.
+const SMALL_PHONE: String = "640x360"
+const SMALL_PHONE_SIZE: Vector2i = Vector2i(960, 540)
+const SMALL_PHONE_WINDOW: Vector2 = Vector2(640, 360)
 ## F125-AC-04 negative check: the phone 844×390 before F125 (factor 1: logical 1558×720, 0.54 CSS px per logical px).
 const LEGACY_PHONE: Dictionary = {"844x390-1x": Vector2i(1558, 720)}
 ## F125: physical floors on a compact phone (DESIGN_SYSTEM §9, test only).
@@ -46,16 +51,31 @@ static var last_min_touch_px: float = 0.0
 
 ## F125: the reference window `name` is in compact mode (CompactPolicy at density 1).
 static func compact_of(name: String) -> bool:
-	return WINDOWS.has(name) and CompactPolicy.is_compact(WINDOWS[name] as Vector2)
+	var window: Vector2 = window_of(name)
+	return window != Vector2.ZERO and CompactPolicy.is_compact(window)
+
+
+## Window (CSS px) of the reference window `name`, the small phone included; zero for an unknown name.
+static func window_of(name: String) -> Vector2:
+	if name == SMALL_PHONE:
+		return SMALL_PHONE_WINDOW
+	return WINDOWS.get(name, Vector2.ZERO) as Vector2
+
+
+## Logical canvas of the reference window `name` (SIZES, or the small phone).
+static func logical_size(name: String) -> Vector2i:
+	if name == SMALL_PHONE:
+		return SMALL_PHONE_SIZE
+	return SIZES[name] as Vector2i
 
 
 ## F125: CSS px per logical px on the reference window `name` (its own content scale); 0 for an unknown name.
 static func css_scale_of(name: String) -> float:
 	if LEGACY_PHONE.has(name):
 		return 844.0 / float((LEGACY_PHONE[name] as Vector2i).x)
-	if not WINDOWS.has(name):
+	var window: Vector2 = window_of(name)
+	if window == Vector2.ZERO:
 		return 0.0
-	var window: Vector2 = WINDOWS[name] as Vector2
 	var base: Vector2 = OrientationPolicy.base_size()
 	return CompactPolicy.physical_scale(window, base, CompactPolicy.content_scale(window, base, compact_of(name)))
 

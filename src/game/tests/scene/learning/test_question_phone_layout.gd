@@ -1,13 +1,14 @@
 extends GdUnitTestSuite
 ## Phone layout of the question renderers in the activity player (STUDENT_GAME_UX_LEARNING §3.3a, the approach of the
-## F073 mini-game fix): on a phone held sideways (844×390 → logical 1168×540, 740×360 → 1110×540, compact Theme) a
+## F073 mini-game fix): on a phone held sideways (844×390 → logical 1168×540, 740×360 → 1110×540, the smallest
+## 640×360 → 960×540, compact Theme) a
 ## matching or ordering question is compact (`QuestionCardCompact`, `AnswerBoxCompact`) and shows at least two FULL
 ## card rows, with "Xem thêm" while more rows are below (gone once scrolled to the end); every choice of a
 ## multiple-choice question is fully visible. Every grade band, 1280×720 too; touch targets, fonts and trimmed text
 ## left to BandLayoutProbe. FakeHttp + the F063 contract fixtures (TEST-ONLY).
 
 const HOST_SCENE: String = "res://scenes/learning/ActivityHost.tscn"
-const WINDOWS: PackedStringArray = ["1280x720", "844x390", "740x360"]
+const WINDOWS: PackedStringArray = ["1280x720", "844x390", "740x360", "640x360"]
 const SETTLE_FRAMES: int = 8
 const MIN_ROWS: int = 2
 
@@ -46,7 +47,7 @@ func _open(type: String, band: String, window: String, attempt: Dictionary = {})
 	AppState.set_grade_band(band)
 	AppState.set_compact(BandLayoutProbe.compact_of(window))
 	vp = SubViewport.new()
-	vp.size = BandLayoutProbe.SIZES[window] as Vector2i
+	vp.size = BandLayoutProbe.logical_size(window)
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(vp)
 	var host: Control = (load(HOST_SCENE) as PackedScene).instantiate() as Control

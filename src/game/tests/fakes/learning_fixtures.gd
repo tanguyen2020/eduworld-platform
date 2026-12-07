@@ -85,6 +85,32 @@ static func balance_live_attempt() -> Dictionary:
 	return a
 
 
+## A `single_choice` "Phép nhân nào có kết quả bằng 24?" with answers that are one formula (a formula block, a formula
+## written alone) and `long_count` (1–4) last options of words with a formula ("Lấy 6 bốn lần: 6 × 4", live run
+## 2026-12-06): one long tile fits a phone row at its own width; four make the row two columns. Not shuffled.
+static func formula_options_attempt(long_count: int = 1) -> Dictionary:
+	var a: Dictionary = attempt_with_types(PackedStringArray(["single_choice"]))
+	var payload: Dictionary = ((a["items"] as Array)[0] as Dictionary)["render_payload"] as Dictionary
+	payload["stem"] = {"blocks": [{"type": "paragraph", "text": "Phép nhân nào có kết quả bằng 24?"}]}
+	payload["shuffle_options"] = false
+	var block: Dictionary = mathjax_ref(MUL_4X6_SHA)
+	block["type"] = "math"
+	var contents: Array = [{"blocks": [block]}]
+	for sha: String in [MUL_5X5_SHA, MUL_3X9_SHA]:
+		contents.append({"blocks": [{"type": "paragraph", "text": "[[math:%s]]" % sha}], "math_assets": [mathjax_ref(sha)]})
+	var long_options: Array = []
+	var words: PackedStringArray = ["Lấy 6 bốn lần: ", "Lấy 4 sáu lần: ", "Lấy 5 năm lần: ", "Lấy 3 chín lần: "]
+	var shas: PackedStringArray = [MUL_6X4_SHA, MUL_4X6_SHA, MUL_5X5_SHA, MUL_3X9_SHA]
+	for i: int in clampi(long_count, 1, 4):
+		long_options.append({"blocks": [{"type": "paragraph", "text": "%s[[math:%s]]" % [words[i], shas[i]]}],
+			"math_assets": [mathjax_ref(shas[i])]})
+	contents = contents.slice(0, 4 - long_options.size()) + long_options
+	var options: Array = payload["options"] as Array
+	for i: int in mini(options.size(), contents.size()):
+		(options[i] as Dictionary)["content"] = contents[i]
+	return a
+
+
 static func item_of(type: String) -> Dictionary:
 	for item: Variant in (attempt()["items"] as Array):
 		if String((item as Dictionary)["type"]) == type:

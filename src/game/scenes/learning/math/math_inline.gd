@@ -77,9 +77,10 @@ static func append_to(label: RichTextLabel, formula: MathAssetRefModel, cache: M
 
 ## Size a formula texture is drawn at, in canvas units: the texture is rasterized for the screen's pixels
 ## (`screen_scale`), so it is drawn at its size / that scale — never bigger or smaller than its font size asks — and
-## shrunk to `max_width` (> 0) when wider.
+## shrunk to `max_width` (> 0) when wider. The scale has the floor of the rasterizer (`MathSvgCache.MIN_SCREEN_SCALE`),
+## so a tiny window (a headless run: 64×64) does not draw a formula several times its font size.
 static func drawn_size(tex: Texture2D, max_width: float = 0.0) -> Vector2:
-	var out: Vector2 = Vector2(tex.get_size()) / screen_scale()
+	var out: Vector2 = Vector2(tex.get_size()) / maxf(screen_scale(), MathSvgCache.MIN_SCREEN_SCALE)
 	if max_width > 0.0 and out.x > max_width:
 		out *= max_width / out.x
 	return out

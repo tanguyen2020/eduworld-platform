@@ -88,4 +88,17 @@ func _fit_rows() -> int:
 
 
 func _apply_tall(tall: bool) -> void:
-	(%Answers as GridContainer).columns = UiBuild.answer_columns(buttons.size(), tall)
+	_apply_choice_columns(%Answers as GridContainer, _all_tiles(), tall)
+
+
+## Phone (compact canvas, STUDENT_GAME_UX_LEARNING §3.3a): a question taller than the board — long answers wrapped on
+## a small phone — gives the instruction line ("Chọn một đáp án") to its answer tiles; tapping a tile is the one thing
+## to do. Elsewhere the instruction stays.
+func fit_height(available: float, tall: bool) -> float:
+	var prompt: Label = %Prompt as Label
+	prompt.visible = true
+	var used: float = super.fit_height(available, tall)
+	if AppState.compact and not tall and used > available:
+		prompt.visible = false
+		used = super.fit_height(available, tall)
+	return used

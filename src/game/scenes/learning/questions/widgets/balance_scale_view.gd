@@ -10,6 +10,9 @@ const MAX_TILT_DEG: float = 7.0
 ## Share of the width taken by the beam and by each plate.
 const BEAM_SHARE: float = 0.56
 const PLATE_SHARE: float = 0.4
+## Plate share of the phone side layout (`fixed_width`): wider plates on a narrower drawing — the plates nearly meet
+## above the stand — so the question card beside the balance keeps a readable column.
+const SIDE_PLATE_SHARE: float = 0.44
 const ROWS_PER_PLATE: int = 2
 
 ## Tiles on each plate (bottom row first), laid out by `_layout_tiles`.
@@ -29,6 +32,9 @@ var right_capacity: int = 0
 ## wider afterwards (the "Xem thêm" column hides), the drawing keeps its fitted size, centred, so its height — which
 ## grows with the width — does not push the question past the board again.
 var fit_width: float = INF
+## Phone side layout (BalanceScaleWidget.set_side): the drawing is laid out at exactly `fit_width` — the width it
+## asks for as its minimum — so its height is known before the row is laid out.
+var fixed_width: bool = false
 ## Current beam angle in degrees (positive = right plate down).
 var tilt_deg: float = 0.0:
 	set(value):
@@ -77,11 +83,13 @@ func _stack_height(count: int) -> float:
 
 ## Width the drawing is laid out in: the control's width, at most `fit_width`.
 func _width() -> float:
+	if fixed_width and fit_width < INF:
+		return fit_width
 	return minf(size.x, fit_width)
 
 
 func _plate_width() -> float:
-	return _width() * PLATE_SHARE
+	return _width() * _plate_share()
 
 
 func _half_beam() -> float:
@@ -128,6 +136,12 @@ func _plate_top(side: int) -> Vector2:
 func _columns_at(count: int, side: float) -> int:
 	var fit: int = maxi(1, floori((_plate_width() + gap) / (side + gap)))
 	return mini(fit, maxi(1, count))
+
+
+## Width of the drawing whose plates hold `columns` weights of `side` side by side (the phone side layout plans the
+## right plate for every tray weight in at most two rows).
+func width_for(columns: int, side: float) -> float:
+	return ceilf((float(columns) * side + float(maxi(columns - 1, 0)) * gap) / _plate_share())
 
 
 ## Tile side for `count` tiles on a plate: as big as the band allows while the tiles fit in two rows.
@@ -204,3 +218,7 @@ func _draw() -> void:
 		draw_polyline(pan + PackedVector2Array([pan[0]]), ink, line_width, true)
 	draw_circle(pivot, line_width * 3.0, UiTokens.COLOR_ACCENT_REWARD)
 	draw_circle(pivot, line_width * 3.0, ink, false, line_width)
+
+
+func _plate_share() -> float:
+	return SIDE_PLATE_SHARE if fixed_width else PLATE_SHARE

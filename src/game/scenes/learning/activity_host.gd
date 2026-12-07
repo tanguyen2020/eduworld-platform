@@ -230,6 +230,7 @@ func present(attempt: AttemptModel) -> void:
 	renderer.read_aloud_requested.connect(_on_read_aloud_requested)
 	renderer.choice_tapped.connect(_on_choice_tapped)
 	renderer.coach_hint_changed.connect(_refresh_coach)
+	renderer.layout_invalidated.connect(queue_balance)
 	if renderer.has_signal("template_load_failed"):
 		renderer.connect("template_load_failed", _on_template_load_failed.bind(attempt.activity_type))
 	_set_state(State.PRESENTING)

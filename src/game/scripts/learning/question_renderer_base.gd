@@ -14,6 +14,9 @@ signal read_aloud_requested()
 ## tap of "chạm hai lần", or a re-send after a refused answer). The host decides whether this sends the answer.
 @warning_ignore("unused_signal")
 signal choice_tapped(repeated: bool)
+## The question needs its layout fitted again (a tile of words around a formula measured the width it needs once its
+## formula was drawn — phone row of long choices, STUDENT_GAME_UX_LEARNING §3.3a). The host balances the board again.
+signal layout_invalidated()
 
 const STEM_SCENE: String = "res://scenes/learning/RichContentView.tscn"
 const READ_ALOUD_KEY: String = "ui.activity_player.read_aloud"
@@ -49,6 +52,14 @@ var card: PanelContainer = null
 ## spacing around the stem) and every row box of the question (card, instruction, answers, matching columns, ordering
 ## rows) `AnswerBoxCompact`. Answer tiles keep the band's height (touch target).
 var compact: bool = false
+## Theme type of the stem paragraphs (`StemLabel`, the band stem size); a widget question in the phone side layout uses
+## `StemLabelCompact` (heading font at the band body size, in a narrow column beside the widget).
+var stem_variation: StringName = &"StemLabel"
+## Width the activity renderer takes beside the question for its "Xem thêm" column while that shows: the question
+## would get it back without the column (QuizActivityRenderer).
+var beside_width: float = 0.0
+## Row width (with the "Xem thêm" column) at which the phone row of choices needed two columns; -1 = none.
+var _two_columns_at: float = -1.0
 var read_aloud: Button = null
 ## F098: a tap sends the answer (set by the host through the renderer); `double_tap` asks for a second tap first.
 var instant_answer: bool = false
@@ -239,7 +250,7 @@ func _add_stem(parent: Control) -> Control:
 	card.add_child(row)
 	var view: Control = (load(STEM_SCENE) as PackedScene).instantiate() as Control
 	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	view.set("label_variation", &"StemLabel")
+	view.set("label_variation", stem_variation)
 	row.add_child(view)
 	view.call("show_content", item.stem(), context, item)
 	if read_aloud_enabled and not item.voice_url().is_empty():
@@ -327,7 +338,8 @@ func _make_choice(content: Variant, toggle: bool, index: int = -1) -> Button:
 	var text: String = MathText.plain(raw, lookup)
 	b.text = text
 	if MathText.has_placeholder(raw):
-		MathTileLabel.attach(b, raw, lookup, context.math if context != null else null, text)
+		var label: MathTileLabel = MathTileLabel.attach(b, raw, lookup, context.math if context != null else null, text)
+		label.measured.connect(func() -> void: layout_invalidated.emit())
 	return b
 
 
@@ -354,19 +366,126 @@ func _apply_tall(_tall: bool) -> void:
 	pass
 
 
+## Columns of the choice grid `grid` holding `tiles` (UiBuild.answer_columns). Phone row of long choices
+## (STUDENT_GAME_UX_LEARNING §3.3a): on the compact canvas up to four choices share one row, so every choice shows
+## without scrolling. A tile whose words (each formula at its drawn size) do not fit its share of the row on one line —
+## "Lấy 6 bốn lần: 6 × 4" — gets the width they need and the others share the rest. When the row cannot give every
+## tile its one-line width, an answer that is one formula first gives up its big size (back to the word size), then the
+## widths are levelled (the widest wishes are cut first, never below the widest word or
+## formula of a tile nor the band tile height) and the words wrap — the tile grows taller (MathTileLabel), never
+## clipped, no word cut across lines. Only a row that cannot even hold that takes two columns. Idempotent: the same
+## tiles and grid width give the same columns and widths, and nothing is written when they did not change (the host
+## balances again whenever a tile resizes).
+func _apply_choice_columns(grid: GridContainer, tiles: Array[Button], tall: bool) -> void:
+	var columns: int = UiBuild.answer_columns(tiles.size(), tall)
+	var widths: Array[float] = []
+	widths.resize(tiles.size())
+	widths.fill(0.0)
+	var width: float = grid.size.x
+	var row_width: float = width + beside_width
+	if not tall and AppState.compact and columns > 2 and columns == tiles.size() and width > 0.0 \
+			and absf(row_width - _two_columns_at) < 1.0:
+		# Two columns were needed at this row width already (kept while "Xem thêm" comes and goes: no flicker).
+		columns = 2
+	elif not tall and AppState.compact and columns > 2 and columns == tiles.size() and width > 0.0:
+		var room: float = width - float(grid.get_theme_constant(&"h_separation")) * float(columns - 1)
+		var share: float = room / float(columns)
+		var tile_h: float = _tile_height()
+		var wants: Array[float] = []
+		var floors: Array[float] = []
+		for b: Button in tiles:
+			var need: Vector2 = _tile_demand(b)
+			floors.append(maxf(tile_h, need.y))
+			wants.append(maxf(need.x, maxf(tile_h, need.y)))
+		if wants.max() > share:
+			# A formula drawn big (an answer that is one formula) gives its extra width first: back to the word size.
+			var kept: Array[float] = []
+			for i: int in tiles.size():
+				var label: MathTileLabel = tiles[i].get_node_or_null("MathText") as MathTileLabel
+				kept.append(floors[i] if _sum(wants) > room and label != null and label.is_formula_only() else wants[i])
+			if _sum(kept) <= room:
+				for i: int in tiles.size():
+					if kept[i] > share or kept[i] < wants[i]:
+						widths[i] = kept[i]
+			elif _sum(floors) <= room:
+				widths = _levelled(kept, floors, room)
+			else:
+				columns = 2
+				_two_columns_at = row_width
+	if grid.columns != columns:
+		grid.columns = columns
+	for i: int in tiles.size():
+		if absf(tiles[i].custom_minimum_size.x - widths[i]) > 0.5:
+			tiles[i].custom_minimum_size.x = widths[i]
+
+
+## Widths that share `room` among tiles wishing `wants`, each at least its floor: every wish is cut to one level, the
+## highest at which the widths still fit `room` (a short tile keeps its whole wish).
+static func _levelled(wants: Array[float], floors: Array[float], room: float) -> Array[float]:
+	var low: float = 0.0
+	var high: float = wants.max()
+	for step: int in 24:
+		var level: float = (low + high) / 2.0
+		var total: float = 0.0
+		for i: int in wants.size():
+			total += maxf(floors[i], minf(wants[i], level))
+		if total <= room:
+			low = level
+		else:
+			high = level
+	var out: Array[float] = []
+	for i: int in wants.size():
+		out.append(floorf(maxf(floors[i], minf(wants[i], low))))
+	return out
+
+
+static func _sum(values: Array[float]) -> float:
+	var total: float = 0.0
+	for v: float in values:
+		total += v
+	return total
+
+
+## Width tile `b` wants (x: its words on one line) and the narrowest it may be (y: its widest word or formula), with the
+## content margins of its look (number badge included); each formula at its drawn size (MathTileLabel, once drawn —
+## until then a formula counts as its speech text, wider than the drawn formula). An answer that is one formula wants
+## its big drawn size (`component.answer_tile.formula_scale`) and may shrink to the word size (y): it is drawn to fit.
+func _tile_demand(b: Button) -> Vector2:
+	var box: StyleBox = b.get_theme_stylebox(&"normal")
+	var margins: float = box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box != null else 0.0
+	var label: MathTileLabel = b.get_node_or_null("MathText") as MathTileLabel
+	if label != null and label.natural_width >= 0.0:
+		var narrowest: float = ceilf(label.widest_width / UiTokens.COMPONENT_ANSWER_TILE_FORMULA_SCALE + margins) \
+				if label.is_formula_only() else ceilf(label.widest_width + margins)
+		return Vector2(ceilf(label.natural_width + margins), narrowest)
+	if label != null and label.is_formula_only():
+		return Vector2.ZERO
+	var font: Font = b.get_theme_font(&"font")
+	var px: int = b.get_theme_font_size(&"font_size")
+	var text: String = MathTileLabel.plain_text(b)
+	var widest: float = 0.0
+	for word: String in text.split(" ", false):
+		widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x)
+	return Vector2(ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + margins),
+			ceilf(widest + margins))
+
+
 ## F099: the answer tiles share `available` px of height — never below the band's tile height, never above
 ## `component.answer_tile.grow_max` × it (`grow_max_tall` × on a portrait board); the font stays the band's stem size.
 ## Returns the height of the question once fitted.
 func fit_height(available: float, tall: bool) -> float:
 	_apply_tall(tall)
 	var tiles: Array[Button] = _fit_tiles()
+	var tile_h: float = _tile_height()
+	# A tile of words around a formula (MathTileLabel) starts at the band height or the height its words need at its
+	# width, whichever is more — counted in the base, so the growth below never pushes the block past the board.
 	for b: Button in tiles:
-		b.custom_minimum_size.y = 0.0
+		var label: MathTileLabel = b.get_node_or_null("MathText") as MathTileLabel
+		b.custom_minimum_size.y = maxf(tile_h, ceilf(label.needed_height())) if label != null else 0.0
 	var base: float = get_combined_minimum_size().y
 	var rows: int = _fit_rows()
 	if tiles.is_empty() or rows <= 0 or available <= base:
 		return base
-	var tile_h: float = _tile_height()
 	var grow: float = UiTokens.COMPONENT_ANSWER_TILE_GROW_MAX_TALL if tall else UiTokens.COMPONENT_ANSWER_TILE_GROW_MAX
 	# The block of tiles may grow as much as the block of a four-choice question would, so a question with fewer rows
 	# (true/false) does not leave a hole.

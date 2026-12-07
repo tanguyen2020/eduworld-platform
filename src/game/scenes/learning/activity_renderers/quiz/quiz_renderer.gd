@@ -142,7 +142,14 @@ func hidden_below() -> float:
 func _refresh_more() -> void:
 	if more_below == null or not is_instance_valid(more_below):
 		return
+	var was: bool = more_below.visible
 	more_below.visible = question != null and hidden_below() > 1.0
+	if question != null:
+		if more_below.visible != was:
+			# The question lost or got back the width of this column: it lays its rows out again.
+			question.layout_invalidated.emit.call_deferred()
+		# The question would get this width back without "Xem thêm" (a phone side layout judges its room with it).
+		question.beside_width = more_below.get_combined_minimum_size().x if more_below.visible else 0.0
 
 
 func _on_compact_changed(on: bool) -> void:

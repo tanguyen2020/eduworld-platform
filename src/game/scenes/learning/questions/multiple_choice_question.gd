@@ -55,4 +55,4 @@ func _fit_rows() -> int:
 
 
 func _apply_tall(tall: bool) -> void:
-	(%Answers as GridContainer).columns = UiBuild.answer_columns(buttons.size(), tall)
+	_apply_choice_columns(%Answers as GridContainer, _fit_tiles(), tall)

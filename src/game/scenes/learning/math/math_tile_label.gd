@@ -9,8 +9,18 @@ extends RichTextLabel
 ## that formula, drawn bigger (`is_formula_only`) — never next to its speech text. Display only: input stays on the tile
 ## (this label ignores the mouse).
 
+## The room the words need changed (`natural_width` / `widest_width` after a fill, or the tile grew to its wrapped
+## words): the question lays its row of tiles out again (phone row of long choices, STUDENT_GAME_UX_LEARNING §3.3a).
+signal measured()
+
 const PLAIN_META: StringName = &"plain_text"
 
+## Width the words need on one line with every formula at its full drawn size (canvas units, content only); -1 until
+## the first fill has drawn its formulas.
+var natural_width: float = -1.0
+## Width of its widest word or formula (canvas units): the narrowest the words fit without a word cut across lines;
+## -1 until measured.
+var widest_width: float = -1.0
 var source: String = ""
 var lookup: Dictionary = {}
 var cache: MathSvgCache = null
@@ -25,6 +35,8 @@ var _generation: int = 0
 var _filled_width: float = -1.0
 var _floor: float = 0.0
 var _grown_to: float = -1.0
+## Height the words needed at the last `_grow` (the question was told when it changed).
+var _reported_need: float = -1.0
 
 
 ## Puts the words of `text` (formula placeholders, looked up in `formulas`) inside tile; `plain` is the same text with
@@ -115,7 +127,45 @@ func _refill() -> void:
 	if size.x > 0.0:
 		style["max_width"] = size.x
 	await MathText.append_to(self, source, lookup, cache, func() -> bool: return gen == _generation, style)
+	if not is_instance_valid(self) or gen != _generation:
+		return
 	_grow.call_deferred()
+	var widths: Vector2 = await _measure(style, gen)
+	if is_instance_valid(self) and gen == _generation \
+			and not (is_equal_approx(widths.x, natural_width) and is_equal_approx(widths.y, widest_width)):
+		natural_width = widths.x
+		widest_width = widths.y
+		measured.emit()
+
+
+## Coroutine: (width of the words of `source` on one line, width of its widest word or formula) in `style` with every
+## formula at its full drawn size (the textures are in the cache after the fill: no new download). The last widths
+## while a newer fill started.
+func _measure(style: Dictionary, gen: int) -> Vector2:
+	var font: Font = style["font"] as Font
+	var px: int = int(style["size"])
+	var width: float = 0.0
+	var widest: float = 0.0
+	for s: Dictionary in MathText.segments(source):
+		if s.has("text"):
+			var text: String = String(s["text"])
+			width += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+			for word: String in text.split(" ", false):
+				widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x)
+			continue
+		var m: MathAssetRefModel = lookup.get(String(s["math_id"])) as MathAssetRefModel
+		if m == null:
+			continue
+		var tex: Texture2D = null
+		if cache != null:
+			tex = await cache.texture(m, MathSvgCache.scale_for(formula_px, MathInline.screen_scale()), drawn_color)
+		if not is_instance_valid(self) or gen != _generation:
+			return Vector2(natural_width, widest_width)
+		var piece: float = MathInline.drawn_size(tex).x if tex != null \
+				else font.get_string_size(" %s " % m.fallback_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+		width += piece
+		widest = maxf(widest, piece)
+	return Vector2(ceilf(width), ceilf(widest))
 
 
 ## A new width (the board laid out, a phone row of tiles): the words wrap again and a formula wider than the tile is
@@ -135,7 +185,20 @@ func _grow() -> void:
 	var current: float = _tile.custom_minimum_size.y
 	if _grown_to < 0.0 or not is_equal_approx(current, _grown_to):
 		_floor = current
-	var target: float = maxf(_floor, get_content_height() + offset_top - offset_bottom)
+	var need: float = needed_height()
+	var target: float = maxf(_floor, need)
 	_grown_to = target
+	var changed: bool = absf(need - _reported_need) > 0.5
+	_reported_need = need
 	if not is_equal_approx(target, current):
 		_tile.custom_minimum_size.y = target
+		changed = true
+	# The question fits its tiles again (QuestionRendererBase.fit_height reads `needed_height`): a tile whose words now
+	# need fewer lines gives its height back.
+	if changed:
+		measured.emit()
+
+
+## Height the tile needs for its words at the current width (content height + the content margins of its look).
+func needed_height() -> float:
+	return get_content_height() + offset_top - offset_bottom

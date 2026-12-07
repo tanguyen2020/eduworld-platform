@@ -11,6 +11,9 @@ const CACHE_DIR: String = "user://cache/math"
 const MAX_SVG_BYTES: int = 256 * 1024
 ## Pixels of one `ex` at scale 1 (MathJax sizes its SVG in `ex`; 1 ex ≈ half of the 16 px reference font).
 const EX_PX: float = 8.0
+## Smallest screen scale a formula is rasterized for (tiny or headless window); `MathInline.drawn_size` divides by the
+## same floor so the drawn size always follows the font size.
+const MIN_SCREEN_SCALE: float = 0.25
 const REFERENCE_FONT_PX: float = 16.0
 const TEXTURE_CACHE_MAX: int = 128
 const FAIL_DOWNLOAD: String = "download"
@@ -38,7 +41,7 @@ func _init(http: HttpTransport = null, cdn_base: String = "") -> void:
 
 ## Raster scale of a formula drawn next to `font_px` text on a screen with `screen_scale` (DPI × density).
 static func scale_for(font_px: int, screen_scale: float = 1.0) -> float:
-	return maxf(0.25, float(font_px) / REFERENCE_FONT_PX * maxf(screen_scale, 0.25))
+	return maxf(0.25, float(font_px) / REFERENCE_FONT_PX * maxf(screen_scale, MIN_SCREEN_SCALE))
 
 
 ## Tints `currentColor` with `color` and turns the root `ex` sizes into pixels for the rasterizer. A MathJax SVG (its
