@@ -56,7 +56,8 @@ func (SisConnectionRepo) Get(ctx context.Context, id uuid.UUID) (*write.SisConne
 	return connToPort(row), nil
 }
 
-// SetSchools makes schoolIDs the active schools of c.
+// SetSchools makes schoolIDs the active schools of c and returns that active set only: schools
+// deactivated by this call stay in listSisConnectionSchools as history but are not part of the result.
 func (r SisConnectionRepo) SetSchools(ctx context.Context, c *write.SisConnection, schoolIDs []uuid.UUID, by uuid.UUID) ([]write.SisConnectionSchool, error) {
 	cl := client(ctx)
 	if len(schoolIDs) > 0 {
@@ -102,7 +103,17 @@ func (r SisConnectionRepo) SetSchools(ctx context.Context, c *write.SisConnectio
 			return nil, err
 		}
 	}
-	return r.Schools(ctx, c.ID)
+	all, err := r.Schools(ctx, c.ID)
+	if err != nil {
+		return nil, err
+	}
+	active := make([]write.SisConnectionSchool, 0, len(schoolIDs))
+	for _, s := range all {
+		if s.Active {
+			active = append(active, s)
+		}
+	}
+	return active, nil
 }
 
 // SchoolPage implements write.SisConnectionRepository: one keyset page (row ids returned for the cursor).

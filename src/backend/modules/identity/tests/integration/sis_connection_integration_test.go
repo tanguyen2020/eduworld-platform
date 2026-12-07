@@ -51,8 +51,13 @@ func TestSisConnections(t *testing.T) {
 		t.Fatalf("school of another tenant: %v", err)
 	}
 	// Narrow the set: s2 becomes inactive and can move to c2.
-	if _, err := h.SetSchools(sa, c1.ID, []uuid.UUID{s1}, "narrow"); err != nil {
+	// The response is the active set after the change only: s2 is no longer part of it.
+	narrowed, err := h.SetSchools(sa, c1.ID, []uuid.UUID{s1}, "narrow")
+	if err != nil {
 		t.Fatal(err)
+	}
+	if len(narrowed) != 1 || narrowed[0].SchoolID != s1 || !narrowed[0].Active {
+		t.Fatalf("narrowed response = %+v", narrowed)
 	}
 	if _, err := h.SetSchools(sa, c2.ID, []uuid.UUID{s2}, "move"); err != nil {
 		t.Fatalf("move freed school: %v", err)
