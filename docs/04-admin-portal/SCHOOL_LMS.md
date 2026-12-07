@@ -225,6 +225,7 @@ Permission catalog và role mapping: [ADMIN_PORTAL §2](ADMIN_PORTAL.md#2-permis
 | Game Rating, XP, inventory | Tổng hợp | Tổng hợp | ✘ |
 
 - Truy cập hồ sơ ngoài scope → `403`/`404` (không lộ sự tồn tại); xem hồ sơ học sinh ghi audit [Confirmed].
+- `school_id` do request đưa vào (dashboard trường/khối/chuỗi số liệu, báo cáo tham khảo TT27/TT22, cài đặt chương trình của trường, xuất báo cáo LMS, tạo bài giao/phiên đề) phải là trường **của tenant phiên** theo projection `ref.schools` của module learning; trường của tenant khác (hoặc không tồn tại) → `404 NOT_FOUND` **kể cả với grant toàn tenant** (grant không gắn trường phủ mọi `school_id`, nên kiểm tra scope thôi không đủ), không trả `200` rỗng (F043-AC-15, F044-AC-10) [Confirmed — owner "chốt hết", 2026-12-07].
 - Học sinh lên khối/đổi khối: dữ liệu giai đoạn cũ vẫn tính cho khối cũ (khối ghi lúc sự kiện, ADR-0095); chuyển trường: trường cũ xem dữ liệu giai đoạn học tại trường trong 1 năm học [Confirmed].
 - "Xóa" bài giao/thử thách/course là soft-delete (ADR-0028); bài đã có lượt làm chỉ `cancel`.
 

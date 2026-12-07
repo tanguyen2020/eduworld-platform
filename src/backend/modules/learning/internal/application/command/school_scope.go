@@ -48,3 +48,21 @@ func AuthorizeLMS(ctx context.Context, p authz.Principal, perm authz.Permission,
 	}
 	return authz.Require(ctx, p, perm, authz.Resource{TenantID: p.TenantID, SchoolID: &school, SubjectID: subject})
 }
+
+// schoolDirectory tells the schools of the session tenant (projection ref.schools).
+type schoolDirectory interface {
+	SchoolOfTenant(ctx context.Context, schoolID uuid.UUID) (bool, error)
+}
+
+// schoolInTenant is 404 NOT_FOUND for a school_id of the request that is not a school of the session tenant (R8, F043-AC-15,
+// F044-AC-10): a tenant-wide grant covers every school id, so AuthorizeLMS alone lets a school of another tenant through.
+func schoolInTenant(ctx context.Context, dir schoolDirectory, school uuid.UUID) error {
+	ok, err := dir.SchoolOfTenant(ctx, school)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return problem.New(problem.NotFound, "")
+	}
+	return nil
+}

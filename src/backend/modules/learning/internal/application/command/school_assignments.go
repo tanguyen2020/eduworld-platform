@@ -272,14 +272,7 @@ func roleOf(p authz.Principal, school uuid.UUID) string {
 
 // schoolOfTenant is 404 for a school that is not a school of the session tenant (R8: no existence leak).
 func (h Assignments) schoolOfTenant(ctx context.Context, school uuid.UUID) error {
-	ok, err := h.Store.SchoolOfTenant(ctx, school)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return problem.New(problem.NotFound, "")
-	}
-	return nil
+	return schoolInTenant(ctx, h.Store, school)
 }
 
 // schoolSubject authorizes perm on the school and subject of a new assignment (F041-AC-04, AC-05, AC-26; ADR-0095: no

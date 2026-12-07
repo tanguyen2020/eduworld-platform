@@ -83,6 +83,9 @@ func (h SchoolCurriculum) PutCurriculumSettings(ctx context.Context, school uuid
 		if err := AuthorizeLMS(ctx, p, authz.PermSchoolSettingsWrite, school, nil); err != nil {
 			return err
 		}
+		if err := schoolInTenant(ctx, h.Store, school); err != nil {
+			return err
+		}
 		_, version, err := h.Store.CurriculumSettings(ctx, school)
 		if err != nil {
 			return err

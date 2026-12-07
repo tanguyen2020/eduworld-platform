@@ -165,6 +165,9 @@ func (q Reports) GetReferenceReport(ctx context.Context, in ReferenceInput) (out
 	}
 	out.Disclaimer = regulation.DefaultDisclaimer()["vi"]
 	err = q.Session.Read(ctx, func(ctx context.Context) error {
+		if err := schoolInTenant(ctx, q.References, in.SchoolID); err != nil {
+			return err
+		}
 		ls, err := q.References.ReferenceLevels(ctx, in.SchoolID, in.SubjectID, year, in.Period, in.GradeLevel, after, limit)
 		if err != nil {
 			return err

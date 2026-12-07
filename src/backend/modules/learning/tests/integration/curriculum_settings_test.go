@@ -53,6 +53,15 @@ func TestSchoolCurriculumSettings(t *testing.T) {
 	if r := c.do(t, http.MethodGet, settings, adA2, nil, nil); r.status != 404 {
 		t.Fatalf("school admin of another school: %d", r.status)
 	}
+	// The school of another tenant is 404 for a tenant-wide grant too (it covers every school id; ref.schools of the session
+	// tenant decides): the tenant_admin of B neither reads nor writes the settings of the school of A.
+	c.user("ta.cur.b", authztest.Staff(c.tenantB, "tenant_admin").PrincipalData, true)
+	if r := c.do(t, http.MethodGet, settings, "ta.cur.b", nil, nil); r.status != 404 || r.str("code") != "NOT_FOUND" {
+		t.Fatalf("settings of a school of A for the tenant admin of B: %d %s", r.status, r.raw)
+	}
+	if r := c.do(t, http.MethodPut, settings, "ta.cur.b", ifm(`W/"1"`), map[string]any{"items": []any{}}); r.status != 404 || r.str("code") != "NOT_FOUND" {
+		t.Fatalf("put settings of a school of A for the tenant admin of B: %d %s", r.status, r.raw)
+	}
 	p := must(t, put(ver2, ifm(`W/"1"`)), http.StatusOK, "put settings")
 	if items := p.items("items"); len(items) != 1 || items[0]["curriculum_version_id"] != ver2 || p.header.Get("ETag") != `W/"2"` {
 		t.Fatalf("put: %s", p.raw)

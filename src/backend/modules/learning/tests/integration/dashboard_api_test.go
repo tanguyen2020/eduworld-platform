@@ -340,13 +340,27 @@ func TestDashboardAuthorizationAndTenant(t *testing.T) {
 	if num(r.obj("widgets"), "accuracy") != 0.792 { // math only: (12+7)/(14+10) = 19/24
 		t.Fatalf("subject-limited totals: %v", r.obj("widgets")["accuracy"])
 	}
-	// A school of another tenant is never served (TC-DASH-009): 404 for a school role of tenant A, 403 or 404 for the tenant-wide
-	// role without analytics.school.read.
+	// A school of another tenant is never served (TC-DASH-009, F043-AC-15): 404 for a school role of tenant A and for a
+	// tenant-wide academic manager of A, whose grant covers every school id (ref.schools of the session tenant decides);
+	// 403 for the tenant-wide role without analytics.school.read (the permission is checked first).
 	if r := c.do(t, http.MethodGet, "/lms/schools/"+k.schoolB.String()+"/grades/3/dashboard?"+dashRange, adS, nil, nil); r.status != 404 {
 		t.Fatalf("grade of tenant B as school admin of A: %d %s", r.status, r.raw)
 	}
-	if r := c.do(t, http.MethodGet, "/lms/schools/"+k.schoolB.String()+"/grades/3/dashboard?"+dashRange, taDash, nil, nil); r.status != 404 && r.status != 403 {
+	if r := c.do(t, http.MethodGet, "/lms/schools/"+k.schoolB.String()+"/grades/3/dashboard?"+dashRange, taDash, nil, nil); r.status != 403 ||
+		r.str("code") != "PERMISSION_DENIED" {
 		t.Fatalf("grade of tenant B: %d %s", r.status, r.raw)
+	}
+	c.user("dash.am.wide", authztest.Staff(c.tenantA, "academic_manager").PrincipalData, true)
+	must(t, c.do(t, http.MethodGet, school, "dash.am.wide", nil, nil), http.StatusOK, "tenant-wide academic manager, school of A")
+	for _, p := range []string{
+		"/lms/dashboards/school?school_id=" + k.schoolB.String() + "&" + dashRange,
+		"/lms/schools/" + k.schoolB.String() + "/grades/3/dashboard?" + dashRange,
+		"/lms/schools/" + k.schoolB.String() + "/analytics/series?metric=accuracy&" + dashRange,
+		"/lms/schools/" + uuid.New().String() + "/grades/3/dashboard?" + dashRange, // no such school at all
+	} {
+		if r := c.do(t, http.MethodGet, p, "dash.am.wide", nil, nil); r.status != 404 || r.str("code") != "NOT_FOUND" {
+			t.Fatalf("%s as the tenant-wide academic manager of A: %d %s", p, r.status, r.raw)
+		}
 	}
 	authztest.Cover(t, "getSchoolDashboard", authztest.CrossTenant, authztest.RoleDenied)
 	authztest.Cover(t, "getGradeDashboard", authztest.CrossTenant, authztest.RoleDenied)

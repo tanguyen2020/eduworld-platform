@@ -205,6 +205,18 @@ func TestReportExportScopeAndLimits(t *testing.T) {
 	}
 	tJob := must(t, c.do(t, http.MethodPost, "/tenant/reports", taDash, idem(), tBody), http.StatusAccepted, "tenant report").str("report_id")
 	c.user(taB, authztest.Staff(c.tenantB, "tenant_admin").PrincipalData, true)
+	// F044-AC-10: an LMS export about a school of tenant A asked by the tenant-wide admin of B is 404 before any job — its
+	// grant covers every school id, but the school is not one of the session tenant (ref.schools).
+	for _, body := range []map[string]any{
+		{"report_type": "school_monthly", "format": "csv", "school_id": k.school.String(), "from": "2026-12-01", "to": "2026-12-09"},
+		{"report_type": "skill_map", "format": "csv", "school_id": k.school.String(), "grade_level": 3, "subject_id": k.subjM.String()},
+		{"report_type": "regulation_reference", "format": "csv", "school_id": k.school.String(), "subject_id": k.subjM.String(),
+			"period": "end_term_2", "academic_year": 2026},
+	} {
+		if r := c.do(t, http.MethodPost, "/lms/reports", taB, idem(), body); r.status != http.StatusNotFound || r.str("code") != "NOT_FOUND" {
+			t.Fatalf("%s of a school of A by the tenant admin of B = %d %s", body["report_type"], r.status, r.raw)
+		}
+	}
 	for _, sub := range []string{taB, adS} {
 		if r := c.do(t, http.MethodGet, "/tenant/reports/"+tJob, sub, nil, nil); r.status != http.StatusNotFound {
 			t.Fatalf("tenant report read by %s = %d %s", sub, r.status, r.raw)

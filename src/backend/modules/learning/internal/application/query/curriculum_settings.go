@@ -30,6 +30,9 @@ func (q SchoolCurriculum) CurriculumSettings(ctx context.Context, school uuid.UU
 		if err := authorizeSchool(ctx, p, authz.PermLmsStudentRead, school, nil); err != nil {
 			return err
 		}
+		if err := schoolInTenant(ctx, q.Model, school); err != nil {
+			return err
+		}
 		out, err = q.Model.CurriculumSettings(ctx, school, yearID)
 		return err
 	})

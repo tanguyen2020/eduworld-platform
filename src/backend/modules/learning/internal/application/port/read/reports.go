@@ -57,6 +57,7 @@ type ReferenceLevel struct {
 
 // ReferenceReader reads learning.rm_student_subject_reference_levels and the profiles.
 type ReferenceReader interface {
+	SchoolDirectory
 	ReferenceLevels(ctx context.Context, schoolID, subjectID uuid.UUID, year int, period string, grade *int, after uuid.UUID,
 		limit int) ([]ReferenceLevel, error)
 	ProfileDisclaimer(ctx context.Context, code string, version int) (map[string]string, error)
@@ -96,5 +97,6 @@ type ExamQualityReader interface {
 
 // ReportScopeReader resolves the school and subject of the object an LMS export is about (scope checks of createLmsReport).
 type ReportScopeReader interface {
+	SchoolDirectory
 	AssignmentScope(ctx context.Context, id uuid.UUID) (school, subject uuid.UUID, ok bool, err error)
 }

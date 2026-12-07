@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/read"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 )
@@ -44,4 +45,18 @@ func authorizeSchool(ctx context.Context, p authz.Principal, perm authz.Permissi
 		return problem.New(problem.NotFound, "")
 	}
 	return authz.Require(ctx, p, perm, authz.Resource{TenantID: p.TenantID, SchoolID: &school, SubjectID: subject})
+}
+
+// schoolInTenant is 404 NOT_FOUND for a school_id of the request that is not a school of the session tenant (R8, F043-AC-15,
+// F044-AC-10): a tenant-wide grant covers every school id, so the scope check alone lets a school of another tenant
+// through. Runs in the read session of ctx.
+func schoolInTenant(ctx context.Context, dir read.SchoolDirectory, school uuid.UUID) error {
+	ok, err := dir.SchoolOfTenant(ctx, school)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return problem.New(problem.NotFound, "")
+	}
+	return nil
 }

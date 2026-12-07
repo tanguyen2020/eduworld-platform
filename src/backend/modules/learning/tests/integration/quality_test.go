@@ -395,8 +395,8 @@ func TestReferenceLevels(t *testing.T) {
 	if x := c.do(t, http.MethodGet, path, "qlcm.van.a", nil, nil); x.status != http.StatusForbidden || x.str("code") != "PERMISSION_DENIED" {
 		t.Fatalf("subject out of scope = %d %s", x.status, x.raw)
 	}
-	// F002 T060: no role and a student are 403; a school-scoped role of tenant B gets 404 for the school of A, and the
-	// tenant-wide academic manager of B never reads a level of A (rows of the session tenant only).
+	// F002 T060: no role and a student are 403; the school of A is 404 for tenant B, for a school-scoped role and for the
+	// tenant-wide academic manager whose grant covers every school id (ref.schools of the session tenant, F044-AC-10).
 	for _, sub := range []string{noRoleA, hsAn} {
 		if x := c.do(t, http.MethodGet, path, sub, nil, nil); x.status != http.StatusForbidden {
 			t.Fatalf("%s = %d %s", sub, x.status, x.raw)
@@ -406,7 +406,7 @@ func TestReferenceLevels(t *testing.T) {
 	if x := c.do(t, http.MethodGet, path, "ad.ref.b", nil, nil); x.status != http.StatusNotFound {
 		t.Fatalf("school of A for a school role of B = %d %s", x.status, x.raw)
 	}
-	if x := c.do(t, http.MethodGet, path, qlcmB, nil, nil); (x.status != http.StatusOK && x.status != http.StatusNotFound) || len(x.items("items")) != 0 ||
+	if x := c.do(t, http.MethodGet, path, qlcmB, nil, nil); x.status != http.StatusNotFound || x.str("code") != "NOT_FOUND" ||
 		strings.Contains(x.raw, c.users[hsAn].UserID.String()) {
 		t.Fatalf("school of A for tenant B = %d %s", x.status, x.raw)
 	}

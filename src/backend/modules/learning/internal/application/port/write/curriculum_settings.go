@@ -42,4 +42,6 @@ type CurriculumSettingsStore interface {
 	ReplaceCurriculumSettings(ctx context.Context, schoolID uuid.UUID, years []uuid.UUID, rows []CurriculumSettingRow, by uuid.UUID) error
 	// CurriculumVersion is a curriculum version visible in the scope of ctx (nil when absent).
 	CurriculumVersion(ctx context.Context, versionID uuid.UUID) (*VersionAccess, error)
+	// SchoolOfTenant reports whether a school is a school of the session tenant (ref.schools).
+	SchoolOfTenant(ctx context.Context, schoolID uuid.UUID) (bool, error)
 }

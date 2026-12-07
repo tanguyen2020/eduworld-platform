@@ -66,7 +66,7 @@
 ### Tests cho User Story 3
 
 - [x] T020 [P] [US3] Unit test F044-AC-11: ánh xạ AC-ARP-001 (Hoàn thành tốt), AC-ARP-002 (Chưa đủ dữ liệu), TT22 Đạt/Chưa đạt, điểm tham khảo đề official (TC-LRN-018) — file: `src/backend/modules/learning/tests/unit/regulation/mapper_test.go` — phải FAIL trước khi code — ✅ `internal/domain/regulation/regulation_test.go` pass
-- [x] T021 [P] [US3] Integration test F044-AC-12, F044-AC-14: disclaimer ở response và đầu/chân file, audit `learning.reference_report_exported`; đổi ngưỡng → version mới, kỳ trước giữ nguyên — file: `src/backend/modules/learning/tests/integration/regulation/reference_report_test.go` — ✅ `TestReferenceLevels` pass
+- [x] T021 [P] [US3] Integration test F044-AC-12, F044-AC-14: disclaimer ở response và đầu/chân file, audit `learning.reference_report_exported`; đổi ngưỡng → version mới, kỳ trước giữ nguyên — file: `src/backend/modules/learning/tests/integration/regulation/reference_report_test.go` — ✅ `TestReferenceLevels` pass; 2026-12-07: trường của tenant khác → chỉ `404` kể cả grant toàn tenant (`TestReferenceLevels`, `TestReportExportScopeAndLimits`, `TestSchoolCurriculumSettings`)
 - [x] T022 [P] [US3] Contract test F044-AC-13: quét response mọi operation học sinh không có `level_code`/nhãn thông tư — file: `src/backend/modules/learning/tests/contract/regulation/no_student_labels_test.go` — ✅ `TestNoCircularLevelForStudents` pass (quét contract các route học sinh)
 - [x] T023 [P] [US3] Test authorization F044-AC-15: `academic_manager` môn ngoài scope 403; báo cáo có `rapid_guess_ratio`, đánh dấu đề độ tin cậy thấp (TC-TEN-002) — file: `src/backend/modules/learning/tests/integration/regulation/reference_report_authz_test.go` — ✅ `TestReferenceLevels` pass
 

@@ -199,3 +199,8 @@ func nullID(n uuid.NullUUID) *uuid.UUID {
 	id := n.UUID
 	return &id
 }
+
+// SchoolOfTenant implements write.CurriculumSettingsStore (ref.schools of the session tenant).
+func (CurriculumSettingsRepo) SchoolOfTenant(ctx context.Context, schoolID uuid.UUID) (bool, error) {
+	return schoolOfTenant(ctx, schoolID)
+}

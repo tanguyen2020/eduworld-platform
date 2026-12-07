@@ -565,6 +565,11 @@ func (SchoolAssignmentRepo) DueToClose(ctx context.Context, now time.Time, limit
 
 // SchoolOfTenant implements write.SchoolAssignmentStore.
 func (SchoolAssignmentRepo) SchoolOfTenant(ctx context.Context, schoolID uuid.UUID) (bool, error) {
+	return schoolOfTenant(ctx, schoolID)
+}
+
+// schoolOfTenant reports whether schoolID is a school of the session tenant in the projection ref.schools (transaction of ctx).
+func schoolOfTenant(ctx context.Context, schoolID uuid.UUID) (bool, error) {
 	tx, err := txOf(ctx)
 	if err != nil {
 		return false, err

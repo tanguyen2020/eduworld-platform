@@ -318,6 +318,7 @@ func (h Reports) reportObject(ctx context.Context, r reporting.Request) (uuid.UU
 			school, subject = sc, &sub
 		case r.SchoolID != nil: // regulation_reference, skill_map (school × grade, ADR-0095), school_monthly
 			school, subject = *r.SchoolID, r.SubjectID
+			return schoolInTenant(ctx, h.Scope, school) // a school of another tenant: 404 (F044-AC-10)
 		}
 		return nil
 	})
