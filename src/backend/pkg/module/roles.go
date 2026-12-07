@@ -270,11 +270,13 @@ func (r *Registry) Consumer(name string, build ConsumerFactory) {
 }
 
 // Background declares a worker outside the outbox (e.g. a JetStream work-queue consumer) that runs where
-// active is true.
+// active is true. Like Job, it runs with the module in ctx (tenancy.WithModule), so tenancy.Bypass and authz.denied
+// of its handlers are audited in that module's outbox (F011 T038 live run: the identity SIS job consumer had none and
+// student CSV imports with national-id hash keys failed with "no audit recorder for module unknown").
 func (r *Registry) Background(module, kind, name string, active bool, run func(ctx context.Context) error) {
 	r.declare(Declaration{Module: module, Kind: kind, Name: name, Active: active})
 	if active {
-		r.Go(name, run)
+		r.Go(name, func(ctx context.Context) error { return run(tenancy.WithModule(ctx, module)) })
 	}
 }
 

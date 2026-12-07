@@ -129,3 +129,28 @@ func TestSQLRejectsEmptySecretFile(t *testing.T) {
 		}
 	}
 }
+
+// A Background worker runs with its module in ctx, like a Job: the audit of a tenancy.Bypass in its handlers goes to
+// that module's outbox (F011 T038 live run: the identity SIS job consumer ran with module "unknown").
+func TestBackgroundRunsWithItsModule(t *testing.T) {
+	r := newRegistry(t, "worker", "all", nil)
+	got := ""
+	r.Background("identity", module.KindConsumer, "identity.test_jobs", true, func(ctx context.Context) error {
+		got = tenancy.ModuleFrom(ctx)
+		return nil
+	})
+	r.Background("identity", module.KindConsumer, "identity.inactive_jobs", false, func(context.Context) error {
+		t.Fatal("an inactive background worker was registered")
+		return nil
+	})
+	ws := r.Workers()
+	if len(ws) != 1 {
+		t.Fatalf("workers = %d, want 1", len(ws))
+	}
+	if err := ws[0].Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got != "identity" {
+		t.Fatalf("module in ctx = %q, want identity", got)
+	}
+}
