@@ -539,6 +539,14 @@ export function formatTheme(map, band, version, label) {
     ['AnswerGrid/base_type', '&"GridContainer"'],
     ['AnswerGrid/constants/h_separation', String(space)],
     ['AnswerGrid/constants/v_separation', String(space)],
+    // Phone fit (STUDENT_GAME_UX_LEARNING §3.3a, §4.3, review 2026-12-08): the grid of answer tiles of a compact question
+    // and the weight tray of the balance under the question card (smallest phone) — half the band spacing between tiles.
+    ['AnswerGridCompact/base_type', '&"GridContainer"'],
+    ['AnswerGridCompact/constants/h_separation', String(halfSpace)],
+    ['AnswerGridCompact/constants/v_separation', String(halfSpace)],
+    ['AnswerFlowCompact/base_type', '&"HFlowContainer"'],
+    ['AnswerFlowCompact/constants/h_separation', String(halfSpace)],
+    ['AnswerFlowCompact/constants/v_separation', String(halfSpace)],
     ['ActivityBoard/styles/panel', sub('activity_board')],
     ['DropZone/base_type', '&"Button"'],
     ['DropZone/colors/font_color', c('component.question_card.text')],
@@ -588,6 +596,12 @@ export function formatTheme(map, band, version, label) {
     ['StemLabelCompact/colors/font_color', c('component.question_card.text')],
     ['StemLabelCompact/font_sizes/font_size', String(Math.round((font + stem) / 2))],
     ['StemLabelCompact/fonts/font', 'ExtResource("3_heading")'],
+    // Smallest phone (640×360): the stem of a widget question in a full-width card over the balance, at most two lines —
+    // heading font at the band body size (STUDENT_GAME_UX_LEARNING §4.3, review 2026-12-08).
+    ['StemLabelPhone/base_type', '&"Label"'],
+    ['StemLabelPhone/colors/font_color', c('component.question_card.text')],
+    ['StemLabelPhone/font_sizes/font_size', String(font)],
+    ['StemLabelPhone/fonts/font', 'ExtResource("3_heading")'],
     ['FieldBox/base_type', '&"VBoxContainer"'],
     ['FieldBox/constants/separation', String(space4)],
     ['FormBox/base_type', '&"VBoxContainer"'],

@@ -8,9 +8,10 @@ extends QuestionRendererBase
 ## instruction stand in a column on the left and the whole balance (status, both plates, tray) on the right, from the
 ## top of the board — stacked under the card, the balance would sit below the fold of the 540-unit canvas. Elsewhere
 ## the rows stack. A board too narrow for that (the question card column would be narrower than
-## `component.question_card.side_min_width`: the smallest phone at the bigger sizes of grades 1–5) stacks the balance
-## under the card as on a larger window (the status line above the drawing still shows without scrolling; the
-## instruction line gives its room for it when needed), as does a question too tall for its column.
+## `component.question_card.side_min_width`: the smallest phone 640×360 at the bigger sizes of grades 1–5), or a
+## question too tall for its column, puts the balance under the card instead (review 2026-12-08): the card full width on
+## top without the instruction line, the drawing scaled to the height left under it and the tray as a compact grid
+## right of the drawing — the whole balance still shows without scrolling (BalanceScaleWidget.Layout.UNDER).
 
 const BALANCE_SCENE: PackedScene = preload("res://scenes/learning/questions/widgets/BalanceScale.tscn")
 const BALANCE_PROMPT_KEY: String = "ui.balance_scale.prompt"
@@ -21,6 +22,8 @@ var notice: Label = null
 var balance: BalanceScaleWidget = null
 ## Width of the row at which the side layout left the question card too narrow (stacked there); -1 = none.
 var _narrow_width: float = -1.0
+## Height the last fit was given (planned_height plans the whole row for it).
+var _last_available: float = -1.0
 
 
 func _make_answer() -> AnswerModel:
@@ -70,7 +73,9 @@ func fit_height(available: float, tall: bool) -> float:
 	if balance != null and _wants_side() != is_side():
 		_apply_side()
 	if balance != null:
-		(%Prompt as Label).visible = true
+		# Under the card on the smallest phone the instruction line gives its room (the status line and the tray say
+		# what to do).
+		(%Prompt as Label).visible = not is_under()
 	var used: float = super.fit_height(available, tall)
 	if balance == null:
 		return used
@@ -96,13 +101,34 @@ func fit_height(available: float, tall: bool) -> float:
 		if split.size.x > 0.0 and side_used > available + 1.0:
 			return _stack_instead(available, tall)
 		return side_used
+	# Stacked (larger window) or under the card (smallest phone): the balance gets the height left under the card, across
+	# the width the row has now (never wider: nothing is cut at the right). A narrower row beside "Xem thêm" gets its
+	# width back when the whole question fits across the whole row (`planned_height`).
+	var split_now: Control = %Split as Control
+	balance.under_width = split_now.size.x if split_now.size.x > 0.0 else _row_width()
 	var rest: float = used - balance.get_combined_minimum_size().y
-	# Stacked on a phone (a board too narrow for the side layout): the instruction line gives its room when the balance
-	# does not fit under the card — the status line and as much of the drawing as possible show without scrolling.
-	if AppState.compact and rest + balance.fit_to(available - rest) > available + 1.0:
-		(%Prompt as Label).visible = false
-		rest = super.fit_height(available, tall) - balance.get_combined_minimum_size().y
+	_last_available = available
 	return rest + balance.fit_to(available - rest)
+
+
+## Height the question needs across the whole row (`row_width`, without the "Xem thêm" column) with the balance under the
+## card (QuestionRendererBase.planned_height): the card's words wrapped at the wider width, the balance planned for the
+## height left under it (BalanceScaleWidget.plan_under). -1 in the other layouts or before the row is known.
+func planned_height() -> float:
+	if not is_under() or row_width <= 0.0 or _last_available <= 0.0:
+		return -1.0
+	var split: BoxContainer = %Split as BoxContainer
+	var gain: float = row_width - split.size.x
+	if gain < 1.0:
+		return -1.0
+	var lead: float = (%Lead as Control).get_combined_minimum_size().y
+	for node: Node in card.find_children("*", "Label", true, false):
+		var label: Label = node as Label
+		if label.is_visible_in_tree() and label.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			lead += BalanceScaleWidget.label_height(label, label.size.x + gain) - label.get_combined_minimum_size().y
+	var rest: float = get_combined_minimum_size().y - split.get_combined_minimum_size().y
+	var above: float = rest + lead + float(split.get_theme_constant(&"separation"))
+	return above + float(balance.plan_under(_last_available - above, row_width)["height"])
 
 
 ## The side layout does not fit this row: the balance stacks under the card at this row width (judged again on the
@@ -119,6 +145,11 @@ func is_side() -> bool:
 	return balance != null and not (%Split as BoxContainer).vertical
 
 
+## The balance stands under a full-width question card on a phone too narrow for the side layout (smallest phone).
+func is_under() -> bool:
+	return balance != null and balance.layout == BalanceScaleWidget.Layout.UNDER
+
+
 func set_compact(on: bool) -> void:
 	super.set_compact(on)
 	_apply_side()
@@ -130,12 +161,14 @@ func _apply_side() -> void:
 	if balance == null:
 		return
 	var side: bool = _wants_side()
+	var under: bool = not side and AppState.compact
 	(%Split as BoxContainer).vertical = not side
-	(%Prompt as Label).visible = true
-	# On the compact canvas the stem reads between the band body and stem sizes (Theme `StemLabelCompact`) — beside the
-	# balance and stacked over it alike: redrawn when the window crosses the compact breakpoint.
-	if stem_variation != _stem_variation_for(AppState.compact) and card != null:
-		stem_variation = _stem_variation_for(AppState.compact)
+	(%Prompt as Label).visible = not under
+	# On the compact canvas the stem reads between the band body and stem sizes beside the balance (Theme
+	# `StemLabelCompact`), at the band body size in the full-width card over it on the smallest phone (`StemLabelPhone`,
+	# at most two lines): redrawn when the layout changes.
+	if stem_variation != _stem_variation_for(AppState.compact, under) and card != null:
+		stem_variation = _stem_variation_for(AppState.compact, under)
 		var stem: Control = %Stem as Control
 		for child: Node in stem.get_children():
 			stem.remove_child(child)
@@ -147,7 +180,8 @@ func _apply_side() -> void:
 	(%Answers as Control).size_flags_horizontal = Control.SIZE_FILL if side else Control.SIZE_EXPAND_FILL
 	# A taller question card does not stretch the balance (it stays at the top of the board, whole).
 	(%Answers as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN if side else Control.SIZE_FILL
-	balance.set_side(side)
+	balance.set_layout(BalanceScaleWidget.Layout.SIDE if side \
+			else BalanceScaleWidget.Layout.UNDER if under else BalanceScaleWidget.Layout.STACKED)
 
 
 ## Side layout wanted: the compact canvas, unless this row width already left the card too narrow.
@@ -155,12 +189,17 @@ func _wants_side() -> bool:
 	return AppState.compact and not (_narrow_width > 0.0 and absf(_row_width() - _narrow_width) < 1.0)
 
 
-## Width of the question row without the "Xem thêm" column of the activity renderer.
+## Width of the question row without the "Xem thêm" column of the activity renderer (its play row, stable while the
+## column comes and goes; else the row of the question with the column's width given back).
 func _row_width() -> float:
+	if row_width > 0.0:
+		return row_width
 	return (%Split as Control).size.x + beside_width
 
 
-static func _stem_variation_for(compact_canvas: bool) -> StringName:
+static func _stem_variation_for(compact_canvas: bool, under: bool = false) -> StringName:
+	if compact_canvas and under:
+		return &"StemLabelPhone"
 	return &"StemLabelCompact" if compact_canvas else &"StemLabel"
 
 

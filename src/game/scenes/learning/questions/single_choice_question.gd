@@ -102,3 +102,13 @@ func fit_height(available: float, tall: bool) -> float:
 		prompt.visible = false
 		used = super.fit_height(available, tall)
 	return used
+
+
+## Height across the whole row on the compact canvas (QuestionRendererBase.planned_height): the instruction line counted
+## only when it fits too (`fit_height` gives it up otherwise).
+func planned_height() -> float:
+	var h: float = _planned_choice_height(%Answers as GridContainer, _all_tiles())
+	var prompt: Label = %Prompt as Label
+	if h >= 0.0 and prompt.visible:
+		h -= prompt.get_combined_minimum_size().y + float(get_theme_constant(&"separation"))
+	return h

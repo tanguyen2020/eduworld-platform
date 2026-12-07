@@ -58,6 +58,9 @@ var stem_variation: StringName = &"StemLabel"
 ## Width the activity renderer takes beside the question for its "Xem thêm" column while that shows: the question
 ## would get it back without the column (QuizActivityRenderer).
 var beside_width: float = 0.0
+## Width of the whole question row without the "Xem thêm" column, set by the activity renderer from its play row (stable
+## while that column comes and goes); 0 = unknown.
+var row_width: float = 0.0
 ## Row width (with the "Xem thêm" column) at which the phone row of choices needed two columns; -1 = none.
 var _two_columns_at: float = -1.0
 var read_aloud: Button = null
@@ -275,7 +278,9 @@ func set_compact(on: bool) -> void:
 
 
 ## Every row box of the question (itself, the stem box, the matching columns, the ordering list…) takes the spacing of
-## the mode: `AnswerBoxCompact` (half the band spacing) or `AnswerBox`.
+## the mode: `AnswerBoxCompact` (half the band spacing) or `AnswerBox`; every grid of tiles (choices, true/false,
+## matching, keypad) `AnswerGridCompact` or `AnswerGrid` (phone fit, review 2026-12-08: the rows of answers keep their
+## height, the gaps between them give room).
 func _apply_box_types() -> void:
 	var type: StringName = &"AnswerBoxCompact" if compact else &"AnswerBox"
 	var boxes: Array[Node] = find_children("*", "BoxContainer", true, false)
@@ -284,6 +289,11 @@ func _apply_box_types() -> void:
 		var box: Control = node as Control
 		if box.theme_type_variation in [&"AnswerBox", &"AnswerBoxCompact"]:
 			box.theme_type_variation = type
+	var grid_type: StringName = &"AnswerGridCompact" if compact else &"AnswerGrid"
+	for node: Node in find_children("*", "GridContainer", true, false):
+		var grid: Control = node as Control
+		if grid.theme_type_variation in [&"AnswerGrid", &"AnswerGridCompact"]:
+			grid.theme_type_variation = grid_type
 
 
 func _card_type() -> StringName:
@@ -371,20 +381,35 @@ func _apply_tall(_tall: bool) -> void:
 ## without scrolling. A tile whose words (each formula at its drawn size) do not fit its share of the row on one line —
 ## "Lấy 6 bốn lần: 6 × 4" — gets the width they need and the others share the rest. When the row cannot give every
 ## tile its one-line width, an answer that is one formula first gives up its big size (back to the word size), then the
-## widths are levelled (the widest wishes are cut first, never below the widest word or
-## formula of a tile nor the band tile height) and the words wrap — the tile grows taller (MathTileLabel), never
-## clipped, no word cut across lines. Only a row that cannot even hold that takes two columns. Idempotent: the same
+## widths are levelled (the widest wishes are cut first, never below the width at which the words of a tile take two
+## lines nor the band tile height) and the words wrap — the tile grows taller (MathTileLabel), never clipped, no word
+## cut across lines, never more than two lines (review 2026-12-08). A row that cannot hold that takes two columns (a
+## 2×2 grid of four choices). Idempotent: the same
 ## tiles and grid width give the same columns and widths, and nothing is written when they did not change (the host
 ## balances again whenever a tile resizes).
 func _apply_choice_columns(grid: GridContainer, tiles: Array[Button], tall: bool) -> void:
+	var plan: Array = _plan_choice_columns(grid, tiles, tall, grid.size.x, grid.size.x + beside_width, true)
+	var columns: int = int(plan[0])
+	var widths: Array[float] = []
+	widths.assign(plan[1] as Array)
+	if grid.columns != columns:
+		grid.columns = columns
+	for i: int in tiles.size():
+		if absf(tiles[i].custom_minimum_size.x - widths[i]) > 0.5:
+			tiles[i].custom_minimum_size.x = widths[i]
+
+
+## Plan of the choice grid `grid` holding `tiles` at grid width `width` (`_apply_choice_columns`): [columns, tile widths
+## (0 = the tile shares the row)]. `whole` is the row width with the "Xem thêm" column (the key of the sticky two-column
+## fallback, kept when `remember`).
+func _plan_choice_columns(grid: GridContainer, tiles: Array[Button], tall: bool, width: float, whole: float,
+		remember: bool) -> Array:
 	var columns: int = UiBuild.answer_columns(tiles.size(), tall)
 	var widths: Array[float] = []
 	widths.resize(tiles.size())
 	widths.fill(0.0)
-	var width: float = grid.size.x
-	var row_width: float = width + beside_width
 	if not tall and AppState.compact and columns > 2 and columns == tiles.size() and width > 0.0 \
-			and absf(row_width - _two_columns_at) < 1.0:
+			and absf(whole - _two_columns_at) < 1.0:
 		# Two columns were needed at this row width already (kept while "Xem thêm" comes and goes: no flicker).
 		columns = 2
 	elif not tall and AppState.compact and columns > 2 and columns == tiles.size() and width > 0.0:
@@ -411,12 +436,87 @@ func _apply_choice_columns(grid: GridContainer, tiles: Array[Button], tall: bool
 				widths = _levelled(kept, floors, room)
 			else:
 				columns = 2
-				_two_columns_at = row_width
-	if grid.columns != columns:
-		grid.columns = columns
+				# Sticky only once every formula is drawn and measured (before that a formula counts as its wider
+				# speech text: the row may still hold the tiles once measured).
+				if remember and _all_measured(tiles):
+					_two_columns_at = whole
+	return [columns, widths]
+
+
+## Height the question needs (no F099 growth) once its choice grid `grid` of `tiles` is laid out across `row_width` —
+## the whole row, without the "Xem thêm" column — on the compact canvas: the plan of `_plan_choice_columns` there, each
+## tile as tall as its words wrap at its planned width (MathTileLabel.height_at), never below the band tile height. -1
+## when unknown (not compact, row width unknown, a formula not yet measured). The activity renderer hides "Xem thêm"
+## when this fits (the column would otherwise keep the tiles narrower — and taller — than they need, for good).
+func _planned_choice_height(grid: GridContainer, tiles: Array[Button]) -> float:
+	if not AppState.compact or row_width <= 0.0 or tiles.is_empty() or not _all_measured(tiles):
+		return -1.0
+	var plan: Array = _plan_choice_columns(grid, tiles, false, row_width, row_width, false)
+	var columns: int = maxi(int(plan[0]), 1)
+	var widths: Array[float] = []
+	widths.assign(plan[1] as Array)
+	var room: float = row_width - float(grid.get_theme_constant(&"h_separation")) * float(columns - 1)
+	# Column widths as the grid shares the row: a column narrower than an equal share of what is left gets that share.
+	var mins: Array[float] = []
+	mins.resize(columns)
+	mins.fill(0.0)
 	for i: int in tiles.size():
-		if absf(tiles[i].custom_minimum_size.x - widths[i]) > 0.5:
-			tiles[i].custom_minimum_size.x = widths[i]
+		mins[i % columns] = maxf(mins[i % columns], widths[i])
+	var shared: Array[bool] = []
+	shared.resize(columns)
+	shared.fill(true)
+	var share: float = room / float(columns)
+	for pass_index: int in columns:
+		var fixed: float = 0.0
+		var count: int = 0
+		for j: int in columns:
+			if shared[j]:
+				count += 1
+			else:
+				fixed += mins[j]
+		share = (room - fixed) / float(maxi(count, 1))
+		var changed: bool = false
+		for j: int in columns:
+			if shared[j] and mins[j] > share:
+				shared[j] = false
+				changed = true
+		if not changed:
+			break
+	var tile_h: float = _tile_height()
+	var total: float = 0.0
+	var rows: int = ceili(float(tiles.size()) / float(columns))
+	for r: int in rows:
+		var row_h: float = tile_h
+		for j: int in columns:
+			var i: int = r * columns + j
+			if i < tiles.size():
+				row_h = maxf(row_h, _planned_tile_height(tiles[i], share if shared[j] else mins[j]))
+		total += row_h
+	total += float(grid.get_theme_constant(&"v_separation")) * float(maxi(rows - 1, 0))
+	return get_combined_minimum_size().y - grid.get_combined_minimum_size().y + total
+
+
+## Height tile `b` needs for its words at `width` (content margins of its look included).
+func _planned_tile_height(b: Button, width: float) -> float:
+	var label: MathTileLabel = b.get_node_or_null("MathText") as MathTileLabel
+	if label != null:
+		return label.height_at(width)
+	var box: StyleBox = b.get_theme_stylebox(&"normal")
+	var margins: Vector2 = Vector2(box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT),
+			box.get_margin(SIDE_TOP) + box.get_margin(SIDE_BOTTOM)) if box != null else Vector2.ZERO
+	var font: Font = b.get_theme_font(&"font")
+	var px: int = b.get_theme_font_size(&"font_size")
+	var pieces: Array[float] = []
+	for word: String in MathTileLabel.plain_text(b).split(" ", false):
+		pieces.append(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x)
+	var space: float = font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+	return float(MathTileLabel.lines_at(pieces, space, width - margins.x)) * font.get_height(px) + margins.y
+
+
+## Height the question needs (no F099 growth) across `row_width`, the whole row without the "Xem thêm" column, on the
+## compact canvas (overridden by the choice questions); -1 = unknown (the renderer then trusts the scroll box alone).
+func planned_height() -> float:
+	return -1.0
 
 
 ## Widths that share `room` among tiles wishing `wants`, each at least its floor: every wish is cut to one level, the
@@ -446,28 +546,39 @@ static func _sum(values: Array[float]) -> float:
 	return total
 
 
-## Width tile `b` wants (x: its words on one line) and the narrowest it may be (y: its widest word or formula), with the
-## content margins of its look (number badge included); each formula at its drawn size (MathTileLabel, once drawn —
-## until then a formula counts as its speech text, wider than the drawn formula). An answer that is one formula wants
-## its big drawn size (`component.answer_tile.formula_scale`) and may shrink to the word size (y): it is drawn to fit.
+## Every formula label among `tiles` has measured its words (MathTileLabel.natural_width).
+static func _all_measured(tiles: Array[Button]) -> bool:
+	for b: Button in tiles:
+		var label: MathTileLabel = b.get_node_or_null("MathText") as MathTileLabel
+		if label != null and label.natural_width < 0.0:
+			return false
+	return true
+
+
+## Width tile `b` wants (x: its words on one line) and the narrowest it may be (y: its words on at most
+## `MathTileLabel.MAX_LINES` = 2 lines, never a word cut across lines — STUDENT_GAME_UX_LEARNING §3.3a), with the content
+## margins of its look (number badge included); each formula at its drawn size (MathTileLabel, once drawn — until then a
+## formula counts as its speech text, wider than the drawn formula). An answer that is one formula wants its big drawn
+## size (`component.answer_tile.formula_scale`) and may shrink to the word size (y): it is drawn to fit.
 func _tile_demand(b: Button) -> Vector2:
 	var box: StyleBox = b.get_theme_stylebox(&"normal")
 	var margins: float = box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box != null else 0.0
 	var label: MathTileLabel = b.get_node_or_null("MathText") as MathTileLabel
 	if label != null and label.natural_width >= 0.0:
 		var narrowest: float = ceilf(label.widest_width / UiTokens.COMPONENT_ANSWER_TILE_FORMULA_SCALE + margins) \
-				if label.is_formula_only() else ceilf(label.widest_width + margins)
+				if label.is_formula_only() else ceilf(label.two_line_width + margins)
 		return Vector2(ceilf(label.natural_width + margins), narrowest)
 	if label != null and label.is_formula_only():
 		return Vector2.ZERO
 	var font: Font = b.get_theme_font(&"font")
 	var px: int = b.get_theme_font_size(&"font_size")
 	var text: String = MathTileLabel.plain_text(b)
-	var widest: float = 0.0
+	var pieces: Array[float] = []
 	for word: String in text.split(" ", false):
-		widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x)
+		pieces.append(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x)
+	var space: float = font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
 	return Vector2(ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + margins),
-			ceilf(widest + margins))
+			ceilf(MathTileLabel.narrowest_for(pieces, space, MathTileLabel.MAX_LINES) + margins))
 
 
 ## F099: the answer tiles share `available` px of height — never below the band's tile height, never above

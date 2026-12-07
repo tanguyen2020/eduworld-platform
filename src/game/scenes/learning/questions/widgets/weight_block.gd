@@ -9,6 +9,8 @@ extends BaseButton
 const ACCENTS: Array[Color] = AnswerBadge.ACCENTS
 ## Share of the height taken by the handle above the body.
 const HANDLE_SHARE: float = 0.24
+## Largest share of the body height taken by the number.
+const NUMBER_SHARE: float = 0.62
 
 ## Value printed on the weight.
 var weight: int = 1:
@@ -97,7 +99,7 @@ func _draw_number(body: PackedVector2Array, colour: Color) -> void:
 	var font: Font = get_theme_font(&"font", &"AnswerTile1")
 	var top: float = body[0].y
 	var bottom: float = body[5].y
-	var font_size: int = mini(get_theme_font_size(&"font_size", &"AnswerTile1"), int((bottom - top) * 0.62))
+	var font_size: int = mini(get_theme_font_size(&"font_size", &"AnswerTile1"), int((bottom - top) * NUMBER_SHARE))
 	var text: String = str(weight)
 	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 	while text_size.x > size.x * 0.7 and font_size > 8:
@@ -106,3 +108,9 @@ func _draw_number(body: PackedVector2Array, colour: Color) -> void:
 	var baseline: float = (top + bottom) / 2.0 + (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0
 	draw_string(font, Vector2(size.x / 2.0 - text_size.x / 2.0, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			font_size, colour)
+
+
+## Smallest side of a weight whose number is still drawn at `px` (the band's smallest font) with a bottom edge of
+## `depth`: a weight drawn smaller on a plate (the phone layout under the question card) stays readable.
+static func side_for_number(px: int, depth: float) -> float:
+	return ceilf((float(px) / NUMBER_SHARE + 1.0 + depth) / (1.0 - HANDLE_SHARE))

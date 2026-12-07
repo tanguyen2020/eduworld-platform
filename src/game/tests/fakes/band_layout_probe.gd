@@ -101,7 +101,10 @@ static func check(root: Node, vp: Viewport, band: String, label: String, compact
 		if c.get_viewport() != vp or not c.is_visible_in_tree() or c.size.x <= 0.0 or c.size.y <= 0.0:
 			continue
 		var where: String = "%s %s %s" % [label, band, _short(root, c)]
-		if c is BaseButton:
+		if c is BaseButton and not _takes_input(c) and not String(c.theme_type_variation).begins_with("AnswerTile"):
+			# Display only (no click, tap or focus — a weight drawn small on a balance plate): not a touch target.
+			last_buttons += 1
+		elif c is BaseButton:
 			last_buttons += 1
 			var height: float = maxf(c.get_combined_minimum_size().y, c.size.y)
 			if height + 0.5 < button_min:
@@ -604,3 +607,8 @@ static func _scroll_of(c: Control, stop: Node) -> ScrollContainer:
 			return p as ScrollContainer
 		p = p.get_parent()
 	return null
+
+
+## Control `c` takes a click, tap or keyboard focus (a locked or display-only control takes none).
+static func _takes_input(c: Control) -> bool:
+	return c.mouse_filter != Control.MOUSE_FILTER_IGNORE or c.focus_mode != Control.FOCUS_NONE

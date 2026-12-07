@@ -13,6 +13,9 @@ const PLATE_SHARE: float = 0.4
 ## Plate share of the phone side layout (`fixed_width`): wider plates on a narrower drawing — the plates nearly meet
 ## above the stand — so the question card beside the balance keeps a readable column.
 const SIDE_PLATE_SHARE: float = 0.44
+## Plate share of the phone layout under the question card (smallest phone): plates wide enough to hold their weights
+## in one row on a short drawing (the plates, centred at the beam ends, still leave a gap above the stand at full tilt).
+const UNDER_PLATE_SHARE: float = 0.5
 const ROWS_PER_PLATE: int = 2
 
 ## Tiles on each plate (bottom row first), laid out by `_layout_tiles`.
@@ -35,6 +38,8 @@ var fit_width: float = INF
 ## Phone side layout (BalanceScaleWidget.set_side): the drawing is laid out at exactly `fit_width` — the width it
 ## asks for as its minimum — so its height is known before the row is laid out.
 var fixed_width: bool = false
+## Share of the drawing width taken by each plate (PLATE_SHARE; SIDE_/UNDER_PLATE_SHARE in the phone layouts).
+var plate_share: float = PLATE_SHARE
 ## Current beam angle in degrees (positive = right plate down).
 var tilt_deg: float = 0.0:
 	set(value):
@@ -221,4 +226,4 @@ func _draw() -> void:
 
 
 func _plate_share() -> float:
-	return SIDE_PLATE_SHARE if fixed_width else PLATE_SHARE
+	return plate_share

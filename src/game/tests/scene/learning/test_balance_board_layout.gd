@@ -6,8 +6,10 @@ extends GdUnitTestSuite
 ## it; at 1280×720 the whole balance fits the board (plate weights shrink towards the band touch target, never below).
 ## On a phone the question card stands left of the balance (side layout, card column ≥
 ## `component.question_card.side_min_width`) and the whole interactive — status, drawing, both plates, every weight,
-## the tray — and the card are on the visible board; a board too narrow for that (640×360 at the bigger sizes of grades 1–5) stacks the
-## balance under the card. Every grade band.
+## the tray, "Còn N lượt" — and the card are on the visible board. Review 2026-12-08: a board too narrow for that
+## (640×360 at the bigger sizes of grades 1–5) puts the balance under a full-width card (at most two lines, no
+## instruction line) with the tray as a compact grid right of the drawing — the whole balance still on the visible board
+## without scrolling; tray weights keep the touch target, plate weights drawn smaller take no taps. Every grade band.
 ## FakeHttp + the F063 contract fixtures (TEST-ONLY).
 
 const HOST_SCENE: String = "res://scenes/learning/ActivityHost.tscn"
@@ -92,9 +94,11 @@ func _status_problems(host: Control, where: String, want_key: String) -> PackedS
 	return out
 
 
-## Problems with the whole interactive of the balance on the visible board: the status line, the drawing, every weight
-## on both plates and every tray weight inside the scroll box (no scrolling, no "Xem thêm" needed to see or tap them),
-## each weight at least the band touch target.
+## Problems with the whole interactive of the balance on the visible board: the question card, the status line, the
+## drawing, every weight on both plates, every tray weight and "Còn N lượt" inside the scroll box (no scrolling, no
+## "Xem thêm" needed to see or tap them). Every weight that takes taps is at least the band touch target and every tray
+## weight takes taps; a plate weight drawn smaller (layout under the card) takes none and still draws its number at the
+## band's smallest font.
 func _interactive_problems(host: Control, where: String, band: String) -> PackedStringArray:
 	var out: PackedStringArray = []
 	var w: BalanceScaleWidget = _widget(host)
@@ -109,22 +113,60 @@ func _interactive_problems(host: Control, where: String, band: String) -> Packed
 	for b: WeightBlock in w.tray_buttons:
 		parts["tray %s" % b.name] = b
 	var target: float = CompactPolicy.button_target(band, AppState.compact)
+	var readable: float = WeightBlock.side_for_number(CompactPolicy.font_floor(band, AppState.compact),
+			float(UiTokens.DENSITY_DEPTH_REST[band]))
 	for key: String in parts:
 		var c: Control = parts[key] as Control
 		if not c.is_visible_in_tree():
 			out.append("%s: %s hidden" % [where, key])
 		elif not box.encloses(c.get_global_rect()):
 			out.append("%s: %s %s outside the visible board %s" % [where, key, c.get_global_rect(), box])
-		if c is WeightBlock and minf(c.size.x, c.size.y) + 0.5 < target:
-			out.append("%s: %s %.0f below the touch target %.0f" % [where, key, minf(c.size.x, c.size.y), target])
+		if not c is WeightBlock:
+			continue
+		var side: float = minf(c.size.x, c.size.y)
+		var taps: bool = BandLayoutProbe._takes_input(c)
+		if key.begins_with("tray") and not taps:
+			out.append("%s: %s takes no taps" % [where, key])
+		if taps and side + 0.5 < target:
+			out.append("%s: %s %.0f below the touch target %.0f" % [where, key, side, target])
+		if not taps and side + 0.5 < minf(readable, target):
+			out.append("%s: %s %.0f below the readable weight %.0f" % [where, key, side, readable])
+	if _renderer(host).hidden_below() > 1.0:
+		out.append("%s: %.0f px below the board" % [where, _renderer(host).hidden_below()])
+	if _renderer(host).more_below != null and _renderer(host).more_below.is_visible_in_tree():
+		out.append("%s: \"Xem thêm\" shown" % where)
 	return out
 
 
-## Phones (844×390, 740×360, 640×360) and 1280×720: the whole balance — status, drawing, both plates, every weight, the tray —
-## is on the visible board before and after balancing, every grade band; on a phone the question card stands left of
-## it (side layout) in a column at least `component.question_card.side_min_width` wide, on 1280×720 above it. Only the
-## smallest phone (640×360) may stack the balance under the card instead — when the card column would be narrower —
-## and then the status line still shows without scrolling (test_balance_status_shows_without_scrolling).
+## Problems of the layout under the card (smallest phone): the instruction line hidden, the question card full width
+## above the balance with its stem on at most two lines, the tray right of the drawing.
+func _under_problems(host: Control, where: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var q: QuestionRendererBase = _renderer(host).question
+	var w: BalanceScaleWidget = _widget(host)
+	if (q.get_node("%Prompt") as Control).visible:
+		out.append("%s: instruction line shown under the card" % where)
+	var lines: int = 0
+	for node: Node in q.card.find_children("*", "Label", true, false):
+		if (node as Label).is_visible_in_tree():
+			lines += (node as Label).get_line_count()
+	if lines > 2:
+		out.append("%s: stem on %d lines (at most 2)" % [where, lines])
+	var card: Rect2 = q.card.get_global_rect()
+	if card.end.y > w.get_global_rect().position.y + BandLayoutProbe.TOLERANCE_PX:
+		out.append("%s: card %s not above the balance %s" % [where, card, w.get_global_rect()])
+	var drawing: Rect2 = (w.get_node("%Scale") as Control).get_global_rect()
+	var tray: Rect2 = (w.get_node("%Tray") as Control).get_global_rect()
+	if tray.position.x + BandLayoutProbe.TOLERANCE_PX < drawing.end.x:
+		out.append("%s: tray %s not right of the drawing %s" % [where, tray, drawing])
+	return out
+
+
+## Phones (844×390, 740×360, 640×360) and 1280×720: the whole balance — status, drawing, both plates, every weight, the
+## tray, the moves left — is on the visible board before and after balancing, every grade band, without scrolling; on a
+## phone the question card stands left of it (side layout) in a column at least `component.question_card.side_min_width`
+## wide, on 1280×720 above it. Only the smallest phone (640×360) may put the balance under the card instead — when the
+## card column would be narrower — with the card on at most two lines and the tray right of the drawing.
 func test_whole_balance_visible_on_every_window() -> void:
 	var failures: PackedStringArray = []
 	for band: String in UiTokens.DENSITY_BANDS:
@@ -138,26 +180,28 @@ func test_whole_balance_visible_on_every_window() -> void:
 			w.animate = false
 			var phone: bool = BandLayoutProbe.compact_of(window)
 			var lead: Control = _renderer(host).question.get_node("%Lead") as Control
-			var whole: bool = w.side_mode or not phone
-			if w.side_mode != phone and window != BandLayoutProbe.SMALL_PHONE:
-				failures.append("%s: side layout %s" % [where, w.side_mode])
+			var under: bool = w.layout == BalanceScaleWidget.Layout.UNDER
+			if w.side_mode != phone and not (window == BandLayoutProbe.SMALL_PHONE and under):
+				failures.append("%s: layout %s" % [where, w.layout])
 			if w.side_mode and lead.size.x + 0.5 < float(UiTokens.COMPONENT_QUESTION_CARD_SIDE_MIN_WIDTH):
 				failures.append("%s: question card column %.0f px < %d" % [where, lead.size.x,
 						UiTokens.COMPONENT_QUESTION_CARD_SIDE_MIN_WIDTH])
-			if whole:
-				failures.append_array(_interactive_problems(host, where + " fresh", band))
+			failures.append_array(_interactive_problems(host, where + " fresh", band))
+			if under:
+				failures.append_array(_under_problems(host, where + " fresh"))
 			for slot: int in LEVEL_SLOTS:
 				w.tray_buttons[slot].pressed.emit()
 			await _settle()
-			if whole:
-				failures.append_array(_interactive_problems(host, where + " balanced", band))
+			failures.append_array(_interactive_problems(host, where + " balanced", band))
+			if under:
+				failures.append_array(_under_problems(host, where + " balanced"))
 			if phone:
 				failures.append_array(BandLayoutProbe.check(host, vp, band, where, true,
 						BandLayoutProbe.css_scale_of(window)))
 			var view: BalanceScaleView = w.get_node("%Scale") as BalanceScaleView
-			print("balance-whole %s: side %s, weight %.0f, drawing %s, widget %s, lead %s, board %s, below %.0f" % [where,
-					w.side_mode, view.tile_max, view.size, w.size, lead.size, _renderer(host).scroll.size,
-					_renderer(host).hidden_below()])
+			print("balance-whole %s: layout %s, plate weight %.0f, tray weight %.0f, drawing %s/%.0f, widget %s, lead %s, board %s, below %.0f" % [
+					where, w.layout, view.tile_max, w.tray_buttons[0].size.x, view.size, view.fit_width, w.size,
+					lead.size, _renderer(host).scroll.size, _renderer(host).hidden_below()])
 	assert_array(failures).override_failure_message("\n".join(failures)).is_empty()
 
 
@@ -178,7 +222,8 @@ func test_balance_status_shows_without_scrolling() -> void:
 			await _settle()
 			failures.append_array(_status_problems(host, where + " balanced", "ui.balance_scale.level"))
 			var view: BalanceScaleView = w.get_node("%Scale") as BalanceScaleView
-			# A plate weight stays a touch target of the band.
+			# A plate weight never goes below the smallest weight of its layout (the touch target; under the card on the
+			# smallest phone the readable size, display only — test_whole_balance_visible_on_every_window).
 			if view.tile_max + 0.5 < view.tile_min:
 				failures.append("%s: plate weight %.0f below the touch target %.0f" % [where, view.tile_max, view.tile_min])
 			if window == "1280x720" and _renderer(host).hidden_below() > 1.0:

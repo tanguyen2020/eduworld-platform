@@ -31,11 +31,25 @@ var tray_buttons: Array[WeightBlock] = []
 ## own tap is being handled).
 var plate_buttons: Dictionary = {}
 
-## Phone side layout (`set_side`): the balance stands right of the question card and is planned for the whole height.
+## Where the balance stands (`set_layout`): STACKED under the question card (larger windows), SIDE right of the question
+## card (phone side layout, planned for the whole height) or UNDER the question card on the smallest phone (planned for
+## the height left under the card, the tray as a compact grid right of the drawing).
+enum Layout { STACKED, SIDE, UNDER }
+
+var layout: Layout = Layout.STACKED
+## Phone side layout (Layout.SIDE).
 var side_mode: bool = false
+## Layout.UNDER: width of the whole question row the balance is planned for (the row without the "Xem thêm" column
+## of the activity renderer, which hides once the balance fits); 0 = the balance's own width.
+var under_width: float = 0.0
+## The weights on the plates take taps. Off while the layout under the card draws them smaller than the touch target
+## (the drawing shrinks, not the tray): the tray weight — ticked while its weight is on the plate — takes it back.
+var plate_taps: bool = true
 
 var _view: BalanceScaleView = null
 var _tile_side: float = float(UiTokens.SIZE_CONTROL_88)
+## Touch target of the band on this canvas (CompactPolicy.button_target).
+var _target: float = float(UiTokens.SIZE_CONTROL_44)
 var _band: String = ""
 
 
@@ -49,6 +63,7 @@ func setup(balance: BalanceScaleModel, band: String) -> void:
 	# the plate names and the tray title give their lines to the balance (the prompt above already names the weights).
 	var target: float = CompactPolicy.button_target(band, AppState.compact)
 	_tile_side = target if AppState.compact else float(UiTokens.DENSITY_ANSWER_MIN_HEIGHT[band])
+	_target = target
 	_view.tile_max = _tile_side
 	_view.tile_min = target
 	_view.right_capacity = model.slots.size()
@@ -100,8 +115,10 @@ func plate_slots() -> Array[int]:
 func fit_to(height: float) -> float:
 	if _view == null:
 		return get_combined_minimum_size().y
-	if side_mode:
+	if layout == Layout.SIDE:
 		return _fit_side(height)
+	if layout == Layout.UNDER:
+		return _fit_under(height)
 	_view.fit_width = _view.size.x if _view.size.x > _tile_side else INF
 	var names: bool = not AppState.compact
 	_show_names(names)
@@ -126,21 +143,148 @@ func fit_to(height: float) -> float:
 
 ## Phone side layout on (the question card stands left of the balance) or off (stacked, the default).
 func set_side(on: bool) -> void:
-	side_mode = on
+	set_layout(Layout.SIDE if on else Layout.STACKED)
+
+
+## Where the balance stands (Layout): stacked under the card, beside it (phone side layout) or under it on the smallest
+## phone (STUDENT_GAME_UX_LEARNING §4.3).
+func set_layout(mode: Layout) -> void:
+	layout = mode
+	side_mode = mode == Layout.SIDE
 	if _view == null:
 		return
-	_view.fixed_width = on
-	# Weights on a plate sit half the band spacing apart beside the question (the compact row spacing), else the tray gap.
-	_view.gap = float(get_theme_constant(&"separation", &"AnswerBoxCompact") if on \
+	var phone: bool = mode != Layout.STACKED
+	_view.fixed_width = phone
+	_view.plate_share = BalanceScaleView.SIDE_PLATE_SHARE if mode == Layout.SIDE \
+			else BalanceScaleView.UNDER_PLATE_SHARE if mode == Layout.UNDER else BalanceScaleView.PLATE_SHARE
+	# Weights on a plate sit half the band spacing apart in the phone layouts (the compact row spacing), else the tray gap.
+	_view.gap = float(get_theme_constant(&"separation", &"AnswerBoxCompact") if phone \
 			else get_theme_constant(&"h_separation", &"AnswerFlow"))
+	# Under the card the tray is a compact grid (half the band spacing between its weights, Theme `AnswerFlowCompact`).
+	(%Weights as Control).theme_type_variation = &"AnswerFlowCompact" if mode == Layout.UNDER else &"AnswerFlow"
 	var tray: VBoxContainer = %Tray as VBoxContainer
-	# Beside the drawing the tray is as wide as its columns of weights (`_fit_side`); stacked, it shares the row.
-	tray.size_flags_horizontal = Control.SIZE_FILL if on else Control.SIZE_EXPAND_FILL
-	if not on:
+	# Beside the drawing the tray is as wide as its columns of weights (`_fit_side`, `_fit_under`); stacked, it shares
+	# the row.
+	tray.size_flags_horizontal = Control.SIZE_FILL if phone else Control.SIZE_EXPAND_FILL
+	if not phone:
 		tray.custom_minimum_size.x = 0.0
 		_view.custom_minimum_size.x = 0.0
 		_view.fit_width = INF
+	if mode != Layout.UNDER:
+		_view.tile_min = _target
+		_set_plate_taps(true)
 	_show_names(not AppState.compact)
+
+
+## Phone layout under the question card (smallest phone, STUDENT_GAME_UX_LEARNING §4.3): the whole balance — status
+## line, both plates, the tray and the moves left — fits `height`, the room left under the card, without scrolling. The
+## tray weights keep the band touch target (never smaller) in a compact grid right of the drawing, with the fewest
+## columns that fit the height; the drawing takes the rest of the row: as wide as fits the height (its height grows with
+## the beam swing), plates holding every weight in one row or two. When even plates of touch-target weights do not fit,
+## the drawing shrinks: the weights on the plates get smaller — never below the size that still draws their number at
+## the band's smallest font — and then take no taps (`plate_taps`; the tray takes them back). Plate names and the tray
+## title stay hidden. Returns the height the balance then needs.
+func _fit_under(height: float) -> float:
+	_show_names(false)
+	var plan: Dictionary = plan_under(height, under_width if under_width > 0.0 else size.x)
+	var side: float = float(plan["side"])
+	var width: float = float(plan["width"])
+	var tray_side: float = float(plan["tray_side"])
+	_view.tile_min = side
+	_view.fit_width = width
+	_view.custom_minimum_size.x = width
+	(%Tray as Control).custom_minimum_size.x = float(plan["tray_width"])
+	for b: WeightBlock in tray_buttons:
+		b.custom_minimum_size = Vector2(tray_side, tray_side)
+	_set_side_of_plates(side)
+	_set_plate_taps(side + 0.5 >= _target)
+	return float(plan["height"])
+
+
+## Plan of the layout under the card (`_fit_under`) for `height` across `row` (canvas units), nothing changed:
+## {side (plate weights), width (drawing), tray_side, tray_width, height (the balance then needs)}.
+func plan_under(height: float, row: float) -> Dictionary:
+	var tray_side: float = _tile_side
+	var flow: HFlowContainer = %Weights as HFlowContainer
+	var columns: int = _tray_columns(tray_side, height)
+	var tray_width: float = float(columns) * tray_side + float(columns - 1) * float(flow.get_theme_constant(&"h_separation"))
+	var room: float = floorf(row - tray_width - float(get_theme_constant(&"separation")))
+	var column: VBoxContainer = _view.get_parent() as VBoxContainer
+	var status: Label = %Status as Label
+	var above: float = 0.0
+	if status.visible:
+		above = label_height(status, room) + float(column.get_theme_constant(&"separation"))
+	var smallest: float = minf(_tile_side, WeightBlock.side_for_number(CompactPolicy.font_floor(_band, AppState.compact),
+			float(UiTokens.DENSITY_DEPTH_REST[_band])))
+	var side: float = tray_side
+	var width: float = _under_width_for(side, room, height - above)
+	while width < 0.0 and side > smallest:
+		side = maxf(smallest, side - 2.0)
+		width = _under_width_for(side, room, height - above)
+	if width < 0.0:
+		# Nothing fits (a stem of many lines): the shortest drawing at the smallest weights — the question scrolls.
+		width = _shortest_under_width(side, room)
+	return {"side": side, "width": width, "tray_side": tray_side, "tray_width": tray_width,
+		"height": maxf(above + _drawing_height(side, width), _tray_height(tray_side, columns))}
+
+
+## Widest drawing (at most `room`, at least plates holding every weight in two rows) whose plates of weights of `side`
+## fit `height`; -1 when none does.
+func _under_width_for(side: float, room: float, height: float) -> float:
+	var least: float = _drawing_width(side)
+	if least > room:
+		return -1.0
+	var width: float = floorf(room)
+	while width > least:
+		if _drawing_height(side, width) <= height:
+			return width
+		width -= float(UiTokens.SIZE_SPACE_8)
+	return least if _drawing_height(side, least) <= height else -1.0
+
+
+## Width (at most `room`, at least plates holding every weight in two rows) of the shortest drawing with weights of
+## `side` on its plates.
+func _shortest_under_width(side: float, room: float) -> float:
+	var least: float = _drawing_width(side)
+	var best: float = least
+	var width: float = floorf(room)
+	while width > least:
+		if _drawing_height(side, width) < _drawing_height(side, best):
+			best = width
+		width -= float(UiTokens.SIZE_SPACE_8)
+	return best
+
+
+## Height of the drawing (no status line) at `width` with plate weights of at most `side`.
+func _drawing_height(side: float, width: float) -> float:
+	var kept_max: float = _view.tile_max
+	var kept_min: float = _view.tile_min
+	var kept_width: float = _view.fit_width
+	_view.tile_max = side
+	_view.tile_min = side
+	_view.fit_width = width
+	var h: float = ceilf(_view.needed_height())
+	_view.tile_max = kept_max
+	_view.tile_min = kept_min
+	_view.fit_width = kept_width
+	return h
+
+
+## Plate weights of at most `side` (the tray keeps its size); the drawing takes the height it then needs.
+func _set_side_of_plates(side: float) -> void:
+	_view.tile_max = side
+	var h: float = ceilf(_view.needed_height())
+	if not is_equal_approx(_view.custom_minimum_size.y, h):
+		_view.custom_minimum_size = Vector2(_view.custom_minimum_size.x, h)
+	_view.queue_redraw()
+	_view.call_deferred("_layout_tiles")
+
+
+func _set_plate_taps(on: bool) -> void:
+	if plate_taps == on:
+		return
+	plate_taps = on
+	refresh(false)
 
 
 ## Phone side layout (STUDENT_GAME_UX_LEARNING §4.3): the whole balance — status line, both plates, the tray and the
@@ -189,7 +333,7 @@ func _tray_height(side: float, columns: int) -> float:
 	var h: float = rows * side + maxi(rows - 1, 0) * v_gap
 	for label: Label in [%TrayTitle as Label, %Moves as Label]:
 		if label.visible:
-			h += _label_height(label, float(columns) * side) + float(tray.get_theme_constant(&"separation"))
+			h += label_height(label, float(columns) * side) + float(tray.get_theme_constant(&"separation"))
 	return h
 
 
@@ -205,12 +349,12 @@ func _side_height(side: float, columns: int) -> float:
 	_view.tile_max = kept_max
 	_view.fit_width = kept_width
 	if status.visible:
-		drawing += _label_height(status, _drawing_width(side)) + float(column.get_theme_constant(&"separation"))
+		drawing += label_height(status, _drawing_width(side)) + float(column.get_theme_constant(&"separation"))
 	return maxf(drawing, _tray_height(side, columns))
 
 
 ## Height of the wrapped `label` at `width` (its current width when it is wider already).
-static func _label_height(label: Label, width: float) -> float:
+static func label_height(label: Label, width: float) -> float:
 	var font: Font = label.get_theme_font(&"font")
 	var px: int = label.get_theme_font_size(&"font_size")
 	var box: StyleBox = label.get_theme_stylebox(&"normal")
@@ -259,7 +403,8 @@ func refresh(moved: bool = true) -> void:
 	for slot: Variant in plate_buttons.keys():
 		var b: WeightBlock = plate_buttons[slot] as WeightBlock
 		b.visible = right.has(b)
-		_lock(b, not can_move)
+		# Drawn smaller than the touch target (layout under the card): display only, the tray takes it back.
+		_lock(b, not can_move or not plate_taps)
 	_view.right_tiles = right
 	_view.show_tilt(model.tilt(), moved and animate and not Settings.reduce_motion)
 	(%Status as Label).text = String(STATUS_KEYS[model.tilt()])

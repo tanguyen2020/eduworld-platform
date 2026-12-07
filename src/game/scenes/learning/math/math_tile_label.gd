@@ -14,13 +14,18 @@ extends RichTextLabel
 signal measured()
 
 const PLAIN_META: StringName = &"plain_text"
+## Most lines the words of a tile may wrap to in a row of tiles (STUDENT_GAME_UX_LEARNING §3.3a).
+const MAX_LINES: int = 2
 
 ## Width the words need on one line with every formula at its full drawn size (canvas units, content only); -1 until
 ## the first fill has drawn its formulas.
 var natural_width: float = -1.0
-## Width of its widest word or formula (canvas units): the narrowest the words fit without a word cut across lines;
-## -1 until measured.
+## Width of its widest unbreakable piece — a word, a formula, a formula with the punctuation stuck to it — (canvas
+## units): the narrowest the words fit without a word cut across lines; -1 until measured.
 var widest_width: float = -1.0
+## Narrowest width (canvas units, content only) at which the words wrap to at most `MAX_LINES` lines (phone rule of
+## STUDENT_GAME_UX_LEARNING §3.3a: the words of a tile never take more than two lines); -1 until measured.
+var two_line_width: float = -1.0
 var source: String = ""
 var lookup: Dictionary = {}
 var cache: MathSvgCache = null
@@ -37,6 +42,9 @@ var _floor: float = 0.0
 var _grown_to: float = -1.0
 ## Height the words needed at the last `_grow` (the question was told when it changed).
 var _reported_need: float = -1.0
+## Unbreakable pieces of the words and the width of a space, from the last measure (`height_at`).
+var _pieces: Array[float] = []
+var _space: float = 0.0
 
 
 ## Puts the words of `text` (formula placeholders, looked up in `formulas`) inside tile; `plain` is the same text with
@@ -130,28 +138,36 @@ func _refill() -> void:
 	if not is_instance_valid(self) or gen != _generation:
 		return
 	_grow.call_deferred()
-	var widths: Vector2 = await _measure(style, gen)
-	if is_instance_valid(self) and gen == _generation \
-			and not (is_equal_approx(widths.x, natural_width) and is_equal_approx(widths.y, widest_width)):
+	var widths: Vector3 = await _measure(style, gen)
+	if is_instance_valid(self) and gen == _generation and not (is_equal_approx(widths.x, natural_width) \
+			and is_equal_approx(widths.y, widest_width) and is_equal_approx(widths.z, two_line_width)):
 		natural_width = widths.x
 		widest_width = widths.y
+		two_line_width = widths.z
 		measured.emit()
 
 
-## Coroutine: (width of the words of `source` on one line, width of its widest word or formula) in `style` with every
-## formula at its full drawn size (the textures are in the cache after the fill: no new download). The last widths
-## while a newer fill started.
-func _measure(style: Dictionary, gen: int) -> Vector2:
+## Coroutine: (width of the words of `source` on one line, width of its widest unbreakable piece, narrowest width for
+## at most `MAX_LINES` lines) in `style` with every formula at its full drawn size (the textures are in the cache after
+## the fill: no new download). A line breaks only at a space: a formula with words or punctuation stuck to it is one
+## piece. The last widths while a newer fill started.
+func _measure(style: Dictionary, gen: int) -> Vector3:
 	var font: Font = style["font"] as Font
 	var px: int = int(style["size"])
 	var width: float = 0.0
-	var widest: float = 0.0
+	var pieces: Array[float] = []
+	var piece: float = 0.0
 	for s: Dictionary in MathText.segments(source):
 		if s.has("text"):
 			var text: String = String(s["text"])
 			width += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
-			for word: String in text.split(" ", false):
-				widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x)
+			var words: PackedStringArray = text.split(" ")
+			for i: int in words.size():
+				if i > 0 and piece > 0.0:
+					pieces.append(piece)
+					piece = 0.0
+				if not words[i].is_empty():
+					piece += font.get_string_size(words[i], HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
 			continue
 		var m: MathAssetRefModel = lookup.get(String(s["math_id"])) as MathAssetRefModel
 		if m == null:
@@ -160,12 +176,63 @@ func _measure(style: Dictionary, gen: int) -> Vector2:
 		if cache != null:
 			tex = await cache.texture(m, MathSvgCache.scale_for(formula_px, MathInline.screen_scale()), drawn_color)
 		if not is_instance_valid(self) or gen != _generation:
-			return Vector2(natural_width, widest_width)
-		var piece: float = MathInline.drawn_size(tex).x if tex != null \
+			return Vector3(natural_width, widest_width, two_line_width)
+		var drawn: float = MathInline.drawn_size(tex).x if tex != null \
 				else font.get_string_size(" %s " % m.fallback_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
-		width += piece
-		widest = maxf(widest, piece)
-	return Vector2(ceilf(width), ceilf(widest))
+		width += drawn
+		piece += drawn
+	if piece > 0.0:
+		pieces.append(piece)
+	var widest: float = 0.0
+	for p: float in pieces:
+		widest = maxf(widest, p)
+	var space: float = font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+	_pieces = pieces
+	_space = space
+	return Vector3(ceilf(width), ceilf(widest), ceilf(narrowest_for(pieces, space, MAX_LINES)))
+
+
+## Height the tile would need for its words in a tile `tile_width` wide (content margins of its look included): its
+## lines there at the height of a line now. -1 until measured.
+func height_at(tile_width: float) -> float:
+	if _pieces.is_empty() or natural_width < 0.0:
+		return -1.0
+	var lines: int = lines_at(_pieces, _space, tile_width - offset_left + offset_right)
+	var now: int = maxi(get_line_count(), 1)
+	var line: float = get_content_height() / float(now) if get_content_height() > 0.0 \
+			else (_probe.get_theme_font("font").get_height(_probe.get_theme_font_size("font_size")) if _probe != null else 0.0)
+	return ceilf(float(lines) * line) + offset_top - offset_bottom
+
+
+## Lines the unbreakable `pieces` (a `space` apart) take when wrapped at `width`, as the label wraps them.
+static func lines_at(pieces: Array[float], space: float, width: float) -> int:
+	var lines: int = 0
+	var line: float = -1.0
+	for p: float in pieces:
+		if line >= 0.0 and line + space + p <= width + 0.5:
+			line += space + p
+		else:
+			lines += 1
+			line = p
+	return lines
+
+
+## Narrowest width at which `pieces` (a `space` apart) wrap to at most `max_lines` lines; never below the widest piece.
+static func narrowest_for(pieces: Array[float], space: float, max_lines: int) -> float:
+	var low: float = 0.0
+	var high: float = 0.0
+	for p: float in pieces:
+		low = maxf(low, p)
+		high += p + space
+	if lines_at(pieces, space, low) <= max_lines:
+		return low
+	for step: int in 20:
+		var mid: float = (low + high) / 2.0
+		if lines_at(pieces, space, mid) <= max_lines:
+			high = mid
+		else:
+			low = mid
+	return high
 
 
 ## A new width (the board laid out, a phone row of tiles): the words wrap again and a formula wider than the tile is

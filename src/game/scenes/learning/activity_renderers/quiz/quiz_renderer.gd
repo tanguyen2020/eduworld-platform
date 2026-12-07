@@ -114,6 +114,7 @@ func fit_layout(available: float, tall: bool) -> float:
 		return -1.0
 	(%Content as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	question.size_flags_vertical = Control.SIZE_FILL
+	question.row_width = _row_width()
 	var used: float = question.fit_height(available, tall)
 	if used > available + 1.0 and not question.compact:
 		# Too tall for the board: tighten the question before it scrolls ("Xem thêm" then shows what is left).
@@ -121,6 +122,15 @@ func fit_layout(available: float, tall: bool) -> float:
 		used = question.fit_height(available, tall)
 	_refresh_more.call_deferred()
 	return used
+
+
+## Width of the question row without the "Xem thêm" column: the play row less its spacing (stable while the column
+## comes and goes); 0 before the row is laid out.
+func _row_width() -> float:
+	var play: Control = scroll.get_parent() as Control if scroll != null else null
+	if play == null or play.size.x <= 0.0:
+		return 0.0
+	return play.size.x - float(play.get_theme_constant(&"separation"))
 
 
 ## "Xem thêm": one page of the question further down.
@@ -143,7 +153,14 @@ func _refresh_more() -> void:
 	if more_below == null or not is_instance_valid(more_below):
 		return
 	var was: bool = more_below.visible
-	more_below.visible = question != null and hidden_below() > 1.0
+	var below: bool = question != null and hidden_below() > 1.0
+	if below:
+		question.row_width = _row_width()
+		# Phone fit (review 2026-12-08): a question that fits across the whole row — its choice tiles wrap less there —
+		# gets that width; the column of "Xem thêm" would keep it narrower and taller than the board for good.
+		var planned: float = question.planned_height()
+		below = not (planned >= 0.0 and planned <= scroll.size.y + 1.0)
+	more_below.visible = below
 	if question != null:
 		if more_below.visible != was:
 			# The question lost or got back the width of this column: it lays its rows out again.

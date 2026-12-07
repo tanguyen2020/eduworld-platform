@@ -56,3 +56,8 @@ func _fit_rows() -> int:
 
 func _apply_tall(tall: bool) -> void:
 	_apply_choice_columns(%Answers as GridContainer, _fit_tiles(), tall)
+
+
+## Height across the whole row on the compact canvas (QuestionRendererBase.planned_height).
+func planned_height() -> float:
+	return _planned_choice_height(%Answers as GridContainer, _fit_tiles())
