@@ -125,3 +125,25 @@ test('repository routes: player leaderboards collection and the System Admin sch
   assert.equal(route(src, 'public', 'GET', '/api/v1/lms/school-events/x').id, 'portal-tenant');
   assert.equal(route(src, 'public', 'GET', '/api/v1/lms/school-events/x/progress').tenant_header, 'required');
 });
+
+test('x-max-body-bytes: the route must let the body cap of the operation through', () => {
+  const s = base();
+  s.routes[2].body_max = 1048576;
+  const sp = spec();
+  sp.paths['/admin/schools:import'] = { post: { operationId: 'importSchools', 'x-service': 'identity', 'x-internal': true, 'x-max-body-bytes': 10551296 } };
+  assert.match(check(s, sp).join('\n'), /importSchools\): route admin body_max 1048576 is below x-max-body-bytes 10551296/);
+  s.routes[2].body_max = 10551296;
+  assert.deepEqual(check(s, sp), []);
+  sp.paths['/admin/schools:import'].post['x-max-body-bytes'] = '10 MB';
+  assert.match(check(s, sp).join('\n'), /x-max-body-bytes must be a positive integer/);
+});
+
+test('repository routes: importSchools has its own internal route sized to its x-max-body-bytes', () => {
+  const src = loadRoutes(loadEnv('local.env'));
+  const r = route(src, 'internal', 'POST', '/api/v1/admin/schools:import');
+  assert.equal(r.id, 'admin-school-import');
+  assert.equal(r.tenant_header, 'required');
+  assert.equal(route(src, 'public', 'POST', '/api/v1/admin/schools:import'), undefined);
+  assert.equal(route(src, 'internal', 'GET', '/api/v1/admin/school-imports/x').id, 'platform-internal');
+  assert.equal(route(src, 'internal', 'POST', '/api/v1/admin/schools').body_max, 1048576);
+});

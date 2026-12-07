@@ -88,7 +88,7 @@ var Operations = map[string]httpx.Operation{
 	"setSisConnectionSchools":       op("setSisConnectionSchools", http.MethodPut, "/admin/sis/connections/{connection_id}/schools", httpx.TenantOptional, httpx.IdempotencyRequired, 200),
 	"listSisSyncRuns":               op("listSisSyncRuns", http.MethodGet, "/sis/connections/{connection_id}/sync-runs", httpx.TenantNone, httpx.IdempotencyNone, 200),
 	"getSisSyncRun":                 op("getSisSyncRun", http.MethodGet, "/sis/runs/{run_id}", httpx.TenantNone, httpx.IdempotencyNone, 200),
-	"importSchools":                 op("importSchools", http.MethodPost, "/admin/schools:import", httpx.TenantRequired, httpx.IdempotencyRequired, 202),
+	"importSchools":                 withReplayHeaders(op("importSchools", http.MethodPost, "/admin/schools:import", httpx.TenantRequired, httpx.IdempotencyRequired, 202), schoolImportReplayHeaders),
 	"getSchoolImport":               op("getSchoolImport", http.MethodGet, "/admin/school-imports/{import_id}", httpx.TenantNone, httpx.IdempotencyNone, 200),
 	// F052-1: school-scoped public routes of Workspace C (owners F010, F011)
 	"listTenantGradeStudents": op("listTenantGradeStudents", http.MethodGet, "/tenant/schools/{school_id}/grades/{grade_level}/students",
@@ -296,3 +296,9 @@ func list(r *http.Request) query.ListInput {
 }
 
 func fail(w http.ResponseWriter, r *http.Request, err error) { httpx.WriteError(w, r, err) }
+
+// withReplayHeaders sets the headers a replayed answer of an idempotent operation derives from its stored body.
+func withReplayHeaders(o httpx.Operation, h func(body []byte) http.Header) httpx.Operation {
+	o.ReplayHeaders = h
+	return o
+}

@@ -1,6 +1,7 @@
 // F004 T022 — compares routes/routes.yaml with the merged public spec (F004-AC-09, AC-11, AC-13, AC-14):
 // every operation is served by a route on the right gateway (x-internal → internal only) with the right
-// upstream, authentication, tenant header mode and module; internal prefixes never on the public gateway.
+// upstream, authentication, tenant header mode and module, and a body_max of at least the x-max-body-bytes of the
+// operation (API_DESIGN §6); internal prefixes never on the public gateway.
 //   node deploy/apisix/scripts/check-routes.mjs
 import { readFileSync } from 'node:fs';
 import { yaml, ROOT, loadEnv, loadRoutes, isMain } from './lib.mjs';
@@ -20,6 +21,7 @@ export function operations(spec) {
         internal: op['x-internal'] === true, services: [].concat(op['x-service'] ?? []),
         tenant: params.includes('TenantIdHeader') ? 'required' : params.includes('TenantIdHeaderOptional') ? 'optional' : 'none',
         public: Array.isArray(op.security) && op.security.length === 0,
+        maxBody: op['x-max-body-bytes'],
       });
     }
   }
@@ -77,6 +79,9 @@ export function check(src, spec) {
     if (r.tenant_header === 'required' && op.tenant !== 'required') p.push(`${where}: route ${r.id} requires X-Tenant-Id, operation is ${op.tenant}`);
     if (r.tenant_header === 'none' && op.tenant === 'required') p.push(`${where}: tenant-scoped operation on route ${r.id} without ew-tenant-header`);
     for (const s of op.services) if (!r.modules.includes(s)) p.push(`${where}: module ${s} not declared on route ${r.id}`);
+    // x-max-body-bytes (core-api body cap of the operation, API_DESIGN §6): the gateway must let that many bytes through.
+    if (op.maxBody !== undefined && !(Number.isInteger(op.maxBody) && op.maxBody > 0)) p.push(`${where}: x-max-body-bytes must be a positive integer`);
+    else if (op.maxBody !== undefined && !(r.body_max >= op.maxBody)) p.push(`${where}: route ${r.id} body_max ${r.body_max} is below x-max-body-bytes ${op.maxBody}`);
   }
   return p;
 }

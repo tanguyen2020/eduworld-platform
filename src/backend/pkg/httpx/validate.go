@@ -52,10 +52,20 @@ var validateOpts = &openapi3filter.Options{
 	MultiError:         true,
 }
 
+// validateFormOpts validates the parameters of a multipart request; validateMultipart checks its body.
+var validateFormOpts = &openapi3filter.Options{
+	AuthenticationFunc: openapi3filter.NoopAuthenticationFunc,
+	MultiError:         true,
+	ExcludeRequestBody: true,
+}
+
 // validate checks parameters and body against the contract before the handler (ADR-0041, F002-AC-25):
 // maxLength → MAX_LENGTH, required → REQUIRED, other schema violations → INVALID, all as 422
 // VALIDATION_FAILED; undecodable bodies → 400 BAD_REQUEST. Rejected values are never echoed.
-func validate(route *routers.Route, next http.Handler) http.Handler {
+// A multipart body (file upload) is checked by validateMultipart instead of kin-openapi, which would copy the body
+// and decode each file into a string: the parts stream from the one buffered copy of the body (limit = body cap).
+func validate(route *routers.Route, limit int64, next http.Handler) http.Handler {
+	form := multipartSchema(route)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		params := map[string]string{}
 		if rc := chi.RouteContext(r.Context()); rc != nil {
@@ -72,9 +82,20 @@ func validate(route *routers.Route, next http.Handler) http.Handler {
 			return
 		}
 		in := &openapi3filter.RequestValidationInput{Request: r, PathParams: params, Route: route, Options: validateOpts}
+		boundary, isForm := multipartBoundary(r.Header.Get("Content-Type"))
+		isForm = isForm && form != nil
+		if isForm {
+			in.Options = validateFormOpts
+		}
 		if err := openapi3filter.ValidateRequest(r.Context(), in); err != nil {
 			WriteError(w, r, toProblem(err))
 			return
+		}
+		if isForm {
+			if err := validateMultipart(r, form, boundary, limit, route.Operation.RequestBody.Value.Required); err != nil {
+				WriteError(w, r, err)
+				return
+			}
 		}
 		next.ServeHTTP(w, r)
 	})

@@ -225,6 +225,11 @@
     "service": "core-api"
   },
   {
+    "prefix": "/api/v1/admin/schools:import",
+    "gateway": "internal",
+    "service": "core-api"
+  },
+  {
     "prefix": "/api/v1/auth/me",
     "gateway": "internal",
     "service": "core-api"

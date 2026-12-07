@@ -2,7 +2,6 @@ package httpx
 
 import (
 	"bytes"
-	"io"
 	"net/http"
 	"strconv"
 
@@ -26,7 +25,6 @@ const (
 const (
 	idempotencyHeader = "Idempotency-Key"
 	replayedHeader    = "Idempotent-Replayed"
-	maxIdemBody       = 1 << 20
 )
 
 var idempotencyReplays = prometheus.NewCounterVec(prometheus.CounterOpts{
@@ -48,6 +46,13 @@ func (b *bufferedWriter) Write(p []byte) (int, error) { return b.body.Write(p) }
 
 func replay(w http.ResponseWriter, r *http.Request, op Operation, rec *idempotency.Record) {
 	idempotencyReplays.WithLabelValues(BasePath + op.Pattern).Inc()
+	if op.ReplayHeaders != nil {
+		for k, vs := range op.ReplayHeaders(rec.Body) {
+			for _, v := range vs {
+				w.Header().Add(k, v)
+			}
+		}
+	}
 	w.Header().Set(replayedHeader, "true")
 	if len(rec.Body) > 0 {
 		w.Header().Set("Content-Type", "application/json")
@@ -60,7 +65,9 @@ func replay(w http.ResponseWriter, r *http.Request, op Operation, rec *idempoten
 // validates the key (UUIDv7, clock skew ≤ ttl) before any transaction, replays a stored response of
 // the same user + route + key (409 IDEMPOTENCY_KEY_REUSED on another payload), otherwise runs the
 // handler with a Pending record that the command writes in its transaction (idempotency.SetResult).
-// A handler error caused by a concurrent duplicate is answered with the committed response.
+// A handler error caused by a concurrent duplicate is answered with the committed response. The body is read once
+// under op.MaxBodyBytes (x-max-body-bytes, else api_body_max); its hash is the canonical JSON hash, or for a multipart
+// body the boundary-independent idempotency.HashMultipart (a browser retry draws a new boundary).
 func Idempotency(store *idempotency.Store, op Operation) func(http.Handler) http.Handler {
 	status := op.SuccessStatus
 	if status == 0 {
@@ -82,12 +89,18 @@ func Idempotency(store *idempotency.Store, op Operation) func(http.Handler) http
 				WriteError(w, r, err)
 				return
 			}
-			body, err := io.ReadAll(io.LimitReader(r.Body, maxIdemBody+1))
-			if err != nil || len(body) > maxIdemBody {
-				WriteError(w, r, problem.New(problem.BadRequest, "request body too large or unreadable"))
+			// One read of the body, capped by the operation (x-max-body-bytes, else api_body_max); the hash and the
+			// validation stream the same buffer, never a second copy.
+			body, err := bufferBody(r, maxBodyBytes(op))
+			if err != nil {
+				WriteError(w, r, err)
 				return
 			}
-			r.Body = io.NopCloser(bytes.NewReader(body))
+			hash, err := requestHash(r, body)
+			if err != nil {
+				WriteError(w, r, err)
+				return
+			}
 			var subject uuid.UUID
 			if op.Public {
 				// Public operation: the record is keyed by a subject derived from the body (no token, F135).
@@ -104,7 +117,6 @@ func Idempotency(store *idempotency.Store, op Operation) func(http.Handler) http
 				subject = p.UserID
 			}
 			k := idempotency.Key{UserID: subject, Method: r.Method, Route: BasePath + op.Pattern, Key: key, IssuedOn: issued}
-			hash := idempotency.Hash(body)
 
 			lookup := func() (*idempotency.Record, bool) {
 				rec, err := store.Lookup(r.Context(), k)

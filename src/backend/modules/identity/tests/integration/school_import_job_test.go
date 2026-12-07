@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"strings"
@@ -170,7 +171,9 @@ func TestSchoolImportJob(t *testing.T) {
 }
 
 // F011 T039 through the HTTP chain: multipart importSchools (X-Tenant-Id, Idempotency-Key replay) and
-// getSchoolImport.
+// getSchoolImport. A browser retry draws a new multipart boundary: it still replays (canonical multipart hash), with
+// the Location of the job; a file above the 1 MB default body cap passes (x-max-body-bytes), one above
+// csv_import_max is 413.
 func TestSchoolImportHTTP(t *testing.T) {
 	ctx := context.Background()
 	h := newHTTPEnv(ctx, t, nil)
@@ -183,11 +186,11 @@ func TestSchoolImportHTTP(t *testing.T) {
 	saData.UserID = uuid.New()
 	h.res.Set("kc-sa-import", saData)
 	sa := h.idp.Token("kc-sa-import", httpxtest.PortalClient, time.Now())
-	post := func(token, key string, body []byte, dry string) httpResp {
+	post := func(token, key, boundary string, body []byte, dry string) httpResp {
 		t.Helper()
 		var buf bytes.Buffer
 		mw := multipart.NewWriter(&buf)
-		_ = mw.SetBoundary("ew-test-boundary-0001")
+		_ = mw.SetBoundary(boundary)
 		fw, _ := mw.CreateFormFile("file", "schools.csv")
 		_, _ = fw.Write(body)
 		if dry != "" {
@@ -212,14 +215,19 @@ func TestSchoolImportHTTP(t *testing.T) {
 	}
 	key := uuid.Must(uuid.NewV7()).String()
 	csv := []byte("code,name_vi,school_level,grade_min,grade_max\nsih-1,TH,primary,1,5\n")
-	first := post(sa, key, csv, "false")
+	first := post(sa, key, "----WebKitFormBoundaryEw0001", csv, "false")
+	location := "/api/v1/admin/school-imports/" + fmt.Sprint(first.body["import_id"])
 	if first.status != http.StatusAccepted || first.body["status"] != "queued" || first.body["dry_run"] != false ||
-		first.body["target_tenant_id"] != tid.String() || first.header.Get("Location") != "/api/v1/admin/school-imports/"+first.body["import_id"].(string) {
+		first.body["target_tenant_id"] != tid.String() || first.header.Get("Location") != location {
 		t.Fatalf("importSchools = %d %s", first.status, first.raw)
 	}
-	again := post(sa, key, csv, "false")
-	if again.status != http.StatusAccepted || again.body["import_id"] != first.body["import_id"] || again.header.Get("Idempotent-Replayed") != "true" {
-		t.Fatalf("replay = %d %s %v", again.status, again.raw, again.header)
+	again := post(sa, key, "----WebKitFormBoundaryEw0002", csv, "false")
+	if again.status != http.StatusAccepted || again.body["import_id"] != first.body["import_id"] || again.header.Get("Idempotent-Replayed") != "true" ||
+		again.header.Get("Location") != location {
+		t.Fatalf("replay with a new boundary = %d %s %v", again.status, again.raw, again.header)
+	}
+	if r := post(sa, key, "----WebKitFormBoundaryEw0003", csv, "true"); r.status != http.StatusConflict || r.body["code"] != "IDEMPOTENCY_KEY_REUSED" {
+		t.Fatalf("same key, other dry_run = %d %s", r.status, r.raw)
 	}
 	if n := count(ctx, t, h.platform, `SELECT count(*) FROM platform.school_imports WHERE target_tenant_id = $1`, tid); n != 1 {
 		t.Fatalf("jobs after a replay = %d, want 1", n)
@@ -228,7 +236,22 @@ func TestSchoolImportHTTP(t *testing.T) {
 	if got.status != http.StatusOK || got.body["import_id"] != first.body["import_id"] || got.body["status"] != "queued" {
 		t.Fatalf("getSchoolImport = %d %s", got.status, got.raw)
 	}
-	if r := post(sa, uuid.Must(uuid.NewV7()).String(), csv, "maybe"); r.status != http.StatusUnprocessableEntity && r.status != http.StatusBadRequest {
+	if r := post(sa, uuid.Must(uuid.NewV7()).String(), "b-maybe", csv, "maybe"); r.status != http.StatusUnprocessableEntity {
 		t.Fatalf("dry_run maybe = %d %s", r.status, r.raw)
+	}
+	// 3 MB: above api_body_max (1 MB), below csv_import_max — accepted, stored whole.
+	big := bytes.Repeat([]byte("sih-x,Truong tieu hoc mau,primary,1,5\n"), 3<<20/38)
+	big = append([]byte("code,name_vi,school_level,grade_min,grade_max\n"), big...)
+	r := post(sa, uuid.Must(uuid.NewV7()).String(), "b-big", big, "true")
+	if r.status != http.StatusAccepted {
+		t.Fatalf("3 MB import = %d %s", r.status, r.raw)
+	}
+	if n := count(ctx, t, h.platform, `SELECT count(*) FROM platform.school_imports WHERE school_import_id = $1 AND size_bytes = $2`,
+		r.body["import_id"], len(big)); n != 1 {
+		t.Fatalf("3 MB import stored with another size (%d rows)", n)
+	}
+	huge := bytes.Repeat([]byte("x"), 10<<20+1)
+	if r := post(sa, uuid.Must(uuid.NewV7()).String(), "b-huge", huge, "true"); r.status != http.StatusRequestEntityTooLarge || r.body["code"] != "MEDIA_TOO_LARGE" {
+		t.Fatalf("file above csv_import_max = %d %s", r.status, r.raw)
 	}
 }

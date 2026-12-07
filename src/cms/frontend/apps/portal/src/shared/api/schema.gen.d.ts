@@ -1649,6 +1649,8 @@ export interface paths {
          * Import CSV trường vào tenant đích (header X-Tenant-Id) — dry-run, bất đồng bộ (202), platform.catalog.write
          * @description CSV UTF-8 tối đa 10 MB / 20.000 dòng; cột `code, name_vi, name_en, province_code, moet_code, school_level, grade_min, grade_max, address`.
          *     `dry_run = true` chỉ kiểm tra và trả lỗi theo dòng. Tỉnh `inactive` được ánh xạ qua `province_successions`; không ánh xạ được → lỗi dòng.
+         *     Body tối đa `x-max-body-bytes` = `csv_import_max` (10 MB) + 64 KB vỏ multipart; vượt → `413`. Thử lại cùng `Idempotency-Key`
+         *     được so theo hash chuẩn của multipart (tên part, tên file, kiểu, nội dung — không phụ thuộc boundary, API_DESIGN §6).
          */
         post: operations["importSchools"];
         delete?: never;
@@ -19852,6 +19854,11 @@ export interface components {
          */
         IdempotentReplayed: "true";
         /**
+         * @description Đường dẫn của tài nguyên/job vừa tạo (vd. `/api/v1/admin/school-imports/{import_id}` của `importSchools`);
+         *     có cả khi response được phát lại (`Idempotent-Replayed: true`).
+         */
+        Location: string;
+        /**
          * @description Cookie phiên portal (ADR-0091 mục 4): `__Secure-ew_portal_rt=<refresh token>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth/portal; Max-Age=<refresh_expires_in>`
          *     và `__Host-ew_portal_csrf=<giá trị CSRF>; Secure; SameSite=Strict; Path=/` (không HttpOnly — portal đọc để gửi header `X-EW-CSRF`).
          *     Khi đăng xuất hoặc refresh thất bại: cả hai cookie được xóa (`Max-Age=0`).
@@ -23905,6 +23912,7 @@ export interface operations {
             202: {
                 headers: {
                     "Idempotent-Replayed": components["headers"]["IdempotentReplayed"];
+                    Location: components["headers"]["Location"];
                     [name: string]: unknown;
                 };
                 content: {

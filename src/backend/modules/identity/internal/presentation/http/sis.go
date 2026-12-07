@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -184,8 +185,27 @@ func (h Handlers) getSisImport(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// multipartOverhead is the room left for the multipart envelope around the file of importSchools.
+// multipartOverhead is the room left for the multipart envelope around the file of importSchools: the body cap of the
+// operation, x-max-body-bytes of the contract (enforced by httpx before the handler), is csv_import_max + this
+// (TestSchoolImportBodyCapMatchesTheContract).
 const multipartOverhead = 64 << 10
+
+// schoolImportLocation is the Location of a school import job (202 of importSchools).
+func schoolImportLocation(id uuid.UUID) string {
+	return httpx.BasePath + "/admin/school-imports/" + id.String()
+}
+
+// schoolImportReplayHeaders gives the Location of a replayed importSchools answer from its stored body
+// (httpx.Operation.ReplayHeaders: the idempotency record keeps status + body only).
+func schoolImportReplayHeaders(body []byte) http.Header {
+	var job struct {
+		ImportID uuid.UUID `json:"import_id"`
+	}
+	if json.Unmarshal(body, &job) != nil || job.ImportID == uuid.Nil {
+		return nil
+	}
+	return http.Header{"Location": {schoolImportLocation(job.ImportID)}}
+}
 
 // importSchools reads the multipart body (file + dry_run) of importSchools (F011 T039): a file above 10 MB is 413.
 func (h Handlers) importSchools(w http.ResponseWriter, r *http.Request) {
@@ -237,7 +257,7 @@ func (h Handlers) importSchools(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	w.Header().Set("Location", httpx.BasePath+"/admin/school-imports/"+out.ImportID.String())
+	w.Header().Set("Location", schoolImportLocation(out.ImportID))
 	writeJSON(w, http.StatusAccepted, out)
 }
 

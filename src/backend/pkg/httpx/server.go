@@ -74,6 +74,13 @@ type Operation struct {
 	// tenant). It must match the x-cross-tenant-reason extension of the spec operation. Empty: membership (and System
 	// Admin) only — a platform principal sending X-Tenant-Id is 403 TENANT_MISMATCH.
 	CrossTenantReason tenancy.BypassReason
+	// MaxBodyBytes caps the request body (http.MaxBytesReader, and the one buffered read of an idempotent operation).
+	// 0 = x-max-body-bytes of the spec operation when the server has the spec, else DefaultMaxBodyBytes (api_body_max).
+	// A value set here must equal the x-max-body-bytes of the spec.
+	MaxBodyBytes int64
+	// ReplayHeaders (idempotent operations only, optional) gives the headers of a replayed response from its stored
+	// body, which keeps only status + body (ADR-0089 §4): e.g. the Location of the job created by importSchools.
+	ReplayHeaders func(body []byte) http.Header
 }
 
 // ExtCrossTenantReason is the OpenAPI extension that declares Operation.CrossTenantReason (F012 T058).
@@ -223,6 +230,10 @@ func (s *Server) Handle(op Operation, h http.Handler) error {
 	if _, dup := s.ops[op.ID]; dup {
 		return fmt.Errorf("httpx: operation %s is already mounted", op.ID)
 	}
+	op, err := s.resolve(op)
+	if err != nil {
+		return err
+	}
 	chain, err := s.chain(op, h)
 	if err != nil {
 		return err
@@ -230,6 +241,18 @@ func (s *Server) Handle(op Operation, h http.Handler) error {
 	s.api.Method(op.Method, op.Pattern, withOperation(op, chain))
 	s.ops[op.ID] = op
 	return nil
+}
+
+// resolve completes op from its spec operation (when the server has the spec): MaxBodyBytes from x-max-body-bytes.
+func (s *Server) resolve(op Operation) (Operation, error) {
+	if s.d.Spec == nil {
+		return op, nil
+	}
+	route, err := specRoute(s.d.Spec, op)
+	if err != nil {
+		return op, err
+	}
+	return specMaxBody(op, route)
 }
 
 // chain builds the middleware chain of an operation (validation, idempotency, feature gate, guards, principal,
@@ -252,7 +275,7 @@ func (s *Server) chain(op Operation, h http.Handler) (http.Handler, error) {
 			return nil, fmt.Errorf("httpx: operation %s: CrossTenantReason %q differs from %s %q of the spec", op.ID, op.CrossTenantReason,
 				ExtCrossTenantReason, ext)
 		}
-		chain = validate(route, chain)
+		chain = validate(route, maxBodyBytes(op), chain)
 		if s.d.FeatureGate != nil {
 			rule, gated, err := s.d.FeatureGate.Bind(route.Operation)
 			if err != nil {
@@ -271,6 +294,9 @@ func (s *Server) chain(op Operation, h http.Handler) (http.Handler, error) {
 			return nil, fmt.Errorf("httpx: operation %s: PreValidate is for public operations only", op.ID)
 		}
 		chain = op.PreValidate(chain)
+	}
+	if op.ReplayHeaders != nil && op.Idempotency == IdempotencyNone {
+		return nil, fmt.Errorf("httpx: operation %s: ReplayHeaders needs an idempotent operation", op.ID)
 	}
 	if op.Idempotency != IdempotencyNone {
 		store := s.d.Idempotency
@@ -293,6 +319,8 @@ func (s *Server) chain(op Operation, h http.Handler) (http.Handler, error) {
 	if !op.Public {
 		chain = s.authenticate(chain)
 	}
+	// Outermost: the body cap holds for every reader (idempotency, validation, handler).
+	chain = limitBody(maxBodyBytes(op), chain)
 	return chain, nil
 }
 
@@ -311,6 +339,10 @@ type routedOp struct {
 func (s *Server) HandleRouted(op Operation, param string, values []string, h http.Handler) error {
 	if param == "" || len(values) == 0 {
 		return fmt.Errorf("httpx: routed operation %s needs a parameter and values", op.ID)
+	}
+	op, err := s.resolve(op)
+	if err != nil {
+		return err
 	}
 	r, mounted := s.routed[op.ID]
 	if !mounted {

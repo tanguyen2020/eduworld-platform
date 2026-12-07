@@ -3326,6 +3326,9 @@ paths:
       description: |
         CSV UTF-8 tối đa 10 MB / 20.000 dòng; cột `code, name_vi, name_en, province_code, moet_code, school_level, grade_min, grade_max, address`.
         `dry_run = true` chỉ kiểm tra và trả lỗi theo dòng. Tỉnh `inactive` được ánh xạ qua `province_successions`; không ánh xạ được → lỗi dòng.
+        Body tối đa `x-max-body-bytes` = `csv_import_max` (10 MB) + 64 KB vỏ multipart; vượt → `413`. Thử lại cùng `Idempotency-Key`
+        được so theo hash chuẩn của multipart (tên part, tên file, kiểu, nội dung — không phụ thuộc boundary, API_DESIGN §6).
+      x-max-body-bytes: 10551296
       parameters:
         - $ref: '#/components/parameters/TenantIdHeader'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -3350,6 +3353,8 @@ paths:
           headers:
             Idempotent-Replayed:
               $ref: '#/components/headers/IdempotentReplayed'
+            Location:
+              $ref: '#/components/headers/Location'
           content:
             application/json:
               schema:
@@ -9994,6 +9999,13 @@ components:
       schema:
         type: string
         maxLength: 512
+    Location:
+      description: |
+        Đường dẫn của tài nguyên/job vừa tạo (vd. `/api/v1/admin/school-imports/{import_id}` của `importSchools`);
+        có cả khi response được phát lại (`Idempotent-Replayed: true`).
+      schema:
+        type: string
+        maxLength: 2048
   responses:
     ValidationFailed:
       description: VALIDATION_FAILED, SIS_CONTRACT_VERSION_UNSUPPORTED, ATTEMPT_DEADLINE_PASSED, INVALID_STATE_TRANSITION, TOURNAMENT_REGISTRATION_CLOSED, TOURNAMENT_CHECK_IN_CLOSED, MODERATION_SWITCH_REASON_REQUIRED, SENSITIVE_TERM_INVALID, SENSITIVE_CATALOG_REGRESSION_FAILED, DASHBOARD_RANGE_TOO_LARGE, ROLE_NOT_FOUND; sub-code `errors[].code = PERMISSION_NOT_ALLOWED_FOR_SCOPE` khi role tenant chứa permission platform

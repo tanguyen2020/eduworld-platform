@@ -368,6 +368,21 @@ routes:
     body_max: 1048576
     priority: 100
 
+  # F011 T039 (importSchools): multipart CSV upload of a school catalog, body above the 1 MB of platform-internal.
+  # body_max = x-max-body-bytes of the operation (csv_import_max + multipart envelope); check-routes.mjs fails when the
+  # route serving an operation lets fewer bytes through than its x-max-body-bytes.
+  - id: admin-school-import
+    gateway: internal
+    uris: [/api/v1/admin/schools:import]
+    methods: [POST]
+    upstream: core-api
+    modules: [identity]
+    auth: oidc
+    rate: api
+    tenant_header: required
+    body_max: 10551296
+    priority: 110
+
   # F017 (receiveSisChanges): SIS → EduWorld webhook. No token: the HMAC of the connection's webhook secret
   # authenticates the SIS in module identity; partner IP allowlist (EW_SIS_WEBHOOK_CIDRS) instead of the
   # admin VPN ranges; bodies carry student records (never logged).
