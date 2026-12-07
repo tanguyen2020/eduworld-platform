@@ -117,15 +117,16 @@ func (h StudentCleanup) Preview(ctx context.Context, limit int, cursor *page.Cur
 func (h StudentCleanup) Exclude(ctx context.Context, students []uuid.UUID, until *time.Time, reason string, remove bool) (err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.StudentCleanupExclusions")
 	defer func() { done(err) }()
+	ctx, p, schools, err := cleanupTenantScope(ctx, authz.PermTenantStudentCleanupExclude)
+	if err != nil {
+		return err
+	}
+	// The input is checked once the permission is held (R26).
 	if n := len(strings.TrimSpace(reason)); n < 3 || n > 500 {
 		return problem.Invalid("reason", problem.SubInvalid, "3..500 characters")
 	}
 	if len(students) == 0 || len(students) > 500 {
 		return problem.Invalid("student_ids", problem.SubInvalid, "1..500 students")
-	}
-	ctx, p, schools, err := cleanupTenantScope(ctx, authz.PermTenantStudentCleanupExclude)
-	if err != nil {
-		return err
 	}
 	return h.UoW.Do(ctx, func(ctx context.Context) error {
 		for _, id := range students {

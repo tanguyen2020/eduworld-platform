@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"strings"
 	"sync"
@@ -308,11 +309,16 @@ func (s *Session) heartbeat() {
 // readLoop reads client frames until the connection ends.
 func (s *Session) readLoop() {
 	for {
-		typ, data, err := s.ws.Read(s.m.base) // ends with the connection (see closeNow)
+		typ, data, tooBig, err := s.readFrame()
 		if err != nil {
-			if websocket.CloseStatus(err) == websocket.StatusMessageTooBig {
-				s.closeNow(protocol.CloseProtocol, "frame_too_large")
-			}
+			return
+		}
+		if tooBig {
+			// Above 4 × ws_max_frame the gateway closes 4400 frame_too_large (F090 Q "frame vượt ws_max_frame").
+			// The close handshake reads and drops the rest of the frame: closing the socket with unread bytes resets
+			// the TCP connection and the client loses the close frame. Wait for the handshake before finish().
+			s.closeNow(protocol.CloseProtocol, "frame_too_large")
+			<-s.ctx.Done() // closeNow cancels the session context once the close handshake is over
 			return
 		}
 		s.lastFrame.Store(s.m.now().UnixNano())
@@ -322,6 +328,25 @@ func (s *Session) readLoop() {
 		}
 		s.handle(data)
 	}
+}
+
+// readFrame reads one client message. It stops one byte above the read limit itself and reports tooBig, so the
+// library limit (which would close 1009 on its own) is never hit and the gateway closes with its documented code
+// (REALTIME_ARCHITECTURE §3.1).
+func (s *Session) readFrame() (websocket.MessageType, []byte, bool, error) {
+	limit := s.m.readLimit()
+	typ, r, err := s.ws.Reader(s.m.base) // ends with the connection (see closeNow)
+	if err != nil {
+		return 0, nil, false, err
+	}
+	data, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if err != nil {
+		return 0, nil, false, err
+	}
+	if int64(len(data)) > limit {
+		return typ, nil, true, nil
+	}
+	return typ, data, false, nil
 }
 
 func (s *Session) handle(frame []byte) {

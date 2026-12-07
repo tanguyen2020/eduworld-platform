@@ -105,6 +105,10 @@ func New(d Deps) (*Manager, error) {
 	return m, nil
 }
 
+// readLimit is the largest client message read into memory: 4 × ws_max_frame (F090 Q "frame vượt ws_max_frame").
+// Up to it a frame over ws_max_frame answers VALIDATION_FAILED; above it the gateway closes 4400.
+func (m *Manager) readLimit() int64 { return int64(m.cfg.MaxFrame) * 4 }
+
 func (m *Manager) now() time.Time {
 	if m.clock != nil {
 		return m.clock()
@@ -312,7 +316,7 @@ func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	ws.SetReadLimit(int64(m.cfg.MaxFrame) * 4)
+	ws.SetReadLimit(m.readLimit()) // backstop: readFrame stops one byte above it and closes 4400 itself
 	now := m.now()
 	if ok, wait := m.accept.Allow(now); !ok || m.Count() >= m.cfg.MaxConnections {
 		if wait < time.Second {

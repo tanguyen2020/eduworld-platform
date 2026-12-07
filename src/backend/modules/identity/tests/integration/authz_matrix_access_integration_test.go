@@ -136,6 +136,11 @@ func TestAuthzMatrixAccessControl(t *testing.T) {
 	tupd := map[string]any{"code": "gv_mx_sa", "name": map[string]any{"vi": "GV MX SA 2"}, "role_scope_kind": "tenant",
 		"permission_codes": []string{"lms.report.read"}, "reason": "ma tran quyen"}
 	m.expect(t, 403, platformOnly, "PATCH", "/admin/roles/"+prole, hdrs{ifMatch: ifm(pver)}, pupd)
+	// R26: the permission before the body — an invalid reason (valid against the contract) is 403 for them, 422 for sa.
+	pbad := map[string]any{"code": "ops_mx", "name": map[string]any{"vi": "Vận hành MX 2"}, "role_scope_kind": "platform",
+		"permission_codes": []string{"learning_content.read"}, "reason": "   "}
+	m.expect(t, 403, platformOnly, "PATCH", "/admin/roles/"+prole, hdrs{ifMatch: ifm(pver)}, pbad)
+	m.expect(t, 422, []string{"sa"}, "PATCH", "/admin/roles/"+prole, hdrs{ifMatch: ifm(pver)}, pbad)
 	m.expect(t, 403, []string{"ad.a"}, "PATCH", "/admin/roles/"+arole, hdrs{tenant: a.tenant, ifMatch: ifm(aver)}, tupd)
 	m.expect(t, 404, []string{"sa"}, "PATCH", "/admin/roles/"+arole, hdrs{tenant: b.tenant, ifMatch: ifm(aver)}, tupd)
 	if r = m.ok(t, "sa", "GET", "/admin/roles/"+arole, hdrs{}, nil); r.body["version"] != aver || r.body["version"] == nil {
@@ -150,6 +155,9 @@ func TestAuthzMatrixAccessControl(t *testing.T) {
 	adel := "/admin/roles/" + arole + "?reason=ma-tran-quyen"
 	r = m.ok(t, "sa", "GET", "/admin/roles/"+prole, hdrs{}, nil)
 	m.expect(t, 403, platformOnly, "DELETE", pdel, hdrs{ifMatch: ifm(r.body["version"])}, nil)
+	badDel := "/admin/roles/" + prole + "?reason=%20%20%20" // blank reason: 403 without the permission (R26), 422 with it
+	m.expect(t, 403, platformOnly, "DELETE", badDel, hdrs{ifMatch: ifm(r.body["version"])}, nil)
+	m.expect(t, 422, []string{"sa"}, "DELETE", badDel, hdrs{ifMatch: ifm(r.body["version"])}, nil)
 	m.expect(t, 403, []string{"ad.a"}, "DELETE", adel, hdrs{tenant: a.tenant, ifMatch: ifm(aver)}, nil)
 	m.expect(t, 404, []string{"sa"}, "DELETE", adel, hdrs{tenant: b.tenant, ifMatch: ifm(aver)}, nil)
 	if live("roles", "role_id", prole) != 1 || live("roles", "role_id", arole) != 1 {
@@ -189,6 +197,9 @@ func TestAuthzMatrixAccessControl(t *testing.T) {
 
 	revoke := "/tenant/user-roles/" + ur + "?reason=ma-tran-quyen"
 	m.expect(t, 403, noTenantRole, "DELETE", revoke, inA, nil)
+	blankRevoke := "/tenant/user-roles/" + ur + "?reason=%20%20%20" // blank reason: 403 without the permission (R26), 422 with it
+	m.expect(t, 403, noTenantRole, "DELETE", blankRevoke, inA, nil)
+	m.expect(t, 422, []string{"ad.a"}, "DELETE", blankRevoke, inA, nil)
 	m.expect(t, 404, []string{"sc.a"}, "DELETE", revoke, inA, nil) // a tenant-wide grant is outside the School Admin's school
 	m.expect(t, 403, []string{"ad.b"}, "DELETE", revoke, inA, nil)
 	m.expect(t, 404, []string{"ad.b"}, "DELETE", revoke, inB, nil)

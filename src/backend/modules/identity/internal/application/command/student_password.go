@@ -55,15 +55,19 @@ type ResetStudentPassword struct {
 func (h ResetStudentPassword) Handle(ctx context.Context, studentID uuid.UUID, reason string) (out StudentPasswordResetResult, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.ResetStudentPassword")
 	defer func() { done(err) }()
-	if n := len(strings.TrimSpace(reason)); n < 3 || n > 500 {
-		return out, problem.Invalid("reason", problem.SubInvalid, "3..500 characters")
-	}
 	p, err := principal(ctx)
 	if err != nil {
 		return out, err
 	}
 	if p.TenantID == nil || p.UserType != authz.UserTypeStaff {
 		return out, problem.New(problem.PermissionDenied, "")
+	}
+	if !p.IsSystemAdmin && !p.Has(authz.PermLmsStudentPasswordReset) {
+		// no grant at all: 403 before the input is checked (R26); the school of the student is checked below
+		return out, authz.Require(ctx, p, authz.PermLmsStudentPasswordReset, authz.Resource{TenantID: p.TenantID})
+	}
+	if n := len(strings.TrimSpace(reason)); n < 3 || n > 500 {
+		return out, problem.Invalid("reason", problem.SubInvalid, "3..500 characters")
 	}
 	sc, err := authz.ScopeFor(p)
 	if err != nil {

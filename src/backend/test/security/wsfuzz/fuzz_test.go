@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -39,7 +40,8 @@ func (g *fakeGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = c.CloseNow() }()
-	c.SetReadLimit(4 * testMaxFrame)
+	const readLimit = 4 * testMaxFrame
+	c.SetReadLimit(readLimit)
 	ctx := r.Context()
 	send := func(typ string, payload any) {
 		b, _ := json.Marshal(map[string]any{"v": 1, "type": typ, "seq": 1, "ts": 0, "payload": payload})
@@ -48,10 +50,19 @@ func (g *fakeGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	send("system.session.welcome", map[string]any{})
 	frames := 0
 	for {
-		mt, b, err := c.Read(ctx)
+		// Like modules/realtime readFrame: stop one byte above the read limit and close 4400 with a close
+		// handshake (which drains the rest of the frame; a close with unread bytes resets TCP and loses the frame).
+		mt, rd, err := c.Reader(ctx)
 		if err != nil {
-			if g.dropNoClose && websocket.CloseStatus(err) == -1 {
-				return // CloseNow without a close frame
+			return
+		}
+		b, err := io.ReadAll(io.LimitReader(rd, readLimit+1))
+		if err != nil {
+			return
+		}
+		if len(b) > readLimit {
+			if !g.dropNoClose {
+				_ = c.Close(4400, "frame_too_large")
 			}
 			return
 		}
@@ -134,6 +145,10 @@ func TestRunAgainstResilientGateway(t *testing.T) {
 	for _, o := range rep.Outcomes {
 		if o.Category == "flood" {
 			flood = o
+		}
+		// A frame above the read limit is closed with a close frame (4400), never a dropped TCP connection.
+		if o.Name == "above_read_limit" && (o.Answer != "closed" || o.CloseCode != 4400) {
+			t.Fatalf("above read limit outcome %+v", o)
 		}
 	}
 	if flood.Answer != "closed" || flood.CloseCode != 4429 {

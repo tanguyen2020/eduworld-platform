@@ -210,13 +210,13 @@ func (h Roles) Update(ctx context.Context, in RoleInput) (out write.RoleRow, err
 func (h Roles) Delete(ctx context.Context, in RoleInput) (err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.DeleteRole")
 	defer func() { done(err) }()
+	ctx, p, tenant, err := h.session(ctx, in.Route) // permission first (R26), then the reason
+	if err != nil {
+		return err
+	}
 	reason := strings.TrimSpace(in.Reason)
 	if n := utf8.RuneCountInString(reason); n < 3 || n > 1000 {
 		return problem.Invalid("reason", problem.SubInvalid, "3 to 1000 characters")
-	}
-	ctx, p, tenant, err := h.session(ctx, in.Route)
-	if err != nil {
-		return err
 	}
 	return h.UoW.Do(ctx, func(ctx context.Context) error {
 		row, err := h.load(ctx, in, tenant)

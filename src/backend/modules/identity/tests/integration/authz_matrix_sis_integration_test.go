@@ -158,6 +158,12 @@ func TestAuthzMatrixSis(t *testing.T) {
 	resolve := func(id string) string { return "/sis/reconciliation-issues/" + id + ":resolve" }
 	ignore := map[string]any{"resolution": "ignore", "resolution_note": reason}
 	m.expect(t, 403, []string{"am.a", "nr.a", "hs.a"}, "POST", resolve(issA), hdrs{tenant: A, key: true}, ignore)
+	// R26: the use case (shared with resolveSchoolReconciliationIssue) checks the permission before the body: a blank
+	// reason (valid against the contract) is 403 without tenant.sis.import, 422 with it.
+	blank := map[string]any{"resolution": "ignore", "reason": "   "}
+	schoolResolve := "/schools/" + m.a.school + "/reconciliation-issues/" + issA + ":resolve"
+	m.expect(t, 403, []string{"am.a", "nr.a", "hs.a"}, "POST", schoolResolve, hdrs{tenant: A, key: true}, blank)
+	m.expect(t, 422, []string{"sc.a"}, "POST", schoolResolve, hdrs{tenant: A, key: true}, blank)
 	m.expect(t, 404, []string{"sc.a"}, "POST", resolve(issO), hdrs{tenant: A, key: true}, ignore)
 	m.expect(t, 404, []string{"ad.b"}, "POST", resolve(issA), hdrs{tenant: B, key: true}, ignore)
 	m.expect(t, 403, []string{"ad.b"}, "POST", resolve(issA), hdrs{tenant: A, key: true}, ignore)

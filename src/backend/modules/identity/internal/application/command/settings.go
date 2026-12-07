@@ -90,12 +90,19 @@ func auditValue(v any) string {
 	return string(b)
 }
 
-// putPlatform writes one platform key with audit and platform_settings.changed.
+// putPlatform writes one platform key with audit and platform_settings.changed. The permission is checked first
+// (R26), then check validates the value (nil: nothing beyond the contract), so a caller without
+// platform.settings.write learns nothing about the validation rules.
 func (h Settings) putPlatform(ctx context.Context, key string, value any, reason string, expected int64, curfew *settings.Curfew,
-	before func(write.StoredSetting) (any, error)) (int64, error) {
+	check func() error, before func(write.StoredSetting) (any, error)) (int64, error) {
 	p, err := platformWriter(ctx)
 	if err != nil {
 		return 0, err
+	}
+	if check != nil {
+		if err := check(); err != nil {
+			return 0, settingsInvalid(err)
+		}
 	}
 	if err := checkReason(reason); err != nil {
 		return 0, err
@@ -145,10 +152,7 @@ func (h Settings) putPlatform(ctx context.Context, key string, value any, reason
 func (h Settings) PutStudentCleanup(ctx context.Context, v settings.StudentCleanup, reason string, expected int64) (out dto.StudentCleanupSettings, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.PutStudentCleanupSettings")
 	defer func() { done(err) }()
-	if err := v.Validate(); err != nil {
-		return out, settingsInvalid(err)
-	}
-	ver, err := h.putPlatform(ctx, settings.KeyStudentCleanup, v, reason, expected, nil, func(s write.StoredSetting) (any, error) {
+	ver, err := h.putPlatform(ctx, settings.KeyStudentCleanup, v, reason, expected, nil, v.Validate, func(s write.StoredSetting) (any, error) {
 		o, err := h.StudentCleanup(s)
 		return o.StudentCleanup, err
 	})
@@ -159,10 +163,8 @@ func (h Settings) PutStudentCleanup(ctx context.Context, v settings.StudentClean
 func (h Settings) PutChatRetention(ctx context.Context, v settings.ChatRetention, reason string, expected int64) (out dto.ChatRetentionSettings, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.PutChatRetentionSettings")
 	defer func() { done(err) }()
-	if err := v.Validate(h.Defaults.ChatMinimumDays); err != nil {
-		return out, settingsInvalid(err)
-	}
-	ver, err := h.putPlatform(ctx, settings.KeyChatRetention, v, reason, expected, nil, func(s write.StoredSetting) (any, error) {
+	check := func() error { return v.Validate(h.Defaults.ChatMinimumDays) }
+	ver, err := h.putPlatform(ctx, settings.KeyChatRetention, v, reason, expected, nil, check, func(s write.StoredSetting) (any, error) {
 		o, err := h.ChatRetention(s)
 		return o.ChatRetention, err
 	})
@@ -173,10 +175,8 @@ func (h Settings) PutChatRetention(ctx context.Context, v settings.ChatRetention
 func (h Settings) PutPlatformCurfew(ctx context.Context, c settings.Curfew, reason string, expected int64) (out dto.PlatformCurfewSettings, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.PutPlatformCurfewSettings")
 	defer func() { done(err) }()
-	if err := c.Validate("start"); err != nil {
-		return out, settingsInvalid(err)
-	}
-	ver, err := h.putPlatform(ctx, settings.KeyPlatformCurfew, c, reason, expected, &c, func(s write.StoredSetting) (any, error) {
+	check := func() error { return c.Validate("start") }
+	ver, err := h.putPlatform(ctx, settings.KeyPlatformCurfew, c, reason, expected, &c, check, func(s write.StoredSetting) (any, error) {
 		o, err := h.PlatformCurfew(s)
 		return settings.Curfew{Start: o.Start, End: o.End}, err
 	})
@@ -374,7 +374,7 @@ func (h Settings) SelfRegistration(s write.StoredSetting) (dto.SelfRegistrationS
 func (h Settings) PutSelfRegistration(ctx context.Context, v settings.SelfRegistration, reason string, expected int64) (out dto.SelfRegistrationSettings, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.PutSelfRegistrationSettings")
 	defer func() { done(err) }()
-	ver, err := h.putPlatform(ctx, settings.KeySelfRegistration, v, reason, expected, nil, func(s write.StoredSetting) (any, error) {
+	ver, err := h.putPlatform(ctx, settings.KeySelfRegistration, v, reason, expected, nil, nil, func(s write.StoredSetting) (any, error) {
 		o, err := h.SelfRegistration(s)
 		return settings.SelfRegistration{Enabled: o.Enabled}, err
 	})

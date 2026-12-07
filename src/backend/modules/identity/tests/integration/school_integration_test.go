@@ -71,6 +71,22 @@ func TestSchoolLifecycle(t *testing.T) {
 		AND envelope->'payload'->>'status' = 'active' AND envelope->'payload'->>'school_id' = $2`, ta.TenantID, pending.ID.String()); n != 1 {
 		t.Fatalf("school.updated after approval = %d", n)
 	}
+	// A pending school written outside the repository without name_i18n (the column is nullable) is approved with
+	// the Vietnamese name of name (was 500: the save wrote an empty name).
+	legacy := uuid.New()
+	if _, err := e.platform.ExecContext(ctx, `INSERT INTO org.schools (school_id, tenant_id, created_at, updated_at, code, name, country_code,
+		province_id, school_level, grade_min, grade_max, status, is_virtual, settings)
+		SELECT $1, $2, now(), now(), 'th-a4', 'TH A4 cu', 'VN', province_id, 'primary', 1, 5, 'pending_review', false, '{}'::jsonb
+		FROM catalog.provinces WHERE code = 'vn.ha-noi'`, legacy, ta.TenantID); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := (command.ApproveTenantSchool{SchoolDeps: sd}).Handle(adminA, legacy, 1); err != nil || ok.Status != "active" || ok.Name.Vi != "TH A4 cu" {
+		t.Fatalf("approve without name_i18n = %+v %v", ok, err)
+	}
+	if n := count(ctx, t, e.platform, `SELECT count(*) FROM org.schools WHERE school_id = $1 AND name = 'TH A4 cu'
+		AND name_i18n->>'vi' = 'TH A4 cu'`, legacy); n != 1 {
+		t.Fatal("approval without name_i18n lost the name")
+	}
 	// F010-AC-17: tenant B never sees tenant A's school (404, RLS + filter).
 	adminB := authztest.Ctx(ctx, authztest.Staff(tb.TenantID, "tenant_admin"))
 	name := dto.LocalizedName{Vi: "hijack"}

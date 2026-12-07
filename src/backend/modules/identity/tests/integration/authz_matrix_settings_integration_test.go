@@ -28,19 +28,28 @@ func TestAuthzMatrixSettings(t *testing.T) {
 		put      map[string]any
 		field    string // a field of the answer changed by put
 		want     any
+		bad      map[string]any // valid against the contract, refused by the use case (422 for the System Admin)
 	}
 	for _, s := range []platformSetting{
 		{"ChatRetentionSettings", "/admin/settings/chat-retention", map[string]any{"gameplay_chat_retention_days": 30, "ephemeral_retention_hours": 24,
-			"allow_tenant_override": true, "reason": "ma trận quyền"}, "gameplay_chat_retention_days", float64(30)},
-		{"PlatformCurfewSettings", "/admin/settings/curfew", map[string]any{"start": "21:00", "end": "06:30", "reason": "ma trận quyền"}, "start", "21:00"},
-		{"SelfRegistrationSettings", "/admin/settings/self-registration", map[string]any{"enabled": false, "reason": "ma trận quyền"}, "enabled", false},
+			"allow_tenant_override": true, "reason": "ma trận quyền"}, "gameplay_chat_retention_days", float64(30),
+			map[string]any{"gameplay_chat_retention_days": 30, "ephemeral_retention_hours": 24, "allow_tenant_override": true, "reason": "   "}},
+		{"PlatformCurfewSettings", "/admin/settings/curfew", map[string]any{"start": "21:00", "end": "06:30", "reason": "ma trận quyền"}, "start", "21:00",
+			map[string]any{"start": "21:00", "end": "21:00", "reason": "ma trận quyền"}},
+		{"SelfRegistrationSettings", "/admin/settings/self-registration", map[string]any{"enabled": false, "reason": "ma trận quyền"}, "enabled", false,
+			map[string]any{"enabled": false, "reason": "   "}},
 		{"StudentCleanupSettings", "/admin/settings/student-cleanup", map[string]any{"default_days": 200, "notice_days": 14, "allow_tenant_override": true,
-			"approval_threshold_percent": 10, "reason": "ma trận quyền"}, "default_days", float64(200)},
+			"approval_threshold_percent": 10, "reason": "ma trận quyền"}, "default_days", float64(200),
+			map[string]any{"default_days": 200, "notice_days": 14, "allow_tenant_override": true, "approval_threshold_percent": 10, "reason": "   "}},
 	} {
 		before := m.ok(t, "sa", "GET", s.path, hdrs{}, nil)
 		m.expect(t, 403, platformOnly, "GET", s.path, hdrs{}, nil)
 		v0 := etagOf(t, before)
 		m.expect(t, 403, platformOnly, "PUT", s.path, hdrs{ifMatch: v0}, s.put)
+		// R26: the permission is checked before the body — a caller without it gets 403 for an invalid body too, never
+		// the validation answer the System Admin gets.
+		m.expect(t, 403, platformOnly, "PUT", s.path, hdrs{ifMatch: v0}, s.bad)
+		m.expect(t, 422, []string{"sa"}, "PUT", s.path, hdrs{ifMatch: v0}, s.bad)
 		m.expect(t, 403, []string{"ad.a", "sc.a"}, "PUT", s.path, hdrs{tenant: a.tenant, ifMatch: v0}, s.put)
 		m.expect(t, 403, []string{"ad.b"}, "PUT", s.path, hdrs{tenant: a.tenant, ifMatch: v0}, s.put)
 		if strings.Contains(s.path, "chat-retention") || strings.Contains(s.path, "student-cleanup") { // X-Tenant-Id optional in the spec

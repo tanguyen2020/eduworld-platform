@@ -63,9 +63,6 @@ func (q Sis) ListSisIssues(ctx context.Context, in SisIssuesInput) (out SisIssue
 	if err != nil {
 		return out, err
 	}
-	if !issueStatuses[in.Status] {
-		return out, problem.Invalid("status", problem.SubInvalid, "must be open, resolved or ignored")
-	}
 	f := read.SisIssueFilter{SchoolID: in.SchoolID, ConnectionID: in.ConnectionID, Type: in.Type, Status: in.Status}
 	platform := p.TenantID == nil
 	if platform {
@@ -91,6 +88,9 @@ func (q Sis) ListSisIssues(ctx context.Context, in SisIssuesInput) (out SisIssue
 		if !all {
 			f.SchoolIDs = append([]uuid.UUID{}, schools...)
 		}
+	}
+	if !issueStatuses[in.Status] { // once the permission is held (R26)
+		return out, problem.Invalid("status", problem.SubInvalid, "must be open, resolved or ignored")
 	}
 	if f.After, err = q.cursor(in.Cursor); err != nil {
 		return out, err

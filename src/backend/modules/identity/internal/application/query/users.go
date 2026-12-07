@@ -39,15 +39,15 @@ func (q TenantUsers) List(ctx context.Context, in TenantUsersInput) (out UserPag
 	if err != nil {
 		return out, err
 	}
-	if in.UserType != "" && in.UserType != "student" && in.UserType != "staff" {
-		return out, problem.Invalid("user_type", problem.SubInvalid, "student or staff")
-	}
 	schools, all := SchoolsWith(p, authz.PermTenantUserRead)
 	if !all && len(schools) > 0 && (in.SchoolID == nil || *in.SchoolID != schools[0]) {
 		in.SchoolID = &schools[0]
 	}
 	if ctx, _, err = tenantRead(ctx, authz.PermTenantUserRead, in.SchoolID); err != nil {
 		return out, err
+	}
+	if in.UserType != "" && in.UserType != "student" && in.UserType != "staff" { // once the permission is held (R26)
+		return out, problem.Invalid("user_type", problem.SubInvalid, "student or staff")
 	}
 	after, err := Org{Cursors: q.Cursors}.cursor(in.Cursor)
 	if err != nil {

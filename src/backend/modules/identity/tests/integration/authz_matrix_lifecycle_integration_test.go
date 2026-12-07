@@ -26,6 +26,7 @@ func TestAuthzMatrixLifecycle(t *testing.T) {
 	m := matrixHTTP(ctx, t, "pgd-mx-lc")
 	a, b := m.a, m.b
 	reason := map[string]any{"reason": "ma trận quyền"}
+	blank := map[string]any{"reason": "   "} // valid against the contract, refused by the use case: 403 without the permission (R26)
 	status := func(id uuid.UUID) string {
 		t.Helper()
 		var s string
@@ -45,6 +46,8 @@ func TestAuthzMatrixLifecycle(t *testing.T) {
 		path := "/admin/users/" + stA.String() + ":" + action
 		before := status(stA)
 		m.expect(t, 403, platformOnly, "POST", path, hdrs{key: true}, reason)
+		m.expect(t, 403, platformOnly, "POST", path, hdrs{key: true}, blank)
+		m.expect(t, 422, []string{"sa"}, "POST", path, hdrs{tenant: a.tenant, key: true}, blank)
 		m.expect(t, 403, []string{"ad.a", "sc.a"}, "POST", path, hdrs{tenant: a.tenant, key: true}, reason)
 		m.expect(t, 403, []string{"ad.b"}, "POST", path, hdrs{tenant: a.tenant, key: true}, reason)
 		m.expect(t, 403, []string{"ad.b"}, "POST", "/admin/users/"+stB.String()+":"+action, hdrs{tenant: b.tenant, key: true}, reason)
@@ -67,6 +70,8 @@ func TestAuthzMatrixLifecycle(t *testing.T) {
 		path := "/tenant/users/" + st.String() + ":" + action
 		before := status(st)
 		m.expect(t, 403, []string{"am.a", "nr.a", "hs.a"}, "POST", path, hdrs{tenant: a.tenant, key: true}, reason)
+		m.expect(t, 403, []string{"am.a", "nr.a", "hs.a"}, "POST", path, hdrs{tenant: a.tenant, key: true}, blank)
+		m.expect(t, 422, []string{"sc.a"}, "POST", path, hdrs{tenant: a.tenant, key: true}, blank)
 		m.expect(t, 403, []string{"ad.b"}, "POST", path, hdrs{tenant: a.tenant, key: true}, reason)
 		m.expect(t, 404, []string{"ad.b"}, "POST", path, hdrs{tenant: b.tenant, key: true}, reason)
 		m.expect(t, 404, []string{"ad.a", "sc.a"}, "POST", "/tenant/users/"+stB.String()+":"+action, hdrs{tenant: a.tenant, key: true}, reason)
@@ -87,6 +92,8 @@ func TestAuthzMatrixLifecycle(t *testing.T) {
 	m.kc.users["hs.mx.lc.a2"] = "kc-hs.mx.lc.a2"
 	path := "/tenant/students/" + st.String() + "/password:reset"
 	m.expect(t, 403, []string{"am.a", "nr.a", "hs.a"}, "POST", path, hdrs{tenant: a.tenant, key: true}, reason)
+	m.expect(t, 403, []string{"am.a", "nr.a", "hs.a"}, "POST", path, hdrs{tenant: a.tenant, key: true}, blank)
+	m.expect(t, 422, []string{"sc.a"}, "POST", path, hdrs{tenant: a.tenant, key: true}, blank)
 	m.expect(t, 403, []string{"ad.b"}, "POST", path, hdrs{tenant: a.tenant, key: true}, reason)
 	m.expect(t, 404, []string{"ad.b"}, "POST", path, hdrs{tenant: b.tenant, key: true}, reason)
 	m.expect(t, 404, []string{"ad.a"}, "POST", "/tenant/students/"+stB.String()+"/password:reset", hdrs{tenant: a.tenant, key: true}, reason)
@@ -130,6 +137,9 @@ func TestAuthzMatrixLifecycle(t *testing.T) {
 		h := hdrs{tenant: a.tenant, key: method == "POST"}
 		before := exclusions()
 		m.expect(t, 403, []string{"sc.a", "am.a", "nr.a", "hs.a"}, method, "/tenant/student-cleanup/exclusions", h, excl)
+		blankExcl := map[string]any{"student_ids": []string{due.String()}, "reason": "   "} // R26: 403 without the permission, 422 with it
+		m.expect(t, 403, []string{"sc.a", "am.a", "nr.a", "hs.a"}, method, "/tenant/student-cleanup/exclusions", h, blankExcl)
+		m.expect(t, 422, []string{"ad.a"}, method, "/tenant/student-cleanup/exclusions", h, blankExcl)
 		m.expect(t, 403, []string{"ad.b"}, method, "/tenant/student-cleanup/exclusions", h, excl)
 		m.expect(t, 404, []string{"ad.b"}, method, "/tenant/student-cleanup/exclusions", hdrs{tenant: b.tenant, key: method == "POST"}, excl)
 		if n := exclusions(); n != before {

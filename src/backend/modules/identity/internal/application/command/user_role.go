@@ -124,12 +124,16 @@ var grantErrors = map[error]struct{ field, msg string }{
 func (h UserRoles) Grant(ctx context.Context, in GrantUserRoleInput) (out write.UserRoleRow, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.GrantUserRole")
 	defer func() { done(err) }()
-	if utf8.RuneCountInString(in.Reason) > 1000 {
-		return out, problem.Invalid("reason", problem.SubMaxLength, "at most 1000 characters")
-	}
 	ctx, p, tenant, err := h.session(ctx, in.Route)
 	if err != nil {
 		return out, err
+	}
+	if in.Route != RoutePlatform && !p.Has(authz.PermTenantUserRoleWrite) {
+		// no grant at all: 403 before the input is checked (R26); the scope of the grant is checked below
+		return out, requireTenantGrant(ctx, p, *tenant, nil)
+	}
+	if utf8.RuneCountInString(in.Reason) > 1000 { // once the permission is held (R26)
+		return out, problem.Invalid("reason", problem.SubMaxLength, "at most 1000 characters")
 	}
 	if in.Route == RouteSchool {
 		if in.SchoolID == nil || (in.ScopeType != domainauthz.ScopeSchool) || (in.ScopeID != nil && *in.ScopeID != *in.SchoolID) {
@@ -216,10 +220,6 @@ func (h UserRoles) Grant(ctx context.Context, in GrantUserRoleInput) (out write.
 func (h UserRoles) Revoke(ctx context.Context, in RevokeUserRoleInput) (err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.RevokeUserRole")
 	defer func() { done(err) }()
-	reason := strings.TrimSpace(in.Reason)
-	if n := utf8.RuneCountInString(reason); n < 3 || n > 1000 {
-		return problem.Invalid("reason", problem.SubInvalid, "3 to 1000 characters")
-	}
 	ctx, p, tenant, err := h.session(ctx, in.Route)
 	if err != nil {
 		return err
@@ -227,6 +227,10 @@ func (h UserRoles) Revoke(ctx context.Context, in RevokeUserRoleInput) (err erro
 	if in.Route != RoutePlatform && !p.Has(authz.PermTenantUserRoleWrite) {
 		// no grant at all: 403 before the row is read (R26); a grant of another school stays 404 below
 		return authz.Require(ctx, p, authz.PermTenantUserRoleWrite, authz.Resource{TenantID: tenant})
+	}
+	reason := strings.TrimSpace(in.Reason) // once the permission is held (R26)
+	if n := utf8.RuneCountInString(reason); n < 3 || n > 1000 {
+		return problem.Invalid("reason", problem.SubInvalid, "3 to 1000 characters")
 	}
 	return h.UoW.Do(ctx, func(ctx context.Context) error {
 		row, err := h.Repo.Get(ctx, in.UserRoleID)

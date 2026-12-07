@@ -84,10 +84,6 @@ func (h ResolveSisIssue) Handle(ctx context.Context, in ResolveSisIssueInput) (o
 	if err != nil {
 		return out, err
 	}
-	note, err := in.validate()
-	if err != nil {
-		return out, err
-	}
 	if p.TenantID == nil {
 		return out, problem.New(problem.PermissionDenied, "X-Tenant-Id is required")
 	}
@@ -105,6 +101,11 @@ func (h ResolveSisIssue) Handle(ctx context.Context, in ResolveSisIssueInput) (o
 		if err := authz.Require(ctx, p, perm, authz.Resource{}); err != nil {
 			return out, err
 		}
+	}
+	// The body is validated once the permission is held (R26): a caller without it learns nothing about the rules.
+	note, err := in.validate()
+	if err != nil {
+		return out, err
 	}
 	sc, err := authz.ScopeFor(p)
 	if err != nil {

@@ -25,7 +25,13 @@ func provinceToDomain(p *ent.Province) catalog.Province {
 }
 
 func schoolToDomain(r *ent.School, prov *catalog.Province) *school.School {
-	return &school.School{ID: r.ID, TenantID: r.TenantID, Code: r.Code, Name: school.Name{Vi: r.NameI18n["vi"], En: r.NameI18n["en"]},
+	// name_i18n is nullable (rows written outside the repository); name holds the Vietnamese name of every row, as the
+	// read side coalesces (snapshot, school.updated backfill). Without the fallback a save would write an empty name.
+	vi := r.NameI18n["vi"]
+	if vi == "" {
+		vi = r.Name
+	}
+	return &school.School{ID: r.ID, TenantID: r.TenantID, Code: r.Code, Name: school.Name{Vi: vi, En: r.NameI18n["en"]},
 		CountryCode: r.CountryCode, Province: prov, MoetCode: r.MoetCode, Level: school.Level(r.SchoolLevel), GradeMin: int(r.GradeMin),
 		GradeMax: int(r.GradeMax), Address: r.Address, Status: school.Status(r.Status), IsVirtual: r.IsVirtual, Version: r.Version}
 }

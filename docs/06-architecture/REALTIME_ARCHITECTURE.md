@@ -119,7 +119,7 @@ Nguồn chuẩn của mã đóng kết nối. Hành vi phía client (reconnect, 
 
 | Code | Ý nghĩa |
 |---|---|
-| 4400 | Bad message/protocol |
+| 4400 | Bad message/protocol: lỗi giao thức lặp lại (`ws_protocol_errors`, §8) hoặc frame vượt 4 × `ws_max_frame` (`frame_too_large`, F090) — gateway đóng bằng close handshake (đọc bỏ phần frame còn lại), không cắt TCP khi còn byte chưa đọc (client sẽ mất close frame) |
 | 4401 | Ticket không hợp lệ |
 | 4403 | Tài khoản bị khóa/thu hồi quyền (kể cả chuyển trường khác tenant), dọn học sinh, đặt lại mật khẩu, kết thúc do quản trị — credential/phiên đã bị thu hồi: gửi `session.session.ended` (`reason` = `account_locked`/`access_revoked`/`cleanup`/`admin`/`password_changed`) trước khi đóng; client đăng xuất và xóa refresh token |
 | 4408 | Heartbeat timeout |

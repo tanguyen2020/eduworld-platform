@@ -96,10 +96,6 @@ func (h PlatformStaffEnsure) validate(in EnsurePlatformStaffInput) (platformStaf
 func (h PlatformStaffEnsure) Ensure(ctx context.Context, in EnsurePlatformStaffInput) (out EnsurePlatformStaffResult, err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.EnsurePlatformStaff")
 	defer func() { done(err) }()
-	row, err := h.validate(in)
-	if err != nil {
-		return out, err
-	}
 	p, acting := authz.PrincipalFrom(ctx)
 	var sc tenancy.Scope
 	if acting {
@@ -117,6 +113,10 @@ func (h PlatformStaffEnsure) Ensure(ctx context.Context, in EnsurePlatformStaffI
 			return out, err
 		}
 		sc = ps
+	}
+	row, err := h.validate(in) // once the permission is held (R26)
+	if err != nil {
+		return out, err
 	}
 	sctx := tenancy.WithScope(ctx, sc)
 	var missing []PlatformRoleInput

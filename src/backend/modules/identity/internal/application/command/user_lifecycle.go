@@ -64,9 +64,6 @@ func (h UserLifecycle) Change(ctx context.Context, route, action string, userID 
 	if !ok || (route == LifecycleRouteTenant && action == LifecycleDeactivate) {
 		return problem.New(problem.Internal, "unknown lifecycle action")
 	}
-	if n := len(strings.TrimSpace(reason)); n < 3 || n > 500 {
-		return problem.Invalid("reason", problem.SubInvalid, "3..500 characters")
-	}
 	if h.Locks == nil {
 		return problem.New(problem.Internal, "account locks are not wired")
 	}
@@ -83,6 +80,9 @@ func (h UserLifecycle) Change(ctx context.Context, route, action string, userID 
 		if sc, err = authz.ScopeFor(p); err != nil {
 			return problem.New(problem.PermissionDenied, "").Wrap(err)
 		}
+		if !p.Has(authz.PermTenantUserLock) { // no grant at all: 403 before the input is checked (R26)
+			return authz.Require(ctx, p, authz.PermTenantUserLock, authz.Resource{TenantID: p.TenantID})
+		}
 	default:
 		if !p.IsSystemAdmin {
 			if err := authz.Require(ctx, p, authz.PermPlatformUserManage, authz.Resource{}); err != nil {
@@ -92,6 +92,9 @@ func (h UserLifecycle) Change(ctx context.Context, route, action string, userID 
 		if sc, err = authz.SystemPlatformScope("user-lifecycle"); err != nil {
 			return err
 		}
+	}
+	if n := len(strings.TrimSpace(reason)); n < 3 || n > 500 { // once the permission is held (R26)
+		return problem.Invalid("reason", problem.SubInvalid, "3..500 characters")
 	}
 	var held error // still locked by another source: committed, then answered 409
 	err = h.UoW.Do(tenancy.WithScope(ctx, sc), func(ctx context.Context) error {

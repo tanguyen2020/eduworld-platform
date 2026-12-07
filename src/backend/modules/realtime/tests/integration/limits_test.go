@@ -50,6 +50,26 @@ func TestProtocolLimits(t *testing.T) {
 	}
 }
 
+// T025 (F090 Q "frame vượt ws_max_frame"): a frame above 4 × ws_max_frame closes 4400 frame_too_large with a close
+// frame — the rest of the frame is drained, the TCP connection is not reset (the client would lose the close frame).
+func TestFrameAboveReadLimitCloses4400(t *testing.T) {
+	e := newEnv(t)
+	n := e.node("gw-1", func(c *config.Config) { c.MaxFrame = 1024 })
+	st := e.stub("chat", "chat.message.send", func(*nats.Msg) rt.Reply { return rt.OK(nil) })
+	for i := 0; i < 3; i++ { // the reset race of a close with unread bytes does not show on every run
+		c := dial(t, n, e.ticket(newStudent()))
+		c.next("system.session.welcome")
+		c.sendRaw([]byte(`{"v":1,"type":"chat.message.send","id":"` + newID() + `","payload":` +
+			strings.Repeat(`{"a":`, 2000) + "1" + strings.Repeat("}", 2000) + `}`)) // 12 KB > 4 × 1024
+		if code := c.closed(10 * time.Second); code != 4400 {
+			t.Fatalf("run %d: close %d (%v)", i, code, c.closeErr())
+		}
+	}
+	if st.n() != 0 {
+		t.Fatal("frame above the read limit forwarded")
+	}
+}
+
 // T025 (F090-AC-22): over ws_frame_rate → RATE_LIMITED with retry_after_ms; more than 3 violation episodes per minute
 // → close 4429 and audit.recorded realtime.rate_limit_closed on JetStream EVT_REALTIME. Over ws_inflight_commands →
 // RATE_LIMITED.
