@@ -1,0 +1,7 @@
+<!-- SAMPLE (synthetic, storybook only): the fraction 3/4 as a served formula SVG (ADR-0111). Drawn as strokes so it
+     needs no font; ServedFormulaView only uses its alpha as a mask filled with currentColor. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="40" viewBox="0 0 24 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M7 4 H17 L11.5 10 Q17.5 10 17.5 14.5 Q17.5 19 12 19 Q8 19 6.5 16.5"/>
+  <path d="M3 22 H21" stroke-width="1.5"/>
+  <path d="M15 38 V25 L5.5 34 H19"/>
+</svg>
