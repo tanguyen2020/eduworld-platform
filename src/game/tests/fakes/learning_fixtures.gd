@@ -7,6 +7,21 @@ extends RefCounted
 
 const FIXTURES: String = "res://tests/fixtures/contract/openapi"
 const MATH_SVG_PATH: String = "res://tests/fixtures/learning/math_three_quarters.svg.txt"
+## Real MathJax 4 SVGs (rendered as the CMS does: `fontCache: 'none'`, no inline line break; `data-latex` dropped —
+## the game never gets LaTeX): sha256 → `[file under tests/fixtures/learning, speech text]`.
+const MATHJAX_SVGS: Dictionary = {
+	"3ca06b902a01c44d24216b5a51e7b25a944a4c6a7ff395d5f76bbe1d7ce578c8": ["math_mul_4x6.svg.txt", "4 nhân 6"],
+	"214a5db43e0fb0fef373ddf3b2768c4b8ec810f91dee4776b8d1170e8409c477": ["math_mul_5x5.svg.txt", "5 nhân 5"],
+	"30202a11a6d7fc1a389a67e8f6a77f9636d050568aaeb343b1b427f1f2bfe71f": ["math_mul_3x9.svg.txt", "3 nhân 9"],
+	"978a92315472437129e9b96abd96035dafec9bac664ba2e3d7c010c963863a9f": ["math_mul_6x4.svg.txt", "6 nhân 4"],
+	"b29faac266df1e07d7228486bb4303e2d557575b22ab4527ba485a467ed4479f":
+			["math_6x3_eq_18.svg.txt", "sáu nhân ba bằng mười tám"],
+}
+const MUL_4X6_SHA: String = "3ca06b902a01c44d24216b5a51e7b25a944a4c6a7ff395d5f76bbe1d7ce578c8"
+const MUL_5X5_SHA: String = "214a5db43e0fb0fef373ddf3b2768c4b8ec810f91dee4776b8d1170e8409c477"
+const MUL_3X9_SHA: String = "30202a11a6d7fc1a389a67e8f6a77f9636d050568aaeb343b1b427f1f2bfe71f"
+const MUL_6X4_SHA: String = "978a92315472437129e9b96abd96035dafec9bac664ba2e3d7c010c963863a9f"
+const MUL_6X3_EQ_18_SHA: String = "b29faac266df1e07d7228486bb4303e2d557575b22ab4527ba485a467ed4479f"
 const ATTEMPT_ID: String = "0f630000-0000-7000-8000-000000000001"
 const ACTIVITY_ID: String = "0f630000-0000-4000-8000-0000000000a1"
 const OTHER_ATTEMPT_ID: String = "0f630000-0000-7000-8000-0000000000ff"
@@ -53,6 +68,20 @@ static func attempt_with_types(types: PackedStringArray) -> Dictionary:
 			copy["position"] = kept.size() + 1
 			kept.append(copy)
 	a["items"] = kept
+	return a
+
+
+## The `balance_scale` question of the live run 2026-12-06 (seed `devseed-pl-t7`): a two-line stem, three 7 g weights
+## on the left plate, five weights in the tray (10/8/5/2/1, two tray rows on a PC), eight moves and one hint — the
+## tallest balance board the seed has. 10 + 8 + 2 + 1 (tray slots 0, 1, 3, 4) balances it.
+static func balance_live_attempt() -> Dictionary:
+	var a: Dictionary = attempt_with_types(PackedStringArray(["interactive"]))
+	var item: Dictionary = (a["items"] as Array)[0] as Dictionary
+	item["hint_count"] = 1
+	var payload: Dictionary = item["render_payload"] as Dictionary
+	payload["stem"] = {"blocks": [{"type": "paragraph",
+		"text": "Đĩa cân bên trái có 3 quả cân, mỗi quả 7 g. Đặt các quả cân lên đĩa bên phải để cân thăng bằng."}]}
+	payload["config"] = {"left_weights": [7, 7, 7], "available_weights": [10, 8, 5, 2, 1], "max_moves": 8}
 	return a
 
 
@@ -121,18 +150,41 @@ static func lesson() -> Dictionary:
 ## problem, 3 steps (step 2 has a formula), a self-explain prompt and the signed audio of the problem and step 1.
 ## The example's `math_ref` carries a placeholder hash, so the formula points at the committed test SVG (MATH_SHA)
 ## for MathSvgCache's hash check.
-static func lesson_with_examples() -> Dictionary:
+## `sha` (optional): another committed SVG for the formula (e.g. MUL_6X3_EQ_18_SHA, served at its own CDN route).
+static func lesson_with_examples(sha: String = MATH_SHA) -> Dictionary:
 	var lesson: Dictionary = _json("Lesson")
 	for ex: Variant in lesson.get("worked_examples", []):
 		for step: Variant in (ex as Dictionary).get("steps", []):
 			for block: Variant in ((step as Dictionary).get("content", {}) as Dictionary).get("blocks", []):
 				if String((block as Dictionary).get("type", "")) == "math":
-					(block as Dictionary)["math_ref"] = "math/%s.svg" % MATH_SHA
+					(block as Dictionary)["math_ref"] = "math/%s.svg" % sha
+					if sha != MATH_SHA:
+						(block as Dictionary)["svg_url"] = "https://cdn.example.invalid/math/%s.svg" % sha
 	return lesson
 
 
 static func math_svg() -> PackedByteArray:
 	return FileAccess.get_file_as_bytes(MATH_SVG_PATH)
+
+
+## The MathJax SVG of `MATHJAX_SVGS[sha]` (empty when unknown).
+static func mathjax_svg(sha: String) -> PackedByteArray:
+	var entry: Array = MATHJAX_SVGS.get(sha, []) as Array
+	if entry.is_empty():
+		return PackedByteArray()
+	return FileAccess.get_file_as_bytes("res://tests/fixtures/learning/%s" % String(entry[0]))
+
+
+## `MathAssetRef` of `MATHJAX_SVGS[sha]` on `cdn`, as sent next to a text or as a formula block.
+static func mathjax_ref(sha: String, cdn: String = "https://cdn.example.invalid") -> Dictionary:
+	var entry: Array = MATHJAX_SVGS.get(sha, ["", ""]) as Array
+	return {"math_id": sha, "sha256": sha, "svg_url": "%s/math/%s.svg" % [cdn, sha], "speech_text": String(entry[1])}
+
+
+## Queues every MathJax fixture SVG on `http` under `cdn` (exact routes: add them before any `math/*` glob route).
+static func serve_mathjax(http: FakeHttp, cdn: String = "https://cdn.example.invalid") -> void:
+	for sha: String in MATHJAX_SVGS:
+		http.reply_bytes("GET %s/math/%s.svg" % [cdn, sha], 200, mathjax_svg(sha))
 
 
 static func problem(status: int, code: String) -> Dictionary:

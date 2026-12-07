@@ -5,7 +5,9 @@ extends RichTextLabel
 ## are its accessible name and `plain_text` meta (read-aloud, tests). The words take the tile's Theme font, size and
 ## colour of its current look — read from a hidden probe Button of the tile's Theme type and written as label content,
 ## never as a theme override (R32) — so they follow the chosen ("pressed"), graded and resting looks (F098/F099). The
-## tile grows to fit the words. Display only: input stays on the tile (this label ignores the mouse).
+## tile grows to fit the words. A tile whose answer is one formula (written alone or sent as a formula block) shows only
+## that formula, drawn bigger (`is_formula_only`) — never next to its speech text. Display only: input stays on the tile
+## (this label ignores the mouse).
 
 const PLAIN_META: StringName = &"plain_text"
 
@@ -14,9 +16,15 @@ var lookup: Dictionary = {}
 var cache: MathSvgCache = null
 ## Colour the words are drawn in (follows the tile's look and state).
 var drawn_color: Color = Color(0, 0, 0, 0)
+## Font size the formulas of the last fill were drawn for (the tile font size, or more for a formula-only answer).
+var formula_px: int = 0
 var _tile: Button = null
 var _probe: Button = null
 var _generation: int = 0
+## Width of the last fill; the tile height set by the question before this label grew it, and the height it grew to.
+var _filled_width: float = -1.0
+var _floor: float = 0.0
+var _grown_to: float = -1.0
 
 
 ## Puts the words of `text` (formula placeholders, looked up in `formulas`) inside tile; `plain` is the same text with
@@ -40,6 +48,12 @@ static func plain_text(tile: Button) -> String:
 	return String(tile.get_meta(PLAIN_META, tile.text))
 
 
+## The tile's answer is one formula and nothing else: it is drawn at `component.answer_tile.formula_scale` × the tile
+## font size, so it reads at least as big as the words of the band (formulas among words keep the word size).
+func is_formula_only() -> bool:
+	return MathText.only_formula(source, lookup) != null
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scroll_active = false
@@ -54,7 +68,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_sync_probe(true)
 	_tile.draw.connect(_on_tile_draw)
-	resized.connect(_grow.call_deferred)
+	resized.connect(_on_resized)
 	_on_tile_draw()
 
 
@@ -91,16 +105,37 @@ func _refill() -> void:
 	var gen: int = _generation
 	clear()
 	_sync_probe()
-	var style: Dictionary = {"font": _probe.get_theme_font("font"), "size": _probe.get_theme_font_size("font_size"),
-		"color": drawn_color}
+	_filled_width = size.x
+	var px: int = _probe.get_theme_font_size("font_size")
+	var style: Dictionary = {"font": _probe.get_theme_font("font"), "size": px, "color": drawn_color}
+	formula_px = px
+	if is_formula_only():
+		formula_px = roundi(float(px) * UiTokens.COMPONENT_ANSWER_TILE_FORMULA_SCALE)
+		style["formula_size"] = formula_px
+	if size.x > 0.0:
+		style["max_width"] = size.x
 	await MathText.append_to(self, source, lookup, cache, func() -> bool: return gen == _generation, style)
 	_grow.call_deferred()
 
 
-## The tile is at least as tall as its words (it has no text of its own to size it).
+## A new width (the board laid out, a phone row of tiles): the words wrap again and a formula wider than the tile is
+## drawn again to fit.
+func _on_resized() -> void:
+	_grow.call_deferred()
+	if size.x > 0.0 and absf(size.x - _filled_width) > 1.0 and drawn_color.a > 0.0:
+		_filled_width = size.x
+		_refill.call_deferred()
+
+
+## The tile is as tall as its words need, never below the height the question gave it (band height, F099 growth): a
+## first fill at a narrow width does not leave the tile too tall once it is wider.
 func _grow() -> void:
 	if _tile == null or not is_inside_tree():
 		return
-	var need: float = get_content_height() + offset_top - offset_bottom
-	if need > _tile.custom_minimum_size.y:
-		_tile.custom_minimum_size.y = need
+	var current: float = _tile.custom_minimum_size.y
+	if _grown_to < 0.0 or not is_equal_approx(current, _grown_to):
+		_floor = current
+	var target: float = maxf(_floor, get_content_height() + offset_top - offset_bottom)
+	_grown_to = target
+	if not is_equal_approx(target, current):
+		_tile.custom_minimum_size.y = target

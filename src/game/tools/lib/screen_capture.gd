@@ -26,6 +26,10 @@ const SCREENS: PackedStringArray = [
 	"activity_matching_more", "activity_ordering_more",
 	# F063: the balance_scale widget of an interactive item (fresh; two weights on the right plate).
 	"activity_balance_scale", "activity_balance_scale_placed",
+	# Live run 2026-12-06 fixes: the seed's tallest balance board (fresh, then balanced) and answers that are one formula
+	# (formula blocks / a formula written alone) next to a tile with words around a formula (fresh, then chosen).
+	"activity_balance_scale_live", "activity_balance_scale_level", "activity_formula_options",
+	"activity_formula_options_selected",
 	"result", "world_map", "settings", "about",
 	# F114: the Settings window per tab, the logout confirmation over it.
 	"settings_graphics", "settings_sound", "settings_access", "settings_info", "settings_logout",
@@ -89,7 +93,7 @@ const SCREENS: PackedStringArray = [
 	"hub_edge_south", "hub_edge_house",
 	# F149 (F149-AC-15): the worked example overlay after a wrong answer — problem + step 1, the last step with the
 	# self-explain prompt, and "not available yet" when getLesson is refused.
-	"worked_example_step1", "worked_example_last", "worked_example_unavailable",
+	"worked_example_step1", "worked_example_last", "worked_example_unavailable", "worked_example_formula",
 ]
 ## F138: TEST-ONLY looks of the students around the player in `hub_crowd` (catalog codes; display only).
 const CROWD: Array = [
@@ -766,6 +770,8 @@ func _activity_host(types: PackedStringArray = [], given: Dictionary = {}) -> Co
 	await _sign_in()
 	if not given.is_empty():
 		var cdn: String = (AppState.services as ServiceLocator).math_svg.cdn_base_url
+		# The real MathJax SVGs at their own routes first (FakeHttp serves the first matching route).
+		LearningFixtures.serve_mathjax(_harness.http)
 		_harness.http.reply_bytes("GET %s/math/*" % cdn, 200, LearningFixtures.math_svg())
 		_harness.http.reply_bytes(LearningFixtures.ROUTE_MATH, 200, LearningFixtures.math_svg())
 	var host: Control = (load("res://scenes/learning/ActivityHost.tscn") as PackedScene).instantiate() as Control
@@ -913,6 +919,44 @@ func _inline_math_host() -> Control:
 	return await _activity_host([], attempt)
 
 
+## Live run 2026-12-06 (F063 #3): "Phép nhân nào có kết quả bằng 24?" — answers that are one formula, sent as a formula
+## block (4 × 6, as the seed does) or written alone (5 × 5, 3 × 9), show only the formula, drawn big; the last tile has
+## words around a formula (word size). Real MathJax SVGs.
+func _formula_options_host() -> Control:
+	var attempt: Dictionary = LearningFixtures.attempt_with_types(PackedStringArray(["single_choice"]))
+	var payload: Dictionary = ((attempt["items"] as Array)[0] as Dictionary)["render_payload"] as Dictionary
+	payload["stem"] = {"blocks": [{"type": "paragraph", "text": "Phép nhân nào có kết quả bằng 24?"}]}
+	payload["shuffle_options"] = false
+	var block: Dictionary = LearningFixtures.mathjax_ref(LearningFixtures.MUL_4X6_SHA)
+	block["type"] = "math"
+	var contents: Array = [{"blocks": [block]}]
+	for sha: String in [LearningFixtures.MUL_5X5_SHA, LearningFixtures.MUL_3X9_SHA]:
+		contents.append({"blocks": [{"type": "paragraph", "text": "[[math:%s]]" % sha}],
+			"math_assets": [LearningFixtures.mathjax_ref(sha)]})
+	contents.append({"blocks": [{"type": "paragraph",
+		"text": "Lấy 6 bốn lần: [[math:%s]]" % LearningFixtures.MUL_6X4_SHA}],
+		"math_assets": [LearningFixtures.mathjax_ref(LearningFixtures.MUL_6X4_SHA)]})
+	var options: Array = payload["options"] as Array
+	for i: int in mini(options.size(), contents.size()):
+		(options[i] as Dictionary)["content"] = contents[i]
+	return await _activity_host([], attempt)
+
+
+func _screen_activity_formula_options() -> Node:
+	var host: Control = await _formula_options_host()
+	for i: int in 20:
+		await get_tree().process_frame
+	return host
+
+
+func _screen_activity_formula_options_selected() -> Node:
+	var host: Control = await _formula_options_host()
+	await _select(host, 0)
+	for i: int in 20:
+		await get_tree().process_frame
+	return host
+
+
 ## F149: a wrong answer, then "Xem ví dụ giải từng bước" with the getLesson example (`lesson` = {} → `404`).
 func _worked_example(lesson: Dictionary, steps: int) -> Node:
 	var host: Control = await _screen_activity_incorrect() as Control
@@ -920,6 +964,7 @@ func _worked_example(lesson: Dictionary, steps: int) -> Node:
 		_harness.http.reply(LearningFixtures.ROUTE_LESSON, 404, LearningFixtures.problem(404, "NOT_FOUND"))
 	else:
 		_harness.http.reply(LearningFixtures.ROUTE_LESSON, 200, lesson)
+	LearningFixtures.serve_mathjax(_harness.http)
 	var cdn: String = (AppState.services as ServiceLocator).math_svg.cdn_base_url
 	_harness.http.reply_bytes("GET %s/math/*" % cdn, 200, LearningFixtures.math_svg())
 	await host.call("_on_worked_example_requested", LearningFixtures.LESSON_ID, "we_mul_bags")
@@ -937,6 +982,12 @@ func _screen_worked_example_step1() -> Node:
 
 func _screen_worked_example_last() -> Node:
 	return await _worked_example(LearningFixtures.lesson_with_examples(), 2)
+
+
+## Live run 2026-12-06 (F149 overlay): step 2 with its formula block (real MathJax SVG of "6 × 3 = 18") — the formula
+## reads like the step text (same size and colour).
+func _screen_worked_example_formula() -> Node:
+	return await _worked_example(LearningFixtures.lesson_with_examples(LearningFixtures.MUL_6X3_EQ_18_SHA), 1)
 
 
 func _screen_worked_example_unavailable() -> Node:
@@ -1018,6 +1069,25 @@ func _screen_activity_balance_scale_placed() -> Node:
 	if widget != null:
 		widget.tray_buttons[2].pressed.emit()
 		widget.tray_buttons[1].pressed.emit()
+	for i: int in 40:
+		await get_tree().process_frame
+	return host
+
+
+## Live run 2026-12-06: the seed's balance question (two-line stem, 3 × 7 g on the left, five tray weights, a hint).
+func _screen_activity_balance_scale_live() -> Node:
+	return await _activity_host([], LearningFixtures.balance_live_attempt())
+
+
+## … balanced with 10 + 8 + 2 + 1: the "level" line must show without scrolling.
+func _screen_activity_balance_scale_level() -> Node:
+	var host: Control = await _activity_host([], LearningFixtures.balance_live_attempt())
+	var renderer: ActivityRendererBase = host.get("renderer") as ActivityRendererBase
+	var question: QuestionRendererBase = renderer.get("question") as QuestionRendererBase if renderer != null else null
+	var widget: BalanceScaleWidget = question.get("balance") as BalanceScaleWidget if question != null else null
+	if widget != null:
+		for slot: int in [0, 1, 3, 4]:
+			widget.tray_buttons[slot].pressed.emit()
 	for i: int in 40:
 		await get_tree().process_frame
 	return host

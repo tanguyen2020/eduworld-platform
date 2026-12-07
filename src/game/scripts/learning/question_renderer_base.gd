@@ -313,38 +313,22 @@ func _plain(rich: Variant) -> String:
 	return RichText.plain_text(rich, context)
 
 
-## A choice card for an option content (text in the attempt language; its first formula block, if any, as the icon —
-## the speech text stands in until the SVG is ready). A text that is one formula written inline is shown the same
-## way; formulas written among words are drawn at their place over the tile (MathTileLabel, ADR-0111). The tile's
-## badge carries its keyboard number (`1–6`, F097).
+## A choice card for an option content (text in the attempt language). A tile with a formula — written inside the text
+## (ADR-0111) or as a formula block — draws it at its place over the tile (MathTileLabel, tile Theme font and colour);
+## a formula that is the whole answer is drawn bigger (`component.answer_tile.formula_scale`) and never next to its
+## speech text, which stays the tile's accessible name and read-aloud text. The tile's badge carries its keyboard number
+## (`1–6`, F097).
 func _make_choice(content: Variant, toggle: bool, index: int = -1) -> Button:
 	var b: Button = Button.new()
 	b.toggle_mode = toggle
 	_style_tile(b, maxi(index, 0), index >= 0)
 	var lookup: Dictionary = RichText.lookup_of(content, context)
-	var raw: String = RichText.text_without_math(content, context, true)
-	var formulas: Array[MathAssetRefModel] = RichText.math_of(content)
-	var alone: MathAssetRefModel = MathText.only_formula(raw, lookup)
-	if alone != null:
-		formulas.push_front(alone)
-		raw = ""
+	var raw: String = RichText.text_with_math(content, context, lookup)
 	var text: String = MathText.plain(raw, lookup)
-	if text.is_empty() and not formulas.is_empty():
-		text = formulas[0].fallback_text()
 	b.text = text
-	var math: MathSvgCache = context.math if context != null else null
 	if MathText.has_placeholder(raw):
-		MathTileLabel.attach(b, raw, lookup, math, text)
-	elif not formulas.is_empty() and math != null:
-		_load_icon(b, formulas[0])
+		MathTileLabel.attach(b, raw, lookup, context.math if context != null else null, text)
 	return b
-
-
-func _load_icon(button: Button, formula: MathAssetRefModel) -> void:
-	var tex: Texture2D = await context.math.texture(formula,
-			MathSvgCache.scale_for(MathInline.font_px(button), MathInline.screen_scale()), MathInline.text_color(button))
-	if is_instance_valid(button) and tex != null:
-		button.icon = tex
 
 
 # ---------- F099: balanced layout ----------

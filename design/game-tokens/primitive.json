@@ -262,7 +262,7 @@
       "085": { "$value": 0.85, "$description": "0.85×." },
       "096": { "$value": 0.96, "$description": "0.96× (start scale of a window opening, F114)." },
       "100": { "$value": 1, "$description": "1.0×." },
-      "135": { "$value": 1.35, "$description": "1.35× (text_expansion_allowance, CONFIG_DEFAULTS)." },
+      "135": { "$value": 1.35, "$description": "1.35× (text_expansion_allowance, CONFIG_DEFAULTS; a formula alone on an answer tile)." },
       "150": { "$value": 1.5, "$description": "1.5× (answer tile growth cap in a landscape window, F099)." },
       "400": { "$value": 4, "$description": "4× (answer tile growth cap in a portrait window, F099)." }
     },
@@ -280,6 +280,9 @@
       "fog": { "$value": 0.0035, "$description": "Exponential fog density per metre: soft depth without washing the hub out (F067)." },
       "exposure": { "$value": 1.0, "$description": "Tonemap exposure (filmic, F067)." },
       "blob-opacity": { "$value": 0.38, "$description": "Opacity of the blob shadow under characters where real-time shadows are off (F068, F067-3)." }
+    },
+    "glyph": {
+      "stroke-40": { "$value": 40, "$description": "Outline added around formula glyphs, in MathJax units (1000 = 1 em): 40 turns the thin TeX glyphs into a weight close to the bold game fonts (ADR-0111)." }
     }
   }
 }

@@ -2,7 +2,8 @@ class_name BalanceScaleWidget
 extends HBoxContainer
 ## Widget `balance_scale@1.0` of an `interactive` item (F063, QUESTION_BANK §3.11, STUDENT_GAME_UX_LEARNING §4.3):
 ## the balance on the left, the tray of weights on the right. The left plate holds the fixed weights of the config
-## (calm, not tappable); a tap on a tray weight puts it on the right plate, a tap on it again (on the plate or in the
+## (calm, not tappable); the status line ("Đĩa trái đang nặng hơn" / "Hai đĩa nặng bằng nhau") stands above the drawing
+## so it shows without scrolling on a short board; a tap on a tray weight puts it on the right plate, a tap on it again (on the plate or in the
 ## tray, where it shows a tick) takes it back — every device, no drag needed. "Còn N lượt" counts the moves left
 ## (`max_moves`); at 0 the weights stop moving. Each weight is a WeightBlock (drawn school weight, accent colour of
 ## its slot, the same on the plate and in the tray). Display only: the state lives in BalanceScaleModel (through
@@ -47,6 +48,7 @@ func setup(balance: BalanceScaleModel, band: String) -> void:
 	_tile_side = target if AppState.compact else float(UiTokens.DENSITY_ANSWER_MIN_HEIGHT[band])
 	_view.tile_max = _tile_side
 	_view.tile_min = target
+	_view.right_capacity = model.slots.size()
 	# The gap between weights on a plate is the tray gap (Theme `AnswerFlow`, from the band spacing token).
 	_view.gap = float(get_theme_constant(&"h_separation", &"AnswerFlow"))
 	_view.line_width = float(UiTokens.DENSITY_OUTLINE_INTERACTIVE[band])
@@ -82,6 +84,59 @@ func setup(balance: BalanceScaleModel, band: String) -> void:
 ## Slots shown on the right plate, in placement order.
 func plate_slots() -> Array[int]:
 	return model.right_slots() if model != null else [] as Array[int]
+
+
+## Fits the balance into `height` (canvas units) before the question scrolls (STUDENT_GAME_UX_LEARNING §4.3): the
+## weights — in the tray and on the plates — shrink from the band answer height towards the band touch target, never
+## below it; when that is still too tall, the plate names and the tray title give their lines to the balance (as on
+## the compact phone canvas — the prompt above already says what to do); then the beam gets shorter (a tilted beam
+## swings less), down to plates that still hold two weights side by side. Returns the height the balance then needs
+## (more than `height` when even that does not fit: the question scrolls, the status line above the drawing shows).
+## The plan holds for a wider row later (BalanceScaleView.fit_width): the "Xem thêm" column hiding cannot make the
+## drawing taller again, so the board settles.
+func fit_to(height: float) -> float:
+	if _view == null:
+		return get_combined_minimum_size().y
+	_view.fit_width = _view.size.x if _view.size.x > _tile_side else INF
+	var names: bool = not AppState.compact
+	_show_names(names)
+	var side: float = _largest_side(height)
+	if names and _height_at(side) > height:
+		_show_names(false)
+		side = _largest_side(height)
+	# A narrower plate may stack its weights in more rows: keep the width that needs the least height.
+	var least: float = ceilf((2.0 * side + _view.gap) / BalanceScaleView.PLATE_SHARE)
+	var best_width: float = _view.fit_width
+	var best: float = _height_at(side)
+	while best > height and _view.fit_width < INF and _view.fit_width > least:
+		_view.fit_width = maxf(least, _view.fit_width - float(UiTokens.SIZE_SPACE_8))
+		var need: float = _height_at(side)
+		if need < best:
+			best = need
+			best_width = _view.fit_width
+	_view.fit_width = best_width
+	_set_side(side)
+	return _height_at(side)
+
+
+## Largest weight side, from the band answer height down to the touch target, at which the balance fits `height`.
+func _largest_side(height: float) -> float:
+	var smallest: float = minf(_view.tile_min, _tile_side)
+	var side: float = _tile_side
+	while side > smallest and _height_at(side) > height:
+		side = maxf(smallest, side - 2.0)
+	return side
+
+
+func _show_names(on: bool) -> void:
+	_view.left_label.visible = on
+	_view.right_label.visible = on
+	(%TrayTitle as Label).visible = on
+
+
+## Side of a weight now (tray and largest plate weight).
+func weight_side() -> float:
+	return _view.tile_max if _view != null else _tile_side
 
 
 func set_locked(value: bool) -> void:
@@ -129,8 +184,48 @@ func _fit_height() -> void:
 	_view.call_deferred("_layout_tiles")
 
 
+## Height of the balance with weights of `side`: the larger of the drawing column (status line above the drawing) and
+## the tray column (title, rows of weights, moves left) at their current widths.
+func _height_at(side: float) -> float:
+	var column: VBoxContainer = _view.get_parent() as VBoxContainer
+	var status: Label = %Status as Label
+	var kept: float = _view.tile_max
+	_view.tile_max = side
+	var drawing: float = ceilf(_view.needed_height())
+	_view.tile_max = kept
+	var left: float = drawing
+	if status.visible:
+		left += status.get_combined_minimum_size().y + float(column.get_theme_constant(&"separation"))
+	var tray: VBoxContainer = %Tray as VBoxContainer
+	var flow: HFlowContainer = %Weights as HFlowContainer
+	var sep: float = float(tray.get_theme_constant(&"separation"))
+	var h_gap: float = float(flow.get_theme_constant(&"h_separation"))
+	var v_gap: float = float(flow.get_theme_constant(&"v_separation"))
+	var per_row: int = maxi(1, floori((flow.size.x + h_gap) / (side + h_gap))) if flow.size.x > 0.0 else 1
+	var rows: int = ceili(float(tray_buttons.size()) / float(per_row))
+	var right: float = rows * side + maxi(rows - 1, 0) * v_gap
+	for label: Label in [%TrayTitle as Label, %Moves as Label]:
+		if label.visible:
+			right += label.get_combined_minimum_size().y + sep
+	return maxf(left, right)
+
+
+## Weights of `side`: the tray weights and the largest plate weight; the drawing takes the height it then needs.
+func _set_side(side: float) -> void:
+	if not is_equal_approx(_view.tile_max, side):
+		_view.tile_max = side
+		for b: WeightBlock in tray_buttons:
+			b.custom_minimum_size = Vector2(side, side)
+	var h: float = ceilf(_view.needed_height())
+	if not is_equal_approx(_view.custom_minimum_size.y, h):
+		_view.custom_minimum_size = Vector2(0.0, h)
+	_view.queue_redraw()
+	_view.call_deferred("_layout_tiles")
+
+
 ## A weight of value `w` in colour set `palette` (-1 = fixed), shaded for the band; a tray weight has the band
-## answer size, a plate weight is sized by the drawing (BalanceScaleView).
+## answer size (or less, down to the touch target, when the balance is fitted to a short board — `fit_to`), a plate
+## weight is sized by the drawing (BalanceScaleView).
 func _tile(w: int, palette: int, in_tray: bool) -> WeightBlock:
 	var b: WeightBlock = WeightBlock.new(w, palette)
 	b.custom_minimum_size = Vector2(_tile_side, _tile_side) if in_tray else Vector2.ZERO

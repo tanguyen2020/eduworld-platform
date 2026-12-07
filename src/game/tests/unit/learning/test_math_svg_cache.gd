@@ -144,3 +144,22 @@ func test_prepare_svg_tints_and_sizes() -> void:
 	assert_str(out).contains("#ff0000")
 	assert_str(out).contains("width=\"19.20\"")
 	assert_str(out).contains("height=\"41.60\"")
+
+
+## A MathJax SVG (filled glyphs, `stroke-width="0"`) gets a `component.math.stroke` outline in its tint, so it reads
+## as heavy as the bold game fonts; its view box and size grow by half the outline on every side (nothing cut off).
+func test_prepare_svg_emboldens_mathjax_glyphs() -> void:
+	var svg: String = LearningFixtures.mathjax_svg(LearningFixtures.MUL_4X6_SHA).get_string_from_utf8()
+	assert_str(svg).contains("stroke-width=\"0\"")
+	var out: String = MathSvgCache.prepare_svg(svg, Color(0, 0, 1))
+	var pad: float = UiTokens.COMPONENT_MATH_STROKE / 2.0
+	assert_str(out).not_contains("stroke-width=\"0\"")
+	assert_str(out).contains("stroke-width=\"%.1f\"" % UiTokens.COMPONENT_MATH_STROKE)
+	assert_str(out).contains("viewBox=\"%.1f %.1f %.1f %.1f\"" % [-pad, -677.0 - pad, 2222.4 + 2.0 * pad, 699.0 + 2.0 * pad])
+	# 5.028 ex wide over 2222.4 units → padded by the same ratio, then turned into pixels (EX_PX per ex).
+	var w: float = float("%.3f" % (5.028 * (2222.4 + 2.0 * pad) / 2222.4)) * MathSvgCache.EX_PX
+	assert_str(out).contains("width=\"%.2f\"" % w)
+	assert_str(out).contains("#0000ff")
+	var image: Image = Image.new()
+	assert_int(image.load_svg_from_string(out, 2.0)).is_equal(OK)
+	assert_bool(image.is_empty()).is_false()

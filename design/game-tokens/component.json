@@ -633,6 +633,7 @@
       },
       "grow_max": { "$type": "number", "$value": "{number.ratio.150}", "$description": "Largest answer tile height as a multiple of density.<band>.answer.min_height when the board has free room, landscape window (F099)." },
       "grow_max_tall": { "$type": "number", "$value": "{number.ratio.400}", "$description": "Largest answer tile height as a multiple of density.<band>.answer.min_height, portrait window (F099)." },
+      "formula_scale": { "$type": "number", "$value": "{number.ratio.135}", "$description": "Size of a formula that is the whole answer of a tile, as a multiple of the tile font size (the formula is drawn at least as tall as the words of the band; formulas among words keep the word size; ADR-0111)." },
       "tag_pending_text": {
         "$type": "color",
         "$value": "{color.text.primary}",
@@ -641,6 +642,9 @@
           { "token": "component.answer_tile.tag_pending_bg", "level": "normal" }
         ] } }
       }
+    },
+    "math": {
+      "stroke": { "$type": "number", "$value": "{number.glyph.stroke-40}", "$description": "Outline drawn around the glyphs of every formula SVG (MathJax units, 1000 = 1 em), in the formula's tint: the formula reads as heavy as the bold words around it in stems, answer tiles, feedback, hints and the worked example (ADR-0111)." }
     },
     "caption": {
       "bg": { "$type": "color", "$value": "{palette.white}", "$description": "Readable caption card of the video player (F099): light card, not a see-through strip." },

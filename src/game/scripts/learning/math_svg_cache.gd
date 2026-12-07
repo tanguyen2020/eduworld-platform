@@ -18,6 +18,9 @@ const FAIL_TOO_LARGE: String = "too_large"
 const FAIL_SHA_MISMATCH: String = "sha_mismatch"
 const FAIL_RASTERIZE: String = "rasterize"
 const EX_ATTRIBUTE_PATTERN: String = "(width|height)=\"([0-9.]+)ex\""
+const VIEW_BOX_PATTERN: String = "viewBox=\"([-0-9.]+) ([-0-9.]+) ([0-9.]+) ([0-9.]+)\""
+## How MathJax draws its glyphs (filled paths, no outline).
+const MATHJAX_STROKE: String = "stroke-width=\"0\""
 
 var transport: HttpTransport = null
 var cdn_base_url: String = ""
@@ -38,12 +41,39 @@ static func scale_for(font_px: int, screen_scale: float = 1.0) -> float:
 	return maxf(0.25, float(font_px) / REFERENCE_FONT_PX * maxf(screen_scale, 0.25))
 
 
-## Tints `currentColor` with `color` and turns the root `ex` sizes into pixels for the rasterizer.
+## Tints `currentColor` with `color` and turns the root `ex` sizes into pixels for the rasterizer. A MathJax SVG (its
+## glyphs drawn with `stroke-width="0"`) gets an outline of `component.math.stroke` units in the same tint, so the thin
+## TeX glyphs read as heavy as the bold game fonts; its view box grows by half that outline on every side (nothing is
+## cut off) and its `ex` size with it.
 static func prepare_svg(svg: String, color: Color) -> String:
 	var out: String = svg.replace("currentColor", "#" + color.to_html(false))
+	if out.contains(MATHJAX_STROKE):
+		out = _embolden(out, UiTokens.COMPONENT_MATH_STROKE)
 	var re: RegEx = RegEx.create_from_string(EX_ATTRIBUTE_PATTERN)
 	for m: RegExMatch in re.search_all(out):
 		out = out.replace(m.get_string(0), "%s=\"%.2f\"" % [m.get_string(1), m.get_string(2).to_float() * EX_PX])
+	return out
+
+
+## `svg` with a glyph outline of `stroke` view box units and its view box and `ex` size padded by half of it.
+static func _embolden(svg: String, stroke: float) -> String:
+	var out: String = svg.replace(MATHJAX_STROKE, "stroke-width=\"%.1f\"" % stroke)
+	var box: RegExMatch = RegEx.create_from_string(VIEW_BOX_PATTERN).search(out)
+	var width: RegExMatch = RegEx.create_from_string("width=\"([0-9.]+)ex\"").search(out)
+	var height: RegExMatch = RegEx.create_from_string("height=\"([0-9.]+)ex\"").search(out)
+	if box == null or width == null or height == null:
+		return out
+	var vb: PackedFloat64Array = [box.get_string(1).to_float(), box.get_string(2).to_float(),
+		box.get_string(3).to_float(), box.get_string(4).to_float()]
+	var w_ex: float = width.get_string(1).to_float()
+	var h_ex: float = height.get_string(1).to_float()
+	if vb[2] <= 0.0 or vb[3] <= 0.0 or w_ex <= 0.0 or h_ex <= 0.0:
+		return out
+	var pad: float = stroke / 2.0
+	out = out.replace(box.get_string(0), "viewBox=\"%.1f %.1f %.1f %.1f\"" % [vb[0] - pad, vb[1] - pad,
+			vb[2] + 2.0 * pad, vb[3] + 2.0 * pad])
+	out = out.replace(width.get_string(0), "width=\"%.3fex\"" % (w_ex * (vb[2] + 2.0 * pad) / vb[2]))
+	out = out.replace(height.get_string(0), "height=\"%.3fex\"" % (h_ex * (vb[3] + 2.0 * pad) / vb[3]))
 	return out
 
 

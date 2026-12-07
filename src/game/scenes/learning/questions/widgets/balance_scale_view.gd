@@ -23,6 +23,12 @@ var tile_max: float = float(UiTokens.SIZE_CONTROL_88)
 var tile_min: float = float(UiTokens.SIZE_CONTROL_44)
 var gap: float = float(UiTokens.SIZE_SPACE_8)
 var line_width: float = float(UiTokens.SIZE_BORDER_3)
+## Weights the right plate can hold (every tray weight): the height is planned for the fullest right plate.
+var right_capacity: int = 0
+## Widest the drawing is laid out (set by BalanceScaleWidget.fit_to to the width it was fitted at): when the row gets
+## wider afterwards (the "Xem thêm" column hides), the drawing keeps its fitted size, centred, so its height — which
+## grows with the width — does not push the question past the board again.
+var fit_width: float = INF
 ## Current beam angle in degrees (positive = right plate down).
 var tilt_deg: float = 0.0:
 	set(value):
@@ -51,10 +57,12 @@ func show_tilt(tilt: int, animate: bool) -> void:
 	_tween.tween_property(self, "tilt_deg", target, UiTokens.DURATION_SLOW)
 
 
-## Height the drawing needs: the tiles of the fullest plate on a raised plate, and below the pivot a lowered plate with
-## the plate names under it (the names sit beside the stand foot, at the bottom).
+## Height the drawing needs: the tiles of the fullest plate on a raised plate (the right plate counted with every
+## weight it can take, so the drawing keeps its height while the student plays), and below the pivot a lowered plate
+## with the plate names under it (the names sit beside the stand foot, at the bottom).
 func needed_height() -> float:
-	var stack: float = maxf(_stack_height(left_tiles.size()), _stack_height(right_tiles.size()))
+	var right: int = maxi(right_tiles.size(), right_capacity)
+	var stack: float = maxf(_stack_height(left_tiles.size()), _stack_height(right))
 	return maxf(stack, tile_max) + _swing() + _post() + _stand_height()
 
 
@@ -67,12 +75,17 @@ func _stack_height(count: int) -> float:
 	return rows * s + (rows - 1) * gap
 
 
+## Width the drawing is laid out in: the control's width, at most `fit_width`.
+func _width() -> float:
+	return minf(size.x, fit_width)
+
+
 func _plate_width() -> float:
-	return size.x * PLATE_SHARE
+	return _width() * PLATE_SHARE
 
 
 func _half_beam() -> float:
-	return size.x * BEAM_SHARE / 2.0
+	return _width() * BEAM_SHARE / 2.0
 
 
 func _swing() -> float:

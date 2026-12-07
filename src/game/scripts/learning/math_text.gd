@@ -112,7 +112,9 @@ static func plain(text: String, lookup: Dictionary) -> String:
 ## text while it fails), a block formula on its own line. `alive` (optional, no argument → bool) stops the filling when
 ## it returns false (the label was refilled meanwhile). Returns false when a formula could not be drawn.
 ## `style` (optional, `style_of`): the words are written in that Theme font, size and colour — pushed as content of the
-## label, never as a theme override (R32) — and the formulas are tinted and sized to match.
+## label, never as a theme override (R32) — and the formulas are tinted and sized to match (`style.formula_size`, if
+## set, is the font size the formulas are drawn for instead: a formula that is the whole text of an answer tile;
+## `style.max_width`, if set, the widest a formula may be drawn — wider ones shrink to fit).
 static func append_to(label: RichTextLabel, text: String, lookup: Dictionary, cache: MathSvgCache,
 		alive: Callable = Callable(), style: Dictionary = {}) -> bool:
 	var color: Color = style.get("color", Color(0, 0, 0, 0)) as Color
@@ -121,7 +123,8 @@ static func append_to(label: RichTextLabel, text: String, lookup: Dictionary, ca
 	if styled:
 		label.push_font(style["font"] as Font, px)
 		label.push_color(color)
-	var ok: bool = await _append(label, text, lookup, cache, alive, color, px)
+	var ok: bool = await _append(label, text, lookup, cache, alive, color, int(style.get("formula_size", px)),
+			float(style.get("max_width", 0.0)))
 	if styled and is_instance_valid(label):
 		label.pop_all()
 	return ok
@@ -145,7 +148,7 @@ static func style_of(parent: Node, base_type: String, variation: StringName, col
 
 
 static func _append(label: RichTextLabel, text: String, lookup: Dictionary, cache: MathSvgCache, alive: Callable,
-		color: Color, px: int) -> bool:
+		color: Color, px: int, max_width: float = 0.0) -> bool:
 	var ok: bool = true
 	var started: bool = false
 	var after_block: bool = false
@@ -169,7 +172,7 @@ static func _append(label: RichTextLabel, text: String, lookup: Dictionary, cach
 		var block: bool = bool(s["block"])
 		if block and started:
 			label.newline()
-		var drawn: bool = await MathInline.append_to(label, m, cache, color, px)
+		var drawn: bool = await MathInline.append_to(label, m, cache, color, px, max_width)
 		ok = ok and drawn
 		if not is_instance_valid(label):
 			return ok

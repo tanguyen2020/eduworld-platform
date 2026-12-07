@@ -18,7 +18,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	DirAccess.remove_absolute(CACHE_DIR.path_join("%s.svg" % SHA))
+	for file: String in DirAccess.get_files_at(CACHE_DIR):
+		DirAccess.remove_absolute(CACHE_DIR.path_join(file))
 	DirAccess.remove_absolute(CACHE_DIR)
 
 
@@ -81,7 +82,7 @@ func test_answer_tiles_keep_the_formula_at_its_place() -> void:
 	for b: Button in q.find_children("*", "Button", true, false):
 		if MathTileLabel.plain_text(b) == "Lấy ba phần tư của 8":
 			mixed = b
-		elif b.text == "ba phần tư":
+		elif MathTileLabel.plain_text(b) == "ba phần tư":
 			alone = b
 	assert_object(mixed).is_not_null()
 	assert_object(alone).is_not_null()
@@ -104,8 +105,93 @@ func test_answer_tiles_keep_the_formula_at_its_place() -> void:
 	await _settle()
 	assert_bool(over.drawn_color.is_equal_approx(probe.get_theme_color("font_color"))).override_failure_message(
 			"%s vs %s" % [over.drawn_color, probe.get_theme_color("font_color")]).is_true()
-	assert_object(alone.get_node_or_null("MathText")).is_null()
-	assert_object(alone.icon).is_not_null()
+	# A tile whose answer is the formula alone shows the formula only: no speech text next to it, no tiny icon.
+	var only: MathTileLabel = alone.get_node_or_null("MathText") as MathTileLabel
+	assert_object(only).is_not_null()
+	assert_bool(only.is_formula_only()).is_true()
+	assert_object(alone.icon).is_null()
+	assert_str(alone.text).is_empty()
+	assert_str(only.get_parsed_text()).not_contains("ba phần tư")
+	assert_str(alone.accessibility_name).is_equal("ba phần tư")
+
+
+## Live run 2026-12-06 (F063 #3): "Phép nhân nào có kết quả bằng 24?" with real MathJax SVGs — an answer sent as a
+## formula block (4 × 6, as the seed does) or written alone (5 × 5) is drawn at least as tall as the band's answer
+## words, without its speech text ("4 nhân 6") beside it; that text stays the tile's accessible name and read-aloud
+## text. A formula among words keeps the word size. Every grade band.
+func test_formula_only_tiles_draw_the_formula_big_without_speech_text() -> void:
+	for band: String in UiTokens.DENSITY_BANDS:
+		var tiles: Dictionary = await _formula_tiles(band)
+		var q: QuestionRendererBase = tiles["question"] as QuestionRendererBase
+		for speech: String in ["4 nhân 6", "5 nhân 5"]:
+			var tile: Button = tiles.get(speech) as Button
+			assert_object(tile).override_failure_message("%s: no tile %s" % [band, speech]).is_not_null()
+			var over: MathTileLabel = tile.get_node_or_null("MathText") as MathTileLabel
+			assert_object(over).override_failure_message("%s: %s has no formula label" % [band, speech]).is_not_null()
+			assert_str(tile.text).is_empty()
+			assert_object(tile.icon).is_null()
+			assert_str(tile.accessibility_name).is_equal(speech)
+			assert_str(MathTileLabel.plain_text(tile)).is_equal(speech)
+			assert_str(over.get_parsed_text()).not_contains("nhân")
+			var words_px: int = tile.get_theme_font_size("font_size")
+			var drawn: Vector2 = await _drawn(over, speech)
+			assert_float(drawn.y).override_failure_message("%s %s: formula %.1f px tall < answer font %d px" % [
+					band, speech, drawn.y, words_px]).is_greater_equal(float(words_px))
+			# The tile keeps at least the band height.
+			assert_float(tile.size.y + 0.5).is_greater_equal(float(UiTokens.DENSITY_ANSWER_MIN_HEIGHT[band]))
+		var mixed: Button = tiles.get("Lấy 6 bốn lần: 6 nhân 4") as Button
+		assert_object(mixed).override_failure_message("%s: no mixed tile" % band).is_not_null()
+		var words: MathTileLabel = mixed.get_node("MathText") as MathTileLabel
+		assert_bool(words.is_formula_only()).is_false()
+		assert_int(words.formula_px).is_equal(mixed.get_theme_font_size("font_size"))
+		assert_str(words.get_parsed_text()).starts_with("Lấy 6 bốn lần:")
+		assert_str(words.get_parsed_text()).not_contains("nhân")
+		q.free()
+
+
+## Tiles of the "= 24" question in `band`, keyed by their read-aloud text (and "question" → the renderer).
+func _formula_tiles(band: String) -> Dictionary:
+	var mj: FakeHttp = FakeHttp.new()
+	LearningFixtures.serve_mathjax(mj)
+	var ctx: RendererContext = _ctx()
+	ctx.grade_band = band
+	ctx.math = MathSvgCache.new(mj, "https://cdn.example.invalid")
+	ctx.math.cache_dir = CACHE_DIR
+	var item: Dictionary = LearningFixtures.item_of("single_choice").duplicate(true)
+	var payload: Dictionary = item["render_payload"] as Dictionary
+	payload["stem"] = {"blocks": [{"type": "paragraph", "text": "Phép nhân nào có kết quả bằng 24?"}]}
+	payload["shuffle_options"] = false
+	var block: Dictionary = LearningFixtures.mathjax_ref(LearningFixtures.MUL_4X6_SHA)
+	block["type"] = "math"
+	var contents: Array = [{"blocks": [block]},
+		{"blocks": [{"type": "paragraph", "text": "[[math:%s]]" % LearningFixtures.MUL_5X5_SHA}],
+			"math_assets": [LearningFixtures.mathjax_ref(LearningFixtures.MUL_5X5_SHA)]},
+		{"blocks": [{"type": "paragraph", "text": "Lấy 6 bốn lần: [[math:%s]]" % LearningFixtures.MUL_6X4_SHA}],
+			"math_assets": [LearningFixtures.mathjax_ref(LearningFixtures.MUL_6X4_SHA)]}]
+	var options: Array = payload["options"] as Array
+	for i: int in mini(options.size(), contents.size()):
+		(options[i] as Dictionary)["content"] = contents[i]
+	var q: QuestionRendererBase = QuestionRendererRegistry.instantiate("single_choice") as QuestionRendererBase
+	q.theme = load("res://resources/ui/theme/eduworld_theme_%s.tres" % band) as Theme
+	q.size = Vector2(1000, 600)
+	add_child(q)
+	q.setup(QuestionRenderModel.from_dict(item), ctx)
+	await _settle()
+	var out: Dictionary = {"question": q}
+	for b: Button in q.find_children("*", "Button", true, false):
+		out[MathTileLabel.plain_text(b)] = b
+	return out
+
+
+## Canvas size the formula of `over` (read aloud as `speech`) is drawn at.
+func _drawn(over: MathTileLabel, speech: String) -> Vector2:
+	var formula: MathAssetRefModel = null
+	for m: Variant in over.lookup.values():
+		if (m as MathAssetRefModel).speech_text == speech:
+			formula = m as MathAssetRefModel
+	var tex: Texture2D = await over.cache.texture(formula,
+			MathSvgCache.scale_for(over.formula_px, MathInline.screen_scale()), over.drawn_color)
+	return MathInline.drawn_size(tex)
 
 
 func test_feedback_and_explanation_draw_formulas_in_place() -> void:

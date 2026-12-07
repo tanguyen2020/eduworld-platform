@@ -52,6 +52,8 @@ func _add_block(block: Dictionary, ctx: RendererContext, item: QuestionRenderMod
 			var formula: MathAssetRefModel = MathAssetRefModel.from_dict(block)
 			if formula != null:
 				var view: MathInline = MATH_SCENE.instantiate() as MathInline
+				# A formula block reads like the paragraphs around it (same size and colour as `label_variation`).
+				view.text_variation = label_variation
 				add_child(view)
 				formulas.append(view)
 				view.math_failed.connect(_on_math_failed)

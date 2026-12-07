@@ -54,15 +54,24 @@ static func math_of(rich: Variant) -> Array[MathAssetRefModel]:
 	return out
 
 
-## Text of the content without its formula blocks (a button shows such a formula as its icon); `keep_placeholders`
-## keeps the formulas written in the text as placeholders (ADR-0111), else they are read as their speech text.
-static func text_without_math(rich: Variant, ctx: RendererContext, keep_placeholders: bool = false) -> String:
-	var lookup: Dictionary = lookup_of(rich, ctx)
+## Text of a short content (an answer tile) on one line with every formula as a placeholder at its place (ADR-0111):
+## formulas written in the text stay placeholders, a formula block becomes `[[math:<sha256>]]` and joins `lookup`; a
+## block without a sha256 is read as its speech text. Draw it with MathText (MathTileLabel), read it with MathText.plain.
+static func text_with_math(rich: Variant, ctx: RendererContext, lookup: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	for b: Dictionary in blocks_of(rich):
-		if String(b.get("type", "")) in TEXT_BLOCKS:
-			var raw: String = raw_text(b.get("text"), ctx)
-			parts.append(raw if keep_placeholders else MathText.plain(raw, lookup))
+		var kind: String = String(b.get("type", ""))
+		if kind in TEXT_BLOCKS:
+			parts.append(raw_text(b.get("text"), ctx))
+		elif kind == "math":
+			var m: MathAssetRefModel = MathAssetRefModel.from_dict(b)
+			if m == null:
+				continue
+			if m.sha256.is_empty():
+				parts.append(m.fallback_text())
+			else:
+				lookup[m.sha256] = m
+				parts.append("[[math:%s]]" % m.sha256)
 	return " ".join(parts).strip_edges()
 
 

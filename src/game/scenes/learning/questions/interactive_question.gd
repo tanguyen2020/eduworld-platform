@@ -49,6 +49,16 @@ func _build() -> void:
 	box.add_child(value_label)
 
 
+## F099 + live run 2026-12-06: the balance fits the board before the question scrolls — its weights shrink towards the
+## band touch target (BalanceScaleWidget.fit_to), so the status line above the drawing shows without scrolling.
+func fit_height(available: float, tall: bool) -> float:
+	var used: float = super.fit_height(available, tall)
+	if balance == null:
+		return used
+	var rest: float = used - balance.get_combined_minimum_size().y
+	return rest + balance.fit_to(available - rest)
+
+
 func is_supported() -> bool:
 	return (answer as InteractiveAnswer).is_supported()
 
