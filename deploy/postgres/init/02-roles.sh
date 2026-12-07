@@ -17,6 +17,10 @@
 #   learning_search_reader   NOLOGIN BYPASSRLS owner of content.search_version_ids (CMS search candidates, ADR-0113)
 #
 # Each role may CONNECT only to its own module database (03-revoke.sql removes PUBLIC CONNECT).
+#
+# Postgres runs this script only on the first init of a cluster: rerun it (idempotent, superuser) before every
+# migrate (DEPLOYMENT §12 step 2, `make db-roles` locally). A new role also goes into the preflight list of
+# src/backend/cmd/migrate/roles.go, which refuses to migrate while a listed role or migrator membership is missing.
 set -euo pipefail
 
 PW="${EW_DB_ROLE_PASSWORD:-change-me-local}"

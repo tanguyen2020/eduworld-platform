@@ -4,8 +4,9 @@
 //	migrate --all                  # every module, in order
 //
 // It is the only way schemas change; core-api, realtime and worker never migrate on startup.
-// Before applying, it refuses to run when the database is at a newer revision than the code
-// (edge case of spec F001: never touch a schema written by a newer release).
+// Before applying, it refuses to run when a cluster role the migrations reference is missing (roles.go: the
+// idempotent role bootstrap deploy/postgres/init/02-roles.sh must run first, DEPLOYMENT §12) and when the database
+// is at a newer revision than the code (edge case of spec F001: never touch a schema written by a newer release).
 package main
 
 import (
@@ -46,11 +47,7 @@ func main() {
 
 	targets, err := selectModules(*mod, *all)
 	if err == nil {
-		for _, m := range targets {
-			if err = migrate(ctx, m, *root, *atlas, os.Getenv); err != nil {
-				break
-			}
-		}
+		err = run(ctx, targets, *root, *atlas, os.Getenv, lookupRoles)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "migrate:", err)
@@ -73,6 +70,29 @@ func selectModules(mod string, all bool) ([]string, error) {
 		}
 	}
 	return nil, fmt.Errorf("unknown module %q", mod)
+}
+
+// run checks the cluster roles of every module first, over the first target's connection (roles are cluster-wide;
+// nothing is applied while one is missing, so neither --all nor the per-module release jobs stop halfway on a role),
+// then migrates the targets in order.
+func run(ctx context.Context, targets []string, root, atlasBin string, getenv func(string) string,
+	lookup roleLookup) error {
+	if len(targets) == 0 {
+		return errors.New("no module to migrate")
+	}
+	dsn, err := migratorDSN(targets[0], getenv)
+	if err != nil {
+		return err
+	}
+	if err := preflightRoles(ctx, targets[0], dsn, lookup); err != nil {
+		return err
+	}
+	for _, m := range targets {
+		if err := migrate(ctx, m, root, atlasBin, getenv); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func migrate(ctx context.Context, module, root, atlasBin string, getenv func(string) string) error {

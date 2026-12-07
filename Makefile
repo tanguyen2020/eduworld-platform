@@ -111,10 +111,16 @@ build: ## Build every binary into ./bin with build metadata
 	  CGO_ENABLED=0 $(GO) build -trimpath -ldflags "$(LDFLAGS) -X $(GOPKG)/pkg/buildinfo.Binary=$$b" -o $(GOBIN)/$$b ./cmd/$$b; done
 
 # ---------- database ----------
-.PHONY: migrate migrate-diff migrate-lint seed seed-identity seed-learning seed-game seed-check seed-content seed-game-content seed-republish-world seed-social seed-media seed-attempts db-privileges db-backup db-restore
+.PHONY: migrate migrate-diff migrate-lint db-roles seed seed-identity seed-learning seed-game seed-check seed-content seed-game-content seed-republish-world seed-social seed-media seed-attempts db-privileges db-backup db-restore
 migrate: $(addprefix migrate-,$(MODULES)) ## Apply Atlas migrations to every module database
 
-migrate-%: ## Apply Atlas migrations of one module (role <module>_migrator)
+# Cluster roles come only from the idempotent bootstrap 02-roles.sh (Postgres runs it on the first init of the volume);
+# rerun it before migrating so roles added by a newer release exist (cmd/migrate refuses to apply otherwise,
+# DEPLOYMENT §12).
+db-roles: ## Rerun the idempotent cluster role bootstrap (deploy/postgres/init/02-roles.sh) as superuser on the local postgres
+	docker compose -f $(COMPOSE_DIR)/docker-compose.yml exec -T postgres bash /docker-entrypoint-initdb.d/02-roles.sh
+
+migrate-%: db-roles ## Apply Atlas migrations of one module (role <module>_migrator)
 	$(MIGRATOR_ENV) $(GO) run ./cmd/migrate --module=$* --atlas="bash $(CURDIR)/scripts/dev/atlas.sh"
 
 # Dev seed (LOCAL_DEVELOPMENT §5): the identity seed links the demo users of the realm import and needs the local
