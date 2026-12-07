@@ -57,4 +57,25 @@ Môi trường: Windows + Docker Desktop; PostgreSQL/NATS qua testcontainers (`T
 
 Ánh xạ: AC-01/02/03/05 `TestQuestionSetAuthoring`; AC-04 `TestQuestionSetPoolStats`; AC-06/07/08/09 `TestLessonsMaterialsWorkedExamples` + `TestBlocks`; AC-10/11/12 `TestAssessmentBlueprints` + `TestValidate`/`TestWithDefaults`; AC-13/14/15/16 `TestQuestionImport` + `TestQuestionParsers`/`TestQTILite`; AC-17/18/19 `TestContentSearch`; AC-20 `authztest.Cover` + kiểm 403/404 trong các test trên; AC-21/22/23 `TestContentAssignCloneTrash`.
 
-Chưa làm: EXPLAIN/benchmark 100.000 version (T038, OQ F024-11), trace_id bước 11, 14 (binary chưa nối), clone qua saga F045 (gọi thẳng facade `executeTenantCloneStep`).
+Chưa làm: tìm kiếm đạt p95 ≤ 500 ms ở 100.000 version (T042 — benchmark T038 ở §6 không đạt), trace_id bước 11, 14 (binary chưa nối), clone qua saga F045 (gọi thẳng facade `executeTenantCloneStep`).
+
+## 6. Benchmark T038 (2026-12-08, local, worktree `lrnflags`)
+
+`go test -tags 'integration searchbench' -run TestContentSearchBench100k -v -timeout 60m ./modules/learning/tests/integration/` (qua `tc-lock`, PostgreSQL testcontainers). Dữ liệu tổng hợp R17: 100.000 version câu hỏi + 100.000 version lesson đã xuất bản ở tenant A, 10.000 mỗi loại ở tenant B (GIN chứa tenant khác), nhân bản bằng SQL từ một câu hỏi và một lesson tạo qua API; văn bản sinh: 4 cụm từ trong 60 cụm (≈ 6,5 % dòng có một cụm), "nhân vật" ở 1 %, "kỳ lân" ở 1 dòng/tenant. Seed 3 phút 9 giây. Mỗi truy vấn 3 lần làm nóng + 20 lần đo qua HTTP handler (xác thực, TenantScope, ent, JSON). Máy dev i7-1165G7 dùng chung với agent khác (CPU bận) — số tuyệt đối là cận trên, nhưng kế hoạch truy vấn mới là vấn đề.
+
+| Truy vấn | Kết quả trang | p50 | p95 | max |
+|---|---|---|---|---|
+| questions, 1 % (nhan vat) | 20 | 1,62 s | 2,32 s | 2,37 s |
+| questions, 1 dòng (ky lan) | 1 | 1,82 s | 2,74 s | 3,65 s |
+| questions, ≈ 6,5 % (phep cong) | 20 | 1,45 s | 1,91 s | 1,95 s |
+| questions, không có kết quả | 0 | 1,33 s | 1,40 s | 1,47 s |
+| questions, 1 % + khối 3 + chủ đề | 20 | 1,37 s | 1,63 s | 1,68 s |
+| questions, 1 % + limit 100 | 100 | 1,36 s | 1,67 s | 1,82 s |
+| lessons, 1 % (nhan vat) | 20 | 1,33 s | 1,61 s | 2,08 s |
+| lessons, 1 dòng (ky lan) | 1 | 1,30 s | 1,72 s | 1,85 s |
+| lessons, ≈ 6,5 % (phep cong) | 20 | 1,48 s | 1,87 s | 1,97 s |
+| lessons, không có kết quả | 0 | 1,46 s | 2,05 s | 2,30 s |
+
+EXPLAIN ANALYZE của tìm kiếm câu hỏi chạy như `learning_app` (RLS bật, `app.tenant_id` = A, điều kiện tenant lai của interceptor ent): **Seq Scan on question_versions** đọc toàn bộ ≈ 110.000 dòng (`Rows Removed by Filter` 108.336–110.001), `search_tsv @@ …` nằm trong Filter cùng policy `content_read`/`efficacy_instrument_read`, GIN `search_tsv` không được dùng; Execution Time 1,28–3,23 s (cả truy vấn 1 dòng).
+
+Kết luận: **không đạt** mục tiêu plan (p95 ≤ 500 ms). Nguyên nhân nghi: dưới RLS, PostgreSQL chỉ đẩy điều kiện `LEAKPROOF` thành index cond, `@@` (`ts_match_vq`) không leakproof nên full-text bị lọc sau policy trên từng dòng. Việc sửa (ảnh hưởng thiết kế RLS) tách thành T042; test benchmark giữ assertion p95 làm cổng cho T042.
