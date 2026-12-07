@@ -47,12 +47,14 @@ trap cleanup EXIT
 run_gateway public 19080
 run_gateway internal 19180
 
-# Public: internal prefixes absent, player/login routes present, tenant header enforced before OIDC.
+# Public: internal prefixes absent, player/login routes present, OIDC before the tenant header
+# (openid-connect 2599 > ew-tenant-header 2500): no bearer → 401 even without X-Tenant-Id. The 400
+# TENANT_HEADER_REQUIRED path needs a real token and is covered by tests/smoke.test.mjs (F004-AC-11).
 for p in /api/v1/admin/tenants /api/v1/sis/connections /api/v1/game-admin/quests /internal/v1/x /metrics; do
   expect_no_route public 19080 GET "$p" "internal prefix on the public gateway"
 done
 expect_route public 19080 GET /api/v1/game/client-config "public client config"
-expect public 19080 GET /api/v1/game/profile "= 400" "missing X-Tenant-Id → 400 TENANT_HEADER_REQUIRED"
+expect public 19080 GET /api/v1/game/profile "= 401" "no bearer → 401 before the tenant header check (F004-AC-13)"
 expect public 19080 POST /api/v1/auth/game/login "!= 404" "login route"
 # F004 T046: routes of the rate profiles load (uri_regex rendered as route vars, ew-api-rate key_uri_segment).
 expect_route public 19080 POST /api/v1/learning/activity-attempts/x/responses "answer profile route (uri_regex)"
