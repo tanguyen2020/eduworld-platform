@@ -123,7 +123,7 @@ func (PartyDirectory) Tenant(ctx context.Context, tenant uuid.UUID) (*write.Tena
 }
 
 // Subject implements write.Directory: school, grade level and band of the student (ref.students — ADR-0095, no
-// enrollment) and the multiplayer sanctions in force at now.
+// enrollment), the multiplayer sanctions in force at now (Restricted) and the case_hold of a p1 case (Held, T043).
 func (PartyDirectory) Subject(ctx context.Context, tenant, student uuid.UUID, now time.Time) (*party.Subject, error) {
 	t, err := tx(ctx)
 	if err != nil {
@@ -136,9 +136,11 @@ func (PartyDirectory) Subject(ctx context.Context, tenant, student uuid.UUID, no
 	// tenancyguard:ok projection read under the TenantScope of the command; deleted_at mirrors the source (cleanup), ref.sanctions has none (rule 2)
 	err = t.QueryRowContext(ctx, `SELECT st.school_id, st.grade_level, st.status, st.deleted_at,
 		EXISTS (SELECT 1 FROM ref.sanctions x WHERE x.tenant_id = st.tenant_id AND x.user_id = st.student_id AND x.active
-			AND (x.until IS NULL OR x.until > $3))
-		FROM ref.students st WHERE st.student_id = $1 AND st.tenant_id = $2`, student, tenant, now).
-		Scan(&s.SchoolID, &grade, &status, &deleted, &s.Restricted)
+			AND x.sanction_type <> $4 AND (x.until IS NULL OR x.until > $3)),
+		EXISTS (SELECT 1 FROM ref.sanctions x WHERE x.tenant_id = st.tenant_id AND x.user_id = st.student_id AND x.active
+			AND x.sanction_type = $4 AND (x.until IS NULL OR x.until > $3))
+		FROM ref.students st WHERE st.student_id = $1 AND st.tenant_id = $2`, student, tenant, now, party.KindCaseHold).
+		Scan(&s.SchoolID, &grade, &status, &deleted, &s.Restricted, &s.Held)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

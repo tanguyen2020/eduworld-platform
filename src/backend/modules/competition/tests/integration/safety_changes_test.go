@@ -155,3 +155,69 @@ func TestSafetyIdentityChanges(t *testing.T) {
 	}
 	e.checkEventSchemas()
 }
+
+// T043 (F100 ← F121-AC-04, MODERATION §6.3): sanction.applied mute with reason_code case_hold (the hold of an open p1
+// case) keeps the student in its party but cancels its pending invitations (sent and received, end_reason policy) and
+// refuses every new party contact with PARTY_INVITE_NOT_ALLOWED (never says why) — as inviter, as invitee, by joining;
+// sanction.lifted of the hold (no reason_code, case_id set) clears it; a lift that overtakes its apply wins
+// (source_version).
+func TestSafetyCaseHold(t *testing.T) {
+	e := setupParty(t, popts{})
+	chat, _ := e.safety()
+	a, b := e.kidA(), e.kidA()
+	id := e.party(a, b)
+	x, y := e.kidA(), e.kidA()
+	e.friends(a, x)
+	e.friends(a, y)
+	tenant := e.tenantA
+	pending := e.invite(a, id, x, http.StatusCreated).str("invitation_id")
+	hold, caseID := uuid.New(), uuid.New()
+	applied := func(k kid, sanction uuid.UUID, version int64) {
+		e.deliver(chat.Handle, "sanction.applied", &tenant, map[string]any{"tenant_id": tenant, "sanction_id": sanction, "user_id": k.id,
+			"case_id": caseID, "sanction_type": "mute", "scope": "all", "reason_code": "case_hold", "issued_by_kind": "system",
+			"starts_at": e.clock.Now(), "until": nil, "source_version": version})
+	}
+	lifted := func(k kid, sanction uuid.UUID, version int64) {
+		e.deliver(chat.Handle, "sanction.lifted", &tenant, map[string]any{"tenant_id": tenant, "sanction_id": sanction, "user_id": k.id,
+			"case_id": caseID, "sanction_type": "mute", "lift_reason": "case_resolved", "until": nil, "lifted_at": e.clock.Now(),
+			"source_version": version})
+	}
+	applied(a, hold, 10)
+	var status, reason string
+	if err := e.su.QueryRow(`SELECT status, end_reason FROM multiplayer.party_invitations WHERE invitation_id = $1`, pending).
+		Scan(&status, &reason); err != nil || status != "cancelled" || reason != "policy" {
+		t.Fatalf("pending invitation of the held student: %s %s %v", status, reason, err)
+	}
+	if e.memberOf(a) != id {
+		t.Fatal("a case hold took the student out of its party")
+	}
+	if r := e.invite(a, id, y, http.StatusForbidden); r.code() != "PARTY_INVITE_NOT_ALLOWED" {
+		t.Fatalf("held inviter: %s", r.raw)
+	}
+	// The same event again changes nothing; then the hold is lifted and a invites again.
+	applied(a, hold, 10)
+	lifted(a, hold, 20)
+	e.invite(a, id, y, http.StatusCreated)
+	// Held invitee: the leader cannot invite x while x is held.
+	holdX := uuid.New()
+	applied(x, holdX, 30)
+	if r := e.invite(a, id, x, http.StatusForbidden); r.code() != "PARTY_INVITE_NOT_ALLOWED" {
+		t.Fatalf("held invitee: %s", r.raw)
+	}
+	lifted(x, holdX, 40)
+	// A lift delivered before its apply (redelivery order): the late apply (older source_version) does not hold x.
+	late := uuid.New()
+	lifted(x, late, 60)
+	applied(x, late, 50)
+	if n := e.count(`SELECT count(*) FROM ref.sanctions WHERE sanction_id = $1 AND NOT active`, late); n != 1 {
+		t.Fatalf("late apply re-activated the hold: %d", n)
+	}
+	// An auto_spam mute (no case) changes nothing.
+	e.deliver(chat.Handle, "sanction.applied", &tenant, map[string]any{"tenant_id": tenant, "sanction_id": uuid.New(), "user_id": b.id,
+		"case_id": nil, "sanction_type": "mute", "scope": "all", "reason_code": "auto_spam", "issued_by_kind": "system",
+		"starts_at": e.clock.Now(), "until": e.clock.Now().Add(10 * time.Minute), "source_version": 70})
+	if n := e.count(`SELECT count(*) FROM ref.sanctions WHERE user_id = $1`, b.id); n != 0 {
+		t.Fatalf("auto_spam mute projected: %d", n)
+	}
+	e.checkEventSchemas()
+}

@@ -164,3 +164,15 @@ groups:
           summary: "Gameplay chat purge is more than 2 days behind or failing"
           runbook_url: "docs/11-operations/runbooks/ChatPurgeBacklog.md"
           source: "docs/11-operations/MONITORING.md#5-alert-rules--confirmed"
+      # F120 T052: chat.membership (worker events) freezes the direct channel of a pair after user.blocked (F120-AC-15);
+      # behind, the direct channel shows open longer (the send path still refuses a blocked pair: facts Blocks).
+      - alert: ChatMembershipSyncLagHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(eduworld_chat_membership_sync_lag_seconds_bucket[10m]))) > 30
+          or on() max(eduworld_consumer_pending{consumer="chat.membership"}) > 1000
+        for: 10m
+        labels: { severity: warning, module: chat, service: worker, profile: events }
+        annotations:
+          summary: "chat.membership is behind (p95 lag above 30 s or more than 1000 pending): blocks freeze direct channels late"
+          runbook_url: "docs/11-operations/runbooks/ChatMembershipSyncLagHigh.md"
+          source: "docs/11-operations/MONITORING.md#5-alert-rules--confirmed"

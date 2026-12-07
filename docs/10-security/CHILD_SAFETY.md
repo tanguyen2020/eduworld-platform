@@ -294,6 +294,8 @@ Phát hiện đồng bộ (pipeline trước khi gửi) và cơ chế worker b�
 | Tự hại / khủng hoảng | Từ khóa liên quan tự làm hại bản thân | Bất kỳ | Không phạt người gửi; tin nhắn giữ lại; case `p1`, gọi on-call Safety Team; thông báo nhà trường ngay ([MODERATION §6.4](../03-social-multiplayer/MODERATION.md#64-thông-báo-vụ-việc-cho-nhà-trường-confirmed)) để trường liên hệ phụ huynh; hiển thị cho học sinh thông điệp hỗ trợ (vd. Tổng đài quốc gia bảo vệ trẻ em 111) |
 | Nhiều report | ≥ 3 report độc lập về cùng người trong 24h | 3 | Case `p2` |
 
+Ngưỡng của bảng (`risk_signal_thresholds`) nằm trong cấu hình phiên bản hóa của module chat (`seed/normalization/normalization.v1.json`, khóa `risk_signal_thresholds`) và được worker `chat-moderation-async` áp dụng (F121 T050, [MODERATION §4](../03-social-multiplayer/MODERATION.md#4-phân-tích-bất-đồng-bộ-anti-bullying--stepsasync_analysis)). Vì chat không có điều kiện theo khối (R15, ADR-0020), tín hiệu grooming của worker là **≥ 2 tin grooming của một người gửi trong 24 h, không xét khối của người nhận** (chặt hơn ngưỡng ban đầu) [Confirmed — owner "chốt hết", 2026-12-07].
+
 Mọi phát hiện tự động chỉ **tạo case/hạn chế tạm thời**; xử phạt kéo dài cần con người xác nhận. Từ khóa và ngưỡng nằm trong cấu hình phiên bản hóa (`moderation_rules`), review mỗi tháng để giảm false positive.
 
 ## 9. Báo cáo, leo thang và phản hồi

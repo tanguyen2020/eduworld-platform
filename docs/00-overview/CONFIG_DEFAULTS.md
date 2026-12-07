@@ -366,7 +366,7 @@ Quy ước sở hữu đã chốt cho các vùng chồng lấn: trần và giả
 |---|---|---|---|---|---|
 | `break_reminder` | 45 phút (g1_3: 30 phút); lần 2 sau 90 phút | — | platform + tenant | [Confirmed, OQ-17] | [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) |
 | `teacher_mute_max` | 24 | giờ | tenant | Không dùng (ADR-0072: không có điều khiển chat lớp của giáo viên) | [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) |
-| `risk_signal_thresholds` | bắt nạt ≥ 3/24 h; hội đồng ≥ 3 người/1 h; loại trừ ≥ 5/7 ngày; ≥ 3 report/24 h | — | platform | [Confirmed] | [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) |
+| `risk_signal_thresholds` | bắt nạt ≥ 3/24 h; hội đồng ≥ 3 người/1 h; grooming ≥ 2 tin/24 h (không xét khối, R15); loại trừ ≥ 5/7 ngày; ≥ 3 report/24 h (cấu hình: `src/backend/modules/chat/seed/normalization/normalization.v1.json`) | — | platform | [Confirmed] | [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) |
 | `evidence_context` | ±20 | tin | platform | [Confirmed] | [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) |
 | `chat_policy_cache` | 5 | phút | code | [Confirmed — Technical Architect 2026-11-16] | [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) |
 | `platform_curfew` | 21:30–06:30 giờ Việt Nam (ICT) mỗi ngày: không đăng nhập game, không tạo game session, không gửi chat; trường chỉ được mở rộng khung giới nghiêm (siết thêm), không thu hẹp; áp như nhau cho mọi học sinh | — | platform (trường siết thêm) | [Confirmed — Technical Architect 2026-11-17] (ADR-0078) | [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) §4.1 |

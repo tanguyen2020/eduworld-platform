@@ -182,3 +182,56 @@ func (l JobLock) Acquire(ctx context.Context, name string, ttl time.Duration) (b
 	}
 	return true, nil
 }
+
+// riskAdd: KEYS window; ARGV at_ms, member, window_ms, ttl_ms → members within [at-window, at]. ZADD GT keeps the newest
+// time of a member (a sender in the pile-on window) and never lowers it on a redelivery.
+var riskAdd = valkey.NewLuaScript(`
+local at = tonumber(ARGV[1])
+local cur = redis.call('ZSCORE', KEYS[1], ARGV[2])
+if (not cur) or tonumber(cur) < at then redis.call('ZADD', KEYS[1], at, ARGV[2]) end
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, at - tonumber(ARGV[3]) - 1)
+redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[4]))
+return redis.call('ZCOUNT', KEYS[1], at - tonumber(ARGV[3]), at)`)
+
+// RiskWindows implements port.RiskWindows on ew:chat:risk:<tenant>:<window> and ew:chat:risk:<tenant>:<signal>:<subject>:sig
+// (chat-moderation-async, MODERATION §4: TTL 24 h or the window when longer). Members are ids only (R14).
+type RiskWindows struct{ C valkey.Client }
+
+var _ port.RiskWindows = RiskWindows{}
+
+// RiskTTL is the minimum lifetime of a risk window (MODERATION §4).
+const RiskTTL = 24 * time.Hour
+
+func riskKey(key string) string { return "ew:chat:risk:" + key }
+
+// Add implements port.RiskWindows.
+func (r RiskWindows) Add(ctx context.Context, key, member string, at time.Time, window time.Duration) (int, error) {
+	ttl := max(window, RiskTTL) + time.Hour
+	n, err := riskAdd.Exec(ctx, r.C, []string{riskKey(key)}, []string{strconv.FormatInt(at.UnixMilli(), 10), member,
+		strconv.FormatInt(window.Milliseconds(), 10), strconv.FormatInt(ttl.Milliseconds(), 10)}).AsInt64()
+	if err != nil {
+		return 0, unavailable(err)
+	}
+	return int(n), nil
+}
+
+// Holder implements port.RiskWindows.
+func (r RiskWindows) Holder(ctx context.Context, key string) (string, error) {
+	v, err := r.C.Do(ctx, r.C.B().Get().Key(riskKey(key+":sig")).Build()).ToString()
+	if err != nil {
+		if valkey.IsValkeyNil(err) {
+			return "", nil
+		}
+		return "", unavailable(err)
+	}
+	return v, nil
+}
+
+// Hold implements port.RiskWindows (SET NX: the first message keeps the signal).
+func (r RiskWindows) Hold(ctx context.Context, key, message string, ttl time.Duration) error {
+	err := r.C.Do(ctx, r.C.B().Set().Key(riskKey(key+":sig")).Value(message).Nx().Px(max(ttl, time.Second)).Build()).Error()
+	if err != nil && !valkey.IsValkeyNil(err) {
+		return unavailable(err)
+	}
+	return nil
+}

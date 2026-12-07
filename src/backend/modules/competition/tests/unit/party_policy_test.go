@@ -48,6 +48,9 @@ func TestInviteCheck(t *testing.T) {
 		{"unknown invitee", func(c *party.InviteCheck) { c.Invitee.Active = false }, party.RuleTenant},
 		{"blocked", func(c *party.InviteCheck) { c.Blocked = true }, party.ErrInviteNotAllowed.Error()},
 		{"sanction", func(c *party.InviteCheck) { c.Invitee.Restricted = true }, party.RuleSanction},
+		// T043: the case_hold of a p1 case (MODERATION §6.3) — no new invitation either way, the reason never shown.
+		{"invitee on case hold", func(c *party.InviteCheck) { c.Invitee.Held = true }, party.ErrInviteNotAllowed.Error()},
+		{"inviter on case hold", func(c *party.InviteCheck) { c.Inviter.Held = true }, party.ErrInviteNotAllowed.Error()},
 		{"other school", func(c *party.InviteCheck) { c.Invitee.SchoolID = school2 }, party.RuleSchool},
 		{"other school, unit cross-school", func(c *party.InviteCheck) { c.Invitee.SchoolID = school2; c.Scope.CrossSchool = true }, ""},
 		{"grade band", func(c *party.InviteCheck) { c.Invitee.Grade, c.Invitee.Band = 8, "g8_9" }, party.RuleGradeBand},
@@ -281,5 +284,40 @@ func TestPartyLegacyValues(t *testing.T) {
 	p.Legacy()
 	if p.Type != party.TypeStudyParty || p.Visibility != party.VisibilityPrivate {
 		t.Fatalf("legacy: %+v", p)
+	}
+}
+
+// T043 (F121 hold, MODERATION §6.3): an invitee on case_hold cannot accept a pending invitation nor join; a hold alone never
+// takes a member out (only restrict_multiplayer / account_lock do) nor stops the creation of a party.
+func TestCaseHoldAcceptCheck(t *testing.T) {
+	now := time.Now()
+	school := uuid.New()
+	leader := subj(school, 6)
+	p, err := party.New(uuid.New(), uuid.New(), school, leader.ID, party.TypeFriend, "g6_7", "Nhóm", party.Settings{}, 4, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chk := party.InviteCheck{Party: p, Inviter: leader, Invitee: subj(school, 6), Friends: true, Rules: party.PlatformRules("g6_7", party.MaxMembers)}
+	if err := chk.AcceptCheck(); err != nil {
+		t.Fatalf("accept: %v", err)
+	}
+	chk.Invitee.Held = true
+	if !errors.Is(chk.AcceptCheck(), party.ErrInviteNotAllowed) {
+		t.Fatal("held invitee accepted an invitation")
+	}
+	// No new party contact by a join either (friends visibility), with the same non-revealing answer.
+	p.Visibility = party.VisibilityFriends
+	join := party.JoinCheck{Party: p, Leader: leader, Joiner: subj(school, 6), FriendOfLeader: true, Rules: party.PlatformRules("g6_7", party.MaxMembers)}
+	if err := join.Evaluate(); err != nil {
+		t.Fatalf("join: %v", err)
+	}
+	join.Joiner.Held = true
+	if !errors.Is(join.Evaluate(), party.ErrInviteNotAllowed) {
+		t.Fatal("held student joined a party")
+	}
+	held := leader
+	held.Held = true
+	if err := party.CheckCreate(party.PlatformRules("g6_7", party.MaxMembers), held, party.TypeFriend, 4); err != nil {
+		t.Fatalf("a hold alone refused createParty: %v", err)
 	}
 }

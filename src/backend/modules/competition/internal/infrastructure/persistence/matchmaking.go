@@ -57,7 +57,8 @@ func (Matchmaking) ActiveConfig(ctx context.Context, at time.Time) (mm.Config, e
 
 // Players implements write.MatchRepository and read.MatchmakingReader: grade, school, status of the student and
 // the restrictions in force at now — competition_restrictions (abandon_penalty, restrict_competition) and the
-// multiplayer sanctions of ref.sanctions — plus the allowed hours of its school (H5).
+// multiplayer sanctions of ref.sanctions (not the case_hold kind: a hold only stops new party contacts, T043) — plus
+// the allowed hours of its school (H5).
 func (Matchmaking) Players(ctx context.Context, tenant uuid.UUID, ids []uuid.UUID, now time.Time) (map[uuid.UUID]mm.Player, error) {
 	out := map[uuid.UUID]mm.Player{}
 	if len(ids) == 0 {
@@ -70,7 +71,7 @@ func (Matchmaking) Players(ctx context.Context, tenant uuid.UUID, ids []uuid.UUI
 	// tenancyguard:ok projection read under the TenantScope; ref.students.deleted_at mirrors the source (cleanup), ref.sanctions and ref.schools have none (rule 2); competition_restrictions filtered on deleted_at
 	rows, err := t.QueryContext(ctx, `SELECT st.student_id, st.school_id, st.grade_level, st.status, st.deleted_at,
 		EXISTS (SELECT 1 FROM ref.sanctions x WHERE x.tenant_id = st.tenant_id AND x.user_id = st.student_id AND x.active
-			AND (x.until IS NULL OR x.until > $3))
+			AND x.sanction_type <> 'case_hold' AND (x.until IS NULL OR x.until > $3))
 		OR EXISTS (SELECT 1 FROM competition.competition_restrictions r WHERE r.tenant_id = st.tenant_id AND r.student_id = st.student_id
 			AND r.deleted_at IS NULL AND r.starts_at <= $3 AND r.ends_at > $3),
 		(SELECT sc.settings_subset FROM ref.schools sc WHERE sc.tenant_id = st.tenant_id AND sc.school_id = st.school_id)

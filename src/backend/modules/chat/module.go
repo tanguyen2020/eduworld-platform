@@ -23,6 +23,7 @@ import (
 	chatconfig "github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/infrastructure/config"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/infrastructure/emoji"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/infrastructure/moderation"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/infrastructure/moderationcfg"
 	chatmodules "github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/infrastructure/modules"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/infrastructure/natsstream"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/infrastructure/observability"
@@ -37,6 +38,7 @@ import (
 	chatfacade "github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/presentation/facade"
 	chathttp "github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/presentation/http"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/presentation/job"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/presentation/moderationasync"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/presentation/natscmd"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/presentation/persister"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/chat/internal/presentation/subscriber"
@@ -416,6 +418,31 @@ func Register(r *module.Registry) (*Module, error) {
 		}
 		return w.Run(ctx)
 	})
+	// chat-moderation-async (worker-chat, also worker all; F121 T050, MODERATION §4): the durable "moderation" of
+	// CHAT_MESSAGES analyses every acked message on the engine and catalogue of the send path and opens the cases of the
+	// risk signals (risk_signal_thresholds, CHILD_SAFETY §8). Refuses to start without the thresholds (never a default).
+	thresholds, err := moderationcfg.RiskThresholds()
+	if err != nil {
+		return nil, fmt.Errorf("chat: %w", err)
+	}
+	observability.RegisterAsync(r.Metrics())
+	analysis := command.AsyncAnalysis{Switches: pipe.Switches, Catalogs: pipe.Catalogs, Engine: pipe.Validator.Engine,
+		Channels: facts, Windows: cache.RiskWindows{C: vk}, Cases: safetyCmd, Thresholds: thresholds, Metrics: observability.Async{}}
+	r.Background(Name, module.KindConsumer, moderationasync.Name, runsChat, func(ctx context.Context) error {
+		js, err := r.JetStream()
+		if err != nil {
+			return err
+		}
+		if err := natsstream.EnsureStream(ctx, js, stream); err != nil {
+			return err
+		}
+		w, err := moderationasync.New(ctx, moderationasync.Options{JS: js, Analyzer: analysis, DB: core.App, Wait: chatCfg.PersisterWait,
+			MaxDeliver: chatCfg.MaxDeliver, AckWait: chatCfg.AckWait, Stream: stream, Count: observability.Async{}.Analyzed})
+		if err != nil {
+			return err
+		}
+		return w.Run(ctx)
+	})
 	observability.RegisterGameplay(r.Metrics())
 	// gameplay-chat-purge + chat-partition-maintainer (worker-chat, also worker all; ADR-0033, F117 US4): the ONLY physical
 	// delete of the platform, on the pool of the role chat_purger (EW_DB_CHAT_PURGER_DSN / _URL_FILE), never in another
@@ -461,7 +488,7 @@ func Register(r *module.Registry) (*Module, error) {
 	})
 	// chat.membership (F120-AC-15): user.blocked / user.unblocked freeze / reopen the direct channel of the pair.
 	r.Consumer(messagingMembership, func(js jetstream.JetStream) outbox.ConsumerOptions {
-		return consumer.MembershipOptions(consumer.Membership{H: persistentCmd}, core.UoW, core.App, js)
+		return consumer.MembershipOptions(consumer.Membership{H: persistentCmd, Lag: observability.Persistent{}.MembershipLag}, core.UoW, core.App, js)
 	})
 	// chat.club_goals_* (F120-AC-21): verified learning/game events count the weekly club goals.
 	goals := consumer.ClubGoals{H: clubCmd, Loc: chatCfg.CurfewLocation}

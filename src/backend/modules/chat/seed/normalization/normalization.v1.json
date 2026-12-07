@@ -29,5 +29,11 @@
   "address_keywords": ["số nhà", "đường", "phường", "quận", "huyện", "hẻm", "ngõ", "ngách", "thôn", "xóm", "khu phố", "chung cư"],
   "meetup_phrases": ["gặp ở", "gặp nhau ở", "gặp ngoài", "hẹn gặp", "ra gặp", "nhà mình ở", "nhà tớ ở", "nhà bạn ở đâu",
     "mấy giờ ra", "đi chơi riêng", "meet me at", "where do you live", "my address"],
-  "bullying_targets": ["mày", "bạn", "cậu", "thằng", "con", "mi", "you", "u"]
+  "bullying_targets": ["mày", "bạn", "cậu", "thằng", "con", "mi", "you", "u"],
+  "risk_signal_thresholds": {
+    "description": "risk_signal_thresholds (CONFIG_DEFAULTS, owner CHILD_SAFETY §8) of chat-moderation-async (F121 T050): counts within sliding windows; no grade anywhere (R15).",
+    "bullying_repeat": { "count": 3, "window_seconds": 86400 },
+    "bullying_gang": { "senders": 3, "window_seconds": 3600 },
+    "grooming": { "count": 2, "window_seconds": 86400 }
+  }
 }

@@ -17,7 +17,14 @@ type Subject struct {
 	Band       string // grade band (g1_3…); "" when the grade is unknown
 	Active     bool   // projected, active, not cleaned up
 	Restricted bool   // restrict_multiplayer (or account_lock) in force
+	// Held: the case_hold of an open p1 case (sanction mute reason_code case_hold, MODERATION §6.3): no new party
+	// contact (invite, be invited, accept, join) until sanction.lifted; the member stays in its party.
+	Held bool
 }
+
+// KindCaseHold is the kind under which ref.sanctions keeps the case_hold of a p1 case (sanction mute, reason_code
+// case_hold — owner F121): Subject.Held, never Subject.Restricted.
+const KindCaseHold = "case_hold"
 
 // BandOf is the grade band of a grade level (g1_3, g4_5, g6_7, g8_9).
 func BandOf(grade int) string {
@@ -145,7 +152,7 @@ func (c InviteCheck) Evaluate() error {
 	if !c.Invitee.Active {
 		return PolicyError{Rule: RuleTenant}
 	}
-	if c.Blocked {
+	if c.Blocked || c.Invitee.Held || c.Inviter.Held { // never says why (a hold is not shown to anyone)
 		return ErrInviteNotAllowed
 	}
 	if c.Invitee.Restricted || c.Inviter.Restricted {
@@ -169,7 +176,7 @@ func (c InviteCheck) AcceptCheck() error {
 	if !c.Party.Active() {
 		return ErrDisbanded
 	}
-	if c.Blocked {
+	if c.Blocked || c.Invitee.Held {
 		return ErrInviteNotAllowed
 	}
 	if c.Invitee.Restricted {
@@ -211,7 +218,7 @@ func (c JoinCheck) Evaluate() error {
 	if c.Joiner.Restricted {
 		return PolicyError{Rule: RuleSanction}
 	}
-	if c.Blocked {
+	if c.Blocked || c.Joiner.Held {
 		return ErrInviteNotAllowed
 	}
 	switch c.Party.Visibility {

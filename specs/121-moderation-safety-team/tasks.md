@@ -120,7 +120,7 @@
 
 ## Việc nhận (owner chốt 2026-11-21)
 
-- [ ] T050 Worker `chat-moderation-async` (profile `worker-chat`) thuộc F121 theo Clarifications F116 (bước `async_analysis`): tiêu thụ tin đã ack khi bước `async_analysis` bật, chạy phân tích bất đồng bộ trên cùng engine/danh mục của F116, mở case qua `OpenCaseFromSignal` (p2 `async_analysis`, p1 nếu category p1); không lưu/ghi log nội dung (R14), idempotent theo `message_id` — kiểm: `make test-integration MOD=chat` — cỡ M
+- [x] T050 Worker `chat-moderation-async` (profile `worker-chat`) thuộc F121 theo Clarifications F116 (bước `async_analysis`): tiêu thụ tin đã ack khi bước `async_analysis` bật, chạy phân tích bất đồng bộ trên cùng engine/danh mục của F116, mở case qua `OpenCaseFromSignal` (p2 `async_analysis`, p1 nếu category p1); không lưu/ghi log nội dung (R14), idempotent theo `message_id` — kiểm: `make test-integration MOD=chat` — cỡ M — **xong 2026-12-07**: `internal/presentation/moderationasync` (durable `moderation`, DLQ `ew.dlq.chat.moderation`), `command.AsyncAnalysis`, `domain/moderation/risk`, cửa sổ `cache.RiskWindows`, ngưỡng `risk_signal_thresholds` trong `seed/normalization`; bằng chứng: unit `TestAsyncBullyingRepeat`, `TestAsyncBullyingGang`, `TestAsyncSwitchOffKeepsGroomingAndSelfHarm`, `TestRiskThresholdsConfig`; integration `TestModerationAsyncWorker` (JetStream + Valkey + PostgreSQL thật) PASS. Chưa làm (ghi ở MODERATION §4): tín hiệu loại trừ (kick party), hạn chế tạm channel khi hội đồng.
 
 ## Dependencies & Execution Order
 

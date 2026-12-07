@@ -6,10 +6,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/application/command"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/domain/hub"
@@ -189,8 +191,15 @@ func (f *fakeSafety) Blocked(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (
 	f.calls = append(f.calls, "blocked")
 	return true, nil
 }
-func (f *fakeSafety) Sanction(_ context.Context, _, _, _ uuid.UUID, typ string, _ *time.Time, active bool, _ int64) (bool, error) {
-	f.calls = append(f.calls, map[bool]string{true: "sanction+", false: "sanction-"}[active]+typ)
+func (f *fakeSafety) Sanction(_ context.Context, c command.SanctionChange) (bool, error) {
+	call := map[bool]string{true: "sanction+", false: "sanction-"}[c.Active] + c.Type
+	if c.Reason != "" {
+		call += "/" + c.Reason
+	}
+	if c.CaseLinked {
+		call += "/case"
+	}
+	f.calls = append(f.calls, call)
 	return true, nil
 }
 func (f *fakeSafety) StudentSynced(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, string) (bool, error) {
@@ -237,7 +246,7 @@ func TestPartySafetyConsumers(t *testing.T) {
 	tenant := uuid.New()
 	sanction := `{"sanction_id":"` + uuid.NewString() + `","user_id":"` + uuid.NewString() + `","tenant_id":"` + tenant.String() +
 		`","case_id":"` + uuid.NewString() + `","sanction_type":"restrict_multiplayer","until":"2026-11-28T03:00:00Z"}`
-	for typ, want := range map[string]string{"sanction.applied": "sanction+restrict_multiplayer", "sanction.lifted": "sanction-restrict_multiplayer"} {
+	for typ, want := range map[string]string{"sanction.applied": "sanction+restrict_multiplayer/case", "sanction.lifted": "sanction-restrict_multiplayer/case"} {
 		s.calls = nil
 		e := outbox.Envelope{EventID: uuid.New(), EventType: typ, OccurredAt: time.Now(), TenantID: &tenant, Payload: json.RawMessage(sanction)}
 		if err := chat.Handle(context.Background(), e); err != nil || len(s.calls) != 1 || s.calls[0] != want {
@@ -283,5 +292,75 @@ func TestIdentityProjectionWithoutClasses(t *testing.T) {
 	}
 	if len(refs.calls) != 0 {
 		t.Fatalf("reached the projection: %v", refs.calls)
+	}
+}
+
+// T043 (F100 ← F121): competition.party_safety_chat reads reason_code of sanction.applied — the fixtures below are first
+// validated against the payload schemas of the owner (specs/events/payloads/chat/sanction.*.v1.schema.json, EVENT_DESIGN
+// §4.9): the schema examples, the case_hold of a p1 case (mute, scope all, no end, case_id) and its lift.
+func TestPartySafetyCaseHold(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..", "..", "..", "specs", "events", "payloads", "chat")
+	c := jsonschema.NewCompiler()
+	c.AssertFormat()
+	schemas := map[string]*jsonschema.Schema{}
+	for _, ev := range []string{"sanction.applied", "sanction.lifted"} {
+		sch, err := c.Compile(filepath.Join(root, ev+".v1.schema.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		schemas[ev] = sch
+	}
+	tenant, user, sanction, caseID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	hold := map[string]any{"tenant_id": tenant, "sanction_id": sanction, "user_id": user, "case_id": caseID, "sanction_type": "mute",
+		"scope": "all", "channel_id": nil, "reason_code": "case_hold", "issued_by_kind": "system", "issued_by": nil,
+		"starts_at": "2026-12-07T08:30:12.345Z", "until": nil, "source_version": 1765096212345000}
+	lift := map[string]any{"tenant_id": tenant, "sanction_id": sanction, "user_id": user, "case_id": caseID, "sanction_type": "mute",
+		"lift_reason": "case_resolved", "until": nil, "lifted_at": "2026-12-07T09:30:00.000Z", "source_version": 1765099800000000}
+	spam := map[string]any{"tenant_id": tenant, "sanction_id": uuid.New(), "user_id": user, "case_id": nil, "sanction_type": "mute",
+		"scope": "all", "reason_code": "auto_spam", "issued_by_kind": "system", "starts_at": "2026-12-07T08:30:12.345Z",
+		"until": "2026-12-07T08:40:12.345Z", "source_version": 1765096212345001}
+	ex, _ := example(t, "chat", "sanction.applied")
+	exLift, _ := example(t, "chat", "sanction.lifted")
+	s := &fakeSafety{}
+	h := consumer.PartySafetyChat{S: s}
+	for _, tc := range []struct {
+		event   string
+		payload any
+		want    string
+	}{
+		{"sanction.applied", ex, "sanction+restrict_multiplayer/moderation/case"},
+		{"sanction.lifted", exLift, "sanction-restrict_multiplayer/case"},
+		{"sanction.applied", hold, "sanction+mute/case_hold/case"},
+		{"sanction.lifted", lift, "sanction-mute/case"},
+		{"sanction.applied", spam, "sanction+mute/auto_spam"},
+	} {
+		b, err := json.Marshal(tc.payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc any
+		if err := json.Unmarshal(b, &doc); err != nil {
+			t.Fatal(err)
+		}
+		if err := schemas[tc.event].Validate(doc); err != nil {
+			t.Fatalf("%s fixture breaks the owner schema: %v", tc.event, err)
+		}
+		var p struct {
+			TenantID uuid.UUID `json:"tenant_id"`
+		}
+		_ = json.Unmarshal(b, &p)
+		s.calls = nil
+		e := outbox.Envelope{EventID: uuid.New(), EventType: tc.event, OccurredAt: time.Now(), TenantID: &p.TenantID, Payload: b}
+		if err := h.Handle(context.Background(), e); err != nil || len(s.calls) != 1 || s.calls[0] != tc.want {
+			t.Errorf("%s: %v %v, want %s", tc.event, err, s.calls, tc.want)
+		}
+	}
+	// A reason_code longer than the schema allows goes to the DLQ at once.
+	bad := map[string]any{"tenant_id": tenant, "sanction_id": uuid.New(), "user_id": user, "sanction_type": "mute",
+		"reason_code": strings.Repeat("x", 65)}
+	b, _ := json.Marshal(bad)
+	e := outbox.Envelope{EventID: uuid.New(), EventType: "sanction.applied", OccurredAt: time.Now(), TenantID: &tenant, Payload: b}
+	if err := h.Handle(context.Background(), e); err == nil || !errors.Is(err, outbox.ErrPermanent) {
+		t.Fatalf("long reason_code: %v", err)
 	}
 }

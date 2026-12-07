@@ -86,6 +86,10 @@ Nguyên tắc:
 | | `eduworld_chat_filter_duration_seconds` | Histogram | `stage` (sanctions/catalog/spam/evaluate/total — `total` = cả pipeline đồng bộ, `moderation_pipeline_latency`) | module chat |
 | | `eduworld_chat_send_latency_seconds` | Histogram | `channel_type` | module chat — nhận lệnh → `chat.message.acked` (gồm kiểm duyệt + JetStream ack, ADR-0035) |
 | | `eduworld_chat_persist_lag_seconds` | Histogram | — | `chat-persister` (profile `worker-chat`) — publish JetStream → commit PostgreSQL |
+| | `eduworld_chat_membership_sync_lag_seconds` | Histogram | — | consumer `chat.membership` (profile `worker-events`) — `occurred_at` của `user.blocked`/`user.unblocked` → đóng băng/mở lại channel `direct` (F120 T052) |
+| | `eduworld_chat_async_analysis_total` | Counter | `result` (`analyzed`/`skipped`/`retry`/`dead_letter`) | `chat-moderation-async` (profile `worker-chat`, F121 T050) — mỗi tin đã ack được phân tích bất đồng bộ |
+| | `eduworld_chat_async_signals_total` | Counter | `signal` (`bullying_repeat`/`bullying_gang`/`grooming`/`self_harm`) | `chat-moderation-async` — tín hiệu vượt ngưỡng CHILD_SAFETY §8 → `OpenCaseFromSignal` |
+| | `eduworld_chat_async_analysis_lag_seconds` | Histogram | — | `chat-moderation-async` — `created_at` của tin → phân tích xong |
 | | `eduworld_chat_jetstream_publish_errors_total` | Counter | `reason` (timeout/no_responders/other) | module chat |
 | | `eduworld_chat_events_total` | Counter | `event` (edit/recall/forward/reaction/pin) | module chat |
 | | `eduworld_chat_seq_gaps_total` | Counter | `channel_type` | client telemetry `chat_seq_gap` (`gap_count`) → module game ([GAME_ANALYTICS §3.2](GAME_ANALYTICS.md#32-nguồn-client-telemetry-post-apiv1gametelemetry)) |
@@ -302,6 +306,7 @@ Ngưỡng được hiệu chỉnh sau load test và 2 tuần pilot. "Giờ học
 | `StudentCleanupJobFailed` | Job lỗi hoặc không chạy thành công > 48 h | Warning | Kiểm tra `worker-jobs` |
 | `ChatJetStreamUnavailable` | `rate(eduworld_chat_jetstream_publish_errors_total[5m]) > 0.05 * rate(eduworld_chat_messages_total[5m])` trong 5' hoặc NATS cluster mất quorum — đo bằng `max(gnatsd_varz_routes{job="nats"}) < 1` trong 5': stack chỉ có **một** `nats-exporter` (job `nats`) scrape `nats-1`, nên `up{job="nats"}` là một target, không nói gì về cụm; `nats-1` không còn route tới node nào = cụm của nó ≤ 1 node, stream R3 mất quorum. `nats-1` chết (series vắng) không bắn vì `nats-2` + `nats-3` vẫn đủ quorum; `nats-1` + một node khác chết do vế lỗi publish bắt, mất cả cụm do `NatsClusterDown` | Critical | Chat không gửi được (`CHAT_TEMPORARILY_UNAVAILABLE`); kiểm tra NATS cluster |
 | `ChatPersistLagHigh` | `histogram_quantile(0.95, eduworld_chat_persist_lag_seconds) > 5` trong 10' hoặc `nats_consumer_num_pending{consumer="persister"} > 10000` | Warning | Kiểm tra `chat-persister`, PostgreSQL; JetStream giữ 72 h nên còn thời gian xử lý |
+| `ChatMembershipSyncLagHigh` | `histogram_quantile(0.95, eduworld_chat_membership_sync_lag_seconds) > 30` trong 10' hoặc `eduworld_consumer_pending{consumer="chat.membership"} > 1000` trong 10' (F120 T052) [Confirmed — owner "chốt hết", 2026-12-07] | Warning | Kiểm tra `worker-events`, PostgreSQL, `DLQ_CHAT`; đường gửi vẫn từ chối cặp đã chặn |
 | `ChatDLQNotEmpty` | `nats_stream_total_messages{stream="DLQ_CHAT"} > 0` | Warning | Xem message lỗi, sửa và replay |
 | `ChatSendLatencyHigh` | p95 `eduworld_chat_send_latency_seconds` > 0,3 s trong 10' | Warning | NFR-PERF-003 |
 | `ChatPurgeBacklog` | `eduworld_chat_purge_backlog_oldest_seconds` > 2 ngày hoặc `eduworld_chat_purge_failures_total` tăng | Warning | Kiểm tra job `gameplay-chat-purge`, case mở đang hoãn purge (ADR-0033) |

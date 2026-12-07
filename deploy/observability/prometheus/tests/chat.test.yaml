@@ -441,3 +441,52 @@ tests:
               summary: Gameplay chat purge is more than 2 days behind or failing
               runbook_url: docs/11-operations/runbooks/ChatPurgeBacklog.md
               source: docs/11-operations/MONITORING.md#5-alert-rules--confirmed
+  # F120 T052: p95 lag of chat.membership above 30 s for 10 minutes, or its backlog above 1000.
+  - name: ChatMembershipSyncLagHigh
+    interval: 1m
+    input_series:
+      - series: eduworld_chat_membership_sync_lag_seconds_bucket{le="30"}
+        values: 0+10x30 300x40
+      - series: eduworld_chat_membership_sync_lag_seconds_bucket{le="60"}
+        values: 0+10x70
+      - series: eduworld_chat_membership_sync_lag_seconds_bucket{le="+Inf"}
+        values: 0+10x70
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ChatMembershipSyncLagHigh
+        exp_alerts: []
+      - eval_time: 55m
+        alertname: ChatMembershipSyncLagHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              module: chat
+              service: worker
+              profile: events
+            exp_annotations:
+              summary: "chat.membership is behind (p95 lag above 30 s or more than 1000 pending): blocks freeze direct channels late"
+              runbook_url: docs/11-operations/runbooks/ChatMembershipSyncLagHigh.md
+              source: docs/11-operations/MONITORING.md#5-alert-rules--confirmed
+  - name: ChatMembershipSyncLagHigh backlog
+    interval: 1m
+    input_series:
+      - series: eduworld_consumer_pending{module="chat",consumer="chat.membership"}
+        values: 10x15 5000x20
+      - series: eduworld_consumer_pending{module="chat",consumer="chat.notify_assignment"}
+        values: 9000x35
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: ChatMembershipSyncLagHigh
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: ChatMembershipSyncLagHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              module: chat
+              service: worker
+              profile: events
+            exp_annotations:
+              summary: "chat.membership is behind (p95 lag above 30 s or more than 1000 pending): blocks freeze direct channels late"
+              runbook_url: docs/11-operations/runbooks/ChatMembershipSyncLagHigh.md
+              source: docs/11-operations/MONITORING.md#5-alert-rules--confirmed

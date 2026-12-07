@@ -426,6 +426,17 @@ func (h Parties) RemoveByPolicy(ctx context.Context, tenant, student uuid.UUID, 
 	return changed, h.after(ctx, fx)
 }
 
+// CancelPendingOf cancels the pending invitations sent or received by student (end_reason policy), without taking it
+// out of its party: the case_hold of a p1 case (T043, MODERATION §6.3).
+func (h Parties) CancelPendingOf(ctx context.Context, tenant, student uuid.UUID) (bool, error) {
+	fx := &effects{}
+	if err := h.endPending(ctx, fx, tenant, write.PendingFilter{Student: &student}, party.InvitationCancelled, party.EndPolicy, nil,
+		h.now()); err != nil {
+		return false, err
+	}
+	return len(fx.pushes) > 0, h.after(ctx, fx)
+}
+
 // CancelBetween cancels the pending invitations between two students who blocked each other (F100-AC-25).
 func (h Parties) CancelBetween(ctx context.Context, tenant, a, b uuid.UUID) (bool, error) {
 	fx := &effects{}

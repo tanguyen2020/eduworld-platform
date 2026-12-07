@@ -307,7 +307,7 @@ func TestWorkerProfilesRegisterRelaysConsumersAndJobs(t *testing.T) {
 }
 
 // Profile chat loads module chat only: no identity, learning or game entry point is declared; it runs chat-persister
-// (F115 T003), persister-evt of the message changes (F118), the jobs of the role chat_purger: gameplay-chat-purge and
+// (F115 T003), persister-evt of the message changes (F118), chat-moderation-async (F121 T050), the jobs of the role chat_purger: gameplay-chat-purge and
 // chat-partition-maintainer (F117, ADR-0033), and persistent-chat-retention (F120 US6, role chat_app).
 func TestWorkerChatProfileLoadsChatOnly(t *testing.T) {
 	r := registry(t, "worker", "chat")
@@ -320,15 +320,16 @@ func TestWorkerChatProfileLoadsChatOnly(t *testing.T) {
 			continue
 		}
 		active++
-		ok := d.Module == "chat" && ((d.Kind == module.KindConsumer && (d.Name == "chat.persister" || d.Name == "chat.persister_evt")) ||
+		ok := d.Module == "chat" && ((d.Kind == module.KindConsumer && (d.Name == "chat.persister" || d.Name == "chat.persister_evt" ||
+			d.Name == "chat.moderation_async")) ||
 			(d.Kind == module.KindJob && (d.Name == "chat.gameplay-chat-purge" || d.Name == "chat.chat-partition-maintainer" ||
 				d.Name == "chat.persistent-chat-retention")))
 		if !ok {
 			t.Errorf("profile chat runs %s %s", d.Kind, d.Name)
 		}
 	}
-	if active != 5 || len(r.Workers()) != 5 {
-		t.Errorf("profile chat: %d active declarations, %d workers (want chat.persister, chat.persister_evt, the two purger jobs + persistent-chat-retention)", active, len(r.Workers()))
+	if active != 6 || len(r.Workers()) != 6 {
+		t.Errorf("profile chat: %d active declarations, %d workers (want chat.persister, chat.persister_evt, chat.moderation_async, the two purger jobs + persistent-chat-retention)", active, len(r.Workers()))
 	}
 }
 

@@ -100,7 +100,7 @@ Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Cl
 
 ## Nhận từ F121 (owner chốt 2026-11-21)
 
-- [ ] T043 Consumer `competition.party_safety_chat` xử lý `sanction.applied`/`sanction.lifted` có `reason_code = case_hold` (hold tạm khi case p1 mở): người bị hold không gửi được lời mời party mới và không được mời; gỡ khi `sanction.lifted`; fixture test contract competition validate theo `specs/events/payloads/chat/sanction.*.v1.schema.json` (EVENT_DESIGN §4.9: `sanction_type`, `until`, `reason_code`) — kiểm: `make test-integration MOD=competition`, `make test-contract` — cỡ S
+- [x] T043 Consumer `competition.party_safety_chat` xử lý `sanction.applied`/`sanction.lifted` có `reason_code = case_hold` (hold tạm khi case p1 mở): người bị hold không gửi được lời mời party mới và không được mời; gỡ khi `sanction.lifted`; fixture test contract competition validate theo `specs/events/payloads/chat/sanction.*.v1.schema.json` (EVENT_DESIGN §4.9: `sanction_type`, `until`, `reason_code`) — kiểm: `make test-integration MOD=competition`, `make test-contract` — cỡ S — **xong 2026-12-07** (PARTY_SYSTEM §8 R13): `Subject.Held` (projection loại `case_hold`), lời mời đang chờ hủy `policy`, mời/được mời/chấp nhận/tham gia → `PARTY_INVITE_NOT_ALLOWED`, ghép trận không đổi; bằng chứng: unit `TestInviteCheck` (2 ca hold), `TestCaseHoldAcceptCheck`; contract `TestPartySafetyCaseHold` (fixture validate theo `sanction.applied/lifted.v1`); integration `TestSafetyCaseHold` PASS
 
 ## ADR-0095 — bỏ khái niệm lớp (WP-C1, 2026-11-21)
 

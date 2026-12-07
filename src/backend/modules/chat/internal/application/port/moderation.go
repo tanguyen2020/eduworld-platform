@@ -98,3 +98,22 @@ type ModerationMetrics interface {
 type JobLock interface {
 	Acquire(ctx context.Context, name string, ttl time.Duration) (bool, error)
 }
+
+// RiskWindows are the sliding windows of chat-moderation-async (Valkey, TTL ≥ the window; MODERATION §4): members are
+// message or sender ids, scores the message time, so a redelivered message never counts twice (idempotent by
+// message_id). No content is kept. key is opaque to the adapter (built by the use case, tenant first).
+type RiskWindows interface {
+	// Add records member at at in the window key and returns the members within [at-window, at].
+	Add(ctx context.Context, key, member string, at time.Time, window time.Duration) (int, error)
+	// Holder returns the message holding the signal key ("" when none) and Hold records it for ttl when free (a signal
+	// fires once per window and subject; the message that fired keeps it on redelivery).
+	Holder(ctx context.Context, key string) (string, error)
+	Hold(ctx context.Context, key, message string, ttl time.Duration) error
+}
+
+// AsyncMetrics are the metrics of chat-moderation-async (no tenant, no user label).
+type AsyncMetrics interface {
+	Analyzed(result string)
+	Signal(signal string)
+	Lag(d time.Duration)
+}

@@ -21,8 +21,13 @@ type DirectFreezer interface {
 
 // Membership is the consumer chat.membership (F120-AC-15, AC-04): user.blocked freezes the direct channel of the pair,
 // user.unblocked reopens it when both are still friends. A redelivered event changes nothing (processed_events + the
-// status transition).
-type Membership struct{ H DirectFreezer }
+// status transition). Lag observes occurred_at → applied of each event handled without error (metric
+// eduworld_chat_membership_sync_lag_seconds, F120 T052); nil: none.
+type Membership struct {
+	H   DirectFreezer
+	Lag func(time.Duration)
+	Now func() time.Time
+}
 
 // MembershipOptions returns its options (EVT_CHAT, events of module chat itself).
 func MembershipOptions(h Membership, uow *entx.UnitOfWork, dlq *sql.DB, js jetstream.JetStream) outbox.ConsumerOptions {
@@ -47,8 +52,17 @@ func (c Membership) Handle(ctx context.Context, e outbox.Envelope) error {
 	if p.TenantID != tenant || p.BlockerID == uuid.Nil || p.BlockedID == uuid.Nil || p.BlockerID == p.BlockedID {
 		return outbox.Permanent(invalid(e.EventType, "tenant_id/blocker_id/blocked_id"))
 	}
-	_, err = c.H.SetDirectFrozen(ctx, tenant, p.BlockerID, p.BlockedID, e.EventID, e.EventType == "user.blocked")
-	return err
+	if _, err = c.H.SetDirectFrozen(ctx, tenant, p.BlockerID, p.BlockedID, e.EventID, e.EventType == "user.blocked"); err != nil {
+		return err
+	}
+	if c.Lag != nil && !e.OccurredAt.IsZero() {
+		now := time.Now
+		if c.Now != nil {
+			now = c.Now
+		}
+		c.Lag(now().Sub(e.OccurredAt))
+	}
+	return nil
 }
 
 // GoalRecorder adds the contribution of one verified event to the club goals (command.Clubs.RecordProgress).

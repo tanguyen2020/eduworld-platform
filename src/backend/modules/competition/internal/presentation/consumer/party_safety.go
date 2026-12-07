@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/application/command"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/internal/infrastructure/messaging"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/outbox"
@@ -17,15 +18,16 @@ import (
 // PartySafety is what the safety consumers apply to parties (command.PartySafety).
 type PartySafety interface {
 	Blocked(ctx context.Context, tenant, blocker, blocked uuid.UUID) (bool, error)
-	Sanction(ctx context.Context, tenant, sanction, user uuid.UUID, typ string, until *time.Time, active bool, version int64) (bool, error)
+	Sanction(ctx context.Context, c command.SanctionChange) (bool, error)
 	StudentSynced(ctx context.Context, tenant, student, school uuid.UUID, status string) (bool, error)
 	StatusChanged(ctx context.Context, tenant *uuid.UUID, user uuid.UUID, to string) (bool, error)
 	CleanedUp(ctx context.Context, tenant, student uuid.UUID) (bool, error)
 }
 
 // PartySafetyChat is the consumer competition.party_safety_chat (F100-AC-25): user.blocked (owner F095),
-// sanction.applied / sanction.lifted (owner F121; payload of EVENT_DESIGN §4: sanction_id, user_id, tenant_id,
-// sanction_type, until). Ids only (R14).
+// sanction.applied / sanction.lifted (owner F121; payload of EVENT_DESIGN §4.9: sanction_id, user_id, tenant_id,
+// case_id, sanction_type, until, reason_code — reason_code case_hold is the hold of a p1 case, T043). Ids and codes only
+// (R14).
 type PartySafetyChat struct{ S PartySafety }
 
 // PartySafetyChatOptions returns its options.
@@ -43,6 +45,8 @@ func (c PartySafetyChat) Handle(ctx context.Context, e outbox.Envelope) error {
 		SanctionID    uuid.UUID  `json:"sanction_id"`
 		UserID        uuid.UUID  `json:"user_id"`
 		SanctionType  *string    `json:"sanction_type"`
+		ReasonCode    *string    `json:"reason_code"`
+		CaseID        *uuid.UUID `json:"case_id"`
 		Until         *time.Time `json:"until"`
 		SourceVersion *int64     `json:"source_version"`
 	}
@@ -63,11 +67,17 @@ func (c PartySafetyChat) Handle(ctx context.Context, e outbox.Envelope) error {
 		_, err := c.S.Blocked(ctx, tenant, p.BlockerID, p.BlockedID)
 		return classify("", e, false, err)
 	}
-	if p.SanctionID == uuid.Nil || p.UserID == uuid.Nil || p.SanctionType == nil || !maxLen(p.SanctionType, 64) {
-		return outbox.Permanent(invalid(e.EventType, "sanction_id/user_id/sanction_type"))
+	if p.SanctionID == uuid.Nil || p.UserID == uuid.Nil || p.SanctionType == nil || !maxLen(p.SanctionType, 64) ||
+		(p.ReasonCode != nil && !maxLen(p.ReasonCode, 64)) {
+		return outbox.Permanent(invalid(e.EventType, "sanction_id/user_id/sanction_type/reason_code"))
 	}
-	ok, err := c.S.Sanction(ctx, tenant, p.SanctionID, p.UserID, *p.SanctionType, p.Until, e.EventType == "sanction.applied",
-		version(p.SourceVersion, e))
+	ch := command.SanctionChange{Tenant: tenant, Sanction: p.SanctionID, User: p.UserID, Type: *p.SanctionType,
+		CaseLinked: p.CaseID != nil && *p.CaseID != uuid.Nil, Until: p.Until, Active: e.EventType == "sanction.applied",
+		Version: version(p.SourceVersion, e)}
+	if p.ReasonCode != nil {
+		ch.Reason = *p.ReasonCode
+	}
+	ok, err := c.S.Sanction(ctx, ch)
 	return classify("sanctions", e, ok, err)
 }
 
