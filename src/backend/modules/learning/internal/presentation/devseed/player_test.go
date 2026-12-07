@@ -17,8 +17,9 @@ var otherPaint = regexp.MustCompile(`(fill|stroke)="(?:[^"cn]|c[^u]|n[^o])[^"]*"
 // F063 quickstart scenarios 2–5, 9, 10 (LOCAL_DEVELOPMENT §5): the player seed of the repository is platform content of
 // th-demo-a only, in vi only, with [DEV] stems; the quiz has formulas whose LaTeX passes the server allowlist and whose
 // SVG survives the server sanitizer in monochrome, 2 hint levels per question and a feedback on every option; the
-// interactive exercise covers the other auto-graded types; the assignments give the quiz in practice (hints, feedback)
-// and graded with result_release manual, and the exercise in practice, to DEMOA1 khối 3.
+// interactive exercise covers the other auto-graded types; the quiz inline-math writes its formulas inside the texts
+// (ADR-0111, checkInlineMathQuiz); the assignments give the quiz in practice (hints, feedback) and graded with
+// result_release manual, the exercise in practice and the inline-math quiz in practice (follow_latest), to DEMOA1 khối 3.
 func TestPlayerSeedFilesValid(t *testing.T) {
 	var f LessonFile
 	if err := LoadJSON(seedPath("content", "player_g3.dev.json"), &f); err != nil {
@@ -78,6 +79,7 @@ func TestPlayerSeedFilesValid(t *testing.T) {
 	if formulas < 5 {
 		t.Fatalf("formulas in the quiz: %d", formulas)
 	}
+	checkInlineMathQuiz(t, acts, questions)
 	// F063-AC-17 (scenario 5): question 1 of the quiz points to a worked example of a [DEV] lesson of the file that
 	// shares its objective (the lesson objectives are given to the block, F024-AC-08).
 	if err := f.Validate(); err != nil {
@@ -168,10 +170,118 @@ func TestPlayerSeedFilesValid(t *testing.T) {
 	// The pinned practice quiz keeps the version it was assigned with (CONTENT_MODEL §5.2); the follow_latest one gives
 	// every new attempt the current version, so a corrected seed (seed/README, re-run) reaches students through it.
 	for _, want := range []string{"formula-quiz/practice/immediate", "formula-quiz/practice/immediate/latest", "all-types/practice/immediate",
-		"all-types/practice/immediate/latest", "formula-quiz/graded/manual"} {
+		"all-types/practice/immediate/latest", "formula-quiz/graded/manual", "inline-math/practice/immediate/latest"} {
 		if !seen[want] {
 			t.Fatalf("assignment %s missing (got %v)", want, seen)
 		}
+	}
+}
+
+var (
+	inlinePlaceholder = regexp.MustCompile(`\[\[math:[0-9a-f]{64}\]\]`)
+	blockPlaceholder  = regexp.MustCompile(`\[\[math-block:[0-9a-f]{64}\]\]`)
+)
+
+// ADR-0111 (CONTENT_MODEL §9.1), live check of the placeholders (LOCAL_DEVELOPMENT §5.2): the quiz inline-math has one
+// single_choice question whose formulas are all written inside its texts — `\( … \)` mid-sentence in the stem, with
+// words around it in an answer option, in every option feedback and hint, and one `\[ … \]` between the sentences of
+// the explanation — each with a rendered math asset (checkFormulas), so the transformation of the server
+// (mathx.StudentRaw, mathx.Placehold) on the seed body gives placeholders whose formula has a stored SVG and no LaTeX.
+func checkInlineMathQuiz(t *testing.T, acts map[string]LessonActivity, questions map[string]map[string]any) {
+	t.Helper()
+	quiz, ok := acts["inline-math"]
+	if !ok || quiz.ActivityType != "quiz" || !strings.HasPrefix(quiz.Title, "[DEV] ") {
+		t.Fatalf("inline-math quiz missing: %+v", quiz)
+	}
+	keys := activityQuestions(t, quiz)
+	body := questions[keys[0]]
+	if len(keys) != 1 || body == nil || body["type"] != "single_choice" {
+		t.Fatalf("inline-math: one single_choice question, got %v", keys)
+	}
+	key := keys[0]
+	raw, _ := json.Marshal(body)
+	if strings.Contains(string(raw), `"type":"math"`) {
+		t.Fatalf("question %s: formulas written inside the texts only, no math block", key)
+	}
+	// words and a formula in one text; mid = words on both sides of the first formula.
+	withWords := func(s string, mid bool) bool {
+		loc := delimitedFormula.FindStringIndex(s)
+		if loc == nil || strings.TrimSpace(delimitedFormula.ReplaceAllString(s, "")) == "" {
+			return false
+		}
+		return !mid || (strings.TrimSpace(s[:loc[0]]) != "" && strings.TrimSpace(s[loc[1]:]) != "")
+	}
+	firstText := func(doc any) string {
+		blocks, _ := doc.(map[string]any)["blocks"].([]any)
+		if len(blocks) == 0 {
+			return ""
+		}
+		s, _ := blocks[0].(map[string]any)["text"].(string)
+		return s
+	}
+	if s := firstText(body["stem"]); !strings.Contains(s, `\(`) || !withWords(s, true) {
+		t.Fatalf("question %s: the stem has an inline formula mid-sentence: %q", key, s)
+	}
+	tiles := 0
+	for _, o := range body["render_payload"].(map[string]any)["options"].([]any) {
+		opt := o.(map[string]any)
+		if withWords(firstText(opt["content"]), false) {
+			tiles++
+		}
+		if fb, _ := opt["feedback"].(string); !strings.Contains(fb, `\(`) || !withWords(fb, false) {
+			t.Fatalf("question %s: option %v feedback has an inline formula with words: %q", key, opt["id"], fb)
+		}
+	}
+	if tiles < 2 {
+		t.Fatalf("question %s: %d options with words and a formula, want ≥ 2", key, tiles)
+	}
+	hints, _ := body["hints"].([]any)
+	for i, h := range hints {
+		if s := firstText(h); !strings.Contains(s, `\(`) || !withWords(s, true) {
+			t.Fatalf("question %s: hint %d has an inline formula mid-sentence: %q", key, i+1, s)
+		}
+	}
+	if s := firstText(body["explanation"]); !strings.Contains(s, `\[`) || !strings.Contains(s, `\(`) ||
+		!withWords(s[strings.Index(s, `\[`):], false) || strings.TrimSpace(s[:strings.Index(s, `\[`)]) == "" {
+		t.Fatalf("question %s: the explanation has a \\[ … \\] formula between sentences and an inline one: %q", key, s)
+	}
+	if n := checkFormulas(t, key, body); n < 10 {
+		t.Fatalf("question %s: %d formulas written in its texts, want ≥ 10", key, n)
+	}
+	// What a student receives (ADR-0111 §2, §3): each formula a placeholder of its stored SVG, at its place, with its
+	// table; nothing of the LaTeX.
+	var rendered []mathx.Rendered
+	for _, a := range body["math_assets"].([]any) {
+		m := a.(map[string]any)
+		clean, err := mathx.SanitizeSVG([]byte(m["svg"].(string)), mathx.MathProfile, mathx.DefaultLimits.SVGMaxBytes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rendered = append(rendered, mathx.Rendered{Latex: m["latex"].(string), SVGAsset: mathx.Key(mathx.Hash(clean)),
+			SpeechText: m["speech_text"].(string)})
+	}
+	url := func(k string) string { return "https://cdn.example.invalid/ew-media-public/" + k }
+	var student strings.Builder
+	for _, doc := range append([]any{body["stem"], body["render_payload"], body["explanation"]}, hints...) {
+		b, _ := json.Marshal(doc)
+		student.Write(mathx.StudentRaw(b, rendered, url))
+	}
+	refs := mathx.Refs(rendered, url)
+	for _, o := range body["render_payload"].(map[string]any)["options"].([]any) {
+		text, table := mathx.Placehold(o.(map[string]any)["feedback"].(string), refs, 20)
+		if len(table) == 0 || !inlinePlaceholder.MatchString(text) {
+			t.Fatalf("question %s: option feedback %q has no placeholder with its table", key, text)
+		}
+		student.WriteString(text)
+	}
+	out := student.String()
+	for _, leak := range []string{`\(`, `\[`, `frac`, `"latex"`} {
+		if strings.Contains(out, leak) {
+			t.Fatalf("question %s: %s reaches the student: %s", key, leak, out)
+		}
+	}
+	if n, b := len(inlinePlaceholder.FindAllString(out, -1)), len(blockPlaceholder.FindAllString(out, -1)); n < 10 || b != 1 {
+		t.Fatalf("question %s: %d inline and %d block placeholders for the student, want ≥ 10 and 1: %s", key, n, b, out)
 	}
 }
 
@@ -190,15 +300,45 @@ func activityQuestions(t *testing.T, a LessonActivity) []string {
 	return keys
 }
 
-// checkFormulas checks that every math block of a question has a math asset (and every asset a block) whose LaTeX
-// passes the allowlist and whose SVG is kept whole by the sanitizer of the server in monochrome; it returns the count.
+// checkFormulas checks that every formula of a question — math block or written inside a text (`\( … \)`, `\[ … \]`,
+// ADR-0111) of its stem, options, option feedback, hints and explanation — has a math asset (and every asset a
+// formula) whose LaTeX passes the allowlist and whose SVG is kept whole by the sanitizer of the server in monochrome;
+// it returns the number of formulas written.
 func checkFormulas(t *testing.T, key string, body map[string]any) int {
 	t.Helper()
 	assets, _ := body["math_assets"].([]any)
-	return checkFormulaDocs(t, "question "+key, assets, body["stem"], body["render_payload"])
+	return checkFormulaDocs(t, "question "+key, assets, body["stem"], body["render_payload"], body["hints"], body["explanation"])
 }
 
-// checkFormulaDocs applies the rules of checkFormulas to the math blocks of docs and their math assets.
+// delimitedFormula matches a formula written inside a text, like mathx (the delimiters of the portal editor).
+var delimitedFormula = regexp.MustCompile(`\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]`)
+
+// textFormulas lists the trimmed LaTeX of the formulas written inside the strings of doc (the server looks them up by
+// trimmed LaTeX in the math_assets of the version).
+func textFormulas(doc any) []string {
+	var out []string
+	var walk func(v any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case string:
+			for _, m := range delimitedFormula.FindAllStringSubmatch(x, -1) {
+				out = append(out, strings.TrimSpace(m[1]+m[2]))
+			}
+		case map[string]any:
+			for _, e := range x {
+				walk(e)
+			}
+		case []any:
+			for _, e := range x {
+				walk(e)
+			}
+		}
+	}
+	walk(doc)
+	return out
+}
+
+// checkFormulaDocs applies the rules of checkFormulas to the formulas of docs and their math assets.
 func checkFormulaDocs(t *testing.T, what string, assets []any, docs ...any) int {
 	t.Helper()
 	var latex []string
@@ -220,9 +360,13 @@ func checkFormulaDocs(t *testing.T, what string, assets []any, docs ...any) int 
 	}
 	for _, d := range docs {
 		walk(d)
+		latex = append(latex, textFormulas(d)...)
 	}
-	if len(latex) == 0 || len(assets) != len(latex) {
-		t.Fatalf("%s: %d math blocks, %d math assets", what, len(latex), len(assets))
+	distinct := slices.Clone(latex)
+	slices.Sort(distinct)
+	distinct = slices.Compact(distinct)
+	if len(latex) == 0 || len(assets) != len(distinct) {
+		t.Fatalf("%s: %d distinct formulas, %d math assets", what, len(distinct), len(assets))
 	}
 	for _, a := range assets {
 		m := a.(map[string]any)

@@ -1,5 +1,5 @@
 {
-  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): content for the live runs of the F063 activity player (quickstart scenarios 2–5, 9, 10), loaded by `make seed-content` after seed/content/math_g3.dev.json through the public CMS API (author cm.noidung, reviewer cm.duyet, activities reviewed by sa.admin) and assigned to th-demo-a only (ADR-0029). Quiz formula-quiz: 5 questions on MATH.G3.T01 with formulas as math blocks (math_assets: SVG rendered once with the MathJax 4 of the portal, packages base+ams, fontCache none, monochrome currentColor — the server sanitizes and stores it at math/<sha256>.svg), 2 hint levels each and a feedback on every option; question devseed-pl-f1 points to the worked example we_mul7_add of the lesson worked-mul7 (worked_example_ref, published and assigned like the rest), so a wrong answer shows the button \"Xem ví dụ mẫu\" (F063-AC-17, scenario 5). Step 1 of we_mul7_add carries the formula 7 × 8 (lesson math_assets, the SVG of devseed-pl-f1) and the example ends with a self_explain_prompt, so getLesson.worked_examples shows a formula as math_ref + speech_text in the step-by-step overlay (F149-AC-14). Interactive exercise all-types: fill_in_blank, short_answer, numeric, matching, ordering, drag_drop and interactive (widget balance_scale@1.0, devseed-pl-t7: left pan 3 × 7 g, weights 10/8/5/2/1 g on offer, 8 moves, validator balance_scale.equal with the default target = the left pan, require_action_log). Content in vi only (no en translation). Synthetic texts written for the seed, not copied from a textbook; fake data, not reviewed by EdTech, never for real tenants.",
+  "$comment": "DEV SEED ONLY (LOCAL_DEVELOPMENT §5): content for the live runs of the F063 activity player (quickstart scenarios 2–5, 9, 10), loaded by `make seed-content` after seed/content/math_g3.dev.json through the public CMS API (author cm.noidung, reviewer cm.duyet, activities reviewed by sa.admin) and assigned to th-demo-a only (ADR-0029). Quiz formula-quiz: 5 questions on MATH.G3.T01 with formulas as math blocks (math_assets: SVG rendered once with the MathJax 4 of the portal, packages base+ams, fontCache none, monochrome currentColor — the server sanitizes and stores it at math/<sha256>.svg), 2 hint levels each and a feedback on every option; question devseed-pl-f1 points to the worked example we_mul7_add of the lesson worked-mul7 (worked_example_ref, published and assigned like the rest), so a wrong answer shows the button \"Xem ví dụ mẫu\" (F063-AC-17, scenario 5). Step 1 of we_mul7_add carries the formula 7 × 8 (lesson math_assets, the SVG of devseed-pl-f1) and the example ends with a self_explain_prompt, so getLesson.worked_examples shows a formula as math_ref + speech_text in the step-by-step overlay (F149-AC-14). Interactive exercise all-types: fill_in_blank, short_answer, numeric, matching, ordering, drag_drop and interactive (widget balance_scale@1.0, devseed-pl-t7: left pan 3 × 7 g, weights 10/8/5/2/1 g on offer, 8 moves, validator balance_scale.equal with the default target = the left pan, require_action_log). Quiz inline-math (ADR-0111): 1 single_choice question devseed-pl-i1 (1/4 of 12 oranges) whose formulas are written inside the texts — \\( … \\) mid-sentence in the stem, the options, the option feedback, the 2 hints and the explanation, and one \\[ … \\] in the explanation — with a math_assets item per LaTeX (inline formulas rendered by the same MathJax 4 setup with display false), so students get [[math:<sha256>]] / [[math-block:<sha256>]] placeholders and a math_assets table instead of LaTeX. Content in vi only (no en translation). Synthetic texts written for the seed, not copied from a textbook; fake data, not reviewed by EdTech, never for real tenants.",
   "curriculum_code": "GDPT2018_SAMPLE",
   "subject_code": "math",
   "grade_level": 3,
@@ -1080,6 +1080,130 @@
           ]
         }
       }
+    },
+    {
+      "key": "devseed-pl-i1",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "body": {
+        "type": "single_choice",
+        "difficulty": 1,
+        "stem": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "[DEV] Mẹ có 12 quả cam. Mẹ biếu bà \\(\\frac{1}{4}\\) số cam đó."
+            },
+            {
+              "type": "paragraph",
+              "text": "Hỏi mẹ đã biếu bà bao nhiêu quả cam?"
+            }
+          ]
+        },
+        "render_payload": {
+          "options": [
+            {
+              "id": "o_i1a",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "3 quả, vì \\(12 : 4 = 3\\)"
+                  }
+                ]
+              },
+              "feedback": "Đúng rồi! \\(\\frac{1}{4}\\) của 12 quả là \\(12 : 4 = 3\\) quả."
+            },
+            {
+              "id": "o_i1b",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "6 quả, vì \\(12 : 2 = 6\\)"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 6 quả là \\(\\frac{1}{2}\\) số cam. Đề hỏi \\(\\frac{1}{4}\\) số cam nhé."
+            },
+            {
+              "id": "o_i1c",
+              "content": {
+                "blocks": [
+                  {
+                    "type": "paragraph",
+                    "text": "4 quả"
+                  }
+                ]
+              },
+              "feedback": "Chưa đúng: 4 là số phần. Mỗi phần \\(\\frac{1}{4}\\) có mấy quả?"
+            }
+          ],
+          "shuffle_options": false
+        },
+        "answer_key": {
+          "correct_option_id": "o_i1a"
+        },
+        "scoring_rule": {
+          "mode": "all_or_nothing"
+        },
+        "max_score": 1,
+        "hints": [
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Muốn tìm \\(\\frac{1}{4}\\) của một số, em chia số đó thành 4 phần bằng nhau."
+              }
+            ]
+          },
+          {
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Tính \\(12 : 4\\) rồi chọn đáp án nhé."
+              }
+            ]
+          }
+        ],
+        "explanation": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Chia 12 quả cam thành 4 phần bằng nhau: \\[12 : 4 = 3\\] Vậy \\(\\frac{1}{4}\\) của 12 quả cam là 3 quả."
+            }
+          ]
+        },
+        "math_assets": [
+          {
+            "latex": "\\frac{1}{4}",
+            "svg": "<svg style=\"vertical-align: -0.781ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"1.795ex\" height=\"2.737ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -864.9 793.6 1209.9\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"\\frac{1}{4}\"><g data-mml-node=\"mfrac\" data-latex=\"\\frac{1}{4}\"><g data-mml-node=\"mn\" transform=\"translate(220,394) scale(0.707)\" data-latex=\"1\"><path data-c=\"31\" d=\"M269 666C228 624 168 603 89 603L89 564C141 564 184 572 217 588L217 82C217 64 213 52 204 47C195 42 170 39 130 39L95 39L95 0C120 2 174 3 257 3C340 3 394 2 419 0L419 39L384 39C343 39 318 42 310 47C302 52 297 64 297 82L297 636C297 660 295 666 269 666Z\"></path></g><g data-mml-node=\"mn\" transform=\"translate(220,-345) scale(0.707)\" data-latex=\"4\"><path data-c=\"34\" d=\"M353 677C344 677 336 672 330 663L28 199L28 163L289 163L289 81C289 63 285 51 278 46C271 41 252 39 219 39L194 39L194 0C223 2 269 3 331 3C393 3 439 2 468 0L468 39L443 39C410 39 391 41 384 46C377 51 373 63 373 81L373 163L471 163L471 202L373 202L373 660C373 670 366 677 353 677M295 553L295 202L67 202Z\"></path></g><rect width=\"553.6\" height=\"60\" x=\"120\" y=\"220\"></rect></g></g></g></svg>",
+            "speech_text": "một phần tư"
+          },
+          {
+            "latex": "12 : 4 = 3",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"9.428ex\" height=\"1.581ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -677 4167.1 699\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"12 : 4 = 3\"><g data-mml-node=\"mn\" data-latex=\"12\"><path data-c=\"31\" d=\"M269 666C228 624 168 603 89 603L89 564C141 564 184 572 217 588L217 82C217 64 213 52 204 47C195 42 170 39 130 39L95 39L95 0C120 2 174 3 257 3C340 3 394 2 419 0L419 39L384 39C343 39 318 42 310 47C302 52 297 64 297 82L297 636C297 660 295 666 269 666Z\"></path><path data-c=\"32\" d=\"M237 666C186 666 143 648 106 612C69 576 50 534 50 483C50 449 75 424 106 424C136 424 161 450 161 480C161 513 137 536 105 536C102 536 100 536 98 535C117 584 161 627 224 627C306 627 352 556 352 470C352 403 318 331 250 255L62 43C49 28 50 29 50 0L421 0L450 180L417 180C409 129 402 100 396 91C391 86 361 84 306 84L139 84L236 179C304 243 390 312 419 365C439 400 449 435 449 470C449 588 357 666 237 666Z\" transform=\"translate(500,0)\"></path></g><g data-mml-node=\"mo\" data-latex=\":\" transform=\"translate(1277.8,0)\"><path data-c=\"3A\" d=\"M192 375C192 405 169 431 139 431C109 431 86 405 86 375C86 345 109 319 139 319C169 319 192 345 192 375M192 56C192 86 169 112 139 112C109 112 86 86 86 56C86 26 109 0 139 0C169 0 192 26 192 56Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"4\" transform=\"translate(1833.6,0)\"><path data-c=\"34\" d=\"M353 677C344 677 336 672 330 663L28 199L28 163L289 163L289 81C289 63 285 51 278 46C271 41 252 39 219 39L194 39L194 0C223 2 269 3 331 3C393 3 439 2 468 0L468 39L443 39C410 39 391 41 384 46C377 51 373 63 373 81L373 163L471 163L471 202L373 202L373 660C373 670 366 677 353 677M295 553L295 202L67 202Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"=\" transform=\"translate(2611.3,0)\"><path data-c=\"3D\" d=\"M698 367L80 367C64 367 56 359 56 344C56 329 64 321 80 321L698 321C714 321 722 329 722 344C722 356 711 367 698 367M698 179L80 179C64 179 56 171 56 156C56 141 64 133 80 133L698 133C714 133 722 141 722 156C722 169 711 179 698 179Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"3\" transform=\"translate(3667.1,0)\"><path data-c=\"33\" d=\"M303 353C369 378 431 441 431 526C431 569 410 604 369 631C333 654 292 666 246 666C201 666 162 654 127 631C88 605 68 571 68 528C68 495 90 472 122 472C154 472 176 495 176 527C176 560 157 578 119 580C145 615 186 633 242 633C302 633 332 598 332 527C332 485 324 450 309 421C282 373 245 364 183 364C171 362 165 357 165 348C165 333 172 333 192 333L235 333C310 333 348 280 348 173C348 88 317 14 241 14C176 14 128 36 99 80C134 79 160 105 160 139C160 173 135 198 101 198C62 198 42 178 42 137C42 88 64 49 108 18C147-9 193-22 244-22C301-22 350-3 393 34C436 71 457 117 457 173C457 267 383 332 303 353Z\"></path></g></g></g></svg>",
+            "speech_text": "12 chia 4 bằng 3"
+          },
+          {
+            "latex": "12 : 2 = 6",
+            "svg": "<svg style=\"vertical-align: -0.05ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"9.428ex\" height=\"1.557ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -666 4167.1 688\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"12 : 2 = 6\"><g data-mml-node=\"mn\" data-latex=\"12\"><path data-c=\"31\" d=\"M269 666C228 624 168 603 89 603L89 564C141 564 184 572 217 588L217 82C217 64 213 52 204 47C195 42 170 39 130 39L95 39L95 0C120 2 174 3 257 3C340 3 394 2 419 0L419 39L384 39C343 39 318 42 310 47C302 52 297 64 297 82L297 636C297 660 295 666 269 666Z\"></path><path data-c=\"32\" d=\"M237 666C186 666 143 648 106 612C69 576 50 534 50 483C50 449 75 424 106 424C136 424 161 450 161 480C161 513 137 536 105 536C102 536 100 536 98 535C117 584 161 627 224 627C306 627 352 556 352 470C352 403 318 331 250 255L62 43C49 28 50 29 50 0L421 0L450 180L417 180C409 129 402 100 396 91C391 86 361 84 306 84L139 84L236 179C304 243 390 312 419 365C439 400 449 435 449 470C449 588 357 666 237 666Z\" transform=\"translate(500,0)\"></path></g><g data-mml-node=\"mo\" data-latex=\":\" transform=\"translate(1277.8,0)\"><path data-c=\"3A\" d=\"M192 375C192 405 169 431 139 431C109 431 86 405 86 375C86 345 109 319 139 319C169 319 192 345 192 375M192 56C192 86 169 112 139 112C109 112 86 86 86 56C86 26 109 0 139 0C169 0 192 26 192 56Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"2\" transform=\"translate(1833.6,0)\"><path data-c=\"32\" d=\"M237 666C186 666 143 648 106 612C69 576 50 534 50 483C50 449 75 424 106 424C136 424 161 450 161 480C161 513 137 536 105 536C102 536 100 536 98 535C117 584 161 627 224 627C306 627 352 556 352 470C352 403 318 331 250 255L62 43C49 28 50 29 50 0L421 0L450 180L417 180C409 129 402 100 396 91C391 86 361 84 306 84L139 84L236 179C304 243 390 312 419 365C439 400 449 435 449 470C449 588 357 666 237 666Z\"></path></g><g data-mml-node=\"mo\" data-latex=\"=\" transform=\"translate(2611.3,0)\"><path data-c=\"3D\" d=\"M698 367L80 367C64 367 56 359 56 344C56 329 64 321 80 321L698 321C714 321 722 329 722 344C722 356 711 367 698 367M698 179L80 179C64 179 56 171 56 156C56 141 64 133 80 133L698 133C714 133 722 141 722 156C722 169 711 179 698 179Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"6\" transform=\"translate(3667.1,0)\"><path data-c=\"36\" d=\"M383 504C416 504 432 521 432 555C432 627 378 666 304 666C221 666 155 627 106 548C63 480 42 403 42 316C42 189 65 100 112 47C152 1 198-22 251-22C312-22 362 1 401 47C438 91 457 144 457 205C457 266 439 318 403 361C365 407 316 431 257 431C205 431 165 402 138 346L138 352C138 465 166 561 226 605C252 624 279 633 306 633C342 633 368 623 385 602C351 602 334 583 334 553C334 525 355 504 383 504M344 340C355 317 361 272 361 206C361 141 356 98 345 76C325 35 294 14 251 14C222 14 200 24 184 44C171 60 162 74 158 85C146 116 140 163 140 227C140 255 144 282 151 308C164 355 201 399 256 399C295 399 325 379 344 340Z\"></path></g></g></g></svg>",
+            "speech_text": "12 chia 2 bằng 6"
+          },
+          {
+            "latex": "\\frac{1}{2}",
+            "svg": "<svg style=\"vertical-align: -0.781ex;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"1.795ex\" height=\"2.737ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -864.9 793.6 1209.9\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"\\frac{1}{2}\"><g data-mml-node=\"mfrac\" data-latex=\"\\frac{1}{2}\"><g data-mml-node=\"mn\" transform=\"translate(220,394) scale(0.707)\" data-latex=\"1\"><path data-c=\"31\" d=\"M269 666C228 624 168 603 89 603L89 564C141 564 184 572 217 588L217 82C217 64 213 52 204 47C195 42 170 39 130 39L95 39L95 0C120 2 174 3 257 3C340 3 394 2 419 0L419 39L384 39C343 39 318 42 310 47C302 52 297 64 297 82L297 636C297 660 295 666 269 666Z\"></path></g><g data-mml-node=\"mn\" transform=\"translate(220,-345) scale(0.707)\" data-latex=\"2\"><path data-c=\"32\" d=\"M237 666C186 666 143 648 106 612C69 576 50 534 50 483C50 449 75 424 106 424C136 424 161 450 161 480C161 513 137 536 105 536C102 536 100 536 98 535C117 584 161 627 224 627C306 627 352 556 352 470C352 403 318 331 250 255L62 43C49 28 50 29 50 0L421 0L450 180L417 180C409 129 402 100 396 91C391 86 361 84 306 84L139 84L236 179C304 243 390 312 419 365C439 400 449 435 449 470C449 588 357 666 237 666Z\"></path></g><rect width=\"553.6\" height=\"60\" x=\"120\" y=\"220\"></rect></g></g></g></svg>",
+            "speech_text": "một phần hai"
+          },
+          {
+            "latex": "12 : 4",
+            "svg": "<svg style=\"vertical-align: 0;\" xmlns=\"http://www.w3.org/2000/svg\" width=\"5.28ex\" height=\"1.532ex\" role=\"img\" focusable=\"false\" viewBox=\"0 -677 2333.6 677\"><g stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" transform=\"scale(1,-1)\"><g data-mml-node=\"math\" data-latex=\"12 : 4\"><g data-mml-node=\"mn\" data-latex=\"12\"><path data-c=\"31\" d=\"M269 666C228 624 168 603 89 603L89 564C141 564 184 572 217 588L217 82C217 64 213 52 204 47C195 42 170 39 130 39L95 39L95 0C120 2 174 3 257 3C340 3 394 2 419 0L419 39L384 39C343 39 318 42 310 47C302 52 297 64 297 82L297 636C297 660 295 666 269 666Z\"></path><path data-c=\"32\" d=\"M237 666C186 666 143 648 106 612C69 576 50 534 50 483C50 449 75 424 106 424C136 424 161 450 161 480C161 513 137 536 105 536C102 536 100 536 98 535C117 584 161 627 224 627C306 627 352 556 352 470C352 403 318 331 250 255L62 43C49 28 50 29 50 0L421 0L450 180L417 180C409 129 402 100 396 91C391 86 361 84 306 84L139 84L236 179C304 243 390 312 419 365C439 400 449 435 449 470C449 588 357 666 237 666Z\" transform=\"translate(500,0)\"></path></g><g data-mml-node=\"mo\" data-latex=\":\" transform=\"translate(1277.8,0)\"><path data-c=\"3A\" d=\"M192 375C192 405 169 431 139 431C109 431 86 405 86 375C86 345 109 319 139 319C169 319 192 345 192 375M192 56C192 86 169 112 139 112C109 112 86 86 86 56C86 26 109 0 139 0C169 0 192 26 192 56Z\"></path></g><g data-mml-node=\"mn\" data-latex=\"4\" transform=\"translate(1833.6,0)\"><path data-c=\"34\" d=\"M353 677C344 677 336 672 330 663L28 199L28 163L289 163L289 81C289 63 285 51 278 46C271 41 252 39 219 39L194 39L194 0C223 2 269 3 331 3C393 3 439 2 468 0L468 39L443 39C410 39 391 41 384 46C377 51 373 63 373 81L373 163L471 163L471 202L373 202L373 660C373 670 366 677 353 677M295 553L295 202L67 202Z\"></path></g></g></g></svg>",
+            "speech_text": "12 chia 4"
+          }
+        ]
+      }
     }
   ],
   "activities": [
@@ -1189,6 +1313,50 @@
             "auto"
           ],
           "max_score": 7,
+          "pass_threshold": 0.5
+        },
+        "feedback": {
+          "timing": "immediate",
+          "show_explanation": true,
+          "show_correct_answer": true
+        },
+        "completion_rule": {
+          "mode": "submit"
+        }
+      }
+    },
+    {
+      "key": "inline-math",
+      "activity_type": "quiz",
+      "topic_code": "MATH.G3.T01",
+      "objective_codes": [
+        "MATH.G3.NUM.MUL_TABLE.2"
+      ],
+      "title": "[DEV] Quiz công thức trong câu chữ",
+      "difficulty": 1,
+      "description": "Công thức viết ngay trong câu: đề, phương án, gợi ý, phản hồi, lời giải (dữ liệu dev)",
+      "instructions": "Đọc kỹ đề rồi chọn đáp án. Cần thì bấm Gợi ý nhé!",
+      "config": {
+        "content": {
+          "question_source": {
+            "kind": "questions",
+            "questions": [
+              {
+                "question_version_id": "{{question:devseed-pl-i1}}"
+              }
+            ]
+          }
+        },
+        "interaction": {
+          "shuffle_items": false,
+          "shuffle_options": false,
+          "hints_enabled": true
+        },
+        "evaluation": {
+          "strategies": [
+            "auto"
+          ],
+          "max_score": 1,
           "pass_threshold": 0.5
         },
         "feedback": {

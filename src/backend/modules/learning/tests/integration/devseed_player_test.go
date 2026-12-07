@@ -107,4 +107,26 @@ func checkPlayerSeed(ctx context.Context, t *testing.T, c *curEnv, cl devseed.Cl
 	if ex.str("render", "activity_type") != "interactive_exercise" || len(answerKeysIn(ex.raw)) > 0 {
 		t.Fatalf("interactive exercise render: %s", ex.raw)
 	}
+	// ADR-0111 (LOCAL_DEVELOPMENT §5.2 step inline_math): the formulas the quiz inline-math writes inside its texts reach
+	// hs.an.3a as placeholders whose MathAssetRef comes in the same response, never as LaTeX — the item (stem, tiles),
+	// a hint, and a wrong answer (option feedback + explanation with its formula on its own line).
+	in := must(t, c.start(t, hsAn, first.Activities["inline-math"].String(), nil, nil), http.StatusCreated, "start inline-math quiz")
+	inID := in.str("attempt_id")
+	hint := must(t, c.do(t, http.MethodPost, hintPath(inID, 1), hsAn, idem(), nil), http.StatusOK, "inline-math hint")
+	wrong := must(t, c.answer(t, hsAn, inID, 1, map[string]any{"option_id": "o_i1b"}, nil), http.StatusOK, "inline-math wrong answer")
+	for _, s := range []struct {
+		name string
+		r    resp
+		min  int
+	}{{"start", in, 3}, {"hint", hint, 1}, {"wrong answer", wrong, 3}} {
+		if bad := latexLeaks(s.r.raw); len(bad) > 0 {
+			t.Fatalf("inline-math %s: LaTeX reached the student %v: %s", s.name, bad, s.r.raw)
+		}
+		if n := placeholdersResolve(t, "inline-math "+s.name, s.r.raw); n < s.min {
+			t.Fatalf("inline-math %s: %d placeholders, want ≥ %d: %s", s.name, n, s.min, s.r.raw)
+		}
+	}
+	if !strings.HasPrefix(wrong.str("feedback", "text"), "Chưa đúng: 6 quả là [[math:") || !strings.Contains(wrong.str("explanation"), "[[math-block:") {
+		t.Fatalf("inline-math wrong answer (feedback and explanation with placeholders at their place): %s", wrong.raw)
+	}
 }

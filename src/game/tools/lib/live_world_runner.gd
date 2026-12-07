@@ -902,6 +902,8 @@ func step_f148() -> void:
 # ---------- F063 activity player, F065 video not ready, F071 #2/#3 (batch 3) ----------
 
 const F063_FORMULA: String = "[DEV] Công thức, gợi ý và phản hồi (luyện tập)"
+const F063_FORMULA_LATEST: String = "[DEV] Công thức, gợi ý và phản hồi (bản mới nhất)"
+const F063_INLINE: String = "[DEV] Công thức trong câu chữ (bản mới nhất)"
 const F063_ALL_TYPES: String = "[DEV] Bài tập đủ dạng câu (luyện tập)"
 const F063_MANUAL: String = "[DEV] Bài chờ nhà trường công bố kết quả"
 const HOST_STATE: Script = preload("res://scenes/learning/activity_host.gd")
@@ -1012,14 +1014,18 @@ func _math_counts() -> Vector2i:
 	return Vector2i(loaded, total)
 
 
-## F063 quickstart §2 #10, #3, #4, #5, #2, #9 on the seeded DEV content (quickstart §6) of hs.an.3a.
+## F063 quickstart §2 #10, #3, #4, #5, #2, #9 on the seeded DEV content (quickstart §6) of hs.an.3a. #3/#4/#5 run on
+## the follow_latest formula quiz: the pinned "(luyện tập)" one keeps quiz v1, whose question 1 has no
+## `worked_example_ref` (version pinning, CONTENT_MODEL §5.2), so it never shows "Xem ví dụ mẫu".
 func step_f063() -> void:
 	var formula: Dictionary = await _assignment_intent(F063_FORMULA)
+	var latest: Dictionary = await _assignment_intent(F063_FORMULA_LATEST)
 	var all_types: Dictionary = await _assignment_intent(F063_ALL_TYPES)
 	var manual: Dictionary = await _assignment_intent(F063_MANUAL)
-	check("f063", "seeded_assignments_listed", not formula.is_empty() and not all_types.is_empty() and not manual.is_empty(),
-			"formula %s, all types %s, manual %s" % [not formula.is_empty(), not all_types.is_empty(), not manual.is_empty()])
-	if formula.is_empty():
+	check("f063", "seeded_assignments_listed", not formula.is_empty() and not latest.is_empty() and not all_types.is_empty() and not manual.is_empty(),
+			"formula %s, formula latest %s, all types %s, manual %s" % [not formula.is_empty(), not latest.is_empty(), not all_types.is_empty(),
+			not manual.is_empty()])
+	if formula.is_empty() or latest.is_empty():
 		return
 	# #10 — `en` while the activity has only `vi`: the `vi` version + "no English version yet".
 	Settings.set_locale("en-US", false)
@@ -1033,8 +1039,8 @@ func step_f063() -> void:
 	await close_screen(&"activity_host")
 	Settings.set_locale("vi-VN", false)
 	await frames(10)
-	# #3 — formulas (SVG) in the stem and as options; #4 — hints; #5 — option feedback.
-	h = await _open_player(formula)
+	# #3 — formulas (SVG) in the stem and as options; #4 — hints; #5 — option feedback and the worked example button.
+	h = await _open_player(latest)
 	var q: QuestionRendererBase = _question()
 	var guard: int = 0
 	# The attempt resumes at the first unanswered item; walk to an unanswered one with a formula option "54" (item 1).
@@ -1489,9 +1495,10 @@ func step_f073_start() -> void:
 
 ## F063 #5 recheck (lesson v2 with a summary, 2026-12-06 07:28 UTC): the attempt of the assignment is resumed past
 ## question 1, so the worked example of `--opt.lesson` (the `worked_example_ref` recorded on the first run) is opened
-## through the host's own handler (`_on_worked_example_requested` → `getLesson` → overlay title + summary).
+## through the host's own handler (`_on_worked_example_requested` → `getLesson` → overlay title + summary). Since F149
+## the overlay opens at "Bước 1/3" and "49 + 7 = 56" is in step 3: "Tiếp" (`next_step`) until the 3 steps are shown.
 func step_f063_worked_summary() -> void:
-	var intent: Dictionary = await _assignment_intent(String(opts.get("title", "[DEV] Công thức, gợi ý và phản hồi (bản mới nhất)")))
+	var intent: Dictionary = await _assignment_intent(String(opts.get("title", F063_FORMULA_LATEST)))
 	if intent.is_empty():
 		check("f063", "05_assignment_listed", false, "-")
 		return
@@ -1501,14 +1508,114 @@ func step_f063_worked_summary() -> void:
 	var worked: Control = h.get("_worked") as Control
 	await until(func() -> bool: return worked.visible, 15.0)
 	await frames(20)
+	var guard: int = 0
+	while worked.visible and int(worked.call("shown_step_count")) < 3 and guard < 3:
+		guard += 1
+		worked.call("next_step")
+		await frames(15)
 	var texts: PackedStringArray = []
 	for n: Node in worked.find_children("*", "Label", true, false) + worked.find_children("*", "RichTextLabel", true, false):
 		var t: String = (n as Label).text if n is Label else (n as RichTextLabel).get_parsed_text()
 		if (n as CanvasItem).is_visible_in_tree() and not t.strip_edges().is_empty():
 			texts.append(t.strip_edges())
 	check("f063", "05_worked_example_summary", worked.visible and " | ".join(texts).contains("49 + 7 = 56"),
-			"lesson %s: %s" % [ref, " | ".join(texts)])
+			"lesson %s, %d steps shown: %s" % [ref, int(worked.call("shown_step_count")), " | ".join(texts)])
 	await shot("f063-05-worked_example_summary")
+	await close_screen(&"activity_host")
+
+
+## The visible inline-text labels of the RichContentViews under `root` (stem paragraphs, option contents).
+func _inline_labels(root: Node) -> Array[RichTextLabel]:
+	var out: Array[RichTextLabel] = []
+	for n: Node in root.find_children("*", "", true, false):
+		if n is RichContentView:
+			for l: RichTextLabel in (n as RichContentView).inline_labels:
+				if is_instance_valid(l) and l.is_visible_in_tree():
+					out.append(l)
+	return out
+
+
+## Whether a shown text has neither a placeholder, nor LaTeX, nor the speech text of `speech` in place of a drawn formula.
+func _drawn(text: String, speech: PackedStringArray) -> bool:
+	if text.contains("[[math") or text.contains("\\(") or text.contains("\\[") or text.contains("frac"):
+		return false
+	for s: String in speech:
+		if text.contains(s):
+			return false
+	return true
+
+
+## ADR-0111 live check (LOCAL_DEVELOPMENT §5.2) on the seeded quiz "inline-math" (question devseed-pl-i1, assignment
+## "[DEV] Công thức trong câu chữ (bản mới nhất)", follow_latest) of hs.an.3a: formulas written inside the texts arrive
+## as `[[math:…]]` / `[[math-block:…]]` placeholders with their table, never LaTeX, and are drawn at their place — in
+## the stem sentence ("Mẹ biếu bà ¼ số cam đó."), in the answer tiles (MathTileLabel), in a hint, in the option feedback
+## and in the explanation (with its formula on its own line). A shown text holding a formula's speech text means the SVG
+## was not drawn. The attempt is finished so the next run starts a new one. `--opt.title=` another assignment.
+func step_inline_math() -> void:
+	var title: String = String(opts.get("title", F063_INLINE))
+	var intent: Dictionary = await _assignment_intent(title)
+	check("inline_math", "assignment_listed", not intent.is_empty(), title)
+	if intent.is_empty():
+		return
+	var h: Control = await _open_player(intent)
+	var q: QuestionRendererBase = _question()
+	check("inline_math", "question_shown", _host_state() == "PRESENTING" and q != null and q.item.type == "single_choice",
+			"state %s, item %s" % [_host_state(), q.item.type if q != null else "-"])
+	if q == null or _host_state() != "PRESENTING":
+		await close_screen(&"activity_host")
+		return
+	await frames(60)
+	var payload: String = JSON.stringify(q.item.render_payload)
+	check("inline_math", "01_placeholders_no_latex", payload.contains("[[math:") and payload.contains("\"math_assets\"")
+			and not payload.contains("\\(") and not payload.contains("frac") and not payload.contains("\"latex\""),
+			"render payload %s" % payload.left(400))
+	# Stem: the formula drawn inside the sentence; the accessible text reads it at its place.
+	var stem: RichTextLabel = null
+	for l: RichTextLabel in _inline_labels(q):
+		if l.get_parsed_text().contains("12 quả cam"):
+			stem = l
+	var stem_text: String = stem.get_parsed_text() if stem != null else ""
+	check("inline_math", "02_stem_formula_mid_sentence", stem != null and stem_text.contains("Mẹ biếu bà")
+			and stem_text.contains("số cam đó") and _drawn(stem_text, PackedStringArray(["một phần tư"]))
+			and stem.tooltip_text.contains("biếu bà một phần tư số cam"),
+			"shown \"%s\", read \"%s\"" % [stem_text, stem.tooltip_text if stem != null else "-"])
+	# Answer tiles with words around a formula: MathTileLabel over the tile, accessible name with the speech text.
+	var tiles: PackedStringArray = []
+	var tiles_ok: bool = true
+	for n: Node in q.find_children("*", "Button", true, false):
+		var over: RichTextLabel = n.get_node_or_null("MathText") as RichTextLabel
+		if over != null and over.is_visible_in_tree():
+			var shown: String = over.get_parsed_text()
+			tiles.append("\"%s\" (read \"%s\")" % [shown, MathTileLabel.plain_text(n as Button)])
+			tiles_ok = tiles_ok and shown.contains("quả, vì") and _drawn(shown, PackedStringArray(["chia"]))
+	check("inline_math", "03_tiles_formula_in_text", tiles.size() >= 2 and tiles_ok, ", ".join(tiles))
+	await shot("inline_math-01-stem_tiles")
+	# Hint level 1: "Muốn tìm ¼ của một số, …".
+	var hints: Control = h.get("_hints") as Control
+	hints.call("request")
+	await until(func() -> bool: return int(hints.get("level")) >= 1 or bool(hints.get("exhausted")), 10.0)
+	await frames(30)
+	var hint: String = (hints.get_node("%HintText") as RichTextLabel).get_parsed_text()
+	check("inline_math", "04_hint_formula_in_text", hint.contains("Muốn tìm") and hint.contains("của một số") and _drawn(hint, PackedStringArray(["một phần tư"])),
+			"level %s: \"%s\"" % [hints.get("level"), hint])
+	await shot("inline_math-02-hint")
+	# Wrong option "6 quả, vì 12 : 2 = 6" (option 2, not shuffled): its feedback and the explanation, formulas in place.
+	var graded: bool = await _answer(1)
+	await frames(60)
+	var strip: Control = h.get("_feedback") as Control
+	var fb: String = (strip.get("_feedback") as RichTextLabel).get_parsed_text() if strip != null else ""
+	var expl_label: RichTextLabel = strip.get("_explanation") as RichTextLabel if strip != null else null
+	var expl: String = expl_label.get_parsed_text() if expl_label != null and expl_label.visible else ""
+	check("inline_math", "05_feedback_formula_in_text", graded and fb.contains("Chưa đúng: 6 quả là") and fb.contains("Đề hỏi")
+			and _drawn(fb, PackedStringArray(["một phần hai", "một phần tư"])), "verdict %s, feedback \"%s\"" % [strip.call("verdict_kind") if strip != null else "-", fb])
+	check("inline_math", "06_explanation_block_formula", expl.contains("Chia 12 quả cam") and expl.contains("Vậy")
+			and _drawn(expl, PackedStringArray(["12 chia 4 bằng 3", "một phần tư"])), "explanation \"%s\"" % expl)
+	await shot("inline_math-03-feedback_explanation")
+	if _host_state() == "FEEDBACK":
+		await h.call("press_primary")
+	await until(func() -> bool: return _host_state() in ["RESULT", "RESULTS_LATER", "ERROR"], 30.0)
+	await frames(20)
+	check("inline_math", "07_submitted", _host_state() == "RESULT", _host_state())
 	await close_screen(&"activity_host")
 
 
