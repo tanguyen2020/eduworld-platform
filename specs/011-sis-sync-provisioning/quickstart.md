@@ -87,4 +87,6 @@ qs-sij-2,TH Quickstart Hai,primary,1,5,vn.nowhere
 qs-sij-3,TH Quickstart Ba,primary,x,5,vn.ha-noi
 ```
 
+**Lượt kiểm 2026-12-06 23:55 UTC (agent chạy thật):** stack local đang dựng ở `main` `2d6bb18e`, **chưa có** `1c4e2556`/`f2fb4ad4` và hai migration `20270206000001_f011_id_hash_kid.sql`, `20270206000002_f011_school_imports.sql` — kịch bản 13, 13b (`importSchools`/`getSchoolImport`, job `school_import`), 14 (`worker --job … --once`, `unexpected_org_member`), 15 (đồng bộ realm role `tenant_staff`), 16 (audit `student_profile.viewed`), 17 (`EW_SIS_ID_HASH_KEYS`, cột `national_student_id_hash_kid`) đều cần code của hai commit đó nên **không chạy được trên build này** → cần build lại `core-api`/`worker` + `make migrate` rồi chạy lại; kịch bản 14 còn cần thao tác tay trong Keycloak admin console (owner). Chưa đăng nhập tài khoản nhân sự nào cho F011.
+
 **Bằng chứng cần ghi** (ghi vào bảng này rồi tick T038): kết quả của từng kịch bản, `import_id` và `trace_id` của kịch bản 13, ảnh màn "Xung đột đồng bộ" ở kịch bản 14, ảnh Audit ở kịch bản 16.

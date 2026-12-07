@@ -9,11 +9,13 @@ const REPLACED_WITHIN_MS: int = 5000
 
 
 func test_takeover_between_two_devices(do_skip: bool = LiveBackend.skip(), skip_reason: String = SKIP_REASON) -> void:
-	var a: LiveBackend = LiveBackend.create(self, Uuid.v4())
-	var b: LiveBackend = LiveBackend.create(self, Uuid.v4())
+	# A: the stored session of EDUWORLD_IT_SESSION_DIR when there is one (resume with the refresh token, no password),
+	# else a password login — one run then costs one password login of the account (B's), within the login budget.
+	var a: LiveBackend = await LiveBackend.sign_in(self, "hs.an.3a")
 	a.auth.sessions.heartbeat_interval_sec = 2.0
-	await a.auth.login("hs.an.3a", LiveBackend.student_password())
+	a.auth.sessions.start_heartbeat() # restart the loop at 2 s (sign-in started it at the default interval)
 	assert_int(a.last_state()).is_equal(GameStateMachine.State.IN_WORLD)
+	var b: LiveBackend = LiveBackend.create(self, Uuid.v4())
 	await b.auth.login("hs.an.3a", LiveBackend.student_password())
 	assert_int(b.last_state()).is_equal(GameStateMachine.State.TAKEOVER_CONFIRM)
 	assert_bool(b.auth.holds_password()).is_false()

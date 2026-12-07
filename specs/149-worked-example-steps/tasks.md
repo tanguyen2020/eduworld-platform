@@ -62,8 +62,8 @@ Quy ước: test của mỗi story viết trước phần code của story và p
 - [x] T020 [P] Tài liệu sở hữu: CONTENT_MODEL §9.2 (giao cho học sinh qua `getLesson.worked_examples`, công thức như render payload, không `objective_ids`; [Proposed] ghi nhãn), STUDENT_GAME_UX_LEARNING §4.8 (overlay từng bước, cộng dồn, "Em thử nghĩ:", chưa xem được), GODOT_ARCHITECTURE §6.2 nếu liệt kê thành phần player; ngày cập nhật đầu file — file: `docs/02-learning/CONTENT_MODEL.md`, `docs/05-ux/STUDENT_GAME_UX_LEARNING.md`, `docs/08-game-client/GODOT_ARCHITECTURE.md`
 - [x] T021 [P] CHANGELOG (một dòng `### Added` của `[Unreleased]`) + trạng thái F149 trong CODE_PLAN; F063 quickstart kịch bản 5 trỏ F149 — file: `CHANGELOG.md`, `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md`, `specs/063-activity-player/quickstart.md`
 - [x] T022 Ảnh F149-AC-15 (`tools/capture_screens.gd`, màn overlay bước 1/bước cuối/chưa xem được, 844×390 + 1280×720, `g1_3`/`g6_7`/`g8_9`, `vi`/`en`/`xx_PS`), tự xem và sửa lỗi hiển thị; ảnh chọn lọc vào `specs/149-worked-example-steps/screenshots/` — file: `src/game/tools/capture_screens.gd`
-- [ ] T023 Chạy [quickstart.md](quickstart.md) trên stack local (9 kịch bản, F149-AC-16), ghi bằng chứng (trace_id, số câu trỏ learning material) — file: `specs/149-worked-example-steps/quickstart.md`
-- [ ] T024 Kiểm toàn bộ: `node scripts/specs/check-features.mjs`, `node scripts/specs/check-cross-features.mjs`, `node scripts/docs/check-links.mjs`, `node scripts/docs/build-rtm.mjs --check`, `make specs-breaking` — file: `specs/149-worked-example-steps/tasks.md`
+- [x] T023 Chạy [quickstart.md](quickstart.md) trên stack local (9 kịch bản, F149-AC-16), ghi bằng chứng (trace_id, số câu trỏ learning material) — file: `specs/149-worked-example-steps/quickstart.md` — ✅ 2026-12-06 lượt 2 (stack `2d6bb18e`): 9/9 kịch bản, công thức SVG hiện từ `/ew-media-public/math/`, 0 câu trỏ learning material ([quickstart §4](quickstart.md#4-bằng-chứng-cần-nộp))
+- [x] T024 Kiểm toàn bộ: `node scripts/specs/check-features.mjs`, `node scripts/specs/check-cross-features.mjs`, `node scripts/docs/check-links.mjs`, `node scripts/docs/build-rtm.mjs --check`, `make specs-breaking` — file: `specs/149-worked-example-steps/tasks.md` — ✅ 2026-12-06: check-features 0 lỗi, check-cross-features 0 lỗi, check-links 0 hỏng, build-rtm `--check` khớp, `specs-breaking.sh 9b3c7a0d` 0 breaking
 
 ## Dependencies & Execution Order
 
@@ -73,11 +73,11 @@ Quy ước: test của mỗi story viết trước phần code của story và p
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F149-AC-01…F149-AC-16 có test/bằng chứng pass (ghi mã test/TC)
-- [ ] `go test` learning (unit + integration liên quan), `make gen-check`, `make specs-lint`, `make specs-breaking`, `make godot-lint`, `make godot-test` xanh
-- [ ] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
+- [x] Mọi tiêu chí F149-AC-01…F149-AC-16 có test/bằng chứng pass (ghi mã test/TC) — ✅ 2026-12-06: AC-01…AC-15 bằng test T004–T019, T022; AC-16 chạy thật T023 lượt 2
+- [x] `go test` learning (unit + integration liên quan), `make gen-check`, `make specs-lint`, `make specs-breaking`, `make godot-lint`, `make godot-test` xanh — ✅ theo bảng bằng chứng T002, T003, T007, T011, T012, T019, T024
+- [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17) — ✅ chạy thật T023 trên stack thật; bước `step_f149` là driver TEST-ONLY trong `tools/` (không vào bản build)
 - [x] Tài liệu sở hữu (CONTENT_MODEL §9.2, STUDENT_GAME_UX_LEARNING §4.8), CHANGELOG cập nhật — ✅ 2026-12-07 (rà soát): CONTENT_MODEL §9.2, STUDENT_GAME_UX_LEARNING §4.8, CHANGELOG (2026-12-06)
-- [ ] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
+- [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật — ✅ 2026-12-06 Done
 
 ## Bằng chứng
 
@@ -98,3 +98,5 @@ Quy ước: test của mỗi story viết trước phần code của story và p
 | T020 | STUDENT_GAME_UX_LEARNING §4.8 + bảng khóa dịch, GODOT_ARCHITECTURE §6.2 + cây thư mục (CONTENT_MODEL §9.2 đã làm ở lượt backend) | xong |
 | T022 | `capture_screens.gd` màn `worked_example_step1`, `worked_example_last`, `worked_example_unavailable` × 844×390, 740×360, 1280×720 × `g1_3`, `g8_9` + `g6_7` (844×390, 1280×720) (`vi`; thử thêm `en`, `xx_PS` ở 844×390), Compatibility/OpenGL3 | 24 ảnh trong `screenshots/`, tự xem từng ảnh. Sửa sau khi xem: "chưa xem được" lúc đầu là thẻ lớn trống → thẻ nhỏ giữa màn có Mây động viên; ở 740×360 thẻ nhỏ cắt chữ → thẻ nhỏ không cuộn, cao theo nội dung; chữ bước nhỏ, mảnh → `InstructionLabel` (đậm); icon "Tiếp" không thấy → `next_light.svg`. Ghi nhận: SVG công thức trong ảnh là SVG test (phân số 3/4 không chữ số) — công thức thật xem ở chạy thật T023; `xx_PS` trong ảnh rơi về `en` (capture không bật pseudo-locale), khóa `xx_PS` có và `pseudo_locale --check` xanh |
 | T023 (một phần) | `live_world.gd --steps=hub,f149` (bước TEST-ONLY `step_f149`) trên stack local 2026-12-06 11:47–11:51 UTC, `hs.an.3a` (mật khẩu 1 lần 11:47:58, sau đó refresh token) | lượt 2: 6/8 `LIVE_CHECK ok`; 2 FAIL: công thức SVG `404` ở `http://localhost:8090/math/<sha>.svg` (lỗi backend/CDN F063 #3, tệp có ở `/ew-media-public/`) và yêu cầu ngoài `getLesson` là `POST /game/telemetry` báo SVG lỗi (bước chạy nay bỏ qua telemetry). Chi tiết + trace_id: [quickstart §4](quickstart.md#4-bằng-chứng-cần-nộp). T023 còn mở: công thức SVG trên stack, bước 1, 3, 6, 8 |
+| T023 (lượt 2) | `live_world.gd --steps=f149,f071_etag,balance` (1280×720), `--steps=f149 --opt.window=844x390`, `hs.dung.7a` `--steps=f149_other_tenant`, `cm.noidung` portalLogin + getLesson, SQL chỉ đọc, `seed-content` chạy lại (stack `2d6bb18e`, 2026-12-06 23:30–23:51 UTC) | `LIVE_CHECK` 8/8 + 8/8 + 1/1 ok; staff `403`/`400`; 0 câu trỏ learning material; seed `published_now=0`, `created_now=0` → 9/9 kịch bản ([quickstart §4](quickstart.md#4-bằng-chứng-cần-nộp)) |
+| T024 | `node scripts/specs/check-features.mjs`, `check-cross-features.mjs`, `node scripts/docs/check-links.mjs`, `build-rtm.mjs --check`, `bash scripts/ci/specs-breaking.sh 9b3c7a0d` (qua `tc-lock.sh`) | xanh: 0 lỗi (11 + 1 cảnh báo có sẵn), 0 link hỏng, RTM khớp, 0 breaking so với trước F149 |

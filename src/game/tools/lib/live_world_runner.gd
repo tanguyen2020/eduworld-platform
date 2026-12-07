@@ -1510,3 +1510,98 @@ func step_f063_worked_summary() -> void:
 			"lesson %s: %s" % [ref, " | ".join(texts)])
 	await shot("f063-05-worked_example_summary")
 	await close_screen(&"activity_host")
+
+
+## F071 quickstart §2 #3 (ETag part, backend fix c8b5af0f): getWorldManifest answers with an ETag; the same request
+## with If-None-Match = that ETag answers 304 without a body; a stale ETag answers 200 again.
+func step_f071_etag() -> void:
+	var w: WorldService = AppState.get_services().world
+	var first: ApiResult = await w.call("_send", ApiRequest.make_get(WorldService.PATH_MANIFEST))
+	var etag: String = String(first.headers.get("etag", ""))
+	check("f071", "03_manifest_etag", first.status == 200 and not etag.is_empty(), "status %d, ETag %s, manifest_version %s, trace %s" % [
+			first.status, etag, first.body().get("manifest_version"), first.trace_id])
+	var again: ApiRequest = ApiRequest.make_get(WorldService.PATH_MANIFEST)
+	again.headers["If-None-Match"] = etag
+	var second: ApiResult = await w.call("_send", again)
+	check("f071", "03_manifest_304", second.status == 304 and String(second.headers.get("etag", etag)) == etag,
+			"status %d, ETag %s, trace %s" % [second.status, second.headers.get("etag", "-"), second.trace_id])
+	var stale: ApiRequest = ApiRequest.make_get(WorldService.PATH_MANIFEST)
+	stale.headers["If-None-Match"] = "\"stale-etag\""
+	var third: ApiResult = await w.call("_send", stale)
+	check("f071", "03_manifest_stale_etag_200", third.status == 200, "status %d, trace %s" % [third.status, third.trace_id])
+
+
+## The interactive `balance_scale@1.0` item of "[DEV] Bài tập đủ dạng câu (bản mới nhất)" (item 7, left 3 × 7 g, tray
+## 10/8/5/2/1 g): it renders, a student taps 10 + 8 + 2 + 1, "Kiểm tra" → the server replays the action log and grades
+## it correct. Items before it are answered like step_f063 (#2); an attempt already past item 7 is finished first.
+func step_balance() -> void:
+	var title: String = String(opts.get("title", "[DEV] Bài tập đủ dạng câu (bản mới nhất)"))
+	var intent: Dictionary = await _assignment_intent(title)
+	if intent.is_empty():
+		check("balance", "assignment_listed", false, title)
+		return
+	var h: Control = await _open_player(intent)
+	var q: QuestionRendererBase = null
+	var guard: int = 0
+	for _pass: int in 2:
+		guard = 0
+		while guard < 16 and _host_state() in ["PRESENTING", "FEEDBACK"]:
+			guard += 1
+			q = _question()
+			if _host_state() == "PRESENTING" and q != null and q.item.type == "interactive":
+				break
+			if _host_state() == "PRESENTING":
+				await _answer(0)
+			else:
+				await h.call("press_primary")
+				await until(func() -> bool: return _host_state() in ["PRESENTING", "RESULT", "RESULTS_LATER", "ERROR"], 20.0)
+			await frames(10)
+		q = _question()
+		if _host_state() == "PRESENTING" and q != null and q.item.type == "interactive":
+			break
+		print("live_world: balance attempt ended in %s without the interactive item — a new attempt" % _host_state())
+		await close_screen(&"activity_host")
+		intent = await _assignment_intent(title)
+		h = await _open_player(intent)
+	q = _question()
+	var iq: Node = q as Node
+	var widget: BalanceScaleWidget = iq.get("balance") as BalanceScaleWidget if iq != null else null
+	check("balance", "renders", widget != null and widget.is_visible_in_tree(), "state %s, item %s %s, widget %s, config %s" % [
+			_host_state(), q.item.position if q != null else -1, q.item.type if q != null else "-", widget != null,
+			JSON.stringify(q.item.render_payload).left(400) if q != null else "-"])
+	if widget == null:
+		await close_screen(&"activity_host")
+		return
+	var m: BalanceScaleModel = widget.model
+	check("balance", "config_left_3x7_tray", str(m.left_weights) == "[7, 7, 7]" and str(m.slots) == "[10, 8, 5, 2, 1]",
+			"left %s, tray %s, max moves %d" % [str(m.left_weights), str(m.slots), m.moves_left()])
+	await shot("balance-01-rendered")
+	for w: int in [10, 8, 2, 1]:
+		var slot: int = m.slots.find(w)
+		if slot >= 0:
+			widget.tray_buttons[slot].pressed.emit()
+			await frames(15)
+	await shot("balance-02-level")
+	var answer: InteractiveAnswer = q.answer as InteractiveAnswer
+	var resp: Dictionary = answer.to_response()
+	check("balance", "level_with_10_8_2_1", m.tilt() == BalanceScaleModel.Tilt.LEVEL and m.right_total() == 21,
+			"right %d vs left %d, tilt %s; response %s" % [m.right_total(), m.left_total(), m.tilt(), JSON.stringify(resp).left(400)])
+	var from: int = recorder.sent.size()
+	await h.call("press_primary")
+	await until(func() -> bool: return _host_state() in ["FEEDBACK", "RESULTS_LATER", "RESULT", "ERROR"], 20.0)
+	await frames(20)
+	var strip: Control = h.get("_feedback") as Control
+	check("balance", "server_grades_correct", _host_state() in ["FEEDBACK", "RESULT"] and strip != null and strip.call("verdict_kind") == "correct",
+			"state %s, verdict %s \"%s\"; %s" % [_host_state(), strip.call("verdict_kind") if strip != null else "-",
+			strip.call("verdict_text") if strip != null else "-", ", ".join(recorder.traces_of("POST", "/learning/activity-attempts/", from))])
+	await shot("balance-03-graded")
+	await close_screen(&"activity_host")
+
+
+## F149 quickstart §2 #3 for a student of another tenant: getLesson of the th-demo-a lesson answers 404.
+func step_f149_other_tenant() -> void:
+	var svc: LearningService = AppState.get_services().learning
+	var lesson_id: String = String(opts.get("lesson", "01a24a09-f0dc-76c1-9922-03d68dbcd777"))
+	var res: ApiResult = await svc.call("_send", ApiRequest.make_get(LearningService.PATH_LESSON % lesson_id))
+	check("f149", "03_other_tenant_404", res.status == 404 and not JSON.stringify(res.body()).contains("we_mul7_add"),
+			"tenant %s: status %d code %s trace %s" % [String(AppState.player.get("tenant_id", "")), res.status, res.body().get("code"), res.trace_id])

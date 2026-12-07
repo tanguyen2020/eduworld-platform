@@ -113,7 +113,7 @@
 - [x] T035 [P] Cập nhật DATABASE_DESIGN §2.3 (bỏ `sis_connections.school_ids`, cột mới của `reconciliation_issues`, `sync_runs.tenant_id`, `sync_record_errors.column_name`; thống nhất retention staging theo `sis_staging_retention`) và CHANGELOG — file: `docs/07-backend/DATABASE_DESIGN.md` — **xong 2026-11-18 — DATABASE_DESIGN §2.3, CHANGELOG**
 - [x] T036 [P] Job `sis-staging-anonymizer` ẩn danh hóa payload staging quá `sis_staging_retention` (không DELETE) — file: `src/backend/modules/identity/internal/presentation/job/staging_anonymizer.go` — **xong 2026-11-18 — `command/sis_staging.go` (`AnonymizeSisStaging`, SQL UPDATE payload = NULL), runner `presentation/job` (kiểm trong `TestSisMissingInSource`)**
 - [x] T037 [P] Metric và alert `eduworld_sis_last_success_timestamp` theo SIS_INTEGRATION §8 — file: `src/backend/modules/identity/internal/infrastructure/sis/metrics.go` — **xong 2026-11-18 — `infrastructure/sis/metrics` (`eduworld_sis_login_sync_total`, `_duration_seconds`, `eduworld_sis_last_success_timestamp` qua `SyncRunObserver`); alert theo MONITORING**
-- [ ] T038 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — **waiting for the owner run on the stack** (2026-12-07): exact steps in [quickstart §6](quickstart.md); the agent does not touch the shared stack
+- [ ] T038 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — **waiting for the owner run on the stack** (2026-12-07): exact steps in [quickstart §6](quickstart.md); the agent does not touch the shared stack — 2026-12-06 23:55 UTC: stack local ở `2d6bb18e` chưa có `1c4e2556`/`f2fb4ad4` + migration → 13–17 cần build lại + migrate (14 cần Keycloak admin console), chưa chạy ([quickstart §6](quickstart.md))
 
 ## OQ chốt 2026-11-20 (việc bổ sung)
 
