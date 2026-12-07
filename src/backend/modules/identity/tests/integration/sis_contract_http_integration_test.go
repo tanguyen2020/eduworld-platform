@@ -132,6 +132,30 @@ func TestSisContractHTTP(t *testing.T) {
 		t.Fatalf("patch: %d %s", pr.status, pr.raw)
 	}
 	noSecret(pr)
+	// Cross-tenant: inside tenant B (X-Tenant-Id) the System Admin does not reach the connection of TH Demo A (404), the
+	// School Admin of B neither (403/404); a refused PATCH leaves the connection as it was.
+	inB := map[string]string{"X-Tenant-Id": s.b.tenant}
+	if r := h.do(t, "POST", "/sis/connections/"+conn+":health-check", sa, inB, nil); r.status != 404 {
+		t.Fatalf("health-check of A inside B: %d %s", r.status, r.raw)
+	}
+	if r := h.do(t, "POST", "/sis/connections/"+conn+":health-check", admB, inB, nil); r.status != 403 && r.status != 404 {
+		t.Fatalf("ad.truong.b health-check of A: %d %s", r.status, r.raw)
+	}
+	before := s.version(ctx, t, uuid.MustParse(conn))
+	ifm := `W/"` + strconv.FormatInt(before, 10) + `"`
+	if r := h.do(t, "PATCH", "/sis/connections/"+conn, sa, map[string]string{"Content-Type": "application/merge-patch+json", "If-Match": ifm,
+		"X-Tenant-Id": s.b.tenant}, map[string]any{"schedule": "0 3 * * *"}); r.status != 404 {
+		t.Fatalf("PATCH of A inside B: %d %s", r.status, r.raw)
+	}
+	if r := h.do(t, "PATCH", "/sis/connections/"+conn, admB, map[string]string{"Content-Type": "application/merge-patch+json", "If-Match": ifm,
+		"X-Tenant-Id": s.b.tenant}, map[string]any{"schedule": "0 3 * * *"}); r.status != 403 && r.status != 404 {
+		t.Fatalf("ad.truong.b PATCH of A: %d %s", r.status, r.raw)
+	}
+	if s.version(ctx, t, uuid.MustParse(conn)) != before {
+		t.Fatal("a refused PATCH changed the connection")
+	}
+	authztest.Cover(t, "updateSisConnection", authztest.CrossTenant)
+	authztest.Cover(t, "checkSisConnectionHealth", authztest.CrossTenant)
 
 	// triggerSisSync: platform (any school), school admin of the school (school_id required), other tenant 404.
 	if r := h.do(t, "POST", "/sis/connections/"+conn+"/sync-runs", sa, hdr(s.a.tenant, false), map[string]any{"kind": "full"}); r.status != 428 {

@@ -103,7 +103,20 @@ func TestPlatformAdminAssignments(t *testing.T) {
 	if r = assign(newKey(), body, ca); r.status != 403 {
 		t.Fatalf("content_admin: %d", r.status)
 	}
-	authztest.Cover(t, "assignToTenants", authztest.RoleDenied)
+	// Cross-tenant (R20, R22, ADR-0029): a tenant session — the Tenant Admin of A inside its own tenant — never assigns
+	// platform data, neither to its tenant nor to another one; nothing becomes visible and nothing is announced.
+	ad := p.token("ad.donvi.as")
+	qx := p.learn.add(nil, "qs-cross", false)
+	for _, target := range []string{a.tenant, b.tenant} {
+		if r = p.do(t, "POST", "/admin/tenant-assignments", ad, map[string]string{"Idempotency-Key": newKey(), "X-Tenant-Id": a.tenant},
+			map[string]any{"resource_type": "question_set", "resource_id": qx, "tenant_ids": []string{target}}); r.status != 403 {
+			t.Fatalf("tenant admin assigns to %s: %d %s", target, r.status, r.raw)
+		}
+	}
+	if p.learn.visible(ta, qx) || p.learn.visible(tb, qx) || outboxCount(ctx, t, p, "tenant_data.assigned", qx.String()) != 0 {
+		t.Fatal("a tenant session assigned platform data")
+	}
+	authztest.Cover(t, "assignToTenants", authztest.CrossTenant, authztest.RoleDenied)
 
 	// listTenantAssignments from the owning module.
 	// tenant_name: the name of the tenant from identity's platform.tenants (seedTenant names it after its code).
@@ -112,6 +125,22 @@ func TestPlatformAdminAssignments(t *testing.T) {
 		t.Fatalf("list assignments: %d %s", r.status, r.raw)
 	}
 	authztest.Cover(t, "listTenantAssignments", authztest.RoleDenied)
+
+	// Cross-tenant (R20): the Tenant Admin of A cannot withdraw the assignment of its own tenant, with or without
+	// X-Tenant-Id; content_admin neither; the assignment stays and nothing is announced.
+	for _, hdr := range []map[string]string{{"Idempotency-Key": newKey(), "X-Tenant-Id": a.tenant}, {"Idempotency-Key": newKey()}} {
+		if r = p.do(t, "DELETE", "/admin/tenant-assignments", ad, hdr,
+			map[string]any{"resource_type": "question_set", "resource_id": qs, "tenant_ids": []string{a.tenant}, "reason": "tự gỡ gán"}); r.status != 403 {
+			t.Fatalf("tenant admin unassign: %d %s", r.status, r.raw)
+		}
+	}
+	if r = p.do(t, "DELETE", "/admin/tenant-assignments", ca, map[string]string{"Idempotency-Key": newKey()},
+		map[string]any{"resource_type": "question_set", "resource_id": qs, "tenant_ids": []string{a.tenant}, "reason": "không có quyền"}); r.status != 403 {
+		t.Fatalf("content_admin unassign: %d %s", r.status, r.raw)
+	}
+	if !p.learn.visible(ta, qs) || outboxCount(ctx, t, p, "tenant_data.unassigned", a.tenant) != 0 {
+		t.Fatal("a denied unassign withdrew the assignment")
+	}
 
 	// AC-10: unassign soft-deletes the assignment at the owner; event + audit.
 	if r = p.do(t, "DELETE", "/admin/tenant-assignments", sa, map[string]string{"Idempotency-Key": newKey()},
@@ -124,7 +153,7 @@ func TestPlatformAdminAssignments(t *testing.T) {
 	if outboxCount(ctx, t, p, "tenant_data.unassigned", a.tenant) != 1 || outboxCount(ctx, t, p, "audit.recorded", "tenant_data.unassigned") != 1 {
 		t.Fatal("event + audit tenant_data.unassigned")
 	}
-	authztest.Cover(t, "unassignFromTenants", authztest.RoleDenied)
+	authztest.Cover(t, "unassignFromTenants", authztest.CrossTenant, authztest.RoleDenied)
 
 	// AC-11: apply_to_new_tenants stores a default assignment; tenant.created assigns it to the new tenant.
 	qs2 := p.learn.add(nil, "qs-default", false)

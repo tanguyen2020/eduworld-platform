@@ -177,7 +177,19 @@ func TestPlatformAdminCrossTenantTrash(t *testing.T) {
 		t.Fatalf("no permission: %d", r.status)
 	}
 	authztest.Cover(t, "restoreTenantTrashItem", authztest.CrossTenant, authztest.RoleDenied)
-	authztest.Cover(t, "restoreTrashItem", authztest.RoleDenied)
+	// Cross-tenant: the System Admin restoring inside tenant A (X-Tenant-Id) does not reach B's record (404, the
+	// owner gets the session tenant A); a tenant session never uses the platform route, even for its own record (403).
+	if r = restore("/admin/trash/question/"+qb.String()+":restore", sa, inA, "khôi phục sai tenant"); r.status != 404 {
+		t.Fatalf("platform restore of B inside A: %d %s", r.status, r.raw)
+	}
+	q4 := p.learn.add(&ta, "q-a4", true)
+	if r = restore("/admin/trash/question/"+q4.String()+":restore", ad, inA, "tenant qua route platform"); r.status != 403 {
+		t.Fatalf("tenant admin on the platform restore: %d %s", r.status, r.raw)
+	}
+	if p.learn.visible(tb, qb) || p.learn.visible(ta, q4) {
+		t.Fatal("a denied restore changed data")
+	}
+	authztest.Cover(t, "restoreTrashItem", authztest.CrossTenant, authztest.RoleDenied)
 
 	// Identity-owned trash: a cleaned-up student is listed (restorable through F016), merged accounts are not;
 	// the read goes through tenancy.Bypass(trash) (AC-06: audit + eduworld_tenant_filter_bypass_total).

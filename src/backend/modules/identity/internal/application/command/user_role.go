@@ -224,6 +224,10 @@ func (h UserRoles) Revoke(ctx context.Context, in RevokeUserRoleInput) (err erro
 	if err != nil {
 		return err
 	}
+	if in.Route != RoutePlatform && !p.Has(authz.PermTenantUserRoleWrite) {
+		// no grant at all: 403 before the row is read (R26); a grant of another school stays 404 below
+		return authz.Require(ctx, p, authz.PermTenantUserRoleWrite, authz.Resource{TenantID: tenant})
+	}
 	return h.UoW.Do(ctx, func(ctx context.Context) error {
 		row, err := h.Repo.Get(ctx, in.UserRoleID)
 		if err != nil {

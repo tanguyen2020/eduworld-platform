@@ -100,7 +100,16 @@ func TestPlatformAdminClone(t *testing.T) {
 	if r = clone(newKey(), body, ca); r.status != 403 {
 		t.Fatalf("content_admin: %d", r.status)
 	}
-	authztest.Cover(t, "createTenantClone", authztest.RoleDenied)
+	// Cross-tenant (R22, ADR-0029): only the System Admin clones between tenants — the Tenant Admin of the source tenant,
+	// inside its own tenant, is refused and no job is created.
+	ad := p.token("ad.donvi.cl")
+	if r = p.do(t, "POST", "/admin/tenant-clones", ad, map[string]string{"Idempotency-Key": newKey(), "X-Tenant-Id": a.tenant}, body); r.status != 403 {
+		t.Fatalf("tenant admin clone: %d %s", r.status, r.raw)
+	}
+	if count(ctx, t, e.platform, `SELECT count(*) FROM platform.tenant_clone_jobs`) != jobs {
+		t.Fatal("a denied clone created a job")
+	}
+	authztest.Cover(t, "createTenantClone", authztest.CrossTenant, authztest.RoleDenied)
 
 	// AC-17: a step failing past the retries of the engine → job failed with the error of the step.
 	p.learn.failClone = 10
@@ -119,7 +128,14 @@ func TestPlatformAdminClone(t *testing.T) {
 	if r = p.do(t, "GET", "/admin/tenant-clones/"+uuid.NewString(), sa, nil, nil); r.status != 404 {
 		t.Fatalf("unknown job: %d", r.status)
 	}
-	authztest.Cover(t, "getTenantClone", authztest.RoleDenied)
+	// Cross-tenant: a clone job is platform data — the Tenant Admin of its source tenant does not read it (403), and the
+	// content_admin neither.
+	for _, tok := range []string{ad, ca} {
+		if r = p.do(t, "GET", "/admin/tenant-clones/"+job, tok, nil, nil); r.status != 403 {
+			t.Fatalf("getTenantClone outside the platform role: %d %s", r.status, r.raw)
+		}
+	}
+	authztest.Cover(t, "getTenantClone", authztest.CrossTenant, authztest.RoleDenied)
 }
 
 func manyIDs(n int) []string {

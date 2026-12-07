@@ -161,7 +161,14 @@ func TestPlatformAdminMerge(t *testing.T) {
 	if r.status != 200 || r.body["status"] != "succeeded" || len(r.body["steps"].([]any)) != 5 {
 		t.Fatalf("getUserMerge: %d %s", r.status, r.raw)
 	}
-	authztest.Cover(t, "getUserMerge", authztest.RoleDenied)
+	// Cross-tenant: a merge is read by the System Admin only — the Tenant and School Admins of the merged users' tenant
+	// get 403, content_admin 403.
+	for _, tok := range []string{p.token("ad.donvi.mg"), sch, ca} {
+		if r = p.do(t, "GET", "/admin/user-merges/"+mergeID, tok, nil, nil); r.status != 403 {
+			t.Fatalf("getUserMerge outside System Admin: %d %s", r.status, r.raw)
+		}
+	}
+	authztest.Cover(t, "getUserMerge", authztest.CrossTenant, authztest.RoleDenied)
 	// AC-27: identities and SIS link moved, one user_merges row, source soft-deleted (merged), issue closed.
 	if count(ctx, t, e.platform, `SELECT count(*) FROM identity.user_merges WHERE from_user_id = $1 AND into_user_id = $2`, a2, a1) != 1 ||
 		count(ctx, t, e.platform, `SELECT count(*) FROM identity.users WHERE user_id = $1 AND deleted_at IS NOT NULL AND delete_reason = 'merged'`, a2) != 1 ||
