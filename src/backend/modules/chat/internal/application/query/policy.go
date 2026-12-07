@@ -53,6 +53,16 @@ func staff(ctx context.Context) (authz.Principal, uuid.UUID, error) {
 	return p, id, nil
 }
 
+// anySchoolGrant answers 403 (audited authz.denied) when p holds perm in no school of the tenant. It runs before the
+// school is read (R26, API_DESIGN §11), so whether a school exists never leaks to a caller without the permission; a
+// grant limited to other schools passes here and is refused by the scoped authz.Require once the school is known.
+func anySchoolGrant(ctx context.Context, p authz.Principal, perm authz.Permission, tenant uuid.UUID) error {
+	if p.IsSystemAdmin || p.Has(perm) {
+		return nil
+	}
+	return authz.Require(ctx, p, perm, authz.Resource{TenantID: &tenant})
+}
+
 // GetLevel serves getChatPolicy (404 when the level has no document, or the school is not one of the tenant).
 func (q Policies) GetLevel(ctx context.Context, scopeType string, scopeID uuid.UUID) (out read.PolicyRow, err error) {
 	ctx, done := observability.UseCase(ctx, "chat.query.GetChatPolicy")
@@ -76,6 +86,9 @@ func (q Policies) GetLevel(ctx context.Context, scopeType string, scopeID uuid.U
 	case "school":
 		s := scopeID
 		school = &s
+		if err := anySchoolGrant(ctx, p, authz.PermSchoolSettingsRead, tenant); err != nil {
+			return out, err
+		}
 	default:
 		return out, problem.Invalid("scope_type", problem.SubInvalid, "tenant or school")
 	}
@@ -147,6 +160,11 @@ func (q Policies) GetEffective(ctx context.Context, school uuid.UUID, channelTyp
 	}
 	if tenant == uuid.Nil {
 		return out, problem.New(problem.TenantHeaderRequired, "")
+	}
+	// No grant at all: 403 before the school is read (R26); with a grant, another school of the tenant is 403 below and a
+	// school outside the tenant 404.
+	if err := anySchoolGrant(ctx, p, authz.PermSchoolSettingsRead, tenant); err != nil {
+		return out, err
 	}
 	t := channel.Type(channelType)
 	if !t.Valid() {

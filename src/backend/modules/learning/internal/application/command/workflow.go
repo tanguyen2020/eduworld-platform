@@ -415,6 +415,12 @@ func (h Workflow) Transition(ctx context.Context, in TransitionContentInput) (ou
 	if !workflow.Supported(action) {
 		return out, problem.New(problem.InvalidStateTransition, "the action is not a workflow action; publish has its own endpoint")
 	}
+	perm := ActionPermission(t, action)
+	p, err := authorize(ctx, perm)
+	if err != nil {
+		return out, err
+	}
+	// The body is checked once the permission is held (R26): a caller without it learns nothing about the rules.
 	if utf8.RuneCountInString(in.Note) > workflow.MaxNoteLen {
 		return out, problem.Invalid("note", problem.SubMaxLength, "is longer than 2000 characters")
 	}
@@ -426,11 +432,6 @@ func (h Workflow) Transition(ctx context.Context, in TransitionContentInput) (ou
 		if comments, err = json.Marshal(in.FieldComments); err != nil {
 			return out, err
 		}
-	}
-	perm := ActionPermission(t, action)
-	p, err := authorize(ctx, perm)
-	if err != nil {
-		return out, err
 	}
 	key := ""
 	if pend, ok := idempotency.PendingFrom(ctx); ok {

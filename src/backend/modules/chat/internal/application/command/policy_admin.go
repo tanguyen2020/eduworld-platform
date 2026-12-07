@@ -224,10 +224,6 @@ func (h PolicyAdmin) PutLevel(ctx context.Context, scopeType string, scopeID uui
 	if err != nil {
 		return PolicyResult{}, err
 	}
-	reason, err := checkReason(in.Reason)
-	if err != nil {
-		return PolicyResult{}, err
-	}
 	var school *uuid.UUID
 	switch scopeType {
 	case policyScopeTenant:
@@ -240,12 +236,16 @@ func (h PolicyAdmin) PutLevel(ctx context.Context, scopeType string, scopeID uui
 	case policyScopeSchool:
 		s := scopeID
 		school = &s
+		if !p.IsSystemAdmin && !p.Has(authz.PermSchoolSettingsWrite) {
+			// no grant at all: 403 before the school is read (R26), so its existence does not leak
+			return PolicyResult{}, authz.Require(ctx, p, authz.PermSchoolSettingsWrite, authz.Resource{TenantID: &tenant})
+		}
 	default:
 		return PolicyResult{}, problem.Invalid("scope_type", problem.SubInvalid, "tenant or school")
 	}
 	if school != nil {
-		// A school of another tenant (or disabled) is 404 before any permission check; another school of the tenant is 403
-		// (outside the grant), audited outside the write transaction.
+		// With a grant: a school of another tenant (or disabled) is 404; another school of the tenant is 403 (outside the
+		// grant), audited outside the write transaction.
 		var ok bool
 		if err := h.UoW.Do(ctx, func(ctx context.Context) error {
 			var err error
@@ -260,6 +260,10 @@ func (h PolicyAdmin) PutLevel(ctx context.Context, scopeType string, scopeID uui
 		if err := authz.Require(ctx, p, authz.PermSchoolSettingsWrite, authz.Resource{TenantID: &tenant, SchoolID: school}); err != nil {
 			return PolicyResult{}, err
 		}
+	}
+	reason, err := checkReason(in.Reason) // once the permission is held (R26)
+	if err != nil {
+		return PolicyResult{}, err
 	}
 	curfew, err := h.curfew(ctx, tenant, school)
 	if err != nil {

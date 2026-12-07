@@ -275,6 +275,31 @@ func TestChatPolicyAuthz(t *testing.T) {
 			t.Fatalf("tenant role re-enables common: %d %s", r.status, r.raw)
 		}
 	}
+	// R26 (API_DESIGN §11): the permission before the school is read and before the body. Without school.settings.* (or
+	// tenant.settings.write) an unknown school is 403, not 404 (its existence does not leak), and a reason that passes the
+	// contract but is blank after trimming is 403; with the permission → 404 / 422.
+	noGrant := c.staff(c.tenantA, "academic_manager")
+	unknown := uuid.New().String()
+	blank := policyBody(strings.Repeat(" ", 12), directRule("07:00", "20:00"))
+	for name, x := range map[string]struct {
+		method, path string
+		body         any
+		with         string
+		want         int
+	}{
+		"effective, unknown school": {http.MethodGet, "/tenant/chat-policies:effective?school_id=" + unknown + "&channel_type=direct", nil, admin, 404},
+		"level, unknown school":     {http.MethodGet, "/tenant/chat-policies/school/" + unknown, nil, admin, 404},
+		"put, unknown school":       {http.MethodPut, "/tenant/chat-policies/school/" + unknown, body, admin, 404},
+		"put school, blank reason":  {http.MethodPut, "/tenant/chat-policies/school/" + c.schoolA.String(), blank, admin, 422},
+		"put tenant, blank reason":  {http.MethodPut, "/tenant/chat-policies/tenant/" + c.tenantA.String(), blank, tenantAdmin, 422},
+	} {
+		if r := c.portal(noGrant, c.tenantA, x.method, x.path, im, x.body); r.status != 403 || r.code() != "PERMISSION_DENIED" {
+			t.Fatalf("%s without the permission: %d %s", name, r.status, r.raw)
+		}
+		if r := c.portal(x.with, c.tenantA, x.method, x.path, im, x.body); r.status != x.want {
+			t.Fatalf("%s with the permission: %d %s (want %d)", name, r.status, r.raw, x.want)
+		}
+	}
 	authztest.Cover(t, "getChatPolicy", authztest.CrossTenant, authztest.RoleDenied)
 	authztest.Cover(t, "putChatPolicy", authztest.CrossTenant, authztest.RoleDenied)
 	authztest.Cover(t, "getEffectiveChatPolicy", authztest.CrossTenant, authztest.RoleDenied)

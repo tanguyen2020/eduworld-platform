@@ -21,6 +21,16 @@ func TestWorkflowFieldComments(t *testing.T) {
 	must(t, c.act(ctx, t, cmNoidung, "question", id, 1, "submit_review", ""), http.StatusOK, "submit")
 	comments := []map[string]any{{"path": "/stem/vi", "comment": "Sai chính tả ở câu hỏi"}, {"path": "/options/1", "comment": "Phương án trùng"}}
 	wf := func(body map[string]any) resp { return c.wfDo(ctx, t, cmDuyet, "question", id, 1, body, nil) }
+	// R26 (API_DESIGN §11): the permission before the body — without learning_content.review (tenant content editor) an
+	// invalid reject or an approve with comments is 403, not 422; the same bodies are 422 for the reviewer below.
+	for name, body := range map[string]map[string]any{
+		"approve with comments": {"action": "approve", "field_comments": comments},
+		"invalid reject":        {"action": "reject", "note": "x", "field_comments": []map[string]any{{"path": "stem", "comment": "x"}}},
+	} {
+		if r := c.wfDo(ctx, t, edA, "question", id, 1, body, nil); r.status != http.StatusForbidden || r.str("code") != "PERMISSION_DENIED" {
+			t.Fatalf("%s without the permission: %d %s", name, r.status, r.raw)
+		}
+	}
 	// Only a reject carries field comments.
 	if r := wf(map[string]any{"action": "approve", "field_comments": comments}); r.status != http.StatusUnprocessableEntity ||
 		!slices.Contains(r.errorCodes(), "/field_comments:INVALID") {

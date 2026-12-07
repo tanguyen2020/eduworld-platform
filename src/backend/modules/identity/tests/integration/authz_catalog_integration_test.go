@@ -34,9 +34,10 @@ func TestAuthzCatalogAndTriggers(t *testing.T) {
 	if n := count(ctx, t, platform, `SELECT count(*) FROM identity.permissions WHERE scope_kind = 'platform' AND permission_code LIKE 'game.%'`); n == 0 {
 		t.Fatal("game.* must be platform permissions")
 	}
-	// AC-01: the 12 system roles, no teacher / tenant_moderator.
-	if n := count(ctx, t, platform, `SELECT count(*) FROM identity.roles WHERE is_system AND tenant_id IS NULL AND deleted_at IS NULL`); n != 12 {
-		t.Fatalf("system roles = %d", n)
+	// AC-01: every system role of the catalog (authz.SystemRoles, safety_lead included), no teacher / tenant_moderator.
+	if n, want := count(ctx, t, platform, `SELECT count(*) FROM identity.roles WHERE is_system AND tenant_id IS NULL AND deleted_at IS NULL`),
+		len(authz.SystemRoles()); n != want {
+		t.Fatalf("system roles = %d, catalog = %d", n, want)
 	}
 	if n := count(ctx, t, platform, `SELECT count(*) FROM identity.roles WHERE code IN ('teacher', 'tenant_moderator')`); n != 0 {
 		t.Fatal("teacher/tenant_moderator must not exist (ADR-0072)")
@@ -89,8 +90,8 @@ func TestAuthzCatalogAndTriggers(t *testing.T) {
 	fail(platform, "grant on system role", `INSERT INTO identity.role_permissions (role_permission_id, tenant_id, created_at, updated_at, role_id, permission_code)
 		VALUES ($1, NULL, now(), now(), $2, 'tenant.audit.read')`, uuid.New(), seed.RoleID("academic_manager"))
 	// Shared system roles are readable inside a tenant (RLS), custom roles of other tenants are not.
-	if n := countIn(ctx, t, app, a.tenant, `SELECT count(*) FROM identity.roles WHERE is_system`); n != 12 {
-		t.Fatalf("system roles visible in tenant = %d", n)
+	if n, want := countIn(ctx, t, app, a.tenant, `SELECT count(*) FROM identity.roles WHERE is_system`), len(authz.SystemRoles()); n != want {
+		t.Fatalf("system roles visible in tenant = %d, catalog = %d", n, want)
 	}
 	b := seedTenant(ctx, t, platform, "pgd-authz-b")
 	if n := countIn(ctx, t, app, b.tenant, `SELECT count(*) FROM identity.roles WHERE role_id = $1`, custom); n != 0 {
