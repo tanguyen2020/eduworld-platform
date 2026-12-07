@@ -295,7 +295,7 @@ Tài khoản demo (mật khẩu chung `Demo@12345`, **chỉ local**):
 | `lo.vanhanh` | liveops | Platform; publish/rollback nội dung game, Event Builder, season track, báo cáo game analytics |
 | `tc.thidau` | competition_admin | Platform; cấu hình matchmaking, ranking, season, phần thưởng thi đấu (`competition.config.*`) |
 | `sa.admin` | system_admin | Platform (không có tenant gốc), liên tenant; đăng nhập chỉ bằng mật khẩu demo (không OTP — ADR-0094); System Admin bootstrap của seed identity |
-| `sa.admin2` | system_admin thứ hai, kiêm `game.economy.adjust` | Platform; người duyệt thứ hai cho điều chỉnh kinh tế (tạo bởi `sa.admin`) và yêu cầu break-glass (người duyệt khác người tạo) |
+| `sa.admin2` | system_admin thứ hai, kiêm `game.economy.adjust` | Platform; người duyệt thứ hai cho điều chỉnh kinh tế (tạo bởi `sa.admin` — four-eyes F075-AC-25, F075 T040; test `devseed.TestSeedHasTwoEconomyAdjustAccounts`) và yêu cầu break-glass (người duyệt khác người tạo) |
 | `sm.antoan` | safety_moderator | Platform (không có tenant gốc); hàng đợi moderation mọi tenant, đọc tin nhắn chỉ trong case (`tenancy.Bypass(ctx, "moderation_case")`); đăng nhập chỉ bằng mật khẩu như mọi role platform (ADR-0094) — ADR-0072 |
 | `sm.truongca` | safety_lead (= safety_moderator + `moderation.case.lead`, F012 T060) | Platform; trưởng ca Safety Team (phân case, lịch trực, đọc mọi case, sanction nặng) |
 

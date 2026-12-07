@@ -39,7 +39,7 @@
 - `item.granted` mang `item_id`, `item_kind`, `quantity`, `grant_id`, `rule_version_id` cho consumer mở khóa sticker của F118 (`ref.sticker_unlocks`, phía chat không thuộc F075). `reward.granted` (owner F074) nhận delta tương thích: `trigger_kind` thêm `achievement`, `collection`, `knowledge_card`; mục `items[]` thêm `duplicate_xu` (thông báo quy đổi trùng, AC-14).
 - Seed `seed/economy`: 10 vật phẩm, 3 mặt hàng (một chỉ gán `th-demo-a`), collection knowledge card ẩn (LO là placeholder DEV), 2 thành tựu (một ẩn). Seed reward rule của F074 **không** thêm Xu (đổi rule seed làm đổi XP history các test F074); Xu từ quest đến từ rule do Game Ops tạo (F078/F079) — test tích hợp publish rule có grant `currency`.
 - `listCollections` thêm `Limit`/`Cursor` + `page` (keyset theo `code` trong SQL, quy tắc phân trang của owner); `listEconomyAdjustments` (System Admin, `tenant_ids` hoặc mọi tenant qua bypass có audit) và `rejectEconomyAdjustment` (lý do `ReasonRequest`) thêm vào hợp đồng.
-- Không push realtime riêng của kinh tế (thông báo trong game do F123 dựng từ event). Màn Godot ngoài phạm vi (nhóm F). Tài khoản platform thứ hai cho four-eyes local (T040): chưa sửa realm — dùng hai tài khoản `system_admin` [TBD, Câu hỏi mở F075-1].
+- Không push realtime riêng của kinh tế (thông báo trong game do F123 dựng từ event). Màn Godot ngoài phạm vi (nhóm F). Tài khoản platform thứ hai cho four-eyes local (T040, đóng Câu hỏi mở F075-1): `sa.admin2` — `system_admin` thứ hai (role gồm `game.economy.adjust`; chỉ System Admin giữ quyền này, không thêm role mới) đã có trong realm local và seed identity; `sa.admin` tạo, `sa.admin2` duyệt [Confirmed — owner "chốt hết", 2026-12-07].
 
 ## User Scenarios & Testing *(bắt buộc)*
 

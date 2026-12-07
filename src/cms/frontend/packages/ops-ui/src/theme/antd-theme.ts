@@ -333,3 +333,9 @@ export const domainColors: Record<string, { light: string; dark: string }> = {
     dark: "#FB923C"
   }
 };
+
+/** Shell sizes in px (ADMIN_PORTAL §1.5): desktop breakpoint for media queries, minimum touch target below it. */
+export const shellMetrics = {
+  breakpointDesktop: 1280,
+  touchTargetMin: 44
+} as const;

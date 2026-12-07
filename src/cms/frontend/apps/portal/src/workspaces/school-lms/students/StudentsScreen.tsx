@@ -2,8 +2,9 @@
 // F052-AC-27, F052-AC-31; ADR-0095): school → grade (the grades the school teaches) → students of that grade
 // (listTenantGradeStudents, cursor, optional search), read-only with the "SIS" tag (SIS/CSV owns them, ADR-0060), last
 // game login and days without the game. Actions: login history (ActionGate student_activity.view), password reset
-// (ActionGate students.reset_password) and nickname reset (ActionGate students.reset_nickname, F136-AC-22). No class, no
-// "học sinh chưa có lớp" (gone with the class concept).
+// (ActionGate students.reset_password), nickname reset (ActionGate students.reset_nickname, F136-AC-22) and lock /
+// unlock by account status (ActionGate students.lock, F052 T065, F052-AC-33: "Khóa" for active/pending, "Mở khóa" for
+// locked — display only, module identity decides). No class, no "học sinh chưa có lớp" (gone with the class concept).
 import { Button, Flex, Form, Input, Space, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import { useCallback, useState } from 'react';
@@ -20,11 +21,19 @@ import { SingleTenantGate } from '../common/scope';
 import { PageTitle, SourceTag, StatusTag } from '../common/ui';
 import { useGradeStudents, useSchoolGrades, type GradeStudent } from '../lms/api/targets';
 import { ResetStudentPasswordDialog } from './ResetStudentPasswordDialog';
+import { StudentLockDialog } from './StudentLockDialog';
 import { StudentNicknameReset } from './StudentNicknameReset';
+import type { StudentLockAction } from './useStudentLock';
 import { EmptyState, SearchSelect } from '@eduworld/ops-ui';
 import { SisSyncAction } from '../common/SisSyncAction';
 
 /** Path of a student's login history in the `menu.school_lms.student_activity` screen (path from the catalog). */
+/** Lock action offered for an account status (the transitions of module identity): none for a deactivated account. */
+export function lockActionFor(status: GradeStudent['status']): StudentLockAction | null {
+  if (status === 'active' || status === 'pending') return 'lock';
+  return status === 'locked' ? 'unlock' : null;
+}
+
 export function studentActivityPath(studentId: string): string {
   return `${menuByKey('menu.school_lms.student_activity')?.path ?? ''}/${studentId}`;
 }
@@ -69,6 +78,7 @@ function StudentsByGradePage() {
   const students = useGradeStudents(picker.schoolId, picker.grade, search);
   const [resetting, setResetting] = useState<GradeStudent | null>(null);
   const [renaming, setRenaming] = useState<GradeStudent | null>(null);
+  const [locking, setLocking] = useState<{ student: GradeStudent; action: StudentLockAction } | null>(null);
   const columns: ColumnType<GradeStudent>[] = [
     { key: 'title', title: t('portal.school_lms.students.name'), render: (_, s) => s.display_name },
     { key: 'username', title: t('portal.school_lms.students.username'), dataIndex: 'username' },
@@ -99,6 +109,13 @@ function StudentsByGradePage() {
               {t('portal.school_lms.nicknameReset.action')}
             </Button>
           </ActionGate>
+          {lockActionFor(s.status) ? (
+            <ActionGate actionKey="action.school_lms.students.lock">
+              <Button size="small" danger={s.status !== 'locked'} onClick={() => setLocking({ student: s, action: lockActionFor(s.status)! })}>
+                {t(`portal.school_lms.studentLock.${lockActionFor(s.status)!}.action`)}
+              </Button>
+            </ActionGate>
+          ) : null}
         </Space>
       ),
     },
@@ -137,6 +154,7 @@ function StudentsByGradePage() {
       />
       {resetting ? <ResetStudentPasswordDialog student={resetting} open onClose={() => setResetting(null)} /> : null}
       {renaming ? <StudentNicknameReset student={renaming} open onClose={() => setRenaming(null)} /> : null}
+      {locking ? <StudentLockDialog action={locking.action} student={locking.student} open onClose={() => setLocking(null)} /> : null}
     </Space>
   );
 }

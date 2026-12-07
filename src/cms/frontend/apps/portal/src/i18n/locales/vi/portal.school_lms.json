@@ -147,6 +147,26 @@
     "confirm": "Đặt lại",
     "done": "Đã đặt lại nickname của {{name}}. Học sinh sẽ chọn tên mới khi vào game."
   },
+  "studentLock": {
+    "reasonHint": "Lý do chỉ ghi vào lịch sử cho nhân sự xem, không gửi cho học sinh.",
+    "lock": {
+      "action": "Khóa",
+      "title": "Khóa tài khoản của {{name}}",
+      "description": "Tài khoản {{username}} sẽ không đăng nhập được và phiên game đang mở kết thúc. Học sinh chỉ thấy thông báo tài khoản đang bị khóa, không thấy lý do.",
+      "confirm": "Khóa tài khoản",
+      "done": "Đã khóa tài khoản của {{name}}."
+    },
+    "unlock": {
+      "action": "Mở khóa",
+      "title": "Mở khóa tài khoản của {{name}}",
+      "description": "Gỡ khóa của nhà trường cho tài khoản {{username}}. Nếu còn khóa từ nguồn khác, tài khoản vẫn bị khóa.",
+      "confirm": "Mở khóa",
+      "done": "Đã mở khóa tài khoản của {{name}}."
+    },
+    "heldBySafety": "Đã gỡ khóa của nhà trường, nhưng tài khoản vẫn bị khóa do xử lý của đội An toàn nền tảng. Khóa này chỉ được gỡ khi xử lý hết hiệu lực.",
+    "heldByOther": "Chưa mở khóa được: tài khoản còn khóa từ nguồn khác (quản trị nền tảng hoặc dữ liệu nhập) hoặc trạng thái đã thay đổi. Danh sách đã được tải lại.",
+    "notLockable": "Không khóa được: trạng thái tài khoản đã thay đổi. Danh sách đã được tải lại."
+  },
   "sis": {
     "tab": "Nhập CSV",
     "help": "File CSV theo EduWorld SIS Contract (tên cột = tên trường dữ liệu), mỗi file một loại dữ liệu, tối đa 10 MB. Cập nhật dữ liệu bằng cách tải file mới.",

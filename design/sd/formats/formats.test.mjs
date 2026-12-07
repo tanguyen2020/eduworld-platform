@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatCssVars } from './css-vars.mjs';
-import { formatAntdTheme } from './antd-theme.mjs';
+import { formatAntdTheme, shellMetricName } from './antd-theme.mjs';
 import { gdConst, formatUiTokens } from './gdscript-tokens.mjs';
 import { formatGodotJson } from './godot-json.mjs';
 import { generate } from '../../lib/pipeline.mjs';
@@ -61,6 +61,19 @@ test('antd-theme snapshot (light part, compactOverrides, domainColors)', () => {
     dark: "#60A5FA"
   }`));
   assert.doesNotMatch(ts, /math\.font-scale/); // only antd.* seeds go to ThemeConfig
+});
+
+test('antd-theme: ops.breakpoint.* / ops.touch-target.* → shellMetrics px numbers (F005 T034)', () => {
+  const withShell = new Map(light)
+    .set('ops.breakpoint.desktop', { value: '1280px', type: 'dimension' })
+    .set('ops.touch-target.min', { value: '44px', type: 'dimension' });
+  const ts = formatAntdTheme({ light: withShell, dark, compact }, variants, '9.9.9');
+  assert.ok(ts.includes(`export const shellMetrics = {
+  breakpointDesktop: 1280,
+  touchTargetMin: 44
+} as const;`));
+  assert.equal(shellMetricName('ops.touch-target.min'), 'touchTargetMin');
+  assert.doesNotMatch(ts.split('export const shellMetrics')[0], /breakpointDesktop/); // not a ThemeConfig token
 });
 
 test('gdscript constants per type', () => {

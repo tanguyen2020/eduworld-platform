@@ -95,6 +95,7 @@
   --ew-layout-sider-expanded: 264px;
   --ew-math-font-scale: 1;
   --ew-math-font-scale-block: 1.15;
+  --ew-ops-breakpoint-desktop: 1280px;
   --ew-ops-color-bg-brand-subtle: #EEF3FE;
   --ew-ops-color-bg-container: #FFFFFF;
   --ew-ops-color-bg-layout: #F7F8FA;
@@ -211,6 +212,7 @@
   --ew-ops-size-font-24: 24px;
   --ew-ops-size-font-28: 28px;
   --ew-ops-size-font-30: 30px;
+  --ew-ops-size-layout-1280: 1280px;
   --ew-ops-size-layout-264: 264px;
   --ew-ops-size-layout-64: 64px;
   --ew-ops-size-radius-12: 12px;
@@ -223,6 +225,8 @@
   --ew-ops-size-space-4: 4px;
   --ew-ops-size-space-48: 48px;
   --ew-ops-size-space-8: 8px;
+  --ew-ops-size-touch-44: 44px;
+  --ew-ops-touch-target-min: 44px;
   --ew-status-error: #DC2626;
   --ew-status-info: #2563EB;
   --ew-status-success: #1F9D55;

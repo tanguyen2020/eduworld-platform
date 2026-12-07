@@ -320,6 +320,16 @@
         "264": {
           "$value": "264px",
           "$description": "Expanded sidebar width: grouped menu labels without truncation (F143)."
+        },
+        "1280": {
+          "$value": "1280px",
+          "$description": "Viewport width where the Admin Portal shell switches to the desktop layout (ADMIN_PORTAL §1.5)."
+        }
+      },
+      "touch": {
+        "44": {
+          "$value": "44px",
+          "$description": "Minimum touch target below the desktop layout (ADMIN_PORTAL §1.5)."
         }
       },
       "space": {

@@ -82,6 +82,10 @@ export interface SchoolLmsMockState {
   /** resolution of the open issue (merge_requested keeps it open, F052 T061). */
   issueResolution?: string;
   resolveCalls: number;
+  /** Account status per student after lockTenantUser/unlockTenantUser (F052 T065); absent = GRADE_STUDENTS status. */
+  studentStatus: Record<string, string>;
+  /** Students that also hold a lock of the Safety Team (unlock → 409 ACCOUNT_LOCK_HELD_BY_SAFETY, F124-AC-05). */
+  safetyLocked: string[];
 }
 
 /** Installs the MOCK F052 handlers on a MockPortalBackend (as the first override). */
@@ -103,6 +107,8 @@ export function installSchoolLmsMock(backend: MockPortalBackend): SchoolLmsMockS
     },
     issueStatus: 'open',
     resolveCalls: 0,
+    studentStatus: {},
+    safetyLocked: [],
   };
   const schools = [mockSchool(IDS.schoolA, T_A, 'TH Demo A', 'active', true), mockSchool(IDS.schoolPending, T_PGD, 'TH Chờ Duyệt', 'pending_review', false), mockSchool(IDS.schoolB, T_B, 'THCS Demo B', 'active', true)];
   const tenantOf = (r: RecordedRequest) => r.headers['x-tenant-id'];
@@ -224,7 +230,25 @@ export function installSchoolLmsMock(backend: MockPortalBackend): SchoolLmsMockS
       if (grade < 1 || grade > 9) return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'grade_level', code: 'OUT_OF_RANGE' }] });
       const text = (new URLSearchParams(r.search).get('q') ?? '').toLowerCase();
       const rows = GRADE_STUDENTS.filter((s) => x![1] === IDS.schoolA && s.grade_level === grade && (!text || `${s.display_name} ${s.username} ${s.student_code ?? ''}`.toLowerCase().includes(text)));
-      return json(200, page(rows));
+      return json(200, page(rows.map((s) => ({ ...s, status: state.studentStatus[s.student_id] ?? s.status }))));
+    }
+    if ((x = /^\/tenant\/users\/([^/:]+):(lock|unlock)$/.exec(p)) && m === 'POST') {
+      // MOCK lockTenantUser/unlockTenantUser (F016, F124): students of TH Demo A only (another tenant → 404), reason 3–500,
+      // lock from active/pending, unlock from locked; a remaining Safety Team lock keeps the account locked (409)
+      const student = GRADE_STUDENTS.find((g) => g.student_id === x![1]);
+      if (tenantOf(r) !== T_A || !student) return problem(404, 'NOT_FOUND');
+      const reason = String((r.body as { reason?: unknown } | undefined)?.reason ?? '');
+      if (reason.length < 3 || reason.length > 500) return problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'reason', code: 'LENGTH' }] });
+      const status = state.studentStatus[student.student_id] ?? student.status;
+      if (x[2] === 'lock') {
+        if (status !== 'active' && status !== 'pending') return problem(409, 'CONFLICT');
+        state.studentStatus[student.student_id] = 'locked';
+        return new Response(null, { status: 204 });
+      }
+      if (status !== 'locked') return problem(409, 'CONFLICT');
+      if (state.safetyLocked.includes(student.student_id)) return problem(409, 'ACCOUNT_LOCK_HELD_BY_SAFETY');
+      state.studentStatus[student.student_id] = 'active';
+      return new Response(null, { status: 204 });
     }
     if (m === 'GET' && p === '/tenant/permissions') {
       return json(200, {

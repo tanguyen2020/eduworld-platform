@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 )
 
 const seedDir = "../../../seed" // modules/identity/seed
@@ -224,5 +226,31 @@ func TestLoadRejectsUnknownFields(t *testing.T) {
 	}
 	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "password") {
 		t.Fatalf("Load = %v, want an unknown field error", err)
+	}
+}
+
+// F075 T040 (four-eyes of the economy adjustments, F075-AC-25): the local stack has two distinct platform demo accounts
+// whose roles hold game.economy.adjust (sa.admin creates, sa.admin2 approves), both in the realm import.
+func TestSeedHasTwoEconomyAdjustAccounts(t *testing.T) {
+	p, err := Load(seedDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	grants := map[string]bool{}
+	for _, r := range authz.SystemRoles() {
+		grants[r.Name] = r.Has(authz.PermGameEconomyAdjust)
+	}
+	roles, _, _ := loadRealm(t)
+	var holders []string
+	for _, s := range p.PlatformStaff {
+		if slices.ContainsFunc(s.Roles, func(r RolePlan) bool { return grants[r.Role] }) {
+			holders = append(holders, s.Username)
+			if !slices.Contains(roles[s.Username], "platform_staff") {
+				t.Errorf("%s holds game.economy.adjust but is not platform_staff in the realm import", s.Username)
+			}
+		}
+	}
+	if len(holders) < 2 || !slices.Contains(holders, "sa.admin") || !slices.Contains(holders, "sa.admin2") {
+		t.Fatalf("platform accounts with game.economy.adjust = %v, want sa.admin and sa.admin2", holders)
 	}
 }

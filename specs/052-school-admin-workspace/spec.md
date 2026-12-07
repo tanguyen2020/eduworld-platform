@@ -45,7 +45,7 @@
 
 ### Session 2026-11-21 (ADR-0095 — [Confirmed])
 
-- Q: Màn "Lớp & học sinh" còn không? → A: **Không** ([ADR-0095](../../docs/adr/ADR-0095-bo-khai-niem-lop-hoc-sinh-theo-khoi.md)): học sinh thuộc một trường và một khối. WP-P1 xóa danh sách lớp, trang học sinh của lớp, tab "Học sinh chưa có lớp" (cả ở màn đồng bộ SIS), cột lớp ở xem trước dọn học sinh, công tắc "Bảng xếp hạng lớp" (D5) và nhãn SIS `classes`/`enrollments`, các loại đối soát lớp, `class_template`. Màn `menu.school_lms.students` "Học sinh theo khối": chọn trường → khối (khối trường dạy) → học sinh của khối (`listTenantGradeStudents`, cursor, tìm `q` ≥ 2 ký tự), chỉ đọc, nhãn "SIS", lần vào game cuối; thao tác: hoạt động đăng nhập và đặt lại mật khẩu (F052-AC-31, action `students.reset_password`). Màn "Hoạt động học sinh" chọn trường → khối → học sinh. F052-AC-05 → **Removed (ADR-0095)**; F052-AC-04, F052-AC-07, F052-AC-31 viết lại không lớp. Thao tác khóa/mở khóa (`students.lock`) chưa có trên màn này (chưa có trong phạm vi WP-P1).
+- Q: Màn "Lớp & học sinh" còn không? → A: **Không** ([ADR-0095](../../docs/adr/ADR-0095-bo-khai-niem-lop-hoc-sinh-theo-khoi.md)): học sinh thuộc một trường và một khối. WP-P1 xóa danh sách lớp, trang học sinh của lớp, tab "Học sinh chưa có lớp" (cả ở màn đồng bộ SIS), cột lớp ở xem trước dọn học sinh, công tắc "Bảng xếp hạng lớp" (D5) và nhãn SIS `classes`/`enrollments`, các loại đối soát lớp, `class_template`. Màn `menu.school_lms.students` "Học sinh theo khối": chọn trường → khối (khối trường dạy) → học sinh của khối (`listTenantGradeStudents`, cursor, tìm `q` ≥ 2 ký tự), chỉ đọc, nhãn "SIS", lần vào game cuối; thao tác: hoạt động đăng nhập và đặt lại mật khẩu (F052-AC-31, action `students.reset_password`). Màn "Hoạt động học sinh" chọn trường → khối → học sinh. F052-AC-05 → **Removed (ADR-0095)**; F052-AC-04, F052-AC-07, F052-AC-31 viết lại không lớp. Thao tác khóa/mở khóa (`students.lock`) chưa có trên màn này (chưa có trong phạm vi WP-P1) — bổ sung ở T065 (2026-12-07, F052-AC-33).
 
 ## User Scenarios & Testing *(bắt buộc)*
 
@@ -69,6 +69,7 @@ Tenant Admin/School Admin xem trường trong tenant, sửa thông tin hiển th
 | F052-AC-06 | KHI người có `lms.student_activity.read` mở hoạt động đăng nhập của học sinh, Portal PHẢI hiển thị `listTenantStudentLoginEvents` (vào/ra, nền tảng, thiết bị rút gọn, lý do kết thúc) và số ngày chưa vào game, không hiển thị IP, `ip_hash` hay mã thiết bị thô. | FR-GAME-013, AC-AUTH-017 · ADR-0031 | — |
 | F052-AC-07 | NẾU API trả 404 hoặc 403 cho trường/học sinh ngoài scope (ví dụ `ad.truong.b` mở trường TH Demo A), THÌ Portal PHẢI hiện trang "Không tìm thấy" và không tiết lộ tài nguyên tồn tại. | AC-ORG-001, AC-ORG-003 | TC-TEN-001, TC-TEN-003 |
 | F052-AC-31 | KHI người có `lms.student.password_reset` bấm "Đặt lại mật khẩu" ở danh sách "Học sinh theo khối", Portal PHẢI yêu cầu `reason`, gọi `resetStudentPassword` với một `Idempotency-Key` cho mỗi lần xác nhận (dùng lại khi thử lại), hiển thị `initial_password` đúng một lần kèm nút in thẻ đăng nhập, không lưu mật khẩu vào bộ nhớ trình duyệt/log; NẾU response có `password_redacted = true` THÌ PHẢI báo mật khẩu không xem lại được và gợi ý đặt lại lần nữa; nút PHẢI ẩn khi thiếu permission hoặc action bị tắt | FR-AUTH-017 · AC-AUTH-028 · [ACCOUNT_PROVISIONING §6d](../../docs/09-identity/ACCOUNT_PROVISIONING.md#6d-đặt-lại-mật-khẩu-học-sinh) | TC-AUTH-087 |
+| F052-AC-33 | KHI người có `tenant.user.lock` bấm "Khóa" (tài khoản `active`/`pending`) hoặc "Mở khóa" (tài khoản `locked`) ở danh sách "Học sinh theo khối", Portal PHẢI hiện hộp xác nhận nêu tên học sinh và tác động, yêu cầu `reason` (3–500), gọi `lockTenantUser`/`unlockTenantUser` với `X-Tenant-Id` và một `Idempotency-Key` cho mỗi lần xác nhận (dùng lại khi thử lại), báo thành công và tải lại trạng thái; NẾU mở khóa trả `409 ACCOUNT_LOCK_HELD_BY_SAFETY` hoặc `409 CONFLICT` THÌ PHẢI giải thích tài khoản vẫn bị khóa (khóa của đội An toàn / nguồn khác); nút PHẢI ẩn khi thiếu permission, action bị tắt, hoặc tài khoản `deactivated` | FR-AUTH-010 · US-AUTH-003 · F016-AC-05, F016-AC-06 · F124-AC-05 · [ACCOUNT_PROVISIONING §6](../../docs/09-identity/ACCOUNT_PROVISIONING.md) | `students/StudentLock.test.tsx` |
 
 ---
 
@@ -228,7 +229,7 @@ Tenant Admin (School Admin trong trường mình) tra cứu audit: ai làm gì, 
 - Course, learning path, giao bài, lịch, nhóm học tập → F055; School Learning Dashboard, báo cáo → F056.
 - Chat policy trường, nhóm từ của tenant (chỉ xem), thông báo vụ việc an toàn → F122.
 - Quản lý tenant, danh mục quốc gia/tỉnh, import trường liên tenant, role platform, audit liên tenant, Thùng rác mọi tenant → F057.
-- Khóa/mở khóa tài khoản học sinh (US-AUTH-003, backend F016) — màn hình đi kèm F057 hoặc bổ sung sau; F052 chỉ hiển thị trạng thái.
+- Khóa/mở khóa tài khoản học sinh ngoài màn "Học sinh theo khối" (US-AUTH-003, backend F016) — màn quản trị tài khoản liên tenant ở F057; trên "Học sinh theo khối" F052 có nút Khóa/Mở khóa (T065, F052-AC-33).
 - Backend các endpoint "Cần thêm" → owner F010/F011/F015 (contract delta ở Phase 2 của F052).
 
 ## Assumptions

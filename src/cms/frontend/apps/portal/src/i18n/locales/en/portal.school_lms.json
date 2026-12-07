@@ -147,6 +147,26 @@
     "confirm": "Reset",
     "done": "The nickname of {{name}} was reset. The student will pick a new name in the game."
   },
+  "studentLock": {
+    "reasonHint": "The reason is kept in the history for staff only; it is never sent to the student.",
+    "lock": {
+      "action": "Lock",
+      "title": "Lock the account of {{name}}",
+      "description": "Account {{username}} will not be able to sign in and its open game session ends. The student only sees that the account is locked, not the reason.",
+      "confirm": "Lock account",
+      "done": "The account of {{name}} is locked."
+    },
+    "unlock": {
+      "action": "Unlock",
+      "title": "Unlock the account of {{name}}",
+      "description": "Removes the school's lock on account {{username}}. If a lock from another source remains, the account stays locked.",
+      "confirm": "Unlock",
+      "done": "The account of {{name}} is unlocked."
+    },
+    "heldBySafety": "The school's lock was removed, but the account stays locked by a Platform Safety Team action. That lock is removed only when the action ends.",
+    "heldByOther": "Could not unlock: the account still holds a lock from another source (platform admin or imported data) or its status changed. The list was reloaded.",
+    "notLockable": "Could not lock: the account status changed. The list was reloaded."
+  },
   "sis": {
     "tab": "CSV import",
     "help": "CSV file following the EduWorld SIS Contract (column = data field name), one data kind per file, up to 10 MB. Update the data by uploading a new file.",

@@ -12,7 +12,7 @@
 // rail (preference siderCollapsed), workspace switcher with icons and descriptions, "Tìm nhanh" (Ctrl+K) and a help menu
 // in the topbar, which stays on one row from 768 px (the account button is icon-only below 1280 px).
 import { CloseOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { SearchSelect, shellMetrics } from '@eduworld/ops-ui';
 import { Breadcrumb, Button, Drawer, Flex, Layout, Popover, Switch, Typography, theme } from 'antd';
 import type { CSSProperties } from 'react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -40,9 +40,12 @@ import { useMediaQuery } from './useMediaQuery';
 import { useModerationDisabledBanner } from './banners/ModerationDisabledBanner';
 import './shell.css';
 
-/** ADMIN_PORTAL §1.5 [Proposed]: desktop layout from 1280 px; touch targets ≥ 44 px below it (no admin token yet). */
-export const DESKTOP_MIN_WIDTH_PX = 1280;
-export const TOUCH_TARGET_PX = 44;
+/**
+ * ADMIN_PORTAL §1.5: desktop layout from admin token `ops.breakpoint.desktop`; touch targets ≥ `ops.touch-target.min`
+ * below it (F005 T034). Media queries cannot read CSS variables, so both come from the generated px numbers.
+ */
+export const DESKTOP_MIN_WIDTH_PX = shellMetrics.breakpointDesktop;
+export const TOUCH_TARGET_PX = shellMetrics.touchTargetMin;
 export const MAIN_ID = 'ew-main';
 
 /**

@@ -132,6 +132,20 @@
           }
         }
       }
+    },
+    "breakpoint": {
+      "desktop": {
+        "$type": "dimension",
+        "$value": "{ops.size.layout.1280}",
+        "$description": "Admin Portal shell: from this viewport width the desktop layout (sidebar, full topbar); below it the navigation drawer (ADMIN_PORTAL §1.5). Media queries cannot read CSS variables, so the shell reads the generated number."
+      }
+    },
+    "touch-target": {
+      "min": {
+        "$type": "dimension",
+        "$value": "{ops.size.touch.44}",
+        "$description": "Minimum height/width of shell controls below the desktop breakpoint (ADMIN_PORTAL §1.5)."
+      }
     }
   },
   "status": {

@@ -92,7 +92,7 @@
 
 Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Clarifications "Session 2026-11-20 (owner chốt)" của feature này hoặc feature ghi trong ngoặc). Chưa làm.
 
-- [ ] T034 **OQ chốt 2026-11-20** (OQ F051-4) Token `ops.breakpoint.desktop` = 1280 px và kích thước vùng chạm 44 px trong `design/admin-tokens` (MINOR), `make design-tokens`; portal shell dùng token thay hằng — file: `design/admin-tokens/`, `src/cms/frontend/apps/portal/src/shell/` — kiểm: `make design-tokens-check`, `make web-test` — cỡ S
+- [x] T034 **OQ chốt 2026-11-20** (OQ F051-4) Token `ops.breakpoint.desktop` = 1280 px và kích thước vùng chạm 44 px trong `design/admin-tokens` (MINOR), `make design-tokens`; portal shell dùng token thay hằng — file: `design/admin-tokens/`, `src/cms/frontend/apps/portal/src/shell/` — kiểm: `make design-tokens-check`, `make web-test` — cỡ S — ✅ 2026-12-07: semantic `ops.breakpoint.desktop` (= `ops.size.layout.1280`) và `ops.touch-target.min` (= `ops.size.touch.44`), format `antd-theme` sinh `shellMetrics`; `PortalLayout` dùng `shellMetrics` thay hằng; giữ `tokens@0.25.0` (chỉ thêm token); design `node --test` 58/58, `check` OK (964/964 cặp AA, 206 file sinh khớp); `formats.test.mjs` "shellMetrics", `tailwind.test.ts` xl = `--ew-ops-breakpoint-desktop`, `layout.test.tsx` PASS
 
 ## Dependencies & Execution Order
 

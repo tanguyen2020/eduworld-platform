@@ -56,5 +56,7 @@ describe('tailwind.config (ADR-0098)', () => {
     expect(withoutMedia).not.toMatch(/\d+(?:\.\d+)?px/);
     // breakpoints = shell breakpoints (ADMIN_PORTAL §1.5)
     expect(Object.values(TAILWIND_SCREENS)).toEqual(['768px', '1280px']);
+    // xl is the admin token ops.breakpoint.desktop (F005 T034): media queries cannot read the CSS variable
+    expect(fs.readFileSync(TOKENS_CSS, 'utf8')).toContain(`--ew-ops-breakpoint-desktop: ${TAILWIND_SCREENS.xl};`);
   });
 });

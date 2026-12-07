@@ -8,7 +8,8 @@
 //     no raw hex/px palette is reachable from a class. Arbitrary values (`bg-[#…]`, `p-[13px]`) are rejected by
 //     ESLint ew/no-hardcoded-style; `tailwind.test.ts` checks this config and the generated CSS.
 //   - Plugins whose defaults carry raw colours or sizes (shadow, ring, blur, …) are disabled.
-//   - Screens mirror the shell breakpoints (ADMIN_PORTAL §1.5): md = Ant Design screenMD, xl = DESKTOP_MIN_WIDTH_PX.
+//   - Screens mirror the shell breakpoints (ADMIN_PORTAL §1.5): md = Ant Design screenMD, xl = admin token
+//     ops.breakpoint.desktop (= DESKTOP_MIN_WIDTH_PX; tailwind.test.ts checks it against tokens.css).
 //     Media queries cannot read CSS variables, so these two are the only lengths written here.
 import { fileURLToPath } from 'node:url';
 import type { Config } from 'tailwindcss';

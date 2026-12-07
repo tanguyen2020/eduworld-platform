@@ -3,7 +3,9 @@
 //   `antd.components.<Component>.<token>` → ThemeConfig.components);
 //   export const compactOverrides (token diff of compact vs light, to combine compact with dark);
 //   export const authTheme (`auth.antd.*`: sizes of the sign-in pages, merged by a nested ConfigProvider);
-//   export const domainColors: Record<string, {light: string; dark: string}>.
+//   export const domainColors: Record<string, {light: string; dark: string}>;
+//   export const shellMetrics (`ops.breakpoint.*`, `ops.touch-target.*` as px numbers: media queries cannot read
+//   CSS variables, so the portal shell reads these, F005 T034).
 import { GENERATED_MARK, BUSINESS_COLOR_PREFIXES } from '../../style-dictionary.config.mjs';
 import { byPath, cssFontFamily, px } from '../../lib/names.mjs';
 
@@ -12,6 +14,28 @@ export function antdValue(value, type) {
   if (type === 'dimension') return px(value);
   if (type === 'fontFamily') return cssFontFamily(value).replace(/"/g, "'");
   return value;
+}
+
+/** Path prefixes of shellMetrics; `ops.breakpoint.desktop` → `breakpointDesktop`. */
+export const SHELL_METRIC_PREFIXES = ['ops.breakpoint.', 'ops.touch-target.'];
+
+/** `ops.breakpoint.desktop` → `breakpointDesktop`; `ops.touch-target.min` → `touchTargetMin`. */
+export function shellMetricName(tokenPath) {
+  return tokenPath
+    .slice('ops.'.length)
+    .split(/[.-]/)
+    .map((s, i) => (i === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1)))
+    .join('');
+}
+
+/** Light-mode px numbers of the shell metrics (sizes do not change per mode). */
+function shellMetrics(map) {
+  const out = {};
+  for (const p of [...map.keys()].sort(byPath)) {
+    if (!SHELL_METRIC_PREFIXES.some((pre) => p.startsWith(pre))) continue;
+    out[shellMetricName(p)] = px(map.get(p).value);
+  }
+  return out;
 }
 
 /** `prefix.*` tokens → { token, components } of a ThemeConfig (components under `prefix.components.<C>.<t>`). */
@@ -82,5 +106,8 @@ export const authTheme: ThemeConfig = {
 
 /** Business colors (shared-tokens) per admin mode; the game client uses the same names (F005-AC-05). */
 export const domainColors: Record<string, { light: string; dark: string }> = ${ts(domain)};
+
+/** Shell sizes in px (ADMIN_PORTAL §1.5): desktop breakpoint for media queries, minimum touch target below it. */
+export const shellMetrics = ${ts(shellMetrics(modes.light))} as const;
 `;
 }
