@@ -11,6 +11,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/read"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/contentmodel"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
 )
 
@@ -126,8 +127,13 @@ func latestVersion(s *entsql.Selector, versionNo, itemColumn, itemTable, itemID 
 }
 
 // docFilters are the metadata and full-text predicates shared by the version tables (jsonb containment on the
-// grade, topic and objective arrays; websearch query on search_tsv with unaccent).
-func docFilters[P ~func(*entsql.Selector)](f read.DocFilter) []P {
+// grade, topic and objective arrays; websearch query on search_tsv with unaccent, narrowed by the GIN candidates under
+// the RLS of a TenantScope transaction — ADR-0113).
+func docFilters[P ~func(*entsql.Selector)](ctx context.Context, f read.DocFilter) []P {
+	return docFiltersRLS[P](entx.TenantRLS(ctx), f)
+}
+
+func docFiltersRLS[P ~func(*entsql.Selector)](rls bool, f read.DocFilter) []P {
 	var out []P
 	contains := func(col string, v any) {
 		b, _ := json.Marshal([]any{v})
@@ -164,7 +170,35 @@ func docFilters[P ~func(*entsql.Selector)](f read.DocFilter) []P {
 			s.Where(entsql.P(func(b *entsql.Builder) {
 				b.WriteString(s.C("search_tsv") + " @@ websearch_to_tsquery('simple', content.f_unaccent(lower(").Arg(q).WriteString(")))")
 			}))
+			if idCol, ok := searchIDColumn[s.TableName()]; ok && rls {
+				s.Where(searchCandidates(s, s.TableName(), idCol, q))
+			}
 		})
 	}
 	return out
+}
+
+// searchIDColumn is the id column of each version table with search_tsv (closed list of content.search_version_ids).
+var searchIDColumn = map[string]string{
+	"question_versions":             "question_version_id",
+	"question_set_versions":         "question_set_version_id",
+	"lesson_versions":               "lesson_version_id",
+	"learning_material_versions":    "learning_material_version_id",
+	"assessment_blueprint_versions": "assessment_blueprint_version_id",
+	"activity_versions":             "activity_version_id",
+}
+
+// searchCandidates restricts a full-text search under the RLS of the session tenant to the ids the GIN index of
+// search_tsv finds (ADR-0113): PostgreSQL never turns the non-LEAKPROOF @@ into an index condition below the security
+// quals of RLS, so without it every search reads the whole version table. content.search_version_ids (SECURITY
+// DEFINER, owner learning_search_reader) returns the live matching ids of the session tenant and of the platform; the
+// query keeps RLS, the ent interceptor (tenant + deleted_at) and the @@ predicate, so the candidates only narrow the
+// rows, they never add one. Only used in a TenantScope transaction (entx.TenantRLS): the platform role has no RLS and
+// its GIN scan needs no help.
+func searchCandidates(s *entsql.Selector, table, idCol, q string) *entsql.Predicate {
+	return entsql.P(func(b *entsql.Builder) {
+		// tenancyguard:ok ids only, filtered again by RLS, the ent interceptor and @@ of the outer query (ADR-0113)
+		b.WriteString(s.C(idCol) + " = ANY(ARRAY(SELECT content.search_version_ids('" + table + "', websearch_to_tsquery('simple', content.f_unaccent(lower(").
+			Arg(q).WriteString("))))))")
+	})
 }

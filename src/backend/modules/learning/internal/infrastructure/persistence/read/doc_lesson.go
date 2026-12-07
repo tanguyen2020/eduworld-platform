@@ -59,7 +59,7 @@ func (lessonModel) search(ctx context.Context, f read.DocFilter) ([]read.DocHit,
 	ps := []predicate.LessonVersion{func(s *entsql.Selector) {
 		s.Where(latestVersion(s, entdv.FieldVersionNo, entdv.FieldLessonID, entdi.Table, entdi.FieldID))
 	}}
-	ps = append(ps, docFilters[predicate.LessonVersion](f)...)
+	ps = append(ps, docFilters[predicate.LessonVersion](ctx, f)...)
 	if f.SubjectID != nil {
 		ps = append(ps, entdv.SubjectID(*f.SubjectID))
 	}

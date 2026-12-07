@@ -61,7 +61,7 @@ func (assessmentBlueprintModel) search(ctx context.Context, f read.DocFilter) ([
 	ps := []predicate.AssessmentBlueprintVersion{func(s *entsql.Selector) {
 		s.Where(latestVersion(s, entdv.FieldVersionNo, entdv.FieldAssessmentBlueprintID, entdi.Table, entdi.FieldID))
 	}}
-	ps = append(ps, docFilters[predicate.AssessmentBlueprintVersion](f)...)
+	ps = append(ps, docFilters[predicate.AssessmentBlueprintVersion](ctx, f)...)
 	if f.SubjectID != nil {
 		ps = append(ps, entdv.SubjectID(*f.SubjectID))
 	}

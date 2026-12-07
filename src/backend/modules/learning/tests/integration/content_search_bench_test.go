@@ -27,7 +27,9 @@ import (
 // (≈ 6,5 % of the rows hold a given phrase), "nhân vật" in 1 % of the rows, "kỳ lân" in one row per tenant and a unique
 // "bài <n>". The EXPLAIN ANALYZE of the question search is logged first (as learning_app under RLS, the path of the
 // API), then each query runs 3 times to warm up and 20 timed calls through the HTTP handler (auth, TenantScope, ent
-// query, JSON) with a fresh test token per query; the test fails when a p95 is over 500 ms.
+// query, JSON) with a fresh test token per query; the test fails when a p95 is over 500 ms or when the EXPLAIN shows
+// the question versions are not fetched by the candidates of content.search_version_ids (ADR-0113). The tables are
+// VACUUM ANALYZEd after the bulk insert (the state autovacuum leaves).
 
 const (
 	searchBenchVersions = 100_000
@@ -147,9 +149,12 @@ func TestContentSearchBench100k(t *testing.T) {
 		c.cloneDocs(ctx, t, "lessons", "lesson_id", "lesson_versions", "lesson_version_id", tplL[tenant], tenant, n, tag+"-l",
 			map[string]string{"title": "jsonb_build_object('vi', 'Bài học số ' || i)", "body": "jsonb_set(t.body, '{blocks,0,content,blocks,0,text}', to_jsonb(" + text + "))"})
 	}
-	// tenancyguard:ok TEST helper under learning_platform
-	if _, err := c.platform.ExecContext(ctx, `ANALYZE content.questions; ANALYZE content.question_versions; ANALYZE content.lessons; ANALYZE content.lesson_versions`); err != nil {
-		t.Fatal(err)
+	// VACUUM ANALYZE as the table owner, the state autovacuum leaves after a bulk insert (visibility map, index
+	// statistics): one statement each, VACUUM cannot run in a transaction block.
+	for _, tbl := range []string{"questions", "question_versions", "lessons", "lesson_versions"} {
+		if _, err := c.migrator.ExecContext(ctx, `VACUUM ANALYZE content.`+tbl); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Logf("seeded %d + %d question versions and lesson versions in %s", searchBenchVersions, searchBenchOther, time.Since(start).Round(time.Second))
 	// The generated text reached search_tsv: 1 % of the rows of tenant A hold "nhân vật", one "kỳ lân".
@@ -163,7 +168,13 @@ func TestContentSearchBench100k(t *testing.T) {
 	}
 	// EXPLAIN ANALYZE of the question search as the API issues it, before the timed calls.
 	for _, q := range []string{"nhan vat", "phep cong", "ky lan"} {
-		t.Logf("EXPLAIN %q (learning_app, RLS):\n%s", q, searchBenchExplain(ctx, t, c.app, c.tenantA.String(), q))
+		plan := searchBenchExplain(ctx, t, c.app, c.tenantA.String(), q)
+		t.Logf("EXPLAIN %q (learning_app, RLS):\n%s", q, plan)
+		// ADR-0113: under RLS the versions are fetched by the ids of content.search_version_ids (GIN), never by a scan
+		// of the whole version table.
+		if strings.Contains(plan, "Seq Scan on question_versions") || !strings.Contains(plan, "Index Cond: (question_version_id = ANY") {
+			t.Errorf("EXPLAIN %q: the question versions are not fetched by the search candidates under RLS", q)
+		}
 	}
 	type query struct{ name, path, q, extra string }
 	queries := []query{
@@ -209,7 +220,9 @@ func TestContentSearchBench100k(t *testing.T) {
 
 // searchBenchExplain is the EXPLAIN ANALYZE of the question search of tenant as the API issues it: learning_app with RLS
 // (app.tenant_id in a read-only transaction rolled back), the hybrid tenant condition and live rows the ent interceptor
-// adds, the newest live version, the full-text, the keyset order and a page of 21.
+// adds, the newest live version, the full-text with the candidates of content.search_version_ids (ADR-0113), the keyset
+// order and a page of 21. Costs are shown: EXPLAIN prints its JIT section only with costs (the T038 plans spent 1–2 s
+// in JIT compilation).
 func searchBenchExplain(ctx context.Context, t *testing.T, app *sql.DB, tenant, q string) string {
 	t.Helper()
 	tx, err := app.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
@@ -221,13 +234,15 @@ func searchBenchExplain(ctx context.Context, t *testing.T, app *sql.DB, tenant, 
 		t.Fatal(err)
 	}
 	// tenancyguard:ok TEST helper: explicit hybrid tenant condition and live rows, as the ent interceptor adds them
-	rows, err := tx.QueryContext(ctx, `EXPLAIN (ANALYZE, BUFFERS, COSTS OFF) SELECT v.* FROM content.question_versions v
+	rows, err := tx.QueryContext(ctx, `EXPLAIN (ANALYZE, BUFFERS) SELECT v.* FROM content.question_versions v
 		WHERE v.deleted_at IS NULL AND (v.tenant_id = ANY($1::uuid[]) OR (v.tenant_id IS NULL AND EXISTS (
 			SELECT 1 FROM infra.tenant_resource_assignments a WHERE a.resource_type = 'question' AND a.resource_id = v.question_id
 			AND a.tenant_id = ANY($1::uuid[]) AND a.deleted_at IS NULL)))
 		AND v.version_no = (SELECT lq.latest_version_no FROM content.questions lq WHERE lq.question_id = v.question_id
 			AND (lq.tenant_id = v.tenant_id OR (lq.tenant_id IS NULL AND v.tenant_id IS NULL)) AND lq.deleted_at IS NULL)
-		AND v.search_tsv @@ websearch_to_tsquery('simple', content.f_unaccent(lower($2))) ORDER BY v.question_id LIMIT 21`,
+		AND v.search_tsv @@ websearch_to_tsquery('simple', content.f_unaccent(lower($2)))
+		AND v.question_version_id = ANY(ARRAY(SELECT content.search_version_ids('question_versions', websearch_to_tsquery('simple', content.f_unaccent(lower($2))))))
+		ORDER BY v.question_id LIMIT 21`,
 		"{"+tenant+"}", q)
 	if err != nil {
 		t.Fatal(err)

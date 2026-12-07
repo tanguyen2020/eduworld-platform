@@ -56,6 +56,7 @@ func NewUnitOfWork(o Options) (*UnitOfWork, error) {
 type txState struct {
 	tx           *sql.Tx
 	readOnly     bool
+	tenantRLS    bool // <module>_app with app.tenant_id: the RLS policies of the session tenant apply
 	uow          *UnitOfWork
 	beforeCommit []func(ctx context.Context, tx *sql.Tx) error
 	afterCommit  []func(ctx context.Context)
@@ -76,6 +77,14 @@ func Tx(ctx context.Context) (*sql.Tx, bool) {
 		return nil, false
 	}
 	return s.tx, true
+}
+
+// TenantRLS reports whether the transaction of ctx runs as <module>_app with app.tenant_id set (TenantScope without
+// bypass): every read in it is filtered by the RLS policies of the session tenant. Read models use it to pick a query
+// shape the planner can serve under RLS (ADR-0113); it never replaces a tenant filter.
+func TenantRLS(ctx context.Context) bool {
+	s, ok := stateFrom(ctx)
+	return ok && s.tenantRLS
 }
 
 // InWriteTx reports a UnitOfWork transaction in ctx.
@@ -191,7 +200,7 @@ func (u *UnitOfWork) run(ctx context.Context, d DBs, readOnly bool, fn func(ctx 
 		return fmt.Errorf("entx: begin: %w", err)
 	}
 	defer func() { _ = conn.Close() }() // back to the pool after commit/rollback (deferred calls run last-in first-out)
-	st := &txState{tx: tx, readOnly: readOnly, uow: u}
+	st := &txState{tx: tx, readOnly: readOnly, tenantRLS: tenant != "", uow: u}
 	ctx = context.WithValue(ctx, txKey{}, st)
 	defer func() {
 		if p := recover(); p != nil {

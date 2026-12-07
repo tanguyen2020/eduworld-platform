@@ -150,7 +150,7 @@ func (QuestionModel) Search(ctx context.Context, f read.QuestionFilter, seek rea
 		vq = vq.Where(predicate.QuestionVersion(linkedToObjective(*f.ObjectiveID)))
 	}
 	// grade (jsonb containment), content language, translation status and the accent-free full-text (F024-AC-17)
-	vq = vq.Where(docFilters[predicate.QuestionVersion](read.DocFilter{GradeLevel: f.GradeLevel, ContentLanguage: f.ContentLanguage,
+	vq = vq.Where(docFilters[predicate.QuestionVersion](ctx, read.DocFilter{GradeLevel: f.GradeLevel, ContentLanguage: f.ContentLanguage,
 		TranslationStatus: f.TranslationStatus, Q: f.Q})...)
 	if p := seekAfter(seek.After, false, entqv.FieldQuestionID); p != nil {
 		vq = vq.Where(predicate.QuestionVersion(p))

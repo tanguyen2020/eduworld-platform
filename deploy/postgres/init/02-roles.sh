@@ -14,6 +14,7 @@
 #   learning_dashboard       School Learning Dashboard reads on the replica: SELECT on rollups/read models only (F043,
 #                            ADR-0062, DASHBOARD_DATA §7); statement_timeout 5 s, idle in transaction 10 s, work_mem 32 MB
 #   eduworld_monitor         postgres_exporter (F131): pg_monitor only (statistics views), connects to database postgres
+#   learning_search_reader   NOLOGIN BYPASSRLS owner of content.search_version_ids (CMS search candidates, ADR-0113)
 #
 # Each role may CONNECT only to its own module database (03-revoke.sql removes PUBLIC CONNECT).
 set -euo pipefail
@@ -91,6 +92,22 @@ BEGIN
 END
 \$\$;
 GRANT identity_membership_reader TO identity_migrator;
+SQL
+
+# learning_search_reader: NOLOGIN, BYPASSRLS, owner of the SECURITY DEFINER function content.search_version_ids
+# (CMS full-text candidates of the session tenant, ADR-0113, F024 T042). The learning migration grants it SELECT on
+# the id/tenant_id/deleted_at/search_tsv columns of the content version tables only; learning_migrator is a member so
+# the migration can hand the function over to it. Idempotent: rerun this script on an existing cluster before
+# migrating learning past 20270208000001.
+psql_su <<SQL
+DO \$\$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'learning_search_reader') THEN
+    CREATE ROLE learning_search_reader NOLOGIN BYPASSRLS;
+  END IF;
+END
+\$\$;
+GRANT learning_search_reader TO learning_migrator;
 SQL
 
 # Keycloak keeps its own database and role.

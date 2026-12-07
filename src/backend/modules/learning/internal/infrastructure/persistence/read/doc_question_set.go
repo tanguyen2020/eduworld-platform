@@ -61,7 +61,7 @@ func (questionSetModel) search(ctx context.Context, f read.DocFilter) ([]read.Do
 	ps := []predicate.QuestionSetVersion{func(s *entsql.Selector) {
 		s.Where(latestVersion(s, entdv.FieldVersionNo, entdv.FieldQuestionSetID, entdi.Table, entdi.FieldID))
 	}}
-	ps = append(ps, docFilters[predicate.QuestionSetVersion](f)...)
+	ps = append(ps, docFilters[predicate.QuestionSetVersion](ctx, f)...)
 	if f.SubjectID != nil {
 		ps = append(ps, entdv.SubjectID(*f.SubjectID))
 	}

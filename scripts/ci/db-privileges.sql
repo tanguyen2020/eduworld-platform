@@ -4,7 +4,7 @@
 SELECT 'delete_or_truncate' AS violation, grantee AS role, table_schema || '.' || table_name AS object, privilege_type
 FROM information_schema.role_table_grants
 WHERE privilege_type IN ('DELETE', 'TRUNCATE')
-  AND grantee ~ '^((identity|learning|game|competition|chat)_(app|platform|readonly|relay)|learning_dashboard)$'
+  AND grantee ~ '^((identity|learning|game|competition|chat)_(app|platform|readonly|relay)|learning_dashboard|learning_search_reader)$'
 UNION ALL
 SELECT 'purger_outside_gameplay_chat', grantee, table_schema || '.' || table_name, privilege_type
 FROM information_schema.role_table_grants

@@ -78,4 +78,36 @@ Chưa làm: tìm kiếm đạt p95 ≤ 500 ms ở 100.000 version (T042 — benc
 
 EXPLAIN ANALYZE của tìm kiếm câu hỏi chạy như `learning_app` (RLS bật, `app.tenant_id` = A, điều kiện tenant lai của interceptor ent): **Seq Scan on question_versions** đọc toàn bộ ≈ 110.000 dòng (`Rows Removed by Filter` 108.336–110.001), `search_tsv @@ …` nằm trong Filter cùng policy `content_read`/`efficacy_instrument_read`, GIN `search_tsv` không được dùng; Execution Time 1,28–3,23 s (cả truy vấn 1 dòng).
 
-Kết luận: **không đạt** mục tiêu plan (p95 ≤ 500 ms). Nguyên nhân nghi: dưới RLS, PostgreSQL chỉ đẩy điều kiện `LEAKPROOF` thành index cond, `@@` (`ts_match_vq`) không leakproof nên full-text bị lọc sau policy trên từng dòng. Việc sửa (ảnh hưởng thiết kế RLS) tách thành T042; test benchmark giữ assertion p95 làm cổng cho T042.
+Kết luận T038: **không đạt** mục tiêu plan (p95 ≤ 500 ms). Nguyên nhân nghi: dưới RLS, PostgreSQL chỉ đẩy điều kiện `LEAKPROOF` thành index cond, `@@` (`ts_match_vq`) không leakproof nên full-text bị lọc sau policy trên từng dòng. Việc sửa (ảnh hưởng thiết kế RLS) tách thành T042; test benchmark giữ assertion p95 làm cổng cho T042 — **đạt sau T042, §6.1**.
+
+### 6.1 Sau T042 (2026-12-08, local, worktree `searchrls`, [ADR-0113](../../docs/adr/ADR-0113-tim-kiem-toan-van-cms-duoi-rls-qua-ham-ung-vien-security-definer.md))
+
+**Xác nhận nguyên nhân** (cùng bộ dữ liệu T038, tenant A, truy vấn câu hỏi "nhan vat" như API, `psql` trong container testcontainers):
+
+| Biến thể | Kế hoạch | Thời gian |
+|---|---|---|
+| `learning_app`, RLS bật (trước T042) | đọc cả 110.000 dòng (Bitmap Heap Scan chỉ theo `deleted_at IS NULL` của `question_versions_grades_gin`, hoặc Seq Scan sau `VACUUM`), `search_tsv @@` trong Filter; chi phí ước tính ≈ 5,5 triệu → JIT | 3,3 s (sau `VACUUM ANALYZE`: 1,38 s, trong đó ≈ 1,2 s JIT) |
+| `learning_app`, `ALTER TABLE … DISABLE ROW LEVEL SECURITY` trong transaction rollback | Bitmap Index Scan `question_versions_search_gin` (1.100 dòng) | 16 ms |
+| `learning_platform` (`BYPASSRLS`) | Bitmap Index Scan `question_versions_search_gin` | 7,6 ms |
+| `learning_app`, RLS bật + `btree_gin (tenant_id, search_tsv)` (rollback) | chỉ `tenant_id` thành Index Cond (100.001 dòng), `@@` vẫn Filter | 0,9–1,2 s |
+| `learning_app`, RLS bật + `<id> IN (SELECT content.search_version_ids(…))` | nested loop theo khóa chính, nhưng chi phí ước tính vượt ngưỡng JIT | ≈ 1,1 s |
+| `learning_app`, RLS bật + `<id> = ANY(ARRAY(SELECT content.search_version_ids(…)))` (chọn) | InitPlan một lần → Index Scan `question_versions_pkey`, không JIT | 0,3–26 ms |
+
+`EXPLAIN (COSTS OFF)` của T038 không in mục JIT, nên khoảng cách Limit ↔ Sort (1–2 s) trong log T038 chính là biên dịch JIT; PostgreSQL 17 của image mặc định `jit = on`.
+
+**Benchmark** `TestContentSearchBench100k` (sau seed: `VACUUM ANALYZE` bằng owner — trạng thái autovacuum để lại sau insert hàng loạt; EXPLAIN của API: `Index Cond: (question_version_id = ANY ((InitPlan 12).col1))`, 0,8–104 ms, không JIT) — **PASS**, 10/10 truy vấn p95 < 500 ms:
+
+| Truy vấn | Kết quả trang | p50 | p95 | max |
+|---|---|---|---|---|
+| questions, 1 % (nhan vat) | 20 | 98,6 ms | 140,2 ms | 146,9 ms |
+| questions, 1 dòng (ky lan) | 1 | 15,1 ms | 24,5 ms | 92,9 ms |
+| questions, ≈ 6,5 % (phep cong) | 20 | 151,4 ms | 205,2 ms | 280,4 ms |
+| questions, không có kết quả | 0 | 12,3 ms | 30,1 ms | 46,8 ms |
+| questions, 1 % + khối 3 + chủ đề | 20 | 55,9 ms | 71,2 ms | 75,9 ms |
+| questions, 1 % + limit 100 | 100 | 104,6 ms | 179,9 ms | 397,2 ms |
+| lessons, 1 % (nhan vat) | 20 | 50,3 ms | 84,3 ms | 90,1 ms |
+| lessons, 1 dòng (ky lan) | 1 | 6,6 ms | 16,1 ms | 20 ms |
+| lessons, ≈ 6,5 % (phep cong) | 20 | 60,7 ms | 92,6 ms | 97,7 ms |
+| lessons, không có kết quả | 0 | 8,1 ms | 12,6 ms | 16,8 ms |
+
+Bộ câu hỏi, học liệu, blueprint (và activity) đi cùng đường `docFilters` với lesson: unit `TestDocFiltersSearchCandidates` kiểm 6 bảng nhận điều kiện ứng viên dưới RLS và giữ `@@`; benchmark không seed riêng các loại này. Cô lập tenant: `TestContentSearchRLSCandidates` (tenant A/B cùng từ khóa ở 5 danh sách, hàm gọi trực tiếp như `learning_app`: chỉ id sống của tenant phiên, không gì khi thiếu tenant, từ chối bảng ngoài danh sách; `EXECUTE` chỉ `learning_app`).

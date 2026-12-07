@@ -61,7 +61,7 @@ func (learningMaterialModel) search(ctx context.Context, f read.DocFilter) ([]re
 	ps := []predicate.LearningMaterialVersion{func(s *entsql.Selector) {
 		s.Where(latestVersion(s, entdv.FieldVersionNo, entdv.FieldLearningMaterialID, entdi.Table, entdi.FieldID))
 	}}
-	ps = append(ps, docFilters[predicate.LearningMaterialVersion](f)...)
+	ps = append(ps, docFilters[predicate.LearningMaterialVersion](ctx, f)...)
 	if f.SubjectID != nil {
 		ps = append(ps, entdv.SubjectID(*f.SubjectID))
 	}
