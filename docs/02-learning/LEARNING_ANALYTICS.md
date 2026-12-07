@@ -1,6 +1,6 @@
 # Learning Progress & Analytics
 
-> Trạng thái: Draft · Phiên bản: 0.3 · Owner: EdTech Specialist + Backend Architect · Cập nhật: 2026-11-16
+> Trạng thái: Draft · Phiên bản: 0.3 · Owner: EdTech Specialist + Backend Architect · Cập nhật: 2026-12-08 (§5.1 mức mastery tổng của khối trong trường cho Cây Tia Sáng — F068 T040) · 2026-11-16
 > Liên quan: [ADR-0017](../adr/ADR-0017-mastery-model-co-the-cau-hinh-mac-dinh-weighted-evidence.md) · [ADR-0018](../adr/ADR-0018-glicko-2-cho-game-rating-tach-biet-learning-mastery.md) · [ADR-0072](../adr/ADR-0072-bo-vai-tro-giao-vien-hoc-sinh-tu-hoc-kiem-duyet-tap-trung.md) · [EVENT_DESIGN](../07-backend/EVENT_DESIGN.md) · [SCHOOL_LMS](../04-admin-portal/SCHOOL_LMS.md) · [LEARNING_EFFICACY_PLAN](LEARNING_EFFICACY_PLAN.md) · [ASSESSMENT_REGULATION_PROFILE](ASSESSMENT_REGULATION_PROFILE.md) · [DATA_PRIVACY](../10-security/DATA_PRIVACY.md) · [DOMAIN_MODEL §10](../06-architecture/DOMAIN_MODEL.md#10-phân-biệt-năm-loại-số-liệu-bắt-buộc)
 
 > [!IMPORTANT]
@@ -221,6 +221,15 @@ Bảng trên gồm hai loại: **read model trạng thái hiện tại** (`objec
 - Báo cáo cấp tổ chức/platform chỉ dùng dữ liệu **gộp**, ẩn ô có < 5 học sinh (k-anonymity tối thiểu) [Confirmed]. **Mọi ô tổng hợp cấp khối** (dashboard trường, dashboard khối, chuỗi, tiến độ bài giao theo khối, file xuất) có dưới `analytics_min_cell_size` học sinh bị che, che bổ sung giữa các khối của trường; số của trường chỉ cộng khối hiển thị (ADR-0095, FR-ANL-016). Danh sách từng học sinh trong quyền của nhân sự trường không bị che.
 - Mọi aggregate theo khối dùng khối **tại thời điểm event** (`learning_events.grade_level`, `progress_daily.grade_level`) để lên khối/chuyển trường không làm méo số liệu cũ; không còn `class_id` (ADR-0095).
 
+### 5.1. Mức mastery tổng của khối trong trường (Cây Tia Sáng)
+
+Nguồn dữ liệu của Cây Tia Sáng ở Quảng trường (WORLD_DESIGN §4.1, §11; F068 T040, quyết định F068-1): `getMySchoolGradeMastery` (`GET /api/v1/learning/mastery/school-grade`, chỉ `game_player`) trả **một** mức `MasteryLevel` tổng hợp của (trường, khối) của chính học sinh đang chơi trong tenant phiên [Confirmed — owner "chốt hết", 2026-12-08]:
+
+- Trường và khối lấy từ projection `ref.students` của học sinh trong tenant phiên, không nhận tham số; học sinh không có trường/khối trong tenant → `insufficient_data`.
+- Nguồn là read model `rm_grade_objective_stats` (job mỗi 15 phút, mức lưu trữ như dashboard, không áp decay); mức = trung bình chỉ số mức (`beginning` = 1 … `mastered` = 4) của mọi cặp (học sinh, LO) **đã có mức** trong ô, làm tròn nửa lên; `not_started` không tính để cây không xám chỉ vì LO chưa học.
+- Ô nhỏ: số học sinh có bằng chứng của ô (cận dưới = số lớn nhất trên một LO, nên kiểm tra an toàn) dưới `analytics_min_cell_size` (sàn 5) → `{status: insufficient_data, level: null}`; client giữ `spark_tree_default_stage` (cấp 3).
+- Response chỉ có `status` + `level`: không tên, không xếp hạng, không số học sinh, không số liệu từng học sinh, không tên trường/khối (R16, FR-ANL-016).
+
 ## 6. Recommendation rules
 
 Gợi ý tự động là **kênh chính** thay cho việc người lớn chỉ định ôn tập (ADR-0072). Rule-based, giải thích được (không black-box) [Confirmed]. Mỗi gợi ý có `recommendation_id`; attempt bắt đầu từ gợi ý mang `recommendation_id` trong `context` để đo `recommendation_follow_rate` và để module game áp dụng miễn giảm XP cho ôn LO tiên quyết ([PROGRESSION_SYSTEM](../01-game-design/PROGRESSION_SYSTEM.md)).
@@ -243,7 +252,7 @@ Giới hạn: tối đa 3 gợi ý hiển thị cùng lúc; không gợi ý lặ
 
 | Đối tượng | Thấy | Không thấy |
 |---|---|---|
-| Học sinh | mastery của mình (biểu tượng thân thiện), tiến độ, gợi ý, lịch sử bài làm | mastery/điểm của bạn khác; so sánh xếp hạng học tập |
+| Học sinh | mastery của mình (biểu tượng thân thiện), tiến độ, gợi ý, lịch sử bài làm; một mức tổng của khối trong trường qua Cây Tia Sáng (§5.1, không số) | mastery/điểm của bạn khác; so sánh xếp hạng học tập |
 | School Admin / Academic Manager (**School Learning Dashboard**) | trường → khối → học sinh (ADR-0095): tổng hợp trường × khối × môn, độ phủ chương trình, mức tham gia; heatmap LO của khối, học sinh của khối, phân bố level, accuracy, assignment completion, HS cần hỗ trợ (nhiều LO yếu, lâu không học, tỉ lệ "làm quá nhanh" cao), hiệu quả gợi ý; `academic_manager` chỉ trong môn được giao phạm vi | dữ liệu trường khác; Game Rating như năng lực; nội dung chat |
 | Tenant `unit` (đơn vị) | dữ liệu gộp các trường trong tenant (ẩn ô < 5 HS) | dữ liệu cá nhân học sinh (trừ khi có quyền rõ ràng) |
 | Vận hành tenant (TA/SA) | thêm: hoạt động đăng nhập game (lần cuối, số ngày chưa vào, lịch sử phiên — không IP/device_id), danh sách sắp bị dọn | tenant khác |
@@ -257,6 +266,7 @@ Kết quả trên dashboard là **tham khảo** cho nhà trường, không thay 
 |---|---|---|
 | GET | `/api/v1/learning/progress/me?subject_id=` (`getMyProgress`) | Tiến độ của tôi: tổng quan (`lessons_completed`, `items_answered`, `accuracy`, `active_minutes`) và mastery theo LO (level + biểu tượng, giá trị số chỉ cho lớp 6–9 [Confirmed]) trong cùng một response; không có endpoint mastery riêng (thay `/learning/mastery/me` cũ); level tính sau decay lúc đọc, không trả giá trị thô [Confirmed thay giá trị số lớp 6–9 cho tới khi có màn hình cần] (F031) |
 | GET | `/api/v1/learning/recommendations/me` | Gợi ý |
+| GET | `/api/v1/learning/mastery/school-grade` (`getMySchoolGradeMastery`) | Một mức mastery tổng của (trường, khối) của học sinh đang chơi cho Cây Tia Sáng; ô < `analytics_min_cell_size` → `insufficient_data` (§5.1, F068 T040) |
 | GET | `/api/v1/lms/dashboards/school` | School Learning Dashboard: tổng quan trường, lọc khối `grade_level` (`school_admin`, `academic_manager`) |
 | GET | `/api/v1/lms/schools/{school_id}/grades/{grade_level}/dashboard` (`getGradeDashboard`) | Dashboard một khối: heatmap LO × khối, học sinh của khối, tiến độ bài giao (`analytics.school.read`; ADR-0095 thay dashboard lớp) |
 | GET | `/api/v1/lms/students/{student_id}/analytics` | Hồ sơ học tập (người có quyền trong trường, có audit) |

@@ -326,6 +326,27 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /learning/mastery/school-grade:
+    get:
+      x-service: learning
+      tags:
+        - learning
+      operationId: getMySchoolGradeMastery
+      summary: Mức mastery tổng của khối trong trường của học sinh đang chơi — Cây Tia Sáng của Main Hub (F068 T040)
+      description: Học sinh (game_player) đọc MỘT mức mastery tổng hợp của (trường, khối) của chính mình trong tenant phiên (WORLD_DESIGN §4.1, LEARNING_ANALYTICS §5.1). Trường và khối lấy từ hồ sơ học sinh phía server, không nhận tham số. Không tên, không xếp hạng, không số liệu từng học sinh, không số học sinh. Ô có dưới `analytics_min_cell_size` học sinh có bằng chứng → `insufficient_data`, `level` null (client giữ cấp cây mặc định).
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+      responses:
+        '200':
+          description: Mức tổng của khối trong trường, hoặc chưa đủ dữ liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolGradeMastery'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /learning/lessons/{lesson_id}:
     get:
       x-service: learning
@@ -8369,6 +8390,28 @@ components:
         - g4_5
         - g6_7
         - g8_9
+    SchoolGradeMastery:
+      type: object
+      description: Mức mastery tổng của (trường, khối) của học sinh đang chơi (getMySchoolGradeMastery, F068 T040); không tên, xếp hạng hay số liệu cá nhân.
+      required:
+        - status
+        - level
+      additionalProperties: false
+      example:
+        status: available
+        level: proficient
+      properties:
+        status:
+          type: string
+          enum:
+            - available
+            - insufficient_data
+          description: '`insufficient_data` khi ô (trường, khối) có dưới `analytics_min_cell_size` học sinh có bằng chứng mastery'
+        level:
+          description: Trung bình các mức đã có bằng chứng của ô, làm tròn; null khi `insufficient_data`
+          oneOf:
+            - $ref: '#/components/schemas/MasteryLevel'
+            - type: 'null'
     Lesson:
       type: object
       required:

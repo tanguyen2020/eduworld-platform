@@ -9,6 +9,8 @@ var play_time: PlayTimeService = null
 var telemetry: TelemetryService = null
 ## Activity player (F063): attempts, formula SVG cache and item media (RAM).
 var learning: LearningService = null
+## F068 T040: the one aggregate mastery level of the student's school × grade for the Spark Tree of the Main Hub.
+var grade_mastery: GradeMasteryService = null
 var math_svg: MathSvgCache = null
 var media: MediaLoader = null
 var video_files: VideoFileCache = null
@@ -77,6 +79,8 @@ func _init(rest: RestApiClient = null, app_state: Node = null, clock: ClientCloc
 	assignments.access_denied.connect(_on_access_denied)
 	learning = LearningService.new(rest, telemetry, clock)
 	learning.access_denied.connect(_on_access_denied)
+	grade_mastery = GradeMasteryService.new(rest)
+	grade_mastery.access_denied.connect(_on_access_denied)
 	exam = ExamService.new(rest, clock)
 	exam.access_denied.connect(_on_access_denied)
 	var transport: HttpTransport = rest.transport if rest != null else null

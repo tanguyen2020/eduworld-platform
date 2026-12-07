@@ -8,6 +8,8 @@ extends Node3D
 ## F141-AC-07: while the tenant does not show "Nhà trường giao" in the game (SchoolAssignmentsGate of the bootstrap) the
 ## "Bảng Nhà trường giao" board is hidden and taken out of physics (not visible, not usable, no invisible wall) and no
 ## refresh is asked (AssignmentService sends nothing either). The exam board stays (spec Ngoài phạm vi).
+## F068 T040: entering a zone with a Spark Tree (the Main Hub) loads the school × grade mastery level through
+## GradeMasteryService and hands it to `SparkTree.show_mastery()`; no data → the tree's default stage (3).
 
 signal interaction_focus_changed(interactable_id: String, prompt_key: String)
 signal player_spawned(spawn_point_id: String)
@@ -31,6 +33,8 @@ const KIND_ACTIONS: Dictionary = {
 ## Arguments per interactable id (the school assignments board opens the "Nhà trường giao" tab).
 const INTERACTABLE_ARGS: Dictionary = {"board.school_assignments": {"tab": "assigned"}, "board.events": {"tab": "events"}}
 const SCREEN_QUEST_JOURNAL: StringName = &"quest_journal"
+## F068: name of the SparkTree node of the Main Hub layout.
+const SPARK_TREE_NODE: String = "SparkTree"
 ## F141: interactables shown only while "Nhà trường giao" is on for the tenant.
 const SCHOOL_WORK_INTERACTABLES: PackedStringArray = ["board.school_assignments"]
 ## Falling off the greybox below this height puts the player back on the default spawn.
@@ -69,6 +73,7 @@ func _ready() -> void:
 		EventBus.ui_closed.connect(_on_ui_closed)
 		EventBus.zone_changed.emit(area_id)
 		refresh_assignments()
+		refresh_spark_tree()
 	# F097 (F096-4): markers near the camera are hidden so they never cover the player.
 	add_child(MarkerFader.new())
 	QualityManager.register_world(self)
@@ -147,6 +152,22 @@ func refresh_assignments() -> void:
 	if AppState.player.is_empty() or not SchoolAssignmentsGate.enabled(AppState.feature_flags):
 		return
 	AppState.get_services().assignments.refresh()
+
+
+## F068 T040: shows the school × grade mastery on the Spark Tree of the zone (none outside the Main Hub). `service`
+## defaults to the session's GradeMasteryService (signed-in sessions only); empty levels keep the default stage.
+func refresh_spark_tree(service: GradeMasteryService = null) -> void:
+	var tree: SparkTree = find_child(SPARK_TREE_NODE, true, false) as SparkTree
+	if tree == null:
+		return
+	var source: GradeMasteryService = service
+	if source == null:
+		if AppState.player.is_empty():
+			return
+		source = AppState.get_services().grade_mastery
+	var levels: PackedStringArray = await source.load_levels()
+	if is_instance_valid(tree):
+		tree.show_mastery(levels)
 
 
 func _physics_process(_delta: float) -> void:

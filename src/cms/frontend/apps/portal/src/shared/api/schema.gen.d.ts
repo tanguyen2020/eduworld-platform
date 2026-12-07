@@ -7413,6 +7413,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/learning/mastery/school-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mức mastery tổng của khối trong trường của học sinh đang chơi — Cây Tia Sáng của Main Hub (F068 T040)
+         * @description Học sinh (game_player) đọc MỘT mức mastery tổng hợp của (trường, khối) của chính mình trong tenant phiên (WORLD_DESIGN §4.1, LEARNING_ANALYTICS §5.1). Trường và khối lấy từ hồ sơ học sinh phía server, không nhận tham số. Không tên, không xếp hạng, không số liệu từng học sinh, không số học sinh. Ô có dưới `analytics_min_cell_size` học sinh có bằng chứng → `insufficient_data`, `level` null (client giữ cấp cây mặc định).
+         */
+        get: operations["getMySchoolGradeMastery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learning/my-assignments": {
         parameters: {
             query?: never;
@@ -17885,6 +17905,22 @@ export interface components {
             quest_ids?: components["schemas"]["Uuid"][];
             reward_option_id?: string;
             starts_at?: components["schemas"]["Timestamp"];
+        };
+        /**
+         * @description Mức mastery tổng của (trường, khối) của học sinh đang chơi (getMySchoolGradeMastery, F068 T040); không tên, xếp hạng hay số liệu cá nhân.
+         * @example {
+         *       "status": "available",
+         *       "level": "proficient"
+         *     }
+         */
+        SchoolGradeMastery: {
+            /** @description Trung bình các mức đã có bằng chứng của ô, làm tròn; null khi `insufficient_data` */
+            level: components["schemas"]["MasteryLevel"] | null;
+            /**
+             * @description `insufficient_data` khi ô (trường, khối) có dưới `analytics_min_cell_size` học sinh có bằng chứng mastery
+             * @enum {string}
+             */
+            status: "available" | "insufficient_data";
         };
         SchoolImportJob: {
             created_at: components["schemas"]["Timestamp"];
@@ -39150,6 +39186,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyMasteryList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMySchoolGradeMastery: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Tenant của phiên (ADR-0065). Lấy từ `PlayerBootstrap.tenant_id` (game) hoặc tenant đã chọn sau đăng nhập portal (`GET /me/tenants`).
+                 *     Gateway trả `400 TENANT_HEADER_REQUIRED` khi thiếu, `400 BAD_REQUEST` khi sai định dạng; backend kiểm tra khớp token + membership,
+                 *     lệch → `403 TENANT_MISMATCH`. `Principal.tenant_id` lấy từ kết quả kiểm tra, không lấy thẳng từ header.
+                 */
+                "X-Tenant-Id"?: components["parameters"]["TenantIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mức tổng của khối trong trường, hoặc chưa đủ dữ liệu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolGradeMastery"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

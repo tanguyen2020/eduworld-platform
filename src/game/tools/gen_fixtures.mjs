@@ -57,6 +57,8 @@ const SCHEMAS = [
   // F135: self-registration answers the client parses (terms + switch, account with its recovery code, a refusal with
   // reopen_at / retry_after, a recovered password).
   'RegistrationTerms', 'SelfRegistrationResult', 'SelfRegistrationProblem', 'PasswordRecoveryResult',
+  // F068 T040: the school × grade mastery level of the Spark Tree.
+  'SchoolGradeMastery',
 ];
 // Response examples the client parses as a whole: [operationId, status] → openapi/<operationId>.<status>.json.
 const RESPONSES = [['listMyAssignments', '200'], ['listNotifications', '200'],

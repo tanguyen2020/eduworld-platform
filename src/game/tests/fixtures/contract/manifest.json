@@ -325,6 +325,10 @@
       "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/PasswordRecoveryResult",
       "sha256": "dff464d72f758364ca8148fbb2905a4a48b217591379c2c9527d6870d5bde14b"
     },
+    "openapi/SchoolGradeMastery.json": {
+      "source": "specs/openapi/eduworld-api.v1.yaml#/components/schemas/SchoolGradeMastery",
+      "sha256": "7ee9e09fe72ce2fb314da97a138e686f954bc729cdbafe8082ed01656c617b9d"
+    },
     "openapi/listMyAssignments.200.json": {
       "source": "specs/openapi/eduworld-api.v1.yaml#listMyAssignments/responses/200/example",
       "sha256": "054178f9c2cf3876d11cdfce9a71c88f7b85e1c243f62e040ebcc4ebb54d9fbd"

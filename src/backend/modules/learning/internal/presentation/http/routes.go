@@ -103,6 +103,7 @@ type Handlers struct {
 	Hints                   HintCommands             // F032 US2
 	SelfStudy               SelfStudyQueries         // F032 US4, US6
 	Mastery                 MasteryQueries           // F032 US7
+	GradeMastery            GradeMasteryQueries      // F068 T040 (Spark Tree of the Main Hub)
 	SchoolCurriculum        SchoolCurriculumCommands // F021 FR-CUR-008 (from F040, ADR-0095)
 	SchoolCurriculumQueries SchoolCurriculumQueries
 	// F041: school assignments.
@@ -230,6 +231,9 @@ func Register(s *httpx.Server, h Handlers) error {
 	selfStudyWired := h.Hints != nil && h.SelfStudy != nil && h.Mastery != nil
 	for id, fn := range selfStudyRoutes {
 		routes[id] = wiredOr(selfStudyWired, func(w http.ResponseWriter, r *http.Request) { fn(h, w, r) })
+	}
+	for id, fn := range gradeMasteryRoutes {
+		routes[id] = wiredOr(h.GradeMastery != nil, func(w http.ResponseWriter, r *http.Request) { fn(h, w, r) })
 	}
 	curriculumWired := h.SchoolCurriculum != nil && h.SchoolCurriculumQueries != nil
 	for id, fn := range schoolCurriculumRoutes {

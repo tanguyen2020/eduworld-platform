@@ -78,7 +78,7 @@
 
 ## Phase 9: Follow-up chốt 2026-11-25 (Câu hỏi mở F068-1 [Confirmed])
 
-- [ ] T040 Operation đọc mới ở module `learning`: mức mastery tổng của (trường, khối) của học sinh đang chơi — một mức tổng hợp, không tên/xếp hạng/số liệu cá nhân, ô < `analytics_min_cell_size` → "chưa đủ dữ liệu"; route `game_player`, `TenantScope`, contract + `x-portal-action` không cần (chỉ game); test cô lập tenant/trường và ô nhỏ; client gọi khi vào Hub và nối `SparkTree.show_mastery()` (thiếu dữ liệu → cấp mặc định 3)
+- [x] T040 Operation đọc mới ở module `learning`: mức mastery tổng của (trường, khối) của học sinh đang chơi — một mức tổng hợp, không tên/xếp hạng/số liệu cá nhân, ô < `analytics_min_cell_size` → "chưa đủ dữ liệu"; route `game_player`, `TenantScope`, contract + `x-portal-action` không cần (chỉ game); test cô lập tenant/trường và ô nhỏ; client gọi khi vào Hub và nối `SparkTree.show_mastery()` (thiếu dữ liệu → cấp mặc định 3) — **Done 2026-12-08**: `getMySchoolGradeMastery` (`GET /learning/mastery/school-grade`, query `SchoolGradeMastery` trên `rm_grade_objective_stats`, `mastery.CellLevel`), client `GradeMasteryService` + `ZoneRoot.refresh_spark_tree()`; bằng chứng: `TestSchoolGradeMasteryAggregate` (cô lập tenant/trường, ô nhỏ, `GAME_ACCESS_STUDENT_ONLY`), `TestCellLevel`, `TestRouteMatrixCoversMountedOperations`, GdUnit4 `test_spark_tree_mastery.gd` (fake service); ảnh `hub_t040_{beginning,mastered,insufficient_data}_*.png` (capture_hub `--mastery`)
 
 ## Dependencies & Execution Order
 

@@ -282,6 +282,8 @@ func newCurEnv(ctx context.Context, t *testing.T, opts ...envOpt) *curEnv {
 	handlers.Hints = att
 	handlers.SelfStudy = query.SelfStudy{Session: e.read, Model: read.SelfStudyModel{}, Reasons: i18n.MustReasons(), Cursors: codec, Clock: clk.Now}
 	handlers.Mastery = query.Progress{Session: e.read, Model: read.ProgressModel{}, Details: read.SelfStudyModel{}, Clock: clk.Now, Arms: read.ExperimentModel{}}
+	// F068 T040: the Spark Tree aggregate of the student's school × grade.
+	handlers.GradeMastery = query.SchoolGradeMastery{Session: e.read, Model: read.GradeMasteryModel{}, MinCellSize: analytics.DefaultConfig().MinCellSize}
 	handlers.Lessons, handlers.LessonQueries = lessons, query.Lessons{Session: e.read, Model: read.LessonModel{}, Media: read.MediaModel{},
 		Signer: testSigner, Clock: clk.Now}
 	attq := query.Attempts{Session: e.read, Model: read.AttemptModel{}, Docs: read.DocModel{}, Delivery: delivery, Registry: registry, Cursors: codec,

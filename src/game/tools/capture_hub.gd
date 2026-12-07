@@ -4,6 +4,18 @@ extends SceneTree
 ##   godot --path src/game -s res://tools/capture_hub.gd -- --out=<dir> [--tag=after] [--preset=medium] [--shots=a,b]
 ##   godot --path src/game --rendering-method gl_compatibility -s res://tools/capture_hub.gd -- --out=<dir> --tag=compat
 ## Display only: the zone runs non-interactive data (a sample avatar on the local player), no network, no server state.
+## F068 T040: `--mastery=<MasteryLevel>|insufficient_data` feeds a sample `SchoolGradeMastery` body to the Spark Tree
+## through `refresh_spark_tree()` of the zone (the same path as a signed-in Hub entry, with a labelled stand-in service).
+
+
+## TOOL-ONLY stand-in (R17): answers one sample `SchoolGradeMastery` body without a network call.
+class SampleGradeMastery:
+	extends GradeMasteryService
+	var body: Dictionary = {}
+
+	func load_levels() -> PackedStringArray:
+		levels = GradeMasteryService.levels_of(body)
+		return levels
 
 const ZONE: String = "res://scenes/world/zones/main_hub/Zone.tscn"
 const SETTLE_FRAMES: int = 12
@@ -51,6 +63,15 @@ func _run() -> void:
 	for i: int in SETTLE_FRAMES:
 		await process_frame
 	_dress_player(zone)
+	var mastery: String = _arg("mastery", "")
+	# Duck-typed: ZoneRoot uses autoloads, which a `-s` main script cannot reference at compile time.
+	if not mastery.is_empty() and zone.has_method("refresh_spark_tree"):
+		var sample: SampleGradeMastery = SampleGradeMastery.new()
+		sample.body = {"status": "insufficient_data", "level": null} if mastery == "insufficient_data" \
+				else {"status": GradeMasteryService.STATUS_AVAILABLE, "level": mastery}
+		await zone.call("refresh_spark_tree", sample)
+		var tree: SparkTree = zone.find_child("SparkTree", true, false) as SparkTree
+		print("capture_hub: mastery %s -> spark tree stage %d" % [mastery, tree.stage if tree != null else -1])
 	var camera: Camera3D = Camera3D.new()
 	camera.name = "CaptureCamera"
 	zone.add_child(camera)

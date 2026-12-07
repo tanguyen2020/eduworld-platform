@@ -480,6 +480,8 @@ func build(r *module.Registry) (*wiring, error) {
 		dq.Session = dashSession
 	}
 	h.Dashboards = dq
+	// F068 T040: the Spark Tree aggregate of the playing student's school × grade (analytics_min_cell_size of dashCfg).
+	h.GradeMastery = query.SchoolGradeMastery{Session: core.ReadSession, Model: read.GradeMasteryModel{}, MinCellSize: dashCfg.MinCellSize}
 	// F149: worked examples of getLesson with their signed media (media_signed_url_ttl of the signer).
 	h.Lessons, h.LessonQueries = lessons, query.Lessons{Session: core.ReadSession, Model: read.LessonModel{}, Media: read.MediaModel{}, Signer: signer}
 	rgd := command.Regrades{UoW: core.UoW, Store: write.RegradeRepo{}, Attempts: att, Audit: auditor, Metrics: observability.RegradeCounter{}, Exams: exams}

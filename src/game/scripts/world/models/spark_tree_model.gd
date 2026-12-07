@@ -4,7 +4,8 @@ extends RefCounted
 ## "Mastery visualization": grey → coloured → blooming / big tree along `beginning/developing/proficient/mastered`).
 ## Pure display mapping, no rule of the server: the levels are the contract enum `MasteryLevel` (learning.v1) of the
 ## data the client is given; the stage is the rounded mean level (0 = not_started … 4 = mastered). Without data the
-## tree shows DEFAULT_STAGE [Proposed — F068 open question F068-1: no aggregate source of the grade's mastery yet].
+## tree shows DEFAULT_STAGE. The Main Hub feeds it the one aggregate level of the school × grade (GradeMasteryService,
+## `getMySchoolGradeMastery`, F068 T040).
 
 ## Contract enum `MasteryLevel` in order (learning.v1.yaml).
 const LEVELS: PackedStringArray = ["not_started", "beginning", "developing", "proficient", "mastered"]

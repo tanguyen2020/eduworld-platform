@@ -2722,6 +2722,17 @@
     ]
   },
   {
+    "operation_id": "getMySchoolGradeMastery",
+    "module": "learning",
+    "method": "GET",
+    "path": "/learning/mastery/school-grade",
+    "tenant_scoped": true,
+    "required": [
+      "cross_tenant",
+      "role_denied"
+    ]
+  },
+  {
     "operation_id": "getMyStudentProfile",
     "module": "identity",
     "method": "GET",

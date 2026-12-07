@@ -76,3 +76,16 @@ type MyMasteryItemView struct {
 	EvidenceCount  int        `json:"evidence_count"`
 	LastEvidenceAt *time.Time `json:"last_evidence_at,omitempty"`
 }
+
+// Statuses of SchoolGradeMastery.
+const (
+	GradeMasteryAvailable    = "available"
+	GradeMasteryInsufficient = "insufficient_data"
+)
+
+// SchoolGradeMasteryView is SchoolGradeMastery (getMySchoolGradeMastery, F068 T040): one aggregate level of the school ×
+// grade, null when there is not enough data.
+type SchoolGradeMasteryView struct {
+	Status string  `json:"status"`
+	Level  *string `json:"level"`
+}
