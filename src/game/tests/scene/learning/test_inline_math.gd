@@ -118,39 +118,55 @@ func test_answer_tiles_keep_the_formula_at_its_place() -> void:
 ## Live run 2026-12-06 (F063 #3): "Phép nhân nào có kết quả bằng 24?" with real MathJax SVGs — an answer sent as a
 ## formula block (4 × 6, as the seed does) or written alone (5 × 5) is drawn at least as tall as the band's answer
 ## words, without its speech text ("4 nhân 6") beside it; that text stays the tile's accessible name and read-aloud
-## text. A formula among words keeps the word size. Every grade band.
+## text. A formula among words keeps the word size. Every grade band, tiles built inside and outside the tree.
 func test_formula_only_tiles_draw_the_formula_big_without_speech_text() -> void:
-	for band: String in UiTokens.DENSITY_BANDS:
-		var tiles: Dictionary = await _formula_tiles(band)
-		var q: QuestionRendererBase = tiles["question"] as QuestionRendererBase
-		for speech: String in ["4 nhân 6", "5 nhân 5"]:
-			var tile: Button = tiles.get(speech) as Button
-			assert_object(tile).override_failure_message("%s: no tile %s" % [band, speech]).is_not_null()
-			var over: MathTileLabel = tile.get_node_or_null("MathText") as MathTileLabel
-			assert_object(over).override_failure_message("%s: %s has no formula label" % [band, speech]).is_not_null()
-			assert_str(tile.text).is_empty()
-			assert_object(tile.icon).is_null()
-			assert_str(tile.accessibility_name).is_equal(speech)
-			assert_str(MathTileLabel.plain_text(tile)).is_equal(speech)
-			assert_str(over.get_parsed_text()).not_contains("nhân")
-			var words_px: int = tile.get_theme_font_size("font_size")
-			var drawn: Vector2 = await _drawn(over, speech)
-			assert_float(drawn.y).override_failure_message("%s %s: formula %.1f px tall < answer font %d px" % [
-					band, speech, drawn.y, words_px]).is_greater_equal(float(words_px))
-			# The tile keeps at least the band height.
-			assert_float(tile.size.y + 0.5).is_greater_equal(float(UiTokens.DENSITY_ANSWER_MIN_HEIGHT[band]))
-		var mixed: Button = tiles.get("Lấy 6 bốn lần: 6 nhân 4") as Button
-		assert_object(mixed).override_failure_message("%s: no mixed tile" % band).is_not_null()
-		var words: MathTileLabel = mixed.get_node("MathText") as MathTileLabel
-		assert_bool(words.is_formula_only()).is_false()
-		assert_int(words.formula_px).is_equal(mixed.get_theme_font_size("font_size"))
-		assert_str(words.get_parsed_text()).starts_with("Lấy 6 bốn lần:")
-		assert_str(words.get_parsed_text()).not_contains("nhân")
-		q.free()
+	for built_first: bool in [false, true]:
+		for band: String in UiTokens.DENSITY_BANDS:
+			await _check_formula_tiles(band, built_first)
+
+
+func _check_formula_tiles(band: String, built_first: bool) -> void:
+	var tiles: Dictionary = await _formula_tiles(band, built_first)
+	var q: QuestionRendererBase = tiles["question"] as QuestionRendererBase
+	var where: String = "%s %s" % [band, "built outside the tree" if built_first else "built in the tree"]
+	# Built outside the tree, a formula tile already has no words and no icon of its own.
+	assert_array(tiles["untouched"] as Array).override_failure_message("%s: tile text/icon kept on %s" % [
+			where, tiles["untouched"]]).is_empty()
+	for speech: String in ["4 nhân 6", "5 nhân 5"]:
+		var tile: Button = tiles.get(speech) as Button
+		assert_object(tile).override_failure_message("%s: no tile %s" % [where, speech]).is_not_null()
+		var over: MathTileLabel = tile.get_node_or_null("MathText") as MathTileLabel
+		assert_object(over).override_failure_message("%s: %s has no formula label" % [where, speech]).is_not_null()
+		assert_str(tile.text).is_empty()
+		assert_object(tile.icon).is_null()
+		assert_str(tile.accessibility_name).is_equal(speech)
+		assert_str(MathTileLabel.plain_text(tile)).is_equal(speech)
+		assert_str(over.get_parsed_text()).not_contains("nhân")
+		# The formula is sized from the tile's own Theme font (read in the tree), never the 16 px default.
+		var words_px: int = tile.get_theme_font_size("font_size")
+		assert_int(over.formula_px).override_failure_message("%s %s: formula drawn for %d px, tile font %d px" % [
+				where, speech, over.formula_px, words_px]).is_greater_equal(words_px)
+		var drawn: Vector2 = await _drawn(over, speech)
+		assert_float(drawn.y).override_failure_message("%s %s: formula %.1f px tall < answer font %d px" % [
+				where, speech, drawn.y, words_px]).is_greater_equal(float(words_px))
+		# The tile is tall enough for the bigger formula (the band height itself comes from the board, F099 — see
+		# test_balanced_layout.gd).
+		assert_float(tile.custom_minimum_size.y + 0.5).override_failure_message("%s %s: tile %.1f < formula line %.1f" % [
+				where, speech, tile.custom_minimum_size.y, over.get_content_height()]).is_greater_equal(
+				over.get_content_height())
+	var mixed: Button = tiles.get("Lấy 6 bốn lần: 6 nhân 4") as Button
+	assert_object(mixed).override_failure_message("%s: no mixed tile" % where).is_not_null()
+	var words: MathTileLabel = mixed.get_node("MathText") as MathTileLabel
+	assert_bool(words.is_formula_only()).is_false()
+	assert_int(words.formula_px).is_equal(mixed.get_theme_font_size("font_size"))
+	assert_str(words.get_parsed_text()).starts_with("Lấy 6 bốn lần:")
+	assert_str(words.get_parsed_text()).not_contains("nhân")
+	q.free()
 
 
 ## Tiles of the "= 24" question in `band`, keyed by their read-aloud text (and "question" → the renderer).
-func _formula_tiles(band: String) -> Dictionary:
+## `built_first`: the tiles are built (`setup`) before the renderer enters the tree, as the activity player does.
+func _formula_tiles(band: String, built_first: bool) -> Dictionary:
 	var mj: FakeHttp = FakeHttp.new()
 	LearningFixtures.serve_mathjax(mj)
 	var ctx: RendererContext = _ctx()
@@ -174,10 +190,19 @@ func _formula_tiles(band: String) -> Dictionary:
 	var q: QuestionRendererBase = QuestionRendererRegistry.instantiate("single_choice") as QuestionRendererBase
 	q.theme = load("res://resources/ui/theme/eduworld_theme_%s.tres" % band) as Theme
 	q.size = Vector2(1000, 600)
-	add_child(q)
-	q.setup(QuestionRenderModel.from_dict(item), ctx)
+	var out: Dictionary = {"question": q, "untouched": []}
+	if built_first:
+		# The renderer builds its tiles before it enters the tree (Button outside the tree: no Theme yet — the live
+		# run read a 16 px RichTextLabel default there and left the speech text on the tile).
+		q.setup(QuestionRenderModel.from_dict(item), ctx)
+		for b: Button in q.find_children("*", "Button", true, false):
+			if b.get_node_or_null("MathText") != null and (not b.text.is_empty() or b.icon != null):
+				(out["untouched"] as Array).append(MathTileLabel.plain_text(b))
+		add_child(q)
+	else:
+		add_child(q)
+		q.setup(QuestionRenderModel.from_dict(item), ctx)
 	await _settle()
-	var out: Dictionary = {"question": q}
 	for b: Button in q.find_children("*", "Button", true, false):
 		out[MathTileLabel.plain_text(b)] = b
 	return out
