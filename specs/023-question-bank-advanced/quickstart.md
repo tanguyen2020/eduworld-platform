@@ -51,4 +51,19 @@ make test-contract
 
 Ánh xạ: AC-01/02/04 `TestShortAnswer`; AC-03 `TestQuestionAdvancedTypes`; AC-05/07/08 `TestImageBased`; AC-06/18 `TestRenderAdvancedHasNoAnswerData`; AC-09/10/11/12 `TestInteractive` + `FuzzEvaluator`; AC-13/19/20 `TestQuestionAdvancedTypes`; AC-14/15 `TestParse`, `TestEvaluator`, `TestParameterized`; AC-16/17 `TestSampleProperty`, `TestParameterized`, `TestParameterizedDelivery`.
 
-Chưa làm: benchmark T031 (OQ F023-7); scene Godot của widget (F063).
+Chưa làm: scene Godot của widget (F063).
+
+## 6. Benchmark T031 (2026-12-07, local, worktree `lrnflags`)
+
+`go test -run '^$' -bench . -benchmem -count 3 -cpu 1 ./modules/learning/internal/domain/question/widget/` (`replay_bench_test.go`, fixture tổng hợp R17: `balance_scale@1.0` ở giới hạn schema 10 + 10 quả cân, `max_moves` 50; câu tham số hóa của `TestSampleProperty`). Máy dev i7-1165G7, Windows, **CPU 100 % do agent khác chạy song song** — số dưới là cận trên; `p99-ns` đo từng lần gọi (2.000 lần) nên bị lát cắt lập lịch ~1 ms của Windows chi phối.
+
+| Benchmark | ns/op (3 lần) | p99 | B/op · allocs/op | Mục tiêu plan |
+|---|---|---|---|---|
+| `BenchmarkBalanceScaleReplay` (replay 50 thao tác + `Same`) | 46.155 – 78.275 | ≈ 1,0 ms | 2.200 · 40 | — |
+| `BenchmarkInteractiveGrade/log=10` (`Registry.Grade`, `require_action_log`) | 213.026 – 258.056 | 1,5 – 2,1 ms | 10.777 · 151 | < 5 ms p99 ✅ |
+| `BenchmarkInteractiveGrade/log=50` (log dài nhất widget chấp nhận) | 558.248 – 673.629 | 12,4 – 17,5 ms | 36.763 · 396 | < 5 ms p99 — trung bình đạt, p99 chưa kết luận được trên máy bận |
+| `BenchmarkInteractiveGradeMaxLog` (log 500 thao tác = `MaxActionLog`, giải mã rồi bị từ chối vì quá `max_moves`) | 4,2 – 13,8 ms | 29 – 57 ms | 296.511 · 3.045 | < 5 ms p99 — **chưa đạt trên máy bận** (chi phí giải mã JSON chặt 500 thao tác) |
+| `BenchmarkParamsSample` (sinh tham số, seed mới mỗi lần) | 61.671 – 68.226 | ≈ 1,0 ms | 5.910 · 245 | < 2 ms p99 ✅ |
+| `BenchmarkParamsExpand` (thế giá trị vào đề) | 51.896 – 68.552 | 1,0 – 1,5 ms | 1.620 · 47 | — |
+
+Kết luận: chấm `interactive` thường gặp và sinh tham số đạt mục tiêu ngay cả trên máy bận; đường log 500 thao tác (đầu vào xấu nhất API nhận) cần đo lại p99 trên máy đo tải F132 (OQ F023-7 "chạy cùng đợt đo tải F132"). Nếu vẫn vượt 5 ms: kiểm số thao tác so với `max_moves` của widget trước khi giải mã `args` (việc tiếp theo, chưa làm).

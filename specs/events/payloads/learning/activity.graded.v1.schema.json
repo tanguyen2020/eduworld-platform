@@ -121,7 +121,7 @@
     },
     "rapid_guess_flagged": {
       "type": "boolean",
-      "description": "true khi attempt gắn cờ rapid_guess (LEARNING_ANALYTICS): module competition không cộng effort_points (F106-AC-16). Vắng = false (bổ sung bởi F106, module learning điền khi phát)."
+      "description": "Cờ cấp attempt (ACTIVITY_ENGINE §11.1): true khi attempt bị suspicious_speed hoặc ≥ rapid_guess_attempt_flag_ratio (½) số câu tính điểm gắn rapid_guess. Module competition không cộng effort_points (F106-AC-16), game bỏ khỏi community goal (F077). Vắng = false (bổ sung bởi F106; module learning luôn điền từ F031 T061)."
     },
     "recommendation_id": {
       "type": [

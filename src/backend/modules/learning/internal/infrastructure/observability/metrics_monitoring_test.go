@@ -25,6 +25,7 @@ func TestLearningMonitoringMetrics(t *testing.T) {
 	ExamCounter{}.Submitted("mock", "late")
 	ExamCounter{}.Submitted("mock", "auto_submitted")
 	ExamCounter{}.SubmitDuration("mock", 250*time.Millisecond)
+	AttemptCounter{}.SuspiciousSpeed("quiz", "practice")
 	want := `
 # HELP eduworld_attempts_submitted_total Student submits of activity attempts by mode and result (ok, duplicate, late, rejected).
 # TYPE eduworld_attempts_submitted_total counter
@@ -51,6 +52,10 @@ eduworld_exam_submissions_total{exam_type="mock",result="late"} 1
 	}
 	if n, _ := testutil.GatherAndCount(reg, "eduworld_exam_submit_duration_seconds"); n != 1 {
 		t.Fatalf("exam submit duration series %d", n)
+	}
+	// F030 T049: one flagged attempt, labels activity_type and mode only (R14: no id).
+	if v := testutil.ToFloat64(attemptSuspiciousSpeed.WithLabelValues("quiz", "practice")); v != 1 {
+		t.Fatalf("eduworld_attempt_suspicious_speed_total %v", v)
 	}
 	for _, old := range []string{"eduworld_attempt_submitted_total", "eduworld_learning_hints_revealed_total", "eduworld_learning_rapid_guess_total"} {
 		if n, _ := testutil.GatherAndCount(reg, old); n != 0 {

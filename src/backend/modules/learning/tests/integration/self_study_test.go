@@ -163,6 +163,11 @@ func TestSelfStudyPracticeHintsRapidGuess(t *testing.T) {
 		AND envelope->'payload'->>'attempt_id' = $1 AND (envelope->'payload'->>'rapid_guess_count')::int = 1`, id); n != 1 {
 		t.Fatalf("outbox activity.submitted with rapid_guess_count 1: %d", n)
 	}
+	// F031 T061 (ACTIVITY_ENGINE §11.1): 1 rapid guess of 3 scored answers is under rapid_guess_attempt_flag_ratio (½) —
+	// activity.graded carries rapid_guess_flagged = false (schema-valid payload).
+	if g := c.outboxPayloads(ctx, t, "activity.graded", "attempt_id", id); len(g) != 1 || g[0]["rapid_guess_flagged"] != false {
+		t.Fatalf("activity.graded rapid_guess_flagged: %v", g)
+	}
 	// AC-18: the rapid guess is no evidence (2 of 3 scored answers).
 	k.gradedOnly(ctx, t, id)
 	if m := c.masteryOf(ctx, t, c.users[hsAn].UserID, s.qc.lo); m.evidence != 2 {

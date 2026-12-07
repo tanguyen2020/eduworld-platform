@@ -695,14 +695,11 @@ func examResult(a attempt.Attempt) activity.Result {
 // speedSignal records suspicious_speed (F042-AC-25, ANTI_CHEAT): every item of an attempt of at least 10 items correct
 // in less than suspicious_speed_flag (1.5 s) per item on average. The result is never changed.
 func (h Exams) speedSignal(ctx context.Context, a attempt.Attempt, r activity.Result) (bool, error) {
-	if len(a.Items) < suspiciousSpeedMinItems || r.CorrectCount != len(a.Items) || a.DurationMS == nil {
-		return false, nil
+	flagged, limit := suspiciousSpeed(len(a.Items), r.CorrectCount, a.DurationMS, h.config().SuspiciousSpeedSec)
+	if !flagged || h.Att.Progress == nil {
+		return flagged, nil
 	}
-	limit := h.config().SuspiciousSpeedSec * 1000 * float64(len(a.Items))
-	if float64(*a.DurationMS) >= limit || h.Att.Progress == nil {
-		return float64(*a.DurationMS) < limit, nil
-	}
-	ev, _ := json.Marshal(map[string]any{"duration_ms": *a.DurationMS, "item_count": len(a.Items), "threshold_ms": int64(limit)})
+	ev, _ := json.Marshal(map[string]any{"duration_ms": *a.DurationMS, "item_count": len(a.Items), "threshold_ms": limit})
 	return true, h.Att.Progress.InsertIntegritySignal(ctx, write.IntegritySignal{ID: ids.New(), TenantID: a.TenantID, SchoolID: a.SchoolID,
-		StudentID: a.StudentID, AttemptID: a.ID, SignalType: "suspicious_speed", Score: float64(*a.DurationMS), Evidence: ev, CreatedAt: h.now()})
+		StudentID: a.StudentID, AttemptID: a.ID, SignalType: write.SignalSuspiciousSpeed, Score: float64(*a.DurationMS), Evidence: ev, CreatedAt: h.now()})
 }

@@ -41,6 +41,10 @@ const SignalVideoProgressImplausible = "video_progress_implausible"
 // SignalAudioProgressImplausible is the same signal for an audio lesson (F066-AC-04).
 const SignalAudioProgressImplausible = "audio_progress_implausible"
 
+// SignalSuspiciousSpeed is the signal of an attempt of ≥ 10 items all correct faster than suspicious_speed_flag
+// (ACTIVITY_ENGINE §11, EXAM_ENGINE; ANTI_CHEAT reviews it, never a penalty).
+const SignalSuspiciousSpeed = "suspicious_speed"
+
 // MediaProgressStore persists the progress of the media attempts (video_lesson F065, audio_lesson F066) in the
 // transaction of ctx (TenantScope; RLS T).
 type MediaProgressStore interface {

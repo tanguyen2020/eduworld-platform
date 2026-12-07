@@ -135,7 +135,7 @@
 
 ## Nhận từ F106 (owner chốt 2026-11-22)
 
-- [ ] T061 `activity.graded` mang `rapid_guess_flagged` (attempt bị gắn cờ đoán nhanh) và `recommendation_id` (khi attempt bắt nguồn từ gợi ý F032) — producer learning + contract test; competition (F106) đã loại attempt gắn cờ khỏi `effort_points` — cỡ S
+- [x] T061 `activity.graded` mang `rapid_guess_flagged` (attempt bị gắn cờ đoán nhanh) và `recommendation_id` (khi attempt bắt nguồn từ gợi ý F032) — producer learning + contract test; competition (F106) đã loại attempt gắn cờ khỏi `effort_points` — cỡ S — ✅ 2026-12-07: `rapid_guess_flagged` = `suspicious_speed` hoặc ≥ `rapid_guess_attempt_flag_ratio` (½) câu tính điểm gắn `rapid_guess` (ACTIVITY_ENGINE §11.1, CONFIG_DEFAULTS); `recommendation_id` đã có từ F074. Test: unit `TestRapidGuessFlaggedRule`, `TestGradedSuspiciousSpeedAndRapidGuessFlag`, `TestRapidGuessCount`; integration (payload kiểm theo `activity.graded.v1`) `TestAttemptSuspiciousSpeed` (true), `TestSelfStudyPracticeHintsRapidGuess` (1/3 → false); `validate-schemas` 0 lỗi
 
 ## Dependencies & Execution Order
 

@@ -86,7 +86,7 @@
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T031 [P] Benchmark chấm `interactive` và sinh tham số — file: `src/backend/modules/learning/internal/domain/question/widget/replay_bench_test.go` — ⏳ chưa viết (OQ F023-7)
+- [x] T031 [P] Benchmark chấm `interactive` và sinh tham số — file: `src/backend/modules/learning/internal/domain/question/widget/replay_bench_test.go` — ✅ 2026-12-07: `BenchmarkBalanceScaleReplay`, `BenchmarkInteractiveGrade` (log 10/50), `BenchmarkInteractiveGradeMaxLog` (500), `BenchmarkParamsSample`, `BenchmarkParamsExpand` (báo `p99-ns`); số liệu ở [quickstart §6](quickstart.md#6-benchmark-t031-2026-12-07-local-worktree-lrnflags) — chấm thường gặp và sinh tham số đạt mục tiêu; p99 log 500 thao tác đo lại trên máy đo F132 (OQ F023-7)
 - [x] T032 [P] Metric `eduworld_qb_interactive_integrity_mismatch_total`, `eduworld_qb_param_sampling_failures_total` — file: `src/backend/modules/learning/internal/infrastructure/observability/metrics.go` — ✅ 2026-11-19: `eduworld_qb_interactive_integrity_mismatch_total{widget}`, `eduworld_qb_param_sampling_failures_total`
 - [x] T033 [P] Cập nhật QUESTION_BANK §3.5 (chặn fuzzy theo môn), §3.10 (giới hạn mảng), §5 (toán tử evaluator), CHANGELOG — file: `docs/02-learning/QUESTION_BANK.md`, `CHANGELOG.md` — ✅ 2026-11-19: QUESTION_BANK §4 (chặn fuzzy theo môn), §5 (toán tử evaluator, giới hạn), CHANGELOG
 - [x] T034 Đăng ký tham số mới số lần thử sinh tham số (`param_sampling_max_tries`, phạm vi `code`) ở QUESTION_BANK §5 và CONFIG_DEFAULTS §13, đọc từ config — file: `docs/00-overview/CONFIG_DEFAULTS.md`, `docs/02-learning/QUESTION_BANK.md` — ✅ 2026-11-19: `param_sampling_max_tries` đã có trong CONFIG_DEFAULTS (1.000, code) — hằng `params.MaxTries`

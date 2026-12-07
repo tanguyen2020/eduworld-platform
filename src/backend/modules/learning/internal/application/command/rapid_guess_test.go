@@ -28,17 +28,17 @@ func TestRapidGuessCount(t *testing.T) {
 	id := uuid.New()
 	f := &answerCountsFake{scored: 3, rapid: 1}
 	h := Attempts{Store: f}
-	n, err := h.rapidGuessCount(context.Background(), id)
-	if err != nil || n != 1 || f.asked != id {
-		t.Fatalf("rapidGuessCount = %d, %v (asked %s); want 1 for attempt %s", n, err, f.asked, id)
+	scored, n, err := h.answerCounts(context.Background(), id)
+	if err != nil || scored != 3 || n != 1 || f.asked != id {
+		t.Fatalf("answerCounts = %d, %d, %v (asked %s); want 3, 1 for attempt %s", scored, n, err, f.asked, id)
 	}
 	f.rapid = 0
-	if n, err := h.rapidGuessCount(context.Background(), id); err != nil || n != 0 {
+	if _, n, err := h.answerCounts(context.Background(), id); err != nil || n != 0 {
 		t.Fatalf("no rapid answer: %d, %v", n, err)
 	}
 	down := errors.New("database down")
 	f.err = down
-	if _, err := h.rapidGuessCount(context.Background(), id); !errors.Is(err, down) {
+	if _, _, err := h.answerCounts(context.Background(), id); !errors.Is(err, down) {
 		t.Fatalf("store error not propagated: %v", err)
 	}
 }

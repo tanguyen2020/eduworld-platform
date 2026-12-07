@@ -29,6 +29,10 @@ var (
 		Help:    "Share of the scored answers of a submitted attempt flagged rapid_guess (too fast to read the stem, ANTI_CHEAT §3), by mode.",
 		Buckets: []float64{0, .1, .2, .3, .5, .75, 1},
 	}, []string{"mode"})
+	attemptSuspiciousSpeed = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "eduworld_attempt_suspicious_speed_total",
+		Help: "Graded attempts flagged suspicious_speed (every item of >= 10 correct faster than suspicious_speed_flag on the server clock; a signal for ANTI_CHEAT, never a penalty), by activity type and mode.",
+	}, []string{"activity_type", "mode"})
 	answerRateFailures = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "eduworld_answer_rate_counter_failures_total",
 		Help: "answer_rate counter calls that failed on Valkey and let the call through, by kind.",
@@ -37,7 +41,7 @@ var (
 
 // RegisterAttempts adds the attempt metrics to r; already registered collectors are ignored.
 func RegisterAttempts(r prometheus.Registerer) {
-	for _, c := range []prometheus.Collector{attemptStarted, attemptSubmitted, activitiesCompleted, attemptExpired, answerRateLimited, answerRateFailures, answersTooFast} {
+	for _, c := range []prometheus.Collector{attemptStarted, attemptSubmitted, activitiesCompleted, attemptExpired, answerRateLimited, answerRateFailures, answersTooFast, attemptSuspiciousSpeed} {
 		_ = r.Register(c)
 	}
 }
@@ -82,6 +86,14 @@ func (RateCounter) RateCounterFailed(kind string) { answerRateFailures.WithLabel
 func (AttemptCounter) TooFastRatio(mode string, ratio float64) {
 	answersTooFast.WithLabelValues(mode).Observe(ratio)
 }
+
+// SuspiciousSpeed counts one graded attempt flagged suspicious_speed (F030 T049, ANTI_CHEAT §10).
+func (AttemptCounter) SuspiciousSpeed(activityType, mode string) {
+	attemptSuspiciousSpeed.WithLabelValues(activityType, mode).Inc()
+}
+
+// AttemptSuspiciousSpeed exposes eduworld_attempt_suspicious_speed_total (tests).
+func AttemptSuspiciousSpeed() *prometheus.CounterVec { return attemptSuspiciousSpeed }
 
 // AnswersTooFast exposes eduworld_answers_too_fast_ratio (tests).
 func AnswersTooFast() *prometheus.HistogramVec { return answersTooFast }

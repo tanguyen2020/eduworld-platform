@@ -276,13 +276,13 @@ func (h Attempts) tooFastRatio(ctx context.Context, a attempt.Attempt) (*float64
 	return &r, nil
 }
 
-// rapidGuessCount is activity.submitted.rapid_guess_count (ACTIVITY_ENGINE §11.1): the scored answers of the attempt
-// flagged rapid_guess. Without SelfStudy (F030 behaviour) no answer is ever flagged, so the count is 0 from the same
-// store query.
-func (h Attempts) rapidGuessCount(ctx context.Context, attemptID uuid.UUID) (int, error) {
-	_, rapid, err := h.Store.ScoredAnswerCounts(ctx, attemptID)
+// answerCounts are the scored answers of the attempt and, among them, those flagged rapid_guess: rapid is
+// activity.submitted.rapid_guess_count (ACTIVITY_ENGINE §11.1); both decide activity.graded.rapid_guess_flagged. Without
+// SelfStudy (F030 behaviour) no answer is ever flagged, so rapid is 0 from the same store query.
+func (h Attempts) answerCounts(ctx context.Context, attemptID uuid.UUID) (scored, rapid int, err error) {
+	scored, rapid, err = h.Store.ScoredAnswerCounts(ctx, attemptID)
 	if err != nil {
-		return 0, fmt.Errorf("rapid guess count: %w", err)
+		return 0, 0, fmt.Errorf("rapid guess count: %w", err)
 	}
-	return rapid, nil
+	return scored, rapid, nil
 }

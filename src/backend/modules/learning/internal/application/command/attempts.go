@@ -55,6 +55,9 @@ type AttemptMetrics interface {
 	// TooFastRatio observes the share of the scored answers of a submitted attempt flagged rapid_guess
 	// (eduworld_answers_too_fast_ratio{mode}, ANTI_CHEAT §3, §10).
 	TooFastRatio(mode string, ratio float64)
+	// SuspiciousSpeed counts one graded attempt flagged suspicious_speed (eduworld_attempt_suspicious_speed_total
+	// {activity_type,mode}, F030 T049, ANTI_CHEAT §10).
+	SuspiciousSpeed(activityType, mode string)
 }
 
 // Attempts holds the write use cases of the Activity & Attempt Engine (F030 US1–US3, US5, US6; ACTIVITY_ENGINE §6–§11).
@@ -83,6 +86,11 @@ type Attempts struct {
 	// Rate counts answer_rate (T053); nil = not limited. AnswerRate zero = DefaultAnswerRate.
 	Rate       RateLimiter
 	AnswerRate AnswerRate
+	// SuspiciousSpeedSec is suspicious_speed_flag (CONFIG_DEFAULTS: < 1.5 s per question on ≥ 10 questions) and
+	// RapidGuessAttemptRatio is rapid_guess_attempt_flag_ratio (½ of the scored answers); zero = the CONFIG_DEFAULTS value
+	// until module learning reads platform settings, like AnswerRate.
+	SuspiciousSpeedSec     float64
+	RapidGuessAttemptRatio float64
 	// Progress, Media and Signer serve the media activities (F065 video_lesson): heartbeats, branch choices, the
 	// ready check of the video and its signed URLs. MediaMetrics may be nil.
 	Progress     write.MediaProgressStore
@@ -513,7 +521,12 @@ func (h Attempts) graded(ctx context.Context, a attempt.Attempt, r activity.Resu
 	if err := h.learningEvent(ctx, a, EventActivityGraded, "grd:"+evaluationID.String(), at, a.ObjectiveIDs, "system", gradedPayload); err != nil {
 		return err
 	}
-	rapid, err := h.rapidGuessCount(ctx, a.ID)
+	scored, rapid, err := h.answerCounts(ctx, a.ID)
+	if err != nil {
+		return err
+	}
+	// F030 T049, F031 T061: suspicious_speed_flag on the server duration; the attempt-level rapid-guess flag for the consumers.
+	suspicious, err := h.speedFlag(ctx, a, correct)
 	if err != nil {
 		return err
 	}
@@ -532,7 +545,8 @@ func (h Attempts) graded(ctx context.Context, a attempt.Attempt, r activity.Resu
 		// F074 delta (Reward Engine): pinned content version, the recommendation followed and the first-try correct answers.
 		// One submit per attempt and no per-item explanation or rapid-guess tracking yet: every correct answer is a first try
 		// [Proposed — F074 Clarifications 2026-11-23]; content_grade_levels stays absent until the attempt carries the grades.
-		"content_version_id": a.SourceVersionID, "recommendation_id": nullableID(a.RecommendationID), "first_try_correct_count": correct}
+		"content_version_id": a.SourceVersionID, "recommendation_id": nullableID(a.RecommendationID), "first_try_correct_count": correct,
+		"rapid_guess_flagged": rapidGuessFlagged(scored, rapid, suspicious, h.rapidGuessAttemptRatio())}
 	if r.Passed != nil {
 		ev["passed"] = *r.Passed
 	}
