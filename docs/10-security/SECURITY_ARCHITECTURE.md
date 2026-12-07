@@ -209,7 +209,7 @@ Admin Portal không còn chuyển hướng OIDC (Authorization Code + PKCE của
 
 | Lớp | Kiểm soát | Không làm |
 |---|---|---|
-| **APISIX** | TLS termination, JWT validation (`openid-connect` bearer-only / `jwt-auth`), có mặt/định dạng `X-Tenant-Id` (ADR-0065), rate limit bằng plugin Lua (`ew-api-rate` theo `sub` và profile nhóm route, `ew-login-key` theo thiết bị/username/toàn cục ở route đăng nhập — không theo IP, R30), `client-control` max body (1 MB mặc định, 20 MB cho upload media qua presigned URL thì không đi qua gateway), CORS, strip header nội bộ, `ip-restriction` cho route nhạy cảm, WebSocket proxy | Quyết định tenant, quyền trên tài nguyên |
+| **APISIX** | TLS termination, JWT validation (`openid-connect` bearer-only / `jwt-auth`), có mặt/định dạng `X-Tenant-Id` (ADR-0065), rate limit bằng plugin Lua (`ew-api-rate` theo `sub` và profile nhóm route, `ew-login-key` theo thiết bị/username/toàn cục ở route đăng nhập — không theo IP, R30), `client-control` max body theo route (`request_body_max`, §13.1; file media/CSV đi qua presigned URL, không qua gateway), CORS, strip header nội bộ, `ip-restriction` cho route nhạy cảm, WebSocket proxy | Quyết định tenant, quyền trên tài nguyên |
 | **Authn (public, `core-api`)** | Verify chữ ký, `iss` ∈ allowlist, `aud` chứa `eduworld-api`, `exp/nbf` (skew 30s), `azp` ∈ client cho phép theo route (vd. route Admin Portal chỉ chấp nhận `eduworld-portal`) | Tin claim `organization`/roles làm phạm vi |
 | **Tenant middleware** | module identity xác định tenant lúc tạo phiên; middleware `core-api` so header `X-Tenant-Id` với `memberships:check`/Principal từ facade module identity (cache) — header ↔ claim `organization` (nếu có) ↔ membership, lệch → `403 TENANT_MISMATCH` + audit (ADR-0065); không có claim → chọn theo membership (0 → `ACCOUNT_NOT_PROVISIONED`); `Principal.TenantID` cố định cho phiên (ADR-0026); mọi query `tenant_id` + `deleted_at IS NULL` (ADR-0005, ADR-0028) | Tin `X-Tenant-Id` một mình; suy ra tenant từ username, query string |
 | **Authz** | Permission (catalog trong code) gom thành Role (DB) và gán qua UserRole có scope (platform/tenant/school/class/subject) và thời hạn (ADR-0066) + ownership + policy (chat, party). Route portal yêu cầu `azp = eduworld-portal` và `user_type = staff` (`403 PORTAL_ACCESS_STAFF_ONLY`); nhân sự platform và nhân sự trường đều là `staff`, phân biệt bằng role (role platform `tenant_id = NULL`) và tenant gốc, không bằng `user_type` (ADR-0081). Route `/api/v1/game-admin/*`, `/api/v1/admin/*` yêu cầu thêm `azp = eduworld-portal` + role platform (ADR-0027; không MFA — ADR-0094) | — |
@@ -526,7 +526,7 @@ Các chương trọng tâm: V2 Authentication (do Keycloak, cấu hình theo KEY
 
 ### 13.1. Input validation
 
-- Lớp 1 (gateway): kích thước body (REST 256 KB mặc định; upload media qua presigned URL; CSV import 10 MB (thống nhất với API_DESIGN/SIS_INTEGRATION)), content-type.
+- Lớp 1 (gateway): kích thước body `request_body_max` = `client-control.max_body_size` (`body_max` từng route của `deploy/apisix/routes/routes.yaml`): **256 KB** route người chơi (`/game/*`, `/learning/*`, `/multiplayer/*`…), **1 MB** route Admin Portal (`/cms/*`, `/lms/*`, `/schools/*`, `/tenant/*`, `/admin/*`), nhỏ hơn ở route đăng nhập/phiên và route chỉ GET (1–16 KB); vượt → `413`. File (media, CSV/Word import ≤ `csv_import_max` 10 MB) đi qua presigned URL lên object storage, không qua gateway; module kiểm kích thước file. Content-type. [Confirmed — owner "chốt hết", 2026-12-08: theo giá trị gateway đang áp]
 - Lớp 2 (contract): validate theo OpenAPI (kiểu, độ dài, enum, pattern, `maxItems`). **Mọi trường chuỗi có `maxLength`** (ADR-0041); thiếu thì CI chặn merge. Áp dụng cả spec internal (facade) giữa các module.
 - Lớp 2b (database): mọi cột chuỗi là `varchar(n)` khai báo bằng ent `MaxLen(n)` (ADR-0039/0041), là lớp chặn cuối nếu validation bị bỏ sót.
 - Lớp 3 (domain): bất biến nghiệp vụ (attempt chưa submit, deadline, grade hợp lệ).
@@ -573,13 +573,13 @@ Danh sách operation phải có ca `role_denied`/`cross_tenant` (`authztest.Cove
 
 ## 14. Rate limiting [Confirmed]
 
-Rate limit tại APISIX (`limit-count` lưu Valkey, key theo `consumer`/`sub` sau JWT, fallback IP) + kiểm tra nghiệp vụ trong Go cho các flow nhạy cảm. Lưu ý: nhiều học sinh cùng trường đi ra qua **một IP NAT** → **không giới hạn đăng nhập theo IP đơn lẻ**; giới hạn chính theo user, **tenant** và **thiết bị** (`X-Device-Id`), cộng ngưỡng toàn cục bảo vệ Keycloak (ADR-0045).
+Rate limit tại APISIX (route đăng nhập: plugin Lua `ew-login-key` theo thiết bị/username/toàn cục; route có token: plugin Lua `ew-api-rate` lưu Valkey, khóa theo `sub` của JWT, **không bao giờ** theo IP — request không token bị `openid-connect` trả 401 trước khi đếm) + kiểm tra nghiệp vụ trong Go cho các flow nhạy cảm. Lưu ý: nhiều học sinh cùng trường đi ra qua **một IP NAT** → **không giới hạn đăng nhập theo IP đơn lẻ**; giới hạn chính theo user, **tenant** và **thiết bị** (`X-Device-Id`), cộng ngưỡng toàn cục bảo vệ Keycloak (ADR-0045).
 
 | Route / hành động | Key | Giới hạn | Khi vượt |
 |---|---|---|---|
 | Đăng nhập game `POST /api/v1/auth/game/login` (ADR-0068) | toàn cục (chưa biết tenant trước khi đăng nhập — ADR-0063) | Ngưỡng **toàn cục** 120 đăng nhập mật khẩu/giây (đỉnh thiết kế 100/s, ADR-0064 mục 6) [Confirmed] | `429 LOGIN_QUEUE_BUSY` + `Retry-After` có jitter → game hiển thị "Đang vào lớp…" |
-| Đăng nhập game | thiết bị (`X-Device-Id`) | 10/phút | `429 RATE_LIMITED` |
-| Đăng nhập game | username đã chuẩn hóa | 10/phút | `429 RATE_LIMITED` |
+| Đăng nhập game | thiết bị (`X-Device-Id`) | 10/phút (`EW_RATE_LOGIN_DEVICE_PER_MIN`) | `429 RATE_LIMITED` |
+| Đăng nhập game | username đã chuẩn hóa | 10/phút (`EW_RATE_LOGIN_USER_PER_MIN`) | `429 RATE_LIMITED` |
 | `POST /api/v1/auth/game/tenant:select` | thiết bị | 10/phút; ticket một lần | 429 / `401 LOGIN_TICKET_INVALID` |
 | Đăng nhập portal `POST /api/v1/auth/portal/login` (ADR-0091) — tham số `portal_login_rate` | username đã chuẩn hóa | 10/phút | `429 RATE_LIMITED` |
 | Đăng nhập portal | `device_id` (body/`X-Device-Id`) | 10/phút | `429 RATE_LIMITED` |
@@ -592,22 +592,24 @@ Rate limit tại APISIX (`limit-count` lưu Valkey, key theo `consumer`/`sub` sa
 | Refresh token (`/auth/game/token:refresh` cả `renew` và `resume`) | user / thiết bị | 30/phút | 429 |
 | `POST /api/v1/lms/classes/{class_id}/login-codes` (ngoài Release 1.0) | school_admin | 30/giờ | 429 |
 | `POST /internal/v1/login-credentials:verify` (ngoài Release 1.0) | `svc-keycloak-authn` | 100/giây toàn cục | 429 |
-| `/api/v1/auth/session` | user | 10/phút | 429 |
-| `/api/v1/*` GET mặc định | user | 300/phút | 429 |
-| `/api/v1/*` POST/PUT/PATCH/DELETE mặc định | user | 60/phút | 429 |
-| `POST /api/v1/learning/activity-attempts/{id}/responses` | user | 60/phút; tối thiểu 1 giây/câu (Go) | 429 / flag anti-cheat |
-| `POST .../attempts/{id}:submit`, `/exams/.../submit` | user | 10/phút + Idempotency-Key | 409/429 |
+| `/api/v1/auth/session` — profile `session` | `sub` | 10/phút (`EW_RATE_SESSION_PER_MIN`) | 429 |
+| `/api/v1/auth/*` còn lại (`/auth/me`, `/auth/logout`, `/auth/sessions:revoke-all`, `/auth/game/logout`) — profile `auth` | `sub` | 20/phút (`EW_RATE_AUTH_PER_MIN`) | `429 RATE_LIMITED` |
+| `/api/v1/*` GET mặc định — profile `api` | `sub` | 300/phút (`EW_RATE_API_READ_PER_MIN`) | 429 |
+| `/api/v1/*` POST/PUT/PATCH/DELETE mặc định — profile `api` | `sub` | 60/phút (`EW_RATE_API_WRITE_PER_MIN`) | 429 |
+| `POST /api/v1/learning/activity-attempts/{id}/responses` — profile `answer` (`answer_rate`) | `sub` | 60/phút (`EW_RATE_ANSWER_PER_MIN`); tối thiểu 1 giây/câu (Go) | 429 / flag anti-cheat |
+| `POST .../attempts/{id}:submit`, `/exams/.../submit` | user | 10/phút (`answer_rate`, đếm trong Go — module learning; ở gateway tính vào profile `api` ghi) + Idempotency-Key | 409/429 |
 | `POST /api/v1/multiplayer/parties/{id}/invitations` | user | `party_invite_rate` (giá trị do [PARTY_SYSTEM](../03-social-multiplayer/PARTY_SYSTEM.md) sở hữu) | 429 + flag spam |
 | `POST /api/v1/social/friend-requests` | user | `friend_limits` (giá trị do [SOCIAL_SYSTEM §4.1](../03-social-multiplayer/SOCIAL_SYSTEM.md#41-quy-tắc) sở hữu) | 429 |
-| `POST /api/v1/chat/reports` | user | 20/giờ | 429 |
+| `POST /api/v1/chat/reports` | user | 20/giờ (nghiệp vụ, module chat — chưa hiện thực, gateway chỉ đếm profile `api` ghi) [TBD] | 429 |
 | Chat message (WS) | user × channel | theo ChatPolicy (như nhau mọi lớp, [CHAT_SYSTEM §3.1](../03-social-multiplayer/CHAT_SYSTEM.md)); tổng ≤ 30 tin/phút/người | `rate_limited` event + mute tạm 60s nếu lặp |
 | WS connect / realtime ticket | user | `ws_ticket_rate` 10 ticket/phút; `ws_connections_per_user` = 1 kết nối đồng thời (ADR-0031) | 429; kết nối mới đóng kết nối cũ bằng `4409 replaced` |
-| `/api/v1/game/telemetry` | user | 30/phút, body ≤ 16 KB | 429 |
-| `/api/v1/cms/*` | user | 120/phút | 429 |
-| `/api/v1/sis/imports` | user | 5/giờ | 429 |
+| `POST /api/v1/game/telemetry` — profile `telemetry` | `sub` | 30/phút (`EW_RATE_TELEMETRY_PER_MIN`), body ≤ 16 KB | `429 RATE_LIMITED` |
+| `POST /api/v1/cms/media:presign-upload` — profile `media_presign` | `sub` | 30/phút (`EW_RATE_MEDIA_PRESIGN_PER_MIN`) | `429 RATE_LIMITED` |
+| `/api/v1/cms/*` còn lại — profile `api` | `sub` | như GET/ghi mặc định (300/60 mỗi phút); không có profile riêng [Confirmed — owner "chốt hết", 2026-12-08] | 429 |
+| `POST /api/v1/schools/{school_id}/sis-imports` (nhập CSV, F011) — profile `school_import` | `sub` + `school_id` | 10/giờ (`EW_RATE_SCHOOL_IMPORT_PER_HOUR`) | `429 RATE_LIMITED` |
 | Toàn cục | — | `limit-conn` theo upstream để bảo vệ backend | 503 |
 
-Hiện thực ở gateway (F004): plugin `ew-api-rate` đếm theo `sub` (không theo IP) cho "GET/ghi mặc định", `/auth/session` và mỗi nhóm route mức gateway của [API_DESIGN §8](../07-backend/API_DESIGN.md#8-rate-limit) bằng một profile riêng (bảng nhóm route → profile → khóa ở đó; số đếm từ biến `EW_RATE_*`). Các dòng khóa user khác của bảng trên (`/api/v1/cms/*`, submit attempt/exam, `/chat/reports`, `/sis/imports`) chưa có profile gateway — [TBD] (tasks F004, mục "Còn mở" của T046).
+Hiện thực ở gateway (F004 T046): mỗi dòng có "profile" ở trên là một profile của plugin `ew-api-rate` (`rate_profiles` trong `deploy/apisix/routes/routes.yaml`, gán vào route bằng `rate:`; bảng nhóm route → profile của [API_DESIGN §8](../07-backend/API_DESIGN.md#8-rate-limit)); đọc và ghi đếm riêng, khóa `sub` (thêm `school_id` cho `school_import`), không bao giờ theo IP (R30). Số đếm đọc từ biến `EW_RATE_*` của `deploy/apisix/routes/env/<env>.env`, giá trị mặc định đăng ký ở [CONFIG_DEFAULTS](../00-overview/CONFIG_DEFAULTS.md) (`api_rate_default`, `answer_rate`, `login_rate`, `portal_login_rate`). Submit attempt/exam đếm trong Go (`answer_rate`); `/chat/reports` 20/giờ chưa có bộ đếm — [TBD].
 
 Header trả về: `RateLimit-Limit`, `RateLimit-Remaining`, `Retry-After`. Metric `eduworld_ratelimit_rejected_total{route,key_type}`.
 
