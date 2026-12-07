@@ -56,6 +56,10 @@ var added = map[string][]addition{
 	"20270206000001_f011_id_hash_kid.sql": {
 		{"synced_students", []string{"national_student_id_hash_kid"}, nil},
 	},
+	"20270207000001_f011_import_attempts.sql": {
+		{"sis_imports", []string{"attempt"}, nil},
+		{"school_imports", []string{"attempt"}, nil},
+	},
 }
 
 // withoutAdded drops from tables the columns/indexes added by migrations other than file.

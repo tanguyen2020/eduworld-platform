@@ -281,6 +281,20 @@ func (_c *SchoolImportCreate) SetNillableFinishedAt(v *time.Time) *SchoolImportC
 	return _c
 }
 
+// SetAttempt sets the "attempt" field.
+func (_c *SchoolImportCreate) SetAttempt(v int) *SchoolImportCreate {
+	_c.mutation.SetAttempt(v)
+	return _c
+}
+
+// SetNillableAttempt sets the "attempt" field if the given value is not nil.
+func (_c *SchoolImportCreate) SetNillableAttempt(v *int) *SchoolImportCreate {
+	if v != nil {
+		_c.SetAttempt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *SchoolImportCreate) SetID(v uuid.UUID) *SchoolImportCreate {
 	_c.mutation.SetID(v)
@@ -378,6 +392,10 @@ func (_c *SchoolImportCreate) defaults() error {
 		v := schoolimport.DefaultRowErrors
 		_c.mutation.SetRowErrors(v)
 	}
+	if _, ok := _c.mutation.Attempt(); !ok {
+		v := schoolimport.DefaultAttempt
+		_c.mutation.SetAttempt(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if schoolimport.DefaultID == nil {
 			return fmt.Errorf("ent: uninitialized schoolimport.DefaultID (forgotten import ent/runtime?)")
@@ -459,6 +477,9 @@ func (_c *SchoolImportCreate) check() error {
 		if err := schoolimport.FailureCodeValidator(v); err != nil {
 			return &ValidationError{Name: "failure_code", err: fmt.Errorf(`ent: validator failed for field "SchoolImport.failure_code": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Attempt(); !ok {
+		return &ValidationError{Name: "attempt", err: errors.New(`ent: missing required field "SchoolImport.attempt"`)}
 	}
 	return nil
 }
@@ -583,6 +604,10 @@ func (_c *SchoolImportCreate) createSpec() (*SchoolImport, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.FinishedAt(); ok {
 		_spec.SetField(schoolimport.FieldFinishedAt, field.TypeTime, value)
 		_node.FinishedAt = &value
+	}
+	if value, ok := _c.mutation.Attempt(); ok {
+		_spec.SetField(schoolimport.FieldAttempt, field.TypeInt, value)
+		_node.Attempt = value
 	}
 	return _node, _spec
 }

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,7 +27,7 @@ const (
 	CsvImportSubj     = "ew.job.identity.sis.csv_import"
 	ScheduledSyncSubj = "ew.job.identity.sis.scheduled_sync" // F017: manual, scheduled and fallback pull runs
 	WebhookBatchSubj  = "ew.job.identity.sis.webhook_batch"  // F017: Nats-Msg-Id = delivery_id
-	SchoolImportSubj  = "ew.job.identity.sis.school_import"  // F011 T039: Nats-Msg-Id = school-import:<id>
+	SchoolImportSubj  = "ew.job.identity.sis.school_import"  // F011 T039: Nats-Msg-Id = school-import:<id>:<attempt>
 	SisJobsDuplicates = 10 * time.Minute                     // Nats-Msg-Id dedupe window of login_refresh (F011-AC-21)
 	sisJobsConsumer   = "identity_sis_jobs"
 	sisJobsMaxDeliver = 3
@@ -89,23 +90,39 @@ func (q JobQueue) EnqueueWebhookBatch(ctx context.Context, job port.WebhookJob) 
 	return err
 }
 
-// EnqueueCsvImport publishes a csv_import job deduplicated by import id.
+// attemptNo is the attempt of a job message (0, a message queued before attempts existed, is attempt 1).
+func attemptNo(a int) int { return max(a, 1) }
+
+// CsvImportMsgID is the Nats-Msg-Id of a csv_import job: one id per attempt of the import, so a duplicate of the same
+// attempt is dropped by JetStream and the next attempt after a transient failure is always accepted.
+func CsvImportMsgID(job port.CsvImportJob) string {
+	return "import:" + job.ImportID.String() + ":" + strconv.Itoa(attemptNo(job.Attempt))
+}
+
+// SchoolImportMsgID is the Nats-Msg-Id of a school_import job (one id per attempt, as CsvImportMsgID).
+func SchoolImportMsgID(job port.SchoolImportJob) string {
+	return "school-import:" + job.ImportID.String() + ":" + strconv.Itoa(attemptNo(job.Attempt))
+}
+
+// EnqueueCsvImport publishes a csv_import job deduplicated by import id and attempt.
 func (q JobQueue) EnqueueCsvImport(ctx context.Context, job port.CsvImportJob) error {
+	job.Attempt = attemptNo(job.Attempt)
 	b, err := json.Marshal(job)
 	if err != nil {
 		return err
 	}
-	_, err = q.JS.PublishMsg(ctx, &nats.Msg{Subject: CsvImportSubj, Data: b, Header: nats.Header{}}, jetstream.WithMsgID("import:"+job.ImportID.String()))
+	_, err = q.JS.PublishMsg(ctx, &nats.Msg{Subject: CsvImportSubj, Data: b, Header: nats.Header{}}, jetstream.WithMsgID(CsvImportMsgID(job)))
 	return err
 }
 
-// EnqueueSchoolImport publishes a school_import job deduplicated by import id (F011 T039).
+// EnqueueSchoolImport publishes a school_import job deduplicated by import id and attempt (F011 T039).
 func (q JobQueue) EnqueueSchoolImport(ctx context.Context, job port.SchoolImportJob) error {
+	job.Attempt = attemptNo(job.Attempt)
 	b, err := json.Marshal(job)
 	if err != nil {
 		return err
 	}
-	_, err = q.JS.PublishMsg(ctx, &nats.Msg{Subject: SchoolImportSubj, Data: b, Header: nats.Header{}}, jetstream.WithMsgID("school-import:"+job.ImportID.String()))
+	_, err = q.JS.PublishMsg(ctx, &nats.Msg{Subject: SchoolImportSubj, Data: b, Header: nats.Header{}}, jetstream.WithMsgID(SchoolImportMsgID(job)))
 	return err
 }
 

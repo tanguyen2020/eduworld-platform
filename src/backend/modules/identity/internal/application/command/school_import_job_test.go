@@ -232,7 +232,7 @@ func TestProcessAndWatchSchoolImports(t *testing.T) {
 		id := uuid.New()
 		key := "school-imports/x/" + id.String() + ".csv"
 		objects.data[key] = []byte(body)
-		j := &write.SchoolImportJob{ID: id, Target: uuid.New(), StorageKey: key, DryRun: true, Status: status, Version: 1,
+		j := &write.SchoolImportJob{ID: id, Target: uuid.New(), StorageKey: key, DryRun: true, Status: status, Version: 1, Attempt: 1,
 			CreatedAt: time.Now().UTC().Add(-age), UpdatedAt: time.Now().UTC().Add(-age)}
 		repo.rows[id] = j
 		return j
@@ -240,7 +240,7 @@ func TestProcessAndWatchSchoolImports(t *testing.T) {
 	p := command.ProcessSchoolImport{UoW: &fakeUoW{}, Imports: repo, Storage: objects, Scanner: sigScanner{}, Audit: au}
 
 	infected := add("EICAR", command.SchoolImportQueued, 0)
-	if err := p.Handle(ctx, infected.ID); err != nil {
+	if err := p.Handle(ctx, infected.ID, 1); err != nil {
 		t.Fatal(err)
 	}
 	if r := repo.rows[infected.ID]; r.Status != command.SchoolImportFailed || len(r.Errors) != 1 || r.Errors[0].Code != command.SchoolImportMalware ||
@@ -248,7 +248,7 @@ func TestProcessAndWatchSchoolImports(t *testing.T) {
 		t.Fatalf("infected = %+v", r)
 	}
 	missing := add("code,name_vi\n", command.SchoolImportQueued, 0)
-	if err := p.Handle(ctx, missing.ID); err != nil {
+	if err := p.Handle(ctx, missing.ID, 1); err != nil {
 		t.Fatal(err)
 	}
 	if r := repo.rows[missing.ID]; r.Status != command.SchoolImportFailed || r.Errors[0].Code != command.SchoolImportMissingColumn {
@@ -258,21 +258,21 @@ func TestProcessAndWatchSchoolImports(t *testing.T) {
 		t.Fatalf("audit = %+v", au.events)
 	}
 	// A finished job is left alone (duplicate delivery), an unknown one too.
-	if err := p.Handle(ctx, infected.ID); err != nil || len(au.events) != 2 {
+	if err := p.Handle(ctx, infected.ID, 1); err != nil || len(au.events) != 2 {
 		t.Fatalf("redelivery = %v, %d audits", err, len(au.events))
 	}
-	if err := p.Handle(ctx, uuid.New()); err != nil {
+	if err := p.Handle(ctx, uuid.New(), 1); err != nil {
 		t.Fatalf("unknown job = %v", err)
 	}
 
 	transient := add("code,name_vi,school_level,grade_min,grade_max\n", command.SchoolImportQueued, 0)
 	objects.err = errors.New("storage down")
-	if err := p.Handle(ctx, transient.ID); err == nil {
-		t.Fatal("a storage error must be retried")
+	if err := p.Handle(ctx, transient.ID, 1); err != nil {
+		t.Fatalf("a transient error is recorded on the row, the message acknowledged: %v", err)
 	}
 	objects.err = nil
-	if r := repo.rows[transient.ID]; r.Status != command.SchoolImportQueued {
-		t.Fatalf("after a transient error = %+v, want queued again", r)
+	if r := repo.rows[transient.ID]; r.Status != command.SchoolImportQueued || r.Attempt != 2 || r.FinishedAt != nil {
+		t.Fatalf("after a transient error = %+v, want queued again for attempt 2", r)
 	}
 
 	queue := &schoolQueue{}
@@ -288,5 +288,133 @@ func TestProcessAndWatchSchoolImports(t *testing.T) {
 		if r := repo.rows[id]; r.Status != command.SchoolImportFailed || r.Errors[0].Code != command.SchoolImportTimeout {
 			t.Fatalf("stuck job = %+v", r)
 		}
+	}
+}
+
+// downScanner is a TEST DOUBLE (R17) of clamd when it cannot be reached (live run 2026-12-07: "clamav: dial tcp:
+// lookup clamav: no such host"); it counts the files handed to it.
+type downScanner struct{ calls int }
+
+func (s *downScanner) Scan(context.Context, io.Reader) (bool, string, error) {
+	s.calls++
+	return false, "", errors.New("clamav: dial tcp: lookup clamav: no such host")
+}
+
+// Fix of the live run 2026-12-07 (quickstart §6): clamd unavailable → each failed attempt queues the next one under a
+// new attempt number (new Nats-Msg-Id), published by the watcher only after its backoff; a message of an older
+// attempt (duplicate) is ignored; the failure of attempt ImportMaxAttempts ends the job failed scanner_unavailable
+// (never read unscanned, no timeout wait).
+func TestSchoolImportRetriesWhenTheScannerIsDown(t *testing.T) {
+	ctx := context.Background()
+	repo, objects, au := &memSchoolImports{rows: map[uuid.UUID]*write.SchoolImportJob{}}, &memObjects{data: map[string][]byte{}}, &fakeAudit{}
+	id := uuid.New()
+	key := "school-imports/x/" + id.String() + ".csv"
+	objects.data[key] = []byte("code,name_vi,school_level,grade_min,grade_max\nth-1,TH,primary,1,5\n")
+	repo.rows[id] = &write.SchoolImportJob{ID: id, Target: uuid.New(), StorageKey: key, DryRun: true, Status: command.SchoolImportQueued,
+		Attempt: 1, Version: 1, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	scanner := &downScanner{}
+	p := command.ProcessSchoolImport{UoW: &fakeUoW{}, Imports: repo, Storage: objects, Scanner: scanner, Audit: au}
+	queue := &schoolQueue{}
+	offset := time.Duration(0)
+	w := command.WatchSchoolImports{UoW: &fakeUoW{}, Imports: repo, Jobs: queue, Audit: au, Clock: func() time.Time { return time.Now().Add(offset) }}
+
+	for attempt := 1; attempt <= command.ImportMaxAttempts; attempt++ {
+		if err := p.Handle(ctx, id, attempt); err != nil {
+			t.Fatalf("attempt %d: %v", attempt, err)
+		}
+		if scanner.calls != attempt {
+			t.Fatalf("attempt %d: scanner called %d times", attempt, scanner.calls)
+		}
+		r := repo.rows[id]
+		if attempt == command.ImportMaxAttempts {
+			break
+		}
+		if r.Status != command.SchoolImportQueued || r.Attempt != attempt+1 {
+			t.Fatalf("after attempt %d = %+v, want queued attempt %d", attempt, r, attempt+1)
+		}
+		// A duplicate of the attempt that just failed (or of any older one) does nothing.
+		if err := p.Handle(ctx, id, attempt); err != nil || scanner.calls != attempt || repo.rows[id].Version != r.Version {
+			t.Fatalf("duplicate of attempt %d = %v, %d scans", attempt, err, scanner.calls)
+		}
+		// The watcher waits for the backoff, then publishes the next attempt once per run.
+		queue.jobs, offset = nil, 0
+		if n, err := w.RunOnce(ctx); err != nil || n != 0 {
+			t.Fatalf("before the backoff of attempt %d: %d %v", attempt, n, err)
+		}
+		offset = command.ImportRetryDelay(attempt) + time.Second
+		if n, err := w.RunOnce(ctx); err != nil || n != 1 || queue.jobs[0].ImportID != id || queue.jobs[0].Attempt != attempt+1 {
+			t.Fatalf("after the backoff of attempt %d: %d %v %+v", attempt, n, err, queue.jobs)
+		}
+	}
+	r := repo.rows[id]
+	if r.Status != command.SchoolImportFailed || r.FailureCode == nil || *r.FailureCode != command.ImportScannerUnavailable ||
+		len(r.Errors) != 1 || r.Errors[0].Row != 1 || r.Errors[0].Code != command.ImportScannerUnavailable || r.FinishedAt == nil ||
+		r.TotalRows != 0 || r.CreatedRows != 0 {
+		t.Fatalf("after the last attempt = %+v", r)
+	}
+	if len(au.events) != 1 || au.events[0].Metadata["failure"] != command.ImportScannerUnavailable {
+		t.Fatalf("audit = %+v", au.events)
+	}
+	// A late message of any attempt leaves the failed job alone.
+	if err := p.Handle(ctx, id, command.ImportMaxAttempts); err != nil || scanner.calls != command.ImportMaxAttempts {
+		t.Fatalf("late message = %v, %d scans", err, scanner.calls)
+	}
+}
+
+func TestImportRetryDelay(t *testing.T) {
+	want := []time.Duration{0, 30 * time.Second, time.Minute, 2 * time.Minute, 4 * time.Minute, 5 * time.Minute, 5 * time.Minute}
+	for n, d := range want {
+		if got := command.ImportRetryDelay(n); got != d {
+			t.Errorf("ImportRetryDelay(%d) = %s, want %s", n, got, d)
+		}
+	}
+}
+
+// downSchoolQueue is a TEST DOUBLE (R17) of IDENTITY_SIS_JOBS when NATS refuses every publish.
+type downSchoolQueue struct{ calls int }
+
+func (q *downSchoolQueue) EnqueueSchoolImport(context.Context, port.SchoolImportJob) error {
+	q.calls++
+	return errors.New("nats: no responders available for request")
+}
+
+// The requeue fails closed: a publish that fails leaves the job queued (visible) and does not stop the batch; the
+// error names every job; a job whose publishes keep failing ends failed "timeout" after SchoolImportQueuedTTL.
+func TestWatchSchoolImportsFailsClosedWhenThePublishFails(t *testing.T) {
+	ctx := context.Background()
+	repo, au := &memSchoolImports{rows: map[uuid.UUID]*write.SchoolImportJob{}}, &fakeAudit{}
+	created := time.Now().UTC()
+	ids := []uuid.UUID{uuid.New(), uuid.New()}
+	for n, id := range ids {
+		repo.rows[id] = &write.SchoolImportJob{ID: id, Target: uuid.New(), Status: command.SchoolImportQueued, Attempt: n + 1,
+			Version: 1, CreatedAt: created, UpdatedAt: created}
+	}
+	queue := &downSchoolQueue{}
+	offset := command.SchoolImportRequeueAfter + time.Second
+	w := command.WatchSchoolImports{UoW: &fakeUoW{}, Imports: repo, Jobs: queue, Audit: au, Clock: func() time.Time { return created.Add(offset) }}
+	n, err := w.RunOnce(ctx)
+	if err == nil || n != 0 || queue.calls != 2 {
+		t.Fatalf("publish failures = %d %v, %d publishes (want both tried)", n, err, queue.calls)
+	}
+	for _, id := range ids {
+		if !strings.Contains(err.Error(), id.String()) {
+			t.Fatalf("error %q does not name %s", err, id)
+		}
+		if r := repo.rows[id]; r.Status != command.SchoolImportQueued || r.FinishedAt != nil {
+			t.Fatalf("after a failed publish = %+v, want still queued", r)
+		}
+	}
+	offset = command.SchoolImportQueuedTTL + time.Second
+	if _, err := w.RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if r := repo.rows[id]; r.Status != command.SchoolImportFailed || r.FailureCode == nil || *r.FailureCode != command.SchoolImportTimeout ||
+			len(r.Errors) != 1 || r.Errors[0].Code != command.SchoolImportTimeout {
+			t.Fatalf("after the queued TTL = %+v", r)
+		}
+	}
+	if len(au.events) != 2 {
+		t.Fatalf("audits = %d", len(au.events))
 	}
 }

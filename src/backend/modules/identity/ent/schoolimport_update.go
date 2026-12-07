@@ -288,6 +288,27 @@ func (_u *SchoolImportUpdate) ClearFinishedAt() *SchoolImportUpdate {
 	return _u
 }
 
+// SetAttempt sets the "attempt" field.
+func (_u *SchoolImportUpdate) SetAttempt(v int) *SchoolImportUpdate {
+	_u.mutation.ResetAttempt()
+	_u.mutation.SetAttempt(v)
+	return _u
+}
+
+// SetNillableAttempt sets the "attempt" field if the given value is not nil.
+func (_u *SchoolImportUpdate) SetNillableAttempt(v *int) *SchoolImportUpdate {
+	if v != nil {
+		_u.SetAttempt(*v)
+	}
+	return _u
+}
+
+// AddAttempt adds value to the "attempt" field.
+func (_u *SchoolImportUpdate) AddAttempt(v int) *SchoolImportUpdate {
+	_u.mutation.AddAttempt(v)
+	return _u
+}
+
 // Mutation returns the SchoolImportMutation object of the builder.
 func (_u *SchoolImportUpdate) Mutation() *SchoolImportMutation {
 	return _u.mutation
@@ -449,6 +470,12 @@ func (_u *SchoolImportUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.FinishedAtCleared() {
 		_spec.ClearField(schoolimport.FieldFinishedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Attempt(); ok {
+		_spec.SetField(schoolimport.FieldAttempt, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedAttempt(); ok {
+		_spec.AddField(schoolimport.FieldAttempt, field.TypeInt, value)
 	}
 	_spec.Node.Schema = _u.schemaConfig.SchoolImport
 	ctx = internal.NewSchemaConfigContext(ctx, _u.schemaConfig)
@@ -729,6 +756,27 @@ func (_u *SchoolImportUpdateOne) ClearFinishedAt() *SchoolImportUpdateOne {
 	return _u
 }
 
+// SetAttempt sets the "attempt" field.
+func (_u *SchoolImportUpdateOne) SetAttempt(v int) *SchoolImportUpdateOne {
+	_u.mutation.ResetAttempt()
+	_u.mutation.SetAttempt(v)
+	return _u
+}
+
+// SetNillableAttempt sets the "attempt" field if the given value is not nil.
+func (_u *SchoolImportUpdateOne) SetNillableAttempt(v *int) *SchoolImportUpdateOne {
+	if v != nil {
+		_u.SetAttempt(*v)
+	}
+	return _u
+}
+
+// AddAttempt adds value to the "attempt" field.
+func (_u *SchoolImportUpdateOne) AddAttempt(v int) *SchoolImportUpdateOne {
+	_u.mutation.AddAttempt(v)
+	return _u
+}
+
 // Mutation returns the SchoolImportMutation object of the builder.
 func (_u *SchoolImportUpdateOne) Mutation() *SchoolImportMutation {
 	return _u.mutation
@@ -920,6 +968,12 @@ func (_u *SchoolImportUpdateOne) sqlSave(ctx context.Context) (_node *SchoolImpo
 	}
 	if _u.mutation.FinishedAtCleared() {
 		_spec.ClearField(schoolimport.FieldFinishedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Attempt(); ok {
+		_spec.SetField(schoolimport.FieldAttempt, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedAttempt(); ok {
+		_spec.AddField(schoolimport.FieldAttempt, field.TypeInt, value)
 	}
 	_spec.Node.Schema = _u.schemaConfig.SchoolImport
 	ctx = internal.NewSchemaConfigContext(ctx, _u.schemaConfig)

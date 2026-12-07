@@ -80,10 +80,10 @@ func TestSchoolImportJob(t *testing.T) {
 		if len(queue.jobs) == 0 || queue.jobs[len(queue.jobs)-1].ImportID != out.ImportID {
 			t.Fatalf("not queued: %+v", queue.jobs)
 		}
-		if err := process.Handle(ctx, out.ImportID); err != nil {
+		if err := process.Handle(ctx, out.ImportID, 1); err != nil {
 			t.Fatal(err)
 		}
-		if err := process.Handle(ctx, out.ImportID); err != nil { // duplicate delivery: nothing more
+		if err := process.Handle(ctx, out.ImportID, 1); err != nil { // duplicate delivery: nothing more
 			t.Fatal(err)
 		}
 		v, err := get.Get(authztest.Ctx(ctx, authztest.Platform("system_admin")), out.ImportID)
@@ -113,7 +113,7 @@ func TestSchoolImportJob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := process.Handle(ctx, bad.ImportID); err != nil {
+	if err := process.Handle(ctx, bad.ImportID, 1); err != nil {
 		t.Fatal(err)
 	}
 	if v, err := get.Get(authztest.Ctx(ctx, authztest.Platform("system_admin")), bad.ImportID); err != nil || v.Status != command.SchoolImportFailed ||

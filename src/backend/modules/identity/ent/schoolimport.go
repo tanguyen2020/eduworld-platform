@@ -62,7 +62,9 @@ type SchoolImport struct {
 	// FailureCode holds the value of the "failure_code" field.
 	FailureCode *string `json:"failure_code,omitempty"`
 	// FinishedAt holds the value of the "finished_at" field.
-	FinishedAt   *time.Time `json:"finished_at,omitempty"`
+	FinishedAt *time.Time `json:"finished_at,omitempty"`
+	// Attempt holds the value of the "attempt" field.
+	Attempt      int `json:"attempt,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -77,7 +79,7 @@ func (*SchoolImport) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case schoolimport.FieldDryRun:
 			values[i] = new(sql.NullBool)
-		case schoolimport.FieldVersion, schoolimport.FieldSizeBytes, schoolimport.FieldTotalRows, schoolimport.FieldCreatedRows, schoolimport.FieldUpdatedRows, schoolimport.FieldErrorRows:
+		case schoolimport.FieldVersion, schoolimport.FieldSizeBytes, schoolimport.FieldTotalRows, schoolimport.FieldCreatedRows, schoolimport.FieldUpdatedRows, schoolimport.FieldErrorRows, schoolimport.FieldAttempt:
 			values[i] = new(sql.NullInt64)
 		case schoolimport.FieldDeleteReason, schoolimport.FieldStorageKey, schoolimport.FieldFileSha256, schoolimport.FieldStatus, schoolimport.FieldFailureCode:
 			values[i] = new(sql.NullString)
@@ -247,6 +249,12 @@ func (_m *SchoolImport) assignValues(columns []string, values []any) error {
 				_m.FinishedAt = new(time.Time)
 				*_m.FinishedAt = value.Time
 			}
+		case schoolimport.FieldAttempt:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field attempt", values[i])
+			} else if value.Valid {
+				_m.Attempt = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -362,6 +370,9 @@ func (_m *SchoolImport) String() string {
 		builder.WriteString("finished_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("attempt=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Attempt))
 	builder.WriteByte(')')
 	return builder.String()
 }

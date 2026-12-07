@@ -586,7 +586,7 @@ var _ write.SisImportRepository = SisSyncRepo{}
 func importRow(r *ent.SisImport) *write.SisImportRow {
 	out := &write.SisImportRow{ID: r.ID, TenantID: r.TenantID, SchoolID: r.SchoolID, RequestedBy: r.RequestedBy, SHA256: r.FileSha256,
 		Size: r.SizeBytes, Kinds: r.EntityKinds, Status: r.Status, DryRun: r.DryRun, RunID: r.SyncRunID, Stats: r.Stats, CreatedAt: r.CreatedAt,
-		Version: r.Version}
+		UpdatedAt: r.UpdatedAt, Attempt: r.Attempt, Version: r.Version}
 	if r.StorageKey != nil {
 		out.StorageKey = *r.StorageKey
 	}
@@ -600,11 +600,11 @@ func importRow(r *ent.SisImport) *write.SisImportRow {
 func (SisSyncRepo) CreateImport(ctx context.Context, r *write.SisImportRow) error {
 	row, err := client(ctx).SisImport.Create().SetID(r.ID).SetTenantID(r.TenantID).SetSchoolID(r.SchoolID).SetRequestedBy(r.RequestedBy).
 		SetStorageKey(r.StorageKey).SetNillableFileSha256(r.SHA256).SetSizeBytes(r.Size).SetEntityKinds(r.Kinds).SetStatus(r.Status).
-		SetDryRun(r.DryRun).SetStats(map[string]int{}).Save(ctx)
+		SetDryRun(r.DryRun).SetStats(map[string]int{}).SetAttempt(max(r.Attempt, 1)).Save(ctx)
 	if err != nil {
 		return err
 	}
-	r.CreatedAt, r.Version = row.CreatedAt, row.Version
+	r.CreatedAt, r.UpdatedAt, r.Attempt, r.Version = row.CreatedAt, row.UpdatedAt, row.Attempt, row.Version
 	return nil
 }
 
@@ -620,9 +620,9 @@ func (SisSyncRepo) GetImport(ctx context.Context, id uuid.UUID) (*write.SisImpor
 	return importRow(r), nil
 }
 
-// SaveImport stores status, run and stats (optimistic on version).
+// SaveImport stores status, attempt, run and stats (optimistic on version).
 func (SisSyncRepo) SaveImport(ctx context.Context, r *write.SisImportRow) error {
-	u := client(ctx).SisImport.Update().Where(entimport.ID(r.ID), entimport.Version(r.Version)).SetStatus(r.Status).SetStats(r.Stats).AddVersion(1)
+	u := client(ctx).SisImport.Update().Where(entimport.ID(r.ID), entimport.Version(r.Version)).SetStatus(r.Status).SetStats(r.Stats).SetAttempt(max(r.Attempt, 1)).AddVersion(1)
 	if r.RunID != nil {
 		u = u.SetSyncRunID(*r.RunID)
 	}
@@ -636,9 +636,9 @@ func (SisSyncRepo) SaveImport(ctx context.Context, r *write.SisImportRow) error 
 	return err
 }
 
-// AwaitingUploads lists imports waiting for their file.
-func (SisSyncRepo) AwaitingUploads(ctx context.Context, limit int) ([]write.SisImportRow, error) {
-	rows, err := client(ctx).SisImport.Query().Where(entimport.Status("awaiting_upload")).Order(ent.Asc(entimport.FieldID)).Limit(limit).All(ctx)
+// PendingImports lists the unfinished imports: waiting for their file, for their next attempt, or claimed by a worker.
+func (SisSyncRepo) PendingImports(ctx context.Context, limit int) ([]write.SisImportRow, error) {
+	rows, err := client(ctx).SisImport.Query().Where(entimport.StatusIn("awaiting_upload", "queued", "validating", "applying")).Order(ent.Asc(entimport.FieldID)).Limit(limit).All(ctx)
 	if err != nil {
 		return nil, err
 	}

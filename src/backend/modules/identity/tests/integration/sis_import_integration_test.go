@@ -130,7 +130,7 @@ func TestSisImportFlow(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, j := range queue.jobs {
-			if err := process.Handle(ctx, j.TenantID, j.ImportID); err != nil {
+			if err := process.Handle(ctx, j.TenantID, j.ImportID, j.Attempt); err != nil {
 				t.Fatal(err)
 			}
 		}

@@ -166,6 +166,9 @@ func (SisImport) Fields() []ent.Field {
 		field.UUID("sync_run_id", uuid.UUID{}).Optional().Nillable(),
 		field.JSON("stats", map[string]int{}).Default(map[string]int{}),
 		field.String("idempotency_key").MaxLen(64).Optional().Nillable(),
+		// attempt is the attempt of the csv_import job (Nats-Msg-Id import:<id>:<attempt>): a transient failure queues
+		// the next attempt, a message of another attempt is ignored (SIS_INTEGRATION §4.3, import_job_max_attempts).
+		field.Int("attempt").Default(1),
 	}
 }
 
@@ -325,6 +328,8 @@ func (SchoolImport) Fields() []ent.Field {
 		field.JSON("row_errors", []map[string]any{}).Default([]map[string]any{}),
 		field.String("failure_code").MaxLen(64).Optional().Nillable(),
 		field.Time("finished_at").Optional().Nillable(),
+		// attempt is the attempt of the school_import job (Nats-Msg-Id school-import:<id>:<attempt>), as sis_imports.
+		field.Int("attempt").Default(1),
 	}
 }
 func (SchoolImport) Indexes() []ent.Index {

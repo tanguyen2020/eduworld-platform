@@ -530,10 +530,12 @@ func build(r *module.Registry, m *Module, in Imports) error {
 			return err
 		}
 		return messaging.ConsumeSisJobs(ctx, js, messaging.SisJobHandlers{LoginRefresh: ls.Refresh, CsvImport: func(ctx context.Context, j port.CsvImportJob) error {
-			return process.Handle(ctx, j.TenantID, j.ImportID)
+			return process.Handle(ctx, j.TenantID, j.ImportID, j.Attempt)
 		},
 			ScheduledSync: sisSync.Execute, WebhookBatch: sisSync.ExecuteWebhook,
-			SchoolImport: func(ctx context.Context, j port.SchoolImportJob) error { return schoolImport.Handle(ctx, j.ImportID) }})
+			SchoolImport: func(ctx context.Context, j port.SchoolImportJob) error {
+				return schoolImport.Handle(ctx, j.ImportID, j.Attempt)
+			}})
 	})
 
 	// Worker jobs.
@@ -563,7 +565,7 @@ func build(r *module.Registry, m *Module, in Imports) error {
 	r.Job(Name, "user-role-expiry", UserRoleExpiryInterval, command.ExpireUserRoles{UoW: core.UoW, Expiry: write.UserRoleRepo{},
 		Repo: write.UserRoleRepo{}, Events: events, Audit: auditor}.RunOnce)
 	r.Job(Name, "sis-import-watch", job.SisImportWatchInterval, command.WatchSisImports{UoW: core.UoW, Imports: write.SisSyncRepo{},
-		Storage: objects, Jobs: queue}.RunOnce)
+		Storage: objects, Jobs: queue, Audit: auditor}.RunOnce)
 	r.Job(Name, "school-import-watch", job.SisImportWatchInterval, command.WatchSchoolImports{UoW: core.UoW, Imports: write.SchoolImportRepo{},
 		Jobs: queue, Audit: auditor}.RunOnce)
 	r.Job(Name, "sis-staging-anonymizer", job.SisStagingAnonymizeTick, command.AnonymizeSisStaging{UoW: core.UoW,

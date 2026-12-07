@@ -261,6 +261,20 @@ func (_c *SisImportCreate) SetNillableIdempotencyKey(v *string) *SisImportCreate
 	return _c
 }
 
+// SetAttempt sets the "attempt" field.
+func (_c *SisImportCreate) SetAttempt(v int) *SisImportCreate {
+	_c.mutation.SetAttempt(v)
+	return _c
+}
+
+// SetNillableAttempt sets the "attempt" field if the given value is not nil.
+func (_c *SisImportCreate) SetNillableAttempt(v *int) *SisImportCreate {
+	if v != nil {
+		_c.SetAttempt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *SisImportCreate) SetID(v uuid.UUID) *SisImportCreate {
 	_c.mutation.SetID(v)
@@ -346,6 +360,10 @@ func (_c *SisImportCreate) defaults() error {
 		v := sisimport.DefaultStats
 		_c.mutation.SetStats(v)
 	}
+	if _, ok := _c.mutation.Attempt(); !ok {
+		v := sisimport.DefaultAttempt
+		_c.mutation.SetAttempt(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if sisimport.DefaultID == nil {
 			return fmt.Errorf("ent: uninitialized sisimport.DefaultID (forgotten import ent/runtime?)")
@@ -415,6 +433,9 @@ func (_c *SisImportCreate) check() error {
 		if err := sisimport.IdempotencyKeyValidator(v); err != nil {
 			return &ValidationError{Name: "idempotency_key", err: fmt.Errorf(`ent: validator failed for field "SisImport.idempotency_key": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Attempt(); !ok {
+		return &ValidationError{Name: "attempt", err: errors.New(`ent: missing required field "SisImport.attempt"`)}
 	}
 	return nil
 }
@@ -531,6 +552,10 @@ func (_c *SisImportCreate) createSpec() (*SisImport, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.IdempotencyKey(); ok {
 		_spec.SetField(sisimport.FieldIdempotencyKey, field.TypeString, value)
 		_node.IdempotencyKey = &value
+	}
+	if value, ok := _c.mutation.Attempt(); ok {
+		_spec.SetField(sisimport.FieldAttempt, field.TypeInt, value)
+		_node.Attempt = value
 	}
 	return _node, _spec
 }

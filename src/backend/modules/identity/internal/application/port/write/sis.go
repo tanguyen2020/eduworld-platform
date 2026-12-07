@@ -232,7 +232,9 @@ type SisImportRow struct {
 	DryRun       bool
 	RunID        *uuid.UUID
 	Stats        map[string]int
+	Attempt      int // attempt of the csv_import job (Nats-Msg-Id import:<id>:<attempt>), 1 at creation
 	CreatedAt    time.Time
+	UpdatedAt    time.Time
 	Version      int64
 }
 
@@ -241,9 +243,11 @@ type SisImportRepository interface {
 	CreateImport(ctx context.Context, r *SisImportRow) error
 	// GetImport loads an import of the scope (problem NotFound otherwise).
 	GetImport(ctx context.Context, id uuid.UUID) (*SisImportRow, error)
+	// SaveImport stores status, attempt, run and stats (optimistic on version).
 	SaveImport(ctx context.Context, r *SisImportRow) error
-	// AwaitingUploads lists imports waiting for their file, oldest first (platform_job scope).
-	AwaitingUploads(ctx context.Context, limit int) ([]SisImportRow, error)
+	// PendingImports lists the unfinished imports: waiting for their file (awaiting_upload), for their next attempt
+	// (queued) or claimed by a worker (validating, applying), oldest first (platform_job scope).
+	PendingImports(ctx context.Context, limit int) ([]SisImportRow, error)
 	// CsvConnectionOf returns the active csv_import connection serving the school (problem NotFound otherwise).
 	CsvConnectionOf(ctx context.Context, schoolID uuid.UUID) (uuid.UUID, error)
 }
@@ -281,6 +285,7 @@ type SchoolImportJob struct {
 	ErrorRows   int
 	Errors      []SchoolImportRowError
 	FailureCode *string
+	Attempt     int // attempt of the school_import job (Nats-Msg-Id school-import:<id>:<attempt>), 1 at creation
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	FinishedAt  *time.Time

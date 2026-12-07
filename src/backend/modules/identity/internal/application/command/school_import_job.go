@@ -131,7 +131,7 @@ func (h CreateSchoolImport) Handle(ctx context.Context, in CreateSchoolImportInp
 	}
 	sum := sha256.Sum256(in.File)
 	job := &write.SchoolImportJob{ID: ids.New(), Target: target, RequestedBy: p.UserID, SHA256: hex.EncodeToString(sum[:]),
-		Size: int64(len(in.File)), DryRun: dry, Status: SchoolImportQueued, Errors: []write.SchoolImportRowError{}}
+		Size: int64(len(in.File)), DryRun: dry, Status: SchoolImportQueued, Attempt: 1, Errors: []write.SchoolImportRowError{}}
 	job.StorageKey = "school-imports/" + target.String() + "/" + job.ID.String() + ".csv"
 	// The object is written first: a failed transaction leaves an unreferenced object in the private bucket
 	// (never read), a committed job always finds its file.
@@ -153,7 +153,7 @@ func (h CreateSchoolImport) Handle(ctx context.Context, in CreateSchoolImportInp
 	if err != nil {
 		return dto.SchoolImportJob{}, err
 	}
-	if err := h.Jobs.EnqueueSchoolImport(ctx, port.SchoolImportJob{ImportID: job.ID}); err != nil {
+	if err := h.Jobs.EnqueueSchoolImport(ctx, port.SchoolImportJob{ImportID: job.ID, Attempt: job.Attempt}); err != nil {
 		// The job is stored: WatchSchoolImports queues it again after SchoolImportRequeueAfter.
 		slog.WarnContext(ctx, "school import enqueue failed, left to the watcher", "import_id", job.ID.String(), "error", err)
 	}
@@ -162,7 +162,11 @@ func (h CreateSchoolImport) Handle(ctx context.Context, in CreateSchoolImportInp
 
 // ProcessSchoolImport runs a queued school import in the jobs worker (subject ew.job.identity.sis.school_import):
 // clamd scan, CSV read, then ImportSchools in the target tenant (dry run or apply), counters and row errors stored.
-// The job claims the row (queued → running, optimistic on version) so a duplicate delivery does nothing.
+// The job claims the row (queued → running, optimistic on version) so a duplicate delivery does nothing, and only a
+// message of the attempt stored on the row is processed. A transient failure (object storage, clamd, database) queues
+// the next attempt (re-published by WatchSchoolImports after ImportRetryDelay with a new Nats-Msg-Id); the failure of
+// attempt ImportMaxAttempts ends the job failed (scanner_unavailable / temporarily_unavailable). An unscanned file is
+// never read (fail closed).
 type ProcessSchoolImport struct {
 	UoW     write.UnitOfWork
 	Imports write.SchoolImportRepository
@@ -180,8 +184,10 @@ func (h ProcessSchoolImport) now() time.Time {
 	return time.Now().UTC()
 }
 
-// Handle processes the job once (a job that is not queued is left alone).
-func (h ProcessSchoolImport) Handle(ctx context.Context, importID uuid.UUID) (err error) {
+// Handle processes attempt `attempt` of the job once (a job that is not queued, or on another attempt, is left alone;
+// attempt 0 is a message queued before attempts existed, i.e. attempt 1). A transient failure is recorded on the row
+// and the message acknowledged: the retry is a new message.
+func (h ProcessSchoolImport) Handle(ctx context.Context, importID uuid.UUID, attempt int) (err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.ProcessSchoolImport")
 	defer func() { done(err) }()
 	sc, err := authz.SystemPlatformScope(schoolImportJobName)
@@ -196,8 +202,8 @@ func (h ProcessSchoolImport) Handle(ctx context.Context, importID uuid.UUID) (er
 		if err != nil {
 			return err
 		}
-		if j.Status != SchoolImportQueued {
-			return nil // finished, or running in another delivery
+		if j.Status != SchoolImportQueued || jobAttempt(j.Attempt) != jobAttempt(attempt) {
+			return nil // finished, running in another delivery, or a message of another attempt
 		}
 		j.Status = SchoolImportRunning
 		if err := h.Imports.SaveSchoolImport(ctx, j); err != nil {
@@ -217,8 +223,7 @@ func (h ProcessSchoolImport) Handle(ctx context.Context, importID uuid.UUID) (er
 	}
 	rows, rowErrs, failure, err := h.read(ctx, job)
 	if err != nil {
-		h.release(pctx, job) // transient (storage or scanner): queued again, redelivered
-		return err
+		return h.retry(pctx, job, err) // transient (storage or scanner): next attempt, or failed after the last one
 	}
 	if failure.Code != "" {
 		return h.finish(pctx, job, SchoolImportFailed, nil, []write.SchoolImportRowError{failure}, failure.Code)
@@ -229,8 +234,7 @@ func (h ProcessSchoolImport) Handle(ctx context.Context, importID uuid.UUID) (er
 	}
 	res, err := h.Import.run(tenancy.WithScope(ctx, esc), job.Target, rows, job.DryRun)
 	if err != nil {
-		h.release(pctx, job)
-		return err
+		return h.retry(pctx, job, err)
 	}
 	job.TotalRows = len(rows) + countRows(rowErrs) // rows read + rows rejected while reading
 	for _, m := range res.Errors {
@@ -257,7 +261,7 @@ func (h ProcessSchoolImport) read(ctx context.Context, job *write.SchoolImportJo
 	}
 	clean, sig, err := h.Scanner.Scan(ctx, bytes.NewReader(data))
 	if err != nil {
-		return nil, nil, none, err
+		return nil, nil, none, scanError{err} // fail closed: no verdict, the file is not read
 	}
 	if !clean {
 		return nil, nil, write.SchoolImportRowError{Row: 1, Code: SchoolImportMalware, Message: sig}, nil
@@ -282,15 +286,27 @@ func (h ProcessSchoolImport) load(ctx context.Context, key string) ([]byte, erro
 	return data, nil
 }
 
-// release puts a claimed job back in the queue after a transient error (best effort: the watcher fails a job
-// running for longer than SchoolImportRunTimeout).
-func (h ProcessSchoolImport) release(ctx context.Context, job *write.SchoolImportJob) {
+// retry records a transient failure of the claimed job: the next attempt is queued (published by WatchSchoolImports
+// after ImportRetryDelay), or, after attempt ImportMaxAttempts, the job fails with one error on row 1. It returns nil
+// (the message is acknowledged: the retry is a new message) unless the row could not be stored; the job then stays
+// running and the watcher fails it after SchoolImportRunTimeout.
+func (h ProcessSchoolImport) retry(ctx context.Context, job *write.SchoolImportJob, cause error) error {
+	code := importFailureCode(cause)
+	failed := jobAttempt(job.Attempt)
+	if failed >= ImportMaxAttempts {
+		slog.WarnContext(ctx, "school import failed after its last attempt", "import_id", job.ID.String(), "attempt", failed,
+			"failure", code, "error", cause)
+		return h.finish(ctx, job, SchoolImportFailed, nil, []write.SchoolImportRowError{{Row: 1, Code: code}}, code)
+	}
 	if err := h.UoW.Do(ctx, func(ctx context.Context) error {
-		job.Status = SchoolImportQueued
+		job.Status, job.Attempt = SchoolImportQueued, failed+1
 		return h.Imports.SaveSchoolImport(ctx, job)
 	}); err != nil {
-		slog.WarnContext(ctx, "school import release failed", "import_id", job.ID.String(), "error", err)
+		return errors.Join(cause, fmt.Errorf("school import %s: queue attempt %d: %w", job.ID, failed+1, err))
 	}
+	slog.WarnContext(ctx, "school import attempt failed, retried later", "import_id", job.ID.String(), "attempt", failed,
+		"failure", code, "retry_in", ImportRetryDelay(failed).String(), "error", cause)
+	return nil
 }
 
 // finish stores the outcome (errors sorted by row, at most SchoolImportMaxErrs) and audits it in the target tenant
@@ -394,9 +410,10 @@ func empty(rec []string) bool {
 	return true
 }
 
-// WatchSchoolImports re-queues the school imports whose job was lost (queued for SchoolImportRequeueAfter) and
-// fails the ones stuck past SchoolImportQueuedTTL (queued) or SchoolImportRunTimeout (running). Jobs worker,
-// platform scope (job school-import).
+// WatchSchoolImports publishes the next attempt of a school import whose attempt failed transiently (after
+// ImportRetryDelay, Nats-Msg-Id school-import:<id>:<attempt>), re-queues one whose message was lost (queued for
+// SchoolImportRequeueAfter) and fails the ones stuck past SchoolImportQueuedTTL (queued) or SchoolImportRunTimeout
+// (running). Jobs worker, platform scope (job school-import).
 type WatchSchoolImports struct {
 	UoW     write.UnitOfWork
 	Imports write.SchoolImportRepository
@@ -404,6 +421,16 @@ type WatchSchoolImports struct {
 	Audit   write.Auditor
 	Clock   func() time.Time
 	Batch   int
+}
+
+// schoolImportDispatchAfter is how long a queued job waits before the watcher publishes it: attempt 1 was published
+// by CreateSchoolImport (published again after SchoolImportRequeueAfter if lost), attempt n > 1 is published
+// ImportRetryDelay(n-1) after attempt n-1 failed.
+func schoolImportDispatchAfter(attempt int) time.Duration {
+	if a := jobAttempt(attempt); a > 1 {
+		return ImportRetryDelay(a - 1)
+	}
+	return SchoolImportRequeueAfter
 }
 
 // RunOnce checks one batch and returns the number of jobs queued again.
@@ -424,13 +451,14 @@ func (h WatchSchoolImports) RunOnce(ctx context.Context) (int, error) {
 	var jobs []write.SchoolImportJob
 	if err := h.UoW.Do(pctx, func(ctx context.Context) error {
 		var err error
-		jobs, err = h.Imports.StaleSchoolImports(ctx, now.Add(-SchoolImportRequeueAfter), batch)
+		jobs, err = h.Imports.StaleSchoolImports(ctx, now.Add(-min(SchoolImportRequeueAfter, ImportRetryBase)), batch)
 		return err
 	}); err != nil {
 		return 0, err
 	}
 	proc := ProcessSchoolImport{UoW: h.UoW, Imports: h.Imports, Audit: h.Audit, Clock: h.Clock}
 	queued := 0
+	var errs []error
 	for i := range jobs {
 		j := &jobs[i]
 		expired := (j.Status == SchoolImportQueued && now.Sub(j.CreatedAt) > SchoolImportQueuedTTL) ||
@@ -438,19 +466,23 @@ func (h WatchSchoolImports) RunOnce(ctx context.Context) (int, error) {
 		switch {
 		case expired:
 			if err := proc.finish(pctx, j, SchoolImportFailed, nil, []write.SchoolImportRowError{{Row: 1, Code: SchoolImportTimeout}},
-				SchoolImportTimeout); err != nil {
-				var pe *problem.Error
-				if errors.As(err, &pe) && pe.Code == problem.VersionMismatch {
-					continue // finished meanwhile
-				}
-				return queued, err
+				SchoolImportTimeout); err != nil && !versionMismatch(err) { // a version mismatch: finished meanwhile
+				errs = append(errs, err)
 			}
-		case j.Status == SchoolImportQueued:
-			if err := h.Jobs.EnqueueSchoolImport(ctx, port.SchoolImportJob{ImportID: j.ID}); err != nil {
-				return queued, err
+		case j.Status == SchoolImportQueued && now.Sub(j.UpdatedAt) >= schoolImportDispatchAfter(j.Attempt):
+			// Same attempt, same Nats-Msg-Id: a message still in the stream is not duplicated; the next attempt of a
+			// transient failure has a new id and is always accepted.
+			attempt := jobAttempt(j.Attempt)
+			if err := h.Jobs.EnqueueSchoolImport(ctx, port.SchoolImportJob{ImportID: j.ID, Attempt: attempt}); err != nil {
+				// Fail closed: the job stays queued (visible), is published again at the next run and fails "timeout"
+				// after SchoolImportQueuedTTL; the other jobs of the batch are still handled.
+				slog.WarnContext(ctx, "school import publish failed, retried at the next run", "import_id", j.ID.String(),
+					"attempt", attempt, "error", err)
+				errs = append(errs, fmt.Errorf("school import %s: publish attempt %d: %w", j.ID, attempt, err))
+				continue
 			}
 			queued++
 		}
 	}
-	return queued, nil
+	return queued, errors.Join(errs...)
 }

@@ -145,6 +145,11 @@ func IdempotencyKey(v string) predicate.SisImport {
 	return predicate.SisImport(sql.FieldEQ(FieldIdempotencyKey, v))
 }
 
+// Attempt applies equality check predicate on the "attempt" field. It's identical to AttemptEQ.
+func Attempt(v int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldEQ(FieldAttempt, v))
+}
+
 // TenantIDEQ applies the EQ predicate on the "tenant_id" field.
 func TenantIDEQ(v uuid.UUID) predicate.SisImport {
 	return predicate.SisImport(sql.FieldEQ(FieldTenantID, v))
@@ -1048,6 +1053,46 @@ func IdempotencyKeyEqualFold(v string) predicate.SisImport {
 // IdempotencyKeyContainsFold applies the ContainsFold predicate on the "idempotency_key" field.
 func IdempotencyKeyContainsFold(v string) predicate.SisImport {
 	return predicate.SisImport(sql.FieldContainsFold(FieldIdempotencyKey, v))
+}
+
+// AttemptEQ applies the EQ predicate on the "attempt" field.
+func AttemptEQ(v int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldEQ(FieldAttempt, v))
+}
+
+// AttemptNEQ applies the NEQ predicate on the "attempt" field.
+func AttemptNEQ(v int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldNEQ(FieldAttempt, v))
+}
+
+// AttemptIn applies the In predicate on the "attempt" field.
+func AttemptIn(vs ...int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldIn(FieldAttempt, vs...))
+}
+
+// AttemptNotIn applies the NotIn predicate on the "attempt" field.
+func AttemptNotIn(vs ...int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldNotIn(FieldAttempt, vs...))
+}
+
+// AttemptGT applies the GT predicate on the "attempt" field.
+func AttemptGT(v int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldGT(FieldAttempt, v))
+}
+
+// AttemptGTE applies the GTE predicate on the "attempt" field.
+func AttemptGTE(v int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldGTE(FieldAttempt, v))
+}
+
+// AttemptLT applies the LT predicate on the "attempt" field.
+func AttemptLT(v int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldLT(FieldAttempt, v))
+}
+
+// AttemptLTE applies the LTE predicate on the "attempt" field.
+func AttemptLTE(v int) predicate.SisImport {
+	return predicate.SisImport(sql.FieldLTE(FieldAttempt, v))
 }
 
 // And groups predicates with the AND operator between them.

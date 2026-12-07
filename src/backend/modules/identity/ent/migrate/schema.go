@@ -736,6 +736,7 @@ var (
 		{Name: "row_errors", Type: field.TypeJSON},
 		{Name: "failure_code", Type: field.TypeString, Nullable: true, Size: 64},
 		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+		{Name: "attempt", Type: field.TypeInt, Default: 1},
 	}
 	// SchoolImportsTable holds the schema information for the "school_imports" table.
 	SchoolImportsTable = &schema.Table{
@@ -963,6 +964,7 @@ var (
 		{Name: "sync_run_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "stats", Type: field.TypeJSON},
 		{Name: "idempotency_key", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "attempt", Type: field.TypeInt, Default: 1},
 	}
 	// SisImportsTable holds the schema information for the "sis_imports" table.
 	SisImportsTable = &schema.Table{

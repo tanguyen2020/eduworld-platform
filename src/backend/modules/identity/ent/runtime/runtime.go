@@ -1062,6 +1062,10 @@ func init() {
 	schoolimportDescFailureCode := schoolimportFields[12].Descriptor()
 	// schoolimport.FailureCodeValidator is a validator for the "failure_code" field. It is called by the builders before save.
 	schoolimport.FailureCodeValidator = schoolimportDescFailureCode.Validators[0].(func(string) error)
+	// schoolimportDescAttempt is the schema descriptor for attempt field.
+	schoolimportDescAttempt := schoolimportFields[14].Descriptor()
+	// schoolimport.DefaultAttempt holds the default value on creation for the attempt field.
+	schoolimport.DefaultAttempt = schoolimportDescAttempt.Default.(int)
 	// schoolimportDescID is the schema descriptor for id field.
 	schoolimportDescID := schoolimportMixinFields0[0].Descriptor()
 	// schoolimport.DefaultID holds the default value on creation for the id field.
@@ -1331,6 +1335,10 @@ func init() {
 	sisimportDescIdempotencyKey := sisimportFields[10].Descriptor()
 	// sisimport.IdempotencyKeyValidator is a validator for the "idempotency_key" field. It is called by the builders before save.
 	sisimport.IdempotencyKeyValidator = sisimportDescIdempotencyKey.Validators[0].(func(string) error)
+	// sisimportDescAttempt is the schema descriptor for attempt field.
+	sisimportDescAttempt := sisimportFields[11].Descriptor()
+	// sisimport.DefaultAttempt holds the default value on creation for the attempt field.
+	sisimport.DefaultAttempt = sisimportDescAttempt.Default.(int)
 	// sisimportDescID is the schema descriptor for id field.
 	sisimportDescID := sisimportMixinFields0[0].Descriptor()
 	// sisimport.DefaultID holds the default value on creation for the id field.

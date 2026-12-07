@@ -160,6 +160,11 @@ func FinishedAt(v time.Time) predicate.SchoolImport {
 	return predicate.SchoolImport(sql.FieldEQ(FieldFinishedAt, v))
 }
 
+// Attempt applies equality check predicate on the "attempt" field. It's identical to AttemptEQ.
+func Attempt(v int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldEQ(FieldAttempt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.SchoolImport {
 	return predicate.SchoolImport(sql.FieldEQ(FieldCreatedAt, v))
@@ -1163,6 +1168,46 @@ func FinishedAtIsNil() predicate.SchoolImport {
 // FinishedAtNotNil applies the NotNil predicate on the "finished_at" field.
 func FinishedAtNotNil() predicate.SchoolImport {
 	return predicate.SchoolImport(sql.FieldNotNull(FieldFinishedAt))
+}
+
+// AttemptEQ applies the EQ predicate on the "attempt" field.
+func AttemptEQ(v int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldEQ(FieldAttempt, v))
+}
+
+// AttemptNEQ applies the NEQ predicate on the "attempt" field.
+func AttemptNEQ(v int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldNEQ(FieldAttempt, v))
+}
+
+// AttemptIn applies the In predicate on the "attempt" field.
+func AttemptIn(vs ...int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldIn(FieldAttempt, vs...))
+}
+
+// AttemptNotIn applies the NotIn predicate on the "attempt" field.
+func AttemptNotIn(vs ...int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldNotIn(FieldAttempt, vs...))
+}
+
+// AttemptGT applies the GT predicate on the "attempt" field.
+func AttemptGT(v int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldGT(FieldAttempt, v))
+}
+
+// AttemptGTE applies the GTE predicate on the "attempt" field.
+func AttemptGTE(v int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldGTE(FieldAttempt, v))
+}
+
+// AttemptLT applies the LT predicate on the "attempt" field.
+func AttemptLT(v int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldLT(FieldAttempt, v))
+}
+
+// AttemptLTE applies the LTE predicate on the "attempt" field.
+func AttemptLTE(v int) predicate.SchoolImport {
+	return predicate.SchoolImport(sql.FieldLTE(FieldAttempt, v))
 }
 
 // And groups predicates with the AND operator between them.

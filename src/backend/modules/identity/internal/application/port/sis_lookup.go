@@ -47,23 +47,28 @@ type LoginSyncMetrics interface {
 	Observe(branch, result string, d time.Duration)
 }
 
-// CsvImportJob is the payload of a csv_import job (subject ew.job.identity.sis.csv_import).
+// CsvImportJob is the payload of a csv_import job (subject ew.job.identity.sis.csv_import). Attempt is the attempt of
+// the import it runs (0 in a message queued before attempts existed = attempt 1).
 type CsvImportJob struct {
 	TenantID uuid.UUID `json:"tenant_id"`
 	ImportID uuid.UUID `json:"import_id"`
+	Attempt  int       `json:"attempt,omitempty"`
 }
 
-// SisImportJobQueue enqueues csv_import jobs (Nats-Msg-Id import:<import_id>).
+// SisImportJobQueue enqueues csv_import jobs (Nats-Msg-Id import:<import_id>:<attempt>: one message per attempt).
 type SisImportJobQueue interface {
 	EnqueueCsvImport(ctx context.Context, job CsvImportJob) error
 }
 
 // SchoolImportJob is the payload of a school_import job (subject ew.job.identity.sis.school_import, F011 T039).
+// Attempt is the attempt of the job it runs (0 in a message queued before attempts existed = attempt 1).
 type SchoolImportJob struct {
 	ImportID uuid.UUID `json:"import_id"`
+	Attempt  int       `json:"attempt,omitempty"`
 }
 
-// SchoolImportJobQueue enqueues school_import jobs (Nats-Msg-Id school-import:<import_id>).
+// SchoolImportJobQueue enqueues school_import jobs (Nats-Msg-Id school-import:<import_id>:<attempt>: one message per
+// attempt).
 type SchoolImportJobQueue interface {
 	EnqueueSchoolImport(ctx context.Context, job SchoolImportJob) error
 }

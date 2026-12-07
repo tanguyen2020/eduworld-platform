@@ -21,7 +21,7 @@ var _ write.SchoolImportRepository = SchoolImportRepo{}
 func schoolImportJob(r *ent.SchoolImport) *write.SchoolImportJob {
 	out := &write.SchoolImportJob{ID: r.ID, Target: r.TargetTenantID, RequestedBy: r.RequestedBy, StorageKey: r.StorageKey,
 		SHA256: r.FileSha256, Size: r.SizeBytes, DryRun: r.DryRun, Status: r.Status, TotalRows: r.TotalRows, CreatedRows: r.CreatedRows,
-		UpdatedRows: r.UpdatedRows, ErrorRows: r.ErrorRows, FailureCode: r.FailureCode, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, FinishedAt: r.FinishedAt,
+		UpdatedRows: r.UpdatedRows, ErrorRows: r.ErrorRows, FailureCode: r.FailureCode, Attempt: r.Attempt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, FinishedAt: r.FinishedAt,
 		Version: r.Version, Errors: make([]write.SchoolImportRowError, 0, len(r.RowErrors))}
 	for _, e := range r.RowErrors {
 		re := write.SchoolImportRowError{}
@@ -57,11 +57,11 @@ func rowErrorsJSON(errs []write.SchoolImportRowError) []map[string]any {
 func (SchoolImportRepo) CreateSchoolImport(ctx context.Context, j *write.SchoolImportJob) error {
 	row, err := client(ctx).SchoolImport.Create().SetID(j.ID).SetTargetTenantID(j.Target).SetRequestedBy(j.RequestedBy).
 		SetStorageKey(j.StorageKey).SetFileSha256(j.SHA256).SetSizeBytes(j.Size).SetDryRun(j.DryRun).SetStatus(j.Status).
-		SetRowErrors(rowErrorsJSON(j.Errors)).Save(ctx)
+		SetRowErrors(rowErrorsJSON(j.Errors)).SetAttempt(max(j.Attempt, 1)).Save(ctx)
 	if err != nil {
 		return err
 	}
-	j.CreatedAt, j.UpdatedAt, j.Version = row.CreatedAt, row.UpdatedAt, row.Version
+	j.CreatedAt, j.UpdatedAt, j.Attempt, j.Version = row.CreatedAt, row.UpdatedAt, row.Attempt, row.Version
 	return nil
 }
 
@@ -82,7 +82,7 @@ func (SchoolImportRepo) SaveSchoolImport(ctx context.Context, j *write.SchoolImp
 	n, err := client(ctx).SchoolImport.Update().Where(entschoolimport.ID(j.ID), entschoolimport.Version(j.Version)).
 		SetStatus(j.Status).SetTotalRows(j.TotalRows).SetCreatedRows(j.CreatedRows).SetUpdatedRows(j.UpdatedRows).
 		SetErrorRows(j.ErrorRows).SetRowErrors(rowErrorsJSON(j.Errors)).SetNillableFailureCode(j.FailureCode).
-		SetNillableFinishedAt(j.FinishedAt).AddVersion(1).Save(ctx)
+		SetNillableFinishedAt(j.FinishedAt).SetAttempt(max(j.Attempt, 1)).AddVersion(1).Save(ctx)
 	if err != nil {
 		return err
 	}

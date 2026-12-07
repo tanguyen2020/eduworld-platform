@@ -59,7 +59,9 @@ type SisImport struct {
 	Stats map[string]int `json:"stats,omitempty"`
 	// IdempotencyKey holds the value of the "idempotency_key" field.
 	IdempotencyKey *string `json:"idempotency_key,omitempty"`
-	selectValues   sql.SelectValues
+	// Attempt holds the value of the "attempt" field.
+	Attempt      int `json:"attempt,omitempty"`
+	selectValues sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -73,7 +75,7 @@ func (*SisImport) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case sisimport.FieldDryRun:
 			values[i] = new(sql.NullBool)
-		case sisimport.FieldVersion, sisimport.FieldSizeBytes:
+		case sisimport.FieldVersion, sisimport.FieldSizeBytes, sisimport.FieldAttempt:
 			values[i] = new(sql.NullInt64)
 		case sisimport.FieldDeleteReason, sisimport.FieldStorageKey, sisimport.FieldFileSha256, sisimport.FieldStatus, sisimport.FieldIdempotencyKey:
 			values[i] = new(sql.NullString)
@@ -235,6 +237,12 @@ func (_m *SisImport) assignValues(columns []string, values []any) error {
 				_m.IdempotencyKey = new(string)
 				*_m.IdempotencyKey = value.String
 			}
+		case sisimport.FieldAttempt:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field attempt", values[i])
+			} else if value.Valid {
+				_m.Attempt = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -348,6 +356,9 @@ func (_m *SisImport) String() string {
 		builder.WriteString("idempotency_key=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("attempt=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Attempt))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -3,7 +3,9 @@ package command
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -159,11 +161,15 @@ func ImportView(r *write.SisImportRow) dto.SisImport {
 
 // ProcessSisImportHandler processes an uploaded import file (sis-jobs worker, job csv_import).
 type ProcessSisImportHandler interface {
-	Handle(ctx context.Context, tenantID, importID uuid.UUID) error
+	Handle(ctx context.Context, tenantID, importID uuid.UUID, attempt int) error
 }
 
 // ProcessSisImport scans the uploaded file, reads it against the contract and runs the pipeline as the
 // system actor (dry run or apply as requested). The caller sets nothing: the scope comes from tenantID.
+// Only a message of the attempt stored on the import is processed (Nats-Msg-Id import:<id>:<attempt>); a transient
+// failure (object storage, clamd, database) queues the next attempt (published by WatchSisImports after
+// ImportRetryDelay), the failure of attempt ImportMaxAttempts ends the import failed (scanner_unavailable /
+// temporarily_unavailable). An unscanned file is never read (fail closed).
 type ProcessSisImport struct {
 	UoW     write.UnitOfWork
 	Imports write.SisImportRepository
@@ -175,8 +181,11 @@ type ProcessSisImport struct {
 	Clock   func() time.Time
 }
 
-// Handle processes the import once (a processed import is a no-op).
-func (h ProcessSisImport) Handle(ctx context.Context, tenantID, importID uuid.UUID) (err error) {
+func pendingImport(status string) bool { return status == "awaiting_upload" || status == "queued" }
+
+// Handle processes attempt `attempt` of the import once (a processed import, or a message of another attempt, is a
+// no-op; attempt 0 is a message queued before attempts existed, i.e. attempt 1).
+func (h ProcessSisImport) Handle(ctx context.Context, tenantID, importID uuid.UUID, attempt int) (err error) {
 	ctx, done := observability.UseCase(ctx, "identity.command.ProcessSisImport")
 	defer func() { done(err) }()
 	sc, err := authz.EventScope(tenantID)
@@ -190,12 +199,13 @@ func (h ProcessSisImport) Handle(ctx context.Context, tenantID, importID uuid.UU
 	}
 	var row *write.SisImportRow
 	var conn uuid.UUID
+	current := func() bool { return pendingImport(row.Status) && jobAttempt(row.Attempt) == jobAttempt(attempt) }
 	if err = h.UoW.Do(ctx, func(ctx context.Context) error {
 		var err error
 		if row, err = h.Imports.GetImport(ctx, importID); err != nil {
 			return err
 		}
-		if row.Status != "awaiting_upload" && row.Status != "queued" {
+		if !current() {
 			return nil
 		}
 		conn, err = h.Imports.CsvConnectionOf(ctx, row.SchoolID)
@@ -203,8 +213,8 @@ func (h ProcessSisImport) Handle(ctx context.Context, tenantID, importID uuid.UU
 	}); err != nil {
 		return err
 	}
-	if row.Status != "awaiting_upload" && row.Status != "queued" {
-		return nil
+	if !current() {
+		return nil // processed, being processed, or a message of another attempt
 	}
 	size, err := h.Storage.Head(ctx, row.StorageKey)
 	if errors.Is(err, port.ErrObjectNotFound) {
@@ -214,35 +224,69 @@ func (h ProcessSisImport) Handle(ctx context.Context, tenantID, importID uuid.UU
 		return nil // not uploaded yet
 	}
 	if err != nil {
-		return err
+		return h.retry(ctx, row, err)
 	}
 	if size != row.Size || size > CsvImportMax {
 		return h.finish(ctx, row, "failed", nil, "size_mismatch")
 	}
-	if err := h.setStatus(ctx, row, "validating"); err != nil {
+	if err := h.setStatus(ctx, row, "validating"); err != nil { // the claim: one delivery wins (optimistic on version)
+		if versionMismatch(err) {
+			return nil
+		}
 		return err
 	}
 	clean, sig, err := h.scan(ctx, row.StorageKey)
 	if err != nil {
-		return err // redelivered: the scanner or the storage is unavailable
+		return h.retry(ctx, row, err) // storage or clamd unavailable: never read unscanned
 	}
 	if !clean {
 		return h.finish(ctx, row, "failed", nil, "malware:"+sig)
 	}
-	file, err := h.parse(ctx, row, now)
+	file, unreadable, err := h.parse(ctx, row, now)
 	if err != nil {
+		return h.retry(ctx, row, err)
+	}
+	if unreadable {
 		return h.finish(ctx, row, "failed", nil, "unreadable_csv")
 	}
 	if !row.DryRun {
 		if err := h.setStatus(ctx, row, "applying"); err != nil {
-			return err
+			return h.retry(ctx, row, err)
 		}
 	}
 	res, err := h.Run.RunImportSystem(ctx, tenantID, RunImportInput{ConnectionID: conn, SchoolID: row.SchoolID, Files: []SisFile{file}, DryRun: row.DryRun})
+	if permanentRunError(err) {
+		return h.finish(ctx, row, "failed", nil, "run_rejected")
+	}
 	if err != nil {
-		return err
+		return h.retry(ctx, row, err)
 	}
 	return h.finish(ctx, row, importStatus(res), &res, "")
+}
+
+// retry records a transient failure: the next attempt is queued (status queued, published by WatchSisImports after
+// ImportRetryDelay), or, after attempt ImportMaxAttempts, the import fails. It returns nil (the message is
+// acknowledged: the retry is a new message) unless the row could not be stored.
+func (h ProcessSisImport) retry(ctx context.Context, row *write.SisImportRow, cause error) error {
+	failure := importFailureCode(cause)
+	failed := jobAttempt(row.Attempt)
+	if failed >= ImportMaxAttempts {
+		slog.WarnContext(ctx, "sis import failed after its last attempt", "import_id", row.ID.String(), "attempt", failed,
+			"failure", failure, "error", cause)
+		return h.finish(ctx, row, "failed", nil, failure)
+	}
+	if err := h.UoW.Do(ctx, func(ctx context.Context) error {
+		row.Status, row.Attempt = "queued", failed+1
+		return h.Imports.SaveImport(ctx, row)
+	}); err != nil {
+		if versionMismatch(err) {
+			return nil // changed by another delivery
+		}
+		return errors.Join(cause, fmt.Errorf("sis import %s: queue attempt %d: %w", row.ID, failed+1, err))
+	}
+	slog.WarnContext(ctx, "sis import attempt failed, retried later", "import_id", row.ID.String(), "attempt", failed,
+		"failure", failure, "retry_in", ImportRetryDelay(failed).String(), "error", cause)
+	return nil
 }
 
 func importStatus(res RunImportResult) string {
@@ -255,24 +299,30 @@ func importStatus(res RunImportResult) string {
 	return "completed"
 }
 
+// scan returns the verdict of clamd; a storage error is returned as is, a scanner error as scanError.
 func (h ProcessSisImport) scan(ctx context.Context, key string) (bool, string, error) {
 	rc, err := h.Storage.Open(ctx, key)
 	if err != nil {
 		return false, "", err
 	}
 	defer func() { _ = rc.Close() }()
-	return h.Scanner.Scan(ctx, io.LimitReader(rc, CsvImportMax+1))
+	clean, sig, err := h.Scanner.Scan(ctx, io.LimitReader(rc, CsvImportMax+1))
+	if err != nil {
+		return false, "", scanError{err}
+	}
+	return clean, sig, nil
 }
 
-func (h ProcessSisImport) parse(ctx context.Context, row *write.SisImportRow, now time.Time) (SisFile, error) {
+// parse reads the scanned file: err = storage unavailable (retried), unreadable = the file is not a valid CSV.
+func (h ProcessSisImport) parse(ctx context.Context, row *write.SisImportRow, now time.Time) (SisFile, bool, error) {
 	rc, err := h.Storage.Open(ctx, row.StorageKey)
 	if err != nil {
-		return SisFile{}, err
+		return SisFile{}, false, err
 	}
 	defer func() { _ = rc.Close() }()
 	pf, err := h.Parser.Parse(row.Kinds[0], io.LimitReader(rc, CsvImportMax+1), now)
 	if err != nil {
-		return SisFile{}, err
+		return SisFile{}, true, nil
 	}
 	f := SisFile{Kind: pf.Kind}
 	for _, r := range pf.Records {
@@ -281,7 +331,7 @@ func (h ProcessSisImport) parse(ctx context.Context, row *write.SisImportRow, no
 	for _, v := range pf.Violations {
 		f.Errors = append(f.Errors, write.RecordError{Kind: pf.Kind, Row: v.Row, Column: v.Column, Code: v.Code, Message: v.Message})
 	}
-	return f, nil
+	return f, false, nil
 }
 
 func (h ProcessSisImport) setStatus(ctx context.Context, row *write.SisImportRow, status string) error {
@@ -326,17 +376,24 @@ func (h ProcessSisImport) finish(ctx context.Context, row *write.SisImportRow, s
 
 // WatchSisImports detects uploaded files (no bucket notifications on every S3-compatible storage): imports
 // awaiting their upload are checked with HEAD; an uploaded file queues one csv_import job (deduplicated by
-// Nats-Msg-Id import:<id>); an import past its upload TTL expires. Runs in the jobs worker (platform_job).
+// Nats-Msg-Id import:<id>:<attempt>); an import past its upload TTL expires. An import whose attempt failed
+// transiently (queued) gets its next attempt published after ImportRetryDelay, under a new Nats-Msg-Id. Fail closed:
+// a publish that fails leaves the import as it is (visible, published again at the next run, the other imports of the
+// batch still handled); an import still queued ImportQueuedTTL after its creation, or validating/applying for longer
+// than ImportRunTimeout (lost delivery, crashed worker), ends failed "timeout" with an audit. Runs in the jobs worker
+// (platform_job).
 type WatchSisImports struct {
 	UoW     write.UnitOfWork
 	Imports write.SisImportRepository
 	Storage port.ObjectStorage
 	Jobs    port.SisImportJobQueue
+	Audit   write.Auditor
 	Clock   func() time.Time
 	Batch   int
 }
 
-// RunOnce checks one batch and returns the number of imports queued.
+// RunOnce checks one batch and returns the number of imports queued; the failures of single imports are joined in
+// the error.
 func (h WatchSisImports) RunOnce(ctx context.Context) (int, error) {
 	bctx, err := tenancy.Bypass(ctx, tenancy.ReasonPlatformJob)
 	if err != nil {
@@ -349,34 +406,83 @@ func (h WatchSisImports) RunOnce(ctx context.Context) (int, error) {
 	var rows []write.SisImportRow
 	if err := h.UoW.Do(bctx, func(ctx context.Context) error {
 		var err error
-		rows, err = h.Imports.AwaitingUploads(ctx, batch)
+		rows, err = h.Imports.PendingImports(ctx, batch)
 		return err
 	}); err != nil {
 		return 0, err
 	}
-	tenancy.AddJobRows(ctx, len(rows)) // pending uploads read under the bypass: the run is audited (OQ F010-3)
+	tenancy.AddJobRows(ctx, len(rows)) // pending imports read under the bypass: the run is audited (OQ F010-3)
 	now := time.Now().UTC()
 	if h.Clock != nil {
 		now = h.Clock().UTC()
 	}
 	queued := 0
-	for _, r := range rows {
+	var errs []error
+	publish := func(job port.CsvImportJob) bool {
+		if err := h.Jobs.EnqueueCsvImport(ctx, job); err != nil {
+			// Fail closed: the import keeps its state (visible), is published again at the next run and fails
+			// "timeout" after ImportQueuedTTL; never dropped.
+			slog.WarnContext(ctx, "sis import publish failed, retried at the next run", "import_id", job.ImportID.String(),
+				"attempt", job.Attempt, "error", err)
+			errs = append(errs, fmt.Errorf("sis import %s: publish attempt %d: %w", job.ImportID, job.Attempt, err))
+			return false
+		}
+		return true
+	}
+	for i := range rows {
+		r := &rows[i]
+		job := port.CsvImportJob{TenantID: r.TenantID, ImportID: r.ID, Attempt: jobAttempt(r.Attempt)}
+		switch r.Status {
+		case "queued": // next attempt after a transient failure
+			switch {
+			case now.Sub(r.CreatedAt) > ImportQueuedTTL:
+				if err := h.expire(ctx, r); err != nil {
+					errs = append(errs, err)
+				}
+			case now.Sub(r.UpdatedAt) >= ImportRetryDelay(job.Attempt-1):
+				if publish(job) {
+					queued++
+				}
+			}
+			continue
+		case "validating", "applying": // claimed by a worker: failed if it never finished
+			if now.Sub(r.UpdatedAt) > ImportRunTimeout {
+				if err := h.expire(ctx, r); err != nil {
+					errs = append(errs, err)
+				}
+			}
+			continue
+		}
 		_, err := h.Storage.Head(ctx, r.StorageKey)
 		switch {
 		case errors.Is(err, port.ErrObjectNotFound):
 			if now.Sub(r.CreatedAt) > SisImportUploadTTL {
-				if err := h.Jobs.EnqueueCsvImport(ctx, port.CsvImportJob{TenantID: r.TenantID, ImportID: r.ID}); err != nil {
-					return queued, err // the job expires it
-				}
+				publish(job) // the job expires it
 			}
 		case err != nil:
-			return queued, err
+			errs = append(errs, err)
 		default:
-			if err := h.Jobs.EnqueueCsvImport(ctx, port.CsvImportJob{TenantID: r.TenantID, ImportID: r.ID}); err != nil {
-				return queued, err
+			if publish(job) {
+				queued++
 			}
-			queued++
 		}
 	}
-	return queued, nil
+	return queued, errors.Join(errs...)
+}
+
+// expire ends an import that never finished: failed "timeout", audited in its tenant (an import changed meanwhile is
+// left alone).
+func (h WatchSisImports) expire(ctx context.Context, r *write.SisImportRow) error {
+	sc, err := authz.EventScope(r.TenantID)
+	if err != nil {
+		return err
+	}
+	tctx := tenancy.WithScope(ctx, sc)
+	slog.WarnContext(tctx, "sis import never finished, failed", "import_id", r.ID.String(), "status", r.Status,
+		"attempt", jobAttempt(r.Attempt))
+	err = ProcessSisImport{UoW: h.UoW, Imports: h.Imports, Audit: h.Audit, Clock: h.Clock}.finish(tctx, r, "failed", nil, SchoolImportTimeout)
+	if versionMismatch(err) {
+		return nil // finished meanwhile
+	}
+	return err
 }

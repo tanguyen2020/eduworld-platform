@@ -22896,6 +22896,8 @@ type SchoolImportMutation struct {
 	appendrow_errors []map[string]interface{}
 	failure_code     *string
 	finished_at      *time.Time
+	attempt          *int
+	addattempt       *int
 	clearedFields    map[string]struct{}
 	done             bool
 	oldValue         func(context.Context) (*SchoolImport, error)
@@ -24024,6 +24026,62 @@ func (m *SchoolImportMutation) ResetFinishedAt() {
 	delete(m.clearedFields, schoolimport.FieldFinishedAt)
 }
 
+// SetAttempt sets the "attempt" field.
+func (m *SchoolImportMutation) SetAttempt(i int) {
+	m.attempt = &i
+	m.addattempt = nil
+}
+
+// Attempt returns the value of the "attempt" field in the mutation.
+func (m *SchoolImportMutation) Attempt() (r int, exists bool) {
+	v := m.attempt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttempt returns the old "attempt" field's value of the SchoolImport entity.
+// If the SchoolImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SchoolImportMutation) OldAttempt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttempt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttempt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttempt: %w", err)
+	}
+	return oldValue.Attempt, nil
+}
+
+// AddAttempt adds i to the "attempt" field.
+func (m *SchoolImportMutation) AddAttempt(i int) {
+	if m.addattempt != nil {
+		*m.addattempt += i
+	} else {
+		m.addattempt = &i
+	}
+}
+
+// AddedAttempt returns the value that was added to the "attempt" field in this mutation.
+func (m *SchoolImportMutation) AddedAttempt() (r int, exists bool) {
+	v := m.addattempt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAttempt resets all changes to the "attempt" field.
+func (m *SchoolImportMutation) ResetAttempt() {
+	m.attempt = nil
+	m.addattempt = nil
+}
+
 // Where appends a list predicates to the SchoolImportMutation builder.
 func (m *SchoolImportMutation) Where(ps ...predicate.SchoolImport) {
 	m.predicates = append(m.predicates, ps...)
@@ -24058,7 +24116,7 @@ func (m *SchoolImportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SchoolImportMutation) Fields() []string {
-	fields := make([]string, 0, 22)
+	fields := make([]string, 0, 23)
 	if m.created_at != nil {
 		fields = append(fields, schoolimport.FieldCreatedAt)
 	}
@@ -24125,6 +24183,9 @@ func (m *SchoolImportMutation) Fields() []string {
 	if m.finished_at != nil {
 		fields = append(fields, schoolimport.FieldFinishedAt)
 	}
+	if m.attempt != nil {
+		fields = append(fields, schoolimport.FieldAttempt)
+	}
 	return fields
 }
 
@@ -24177,6 +24238,8 @@ func (m *SchoolImportMutation) Field(name string) (ent.Value, bool) {
 		return m.FailureCode()
 	case schoolimport.FieldFinishedAt:
 		return m.FinishedAt()
+	case schoolimport.FieldAttempt:
+		return m.Attempt()
 	}
 	return nil, false
 }
@@ -24230,6 +24293,8 @@ func (m *SchoolImportMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldFailureCode(ctx)
 	case schoolimport.FieldFinishedAt:
 		return m.OldFinishedAt(ctx)
+	case schoolimport.FieldAttempt:
+		return m.OldAttempt(ctx)
 	}
 	return nil, fmt.Errorf("unknown SchoolImport field %s", name)
 }
@@ -24393,6 +24458,13 @@ func (m *SchoolImportMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetFinishedAt(v)
 		return nil
+	case schoolimport.FieldAttempt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttempt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown SchoolImport field %s", name)
 }
@@ -24419,6 +24491,9 @@ func (m *SchoolImportMutation) AddedFields() []string {
 	if m.adderror_rows != nil {
 		fields = append(fields, schoolimport.FieldErrorRows)
 	}
+	if m.addattempt != nil {
+		fields = append(fields, schoolimport.FieldAttempt)
+	}
 	return fields
 }
 
@@ -24439,6 +24514,8 @@ func (m *SchoolImportMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedRows()
 	case schoolimport.FieldErrorRows:
 		return m.AddedErrorRows()
+	case schoolimport.FieldAttempt:
+		return m.AddedAttempt()
 	}
 	return nil, false
 }
@@ -24489,6 +24566,13 @@ func (m *SchoolImportMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddErrorRows(v)
+		return nil
+	case schoolimport.FieldAttempt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAttempt(v)
 		return nil
 	}
 	return fmt.Errorf("unknown SchoolImport numeric field %s", name)
@@ -24627,6 +24711,9 @@ func (m *SchoolImportMutation) ResetField(name string) error {
 		return nil
 	case schoolimport.FieldFinishedAt:
 		m.ResetFinishedAt()
+		return nil
+	case schoolimport.FieldAttempt:
+		m.ResetAttempt()
 		return nil
 	}
 	return fmt.Errorf("unknown SchoolImport field %s", name)
@@ -30667,6 +30754,8 @@ type SisImportMutation struct {
 	sync_run_id        *uuid.UUID
 	stats              *map[string]int
 	idempotency_key    *string
+	attempt            *int
+	addattempt         *int
 	clearedFields      map[string]struct{}
 	done               bool
 	oldValue           func(context.Context) (*SisImport, error)
@@ -31669,6 +31758,62 @@ func (m *SisImportMutation) ResetIdempotencyKey() {
 	delete(m.clearedFields, sisimport.FieldIdempotencyKey)
 }
 
+// SetAttempt sets the "attempt" field.
+func (m *SisImportMutation) SetAttempt(i int) {
+	m.attempt = &i
+	m.addattempt = nil
+}
+
+// Attempt returns the value of the "attempt" field in the mutation.
+func (m *SisImportMutation) Attempt() (r int, exists bool) {
+	v := m.attempt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttempt returns the old "attempt" field's value of the SisImport entity.
+// If the SisImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SisImportMutation) OldAttempt(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttempt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttempt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttempt: %w", err)
+	}
+	return oldValue.Attempt, nil
+}
+
+// AddAttempt adds i to the "attempt" field.
+func (m *SisImportMutation) AddAttempt(i int) {
+	if m.addattempt != nil {
+		*m.addattempt += i
+	} else {
+		m.addattempt = &i
+	}
+}
+
+// AddedAttempt returns the value that was added to the "attempt" field in this mutation.
+func (m *SisImportMutation) AddedAttempt() (r int, exists bool) {
+	v := m.addattempt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAttempt resets all changes to the "attempt" field.
+func (m *SisImportMutation) ResetAttempt() {
+	m.attempt = nil
+	m.addattempt = nil
+}
+
 // Where appends a list predicates to the SisImportMutation builder.
 func (m *SisImportMutation) Where(ps ...predicate.SisImport) {
 	m.predicates = append(m.predicates, ps...)
@@ -31703,7 +31848,7 @@ func (m *SisImportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SisImportMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 21)
 	if m.tenant_id != nil {
 		fields = append(fields, sisimport.FieldTenantID)
 	}
@@ -31764,6 +31909,9 @@ func (m *SisImportMutation) Fields() []string {
 	if m.idempotency_key != nil {
 		fields = append(fields, sisimport.FieldIdempotencyKey)
 	}
+	if m.attempt != nil {
+		fields = append(fields, sisimport.FieldAttempt)
+	}
 	return fields
 }
 
@@ -31812,6 +31960,8 @@ func (m *SisImportMutation) Field(name string) (ent.Value, bool) {
 		return m.Stats()
 	case sisimport.FieldIdempotencyKey:
 		return m.IdempotencyKey()
+	case sisimport.FieldAttempt:
+		return m.Attempt()
 	}
 	return nil, false
 }
@@ -31861,6 +32011,8 @@ func (m *SisImportMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldStats(ctx)
 	case sisimport.FieldIdempotencyKey:
 		return m.OldIdempotencyKey(ctx)
+	case sisimport.FieldAttempt:
+		return m.OldAttempt(ctx)
 	}
 	return nil, fmt.Errorf("unknown SisImport field %s", name)
 }
@@ -32010,6 +32162,13 @@ func (m *SisImportMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetIdempotencyKey(v)
 		return nil
+	case sisimport.FieldAttempt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttempt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown SisImport field %s", name)
 }
@@ -32024,6 +32183,9 @@ func (m *SisImportMutation) AddedFields() []string {
 	if m.addsize_bytes != nil {
 		fields = append(fields, sisimport.FieldSizeBytes)
 	}
+	if m.addattempt != nil {
+		fields = append(fields, sisimport.FieldAttempt)
+	}
 	return fields
 }
 
@@ -32036,6 +32198,8 @@ func (m *SisImportMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedVersion()
 	case sisimport.FieldSizeBytes:
 		return m.AddedSizeBytes()
+	case sisimport.FieldAttempt:
+		return m.AddedAttempt()
 	}
 	return nil, false
 }
@@ -32058,6 +32222,13 @@ func (m *SisImportMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddSizeBytes(v)
+		return nil
+	case sisimport.FieldAttempt:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAttempt(v)
 		return nil
 	}
 	return fmt.Errorf("unknown SisImport numeric field %s", name)
@@ -32202,6 +32373,9 @@ func (m *SisImportMutation) ResetField(name string) error {
 		return nil
 	case sisimport.FieldIdempotencyKey:
 		m.ResetIdempotencyKey()
+		return nil
+	case sisimport.FieldAttempt:
+		m.ResetAttempt()
 		return nil
 	}
 	return fmt.Errorf("unknown SisImport field %s", name)

@@ -285,6 +285,27 @@ func (_u *SisImportUpdate) ClearIdempotencyKey() *SisImportUpdate {
 	return _u
 }
 
+// SetAttempt sets the "attempt" field.
+func (_u *SisImportUpdate) SetAttempt(v int) *SisImportUpdate {
+	_u.mutation.ResetAttempt()
+	_u.mutation.SetAttempt(v)
+	return _u
+}
+
+// SetNillableAttempt sets the "attempt" field if the given value is not nil.
+func (_u *SisImportUpdate) SetNillableAttempt(v *int) *SisImportUpdate {
+	if v != nil {
+		_u.SetAttempt(*v)
+	}
+	return _u
+}
+
+// AddAttempt adds value to the "attempt" field.
+func (_u *SisImportUpdate) AddAttempt(v int) *SisImportUpdate {
+	_u.mutation.AddAttempt(v)
+	return _u
+}
+
 // Mutation returns the SisImportMutation object of the builder.
 func (_u *SisImportUpdate) Mutation() *SisImportMutation {
 	return _u.mutation
@@ -456,6 +477,12 @@ func (_u *SisImportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.IdempotencyKeyCleared() {
 		_spec.ClearField(sisimport.FieldIdempotencyKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.Attempt(); ok {
+		_spec.SetField(sisimport.FieldAttempt, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedAttempt(); ok {
+		_spec.AddField(sisimport.FieldAttempt, field.TypeInt, value)
 	}
 	_spec.Node.Schema = _u.schemaConfig.SisImport
 	ctx = internal.NewSchemaConfigContext(ctx, _u.schemaConfig)
@@ -733,6 +760,27 @@ func (_u *SisImportUpdateOne) ClearIdempotencyKey() *SisImportUpdateOne {
 	return _u
 }
 
+// SetAttempt sets the "attempt" field.
+func (_u *SisImportUpdateOne) SetAttempt(v int) *SisImportUpdateOne {
+	_u.mutation.ResetAttempt()
+	_u.mutation.SetAttempt(v)
+	return _u
+}
+
+// SetNillableAttempt sets the "attempt" field if the given value is not nil.
+func (_u *SisImportUpdateOne) SetNillableAttempt(v *int) *SisImportUpdateOne {
+	if v != nil {
+		_u.SetAttempt(*v)
+	}
+	return _u
+}
+
+// AddAttempt adds value to the "attempt" field.
+func (_u *SisImportUpdateOne) AddAttempt(v int) *SisImportUpdateOne {
+	_u.mutation.AddAttempt(v)
+	return _u
+}
+
 // Mutation returns the SisImportMutation object of the builder.
 func (_u *SisImportUpdateOne) Mutation() *SisImportMutation {
 	return _u.mutation
@@ -934,6 +982,12 @@ func (_u *SisImportUpdateOne) sqlSave(ctx context.Context) (_node *SisImport, er
 	}
 	if _u.mutation.IdempotencyKeyCleared() {
 		_spec.ClearField(sisimport.FieldIdempotencyKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.Attempt(); ok {
+		_spec.SetField(sisimport.FieldAttempt, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedAttempt(); ok {
+		_spec.AddField(sisimport.FieldAttempt, field.TypeInt, value)
 	}
 	_spec.Node.Schema = _u.schemaConfig.SisImport
 	ctx = internal.NewSchemaConfigContext(ctx, _u.schemaConfig)
