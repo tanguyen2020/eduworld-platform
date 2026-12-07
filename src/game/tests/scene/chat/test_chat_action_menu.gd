@@ -110,6 +110,20 @@ func test_report_goes_out_with_the_party_context_then_offers_to_block() -> void:
 	assert_str(s.h.http.last(ChatFixtures.ROUTE_BLOCK).path).is_equal("/social/blocks/" + ChatFixtures.THIRD)
 
 
+func test_report_over_the_limit_says_try_later_and_keeps_the_dialog_honest() -> void:
+	s.h.http.clear(ChatFixtures.ROUTE_REPORT).reply(ChatFixtures.ROUTE_REPORT, 429, AuthHarness.problem(429, "RATE_LIMITED"),
+		{"Retry-After": "3600"})
+	dock.dialogs().open_menu(_message(ChatFixtures.MSG_TEXT))
+	_sheet_button("Act_report").pressed.emit()
+	_sheet_button("Reason_bullying").pressed.emit()
+	dock.sheet().footer_button(ChatDialogs.ACT_SEND).pressed.emit()
+	await s.settle(dock, 4)
+	assert_int(s.h.http.count(ChatFixtures.ROUTE_REPORT)).is_equal(1)
+	assert_str(String(dock.dialogs().view)).is_not_equal("thanks")
+	# Care box with Mây: stays until the student closes it (try again later, tell a trusted adult now).
+	assert_str(dock.care_text()).is_equal(tr("ui.chat.report.rate_limited"))
+
+
 func test_block_from_the_menu_hides_the_player_at_once() -> void:
 	dock.dialogs().open_menu(_message(ChatFixtures.MSG_QUICK))
 	_sheet_button("Act_block").pressed.emit()

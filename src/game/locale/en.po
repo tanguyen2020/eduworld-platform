@@ -3246,6 +3246,9 @@ msgstr "Send report"
 msgid "ui.chat.report.thanks_title"
 msgstr "Thank you"
 
+msgid "ui.chat.report.rate_limited"
+msgstr "You have sent a lot of reports for now. Please try again later. If you feel scared or unsafe, tell a teacher or your parents right away."
+
 msgid "ui.chat.report.thanks"
 msgstr "Thanks for telling us. The EduWorld safety team will look into it."
 

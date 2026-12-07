@@ -23,6 +23,7 @@ const ROWS = [
   ['POST', '/api/v1/cms/media:presign-upload', 'media_presign', ['public', 'internal']],
   ['POST', '/api/v1/schools/x/sis-imports', 'school_import', ['public', 'internal']],
   ['POST', '/api/v1/game/telemetry', 'telemetry', ['public']],
+  ['POST', '/api/v1/chat/reports', 'chat_report', ['public']],
   // "Đọc chung"/"Ghi chung" stay on the default profile, including siblings of the rows above.
   ['GET', '/api/v1/game/profile', 'api', ['public']],
   ['POST', '/api/v1/learning/activity-attempts/x:submit', 'api', ['public']],
@@ -30,6 +31,8 @@ const ROWS = [
   ['GET', '/api/v1/schools/x/sis-imports/y', 'api', ['public', 'internal']],
   ['GET', '/api/v1/cms/media', 'api', ['public', 'internal']],
   ['GET', '/api/v1/auth/session', 'session', ['public']],
+  ['GET', '/api/v1/chat/channels', 'api', ['public']],
+  ['POST', '/api/v1/chat/channels/x/messages', 'api', ['public']],
 ];
 
 test('every gateway-level row of API_DESIGN §8 is served by a route with its profile', () => {
@@ -51,6 +54,7 @@ test('the rendered plugin carries the profile counts of the environment; CSV imp
       'auth-other': ['auth', e.EW_RATE_AUTH_PER_MIN], principal: ['auth', e.EW_RATE_AUTH_PER_MIN],
       'learning-answer': ['answer', e.EW_RATE_ANSWER_PER_MIN], 'media-presign': ['media_presign', e.EW_RATE_MEDIA_PRESIGN_PER_MIN],
       'game-telemetry': ['telemetry', e.EW_RATE_TELEMETRY_PER_MIN], 'school-sis-import': ['school_import', e.EW_RATE_SCHOOL_IMPORT_PER_HOUR],
+      'chat-report': ['chat_report', e.EW_RATE_CHAT_REPORT_PER_HOUR],
     };
     for (const [id, [name, count]] of Object.entries(want)) {
       const c = conf(id);
@@ -61,6 +65,13 @@ test('the rendered plugin carries the profile counts of the environment; CSV imp
     assert.equal(conf('school-sis-import').window, 3600);
     assert.equal(conf('school-sis-import').key_uri_segment, 4, '{school_id} is segment 4 of /api/v1/schools/{id}/sis-imports');
     assert.equal(conf('learning-answer').window, undefined, 'per minute (plugin default 60 s)');
+    // SECURITY_ARCHITECTURE §14: 20 reports per reporter per hour, keyed by sub only (no path segment, no reason exemption).
+    assert.equal(conf('chat-report').window, 3600, 'chat reports per hour');
+    assert.equal(conf('chat-report').key_uri_segment, undefined, 'one counter per reporter');
+    const report = d.routes.find((r) => r.id === 'public-chat-report');
+    assert.deepEqual(report.methods, ['POST']);
+    assert.deepEqual(report.uris, ['/api/v1/chat/reports']);
+    assert.ok(report.plugins['openid-connect'], 'counted per verified sub');
     const school = d.routes.find((r) => r.id === 'public-school-sis-import');
     assert.deepEqual(school.vars, [['uri', '~~', '^/api/v1/schools/[^/]+/sis-imports$']]);
     assert.deepEqual(school.methods, ['POST']);
@@ -76,7 +87,8 @@ test('R33: profile counts are environment variables in routes.yaml, never litera
   for (const e of ['local.env', 'staging.env.example']) {
     const vals = loadEnv(e);
     for (const k of ['EW_RATE_AUTH_PER_MIN', 'EW_RATE_ANSWER_PER_MIN', 'EW_RATE_MEDIA_PRESIGN_PER_MIN', 'EW_RATE_TELEMETRY_PER_MIN',
-      'EW_RATE_SCHOOL_IMPORT_PER_HOUR']) assert.match(vals[k] ?? '', /^[1-9]\d*$/, `${e} ${k}`);
+      'EW_RATE_SCHOOL_IMPORT_PER_HOUR', 'EW_RATE_CHAT_REPORT_PER_HOUR', 'EW_RATE_PORTAL_FORGOT_USER_PER_HOUR',
+      'EW_RATE_PORTAL_FORGOT_DEVICE_PER_HOUR', 'EW_RATE_PORTAL_REFRESH_DEVICE_PER_MIN']) assert.match(vals[k] ?? '', /^[1-9]\d*$/, `${e} ${k}`);
   }
 });
 

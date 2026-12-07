@@ -178,6 +178,15 @@ func test_detail_of_another_students_match_shows_nothing() -> void:
 	assert_array(notices).is_equal(["ui.arena.error.NOT_FOUND"])
 
 
+func test_report_limit_tells_the_student_to_try_later_without_waiting() -> void:
+	h.http.reply(CompetitionFixtures.ROUTE_REPORT, 429, AuthHarness.problem(429, "RATE_LIMITED"), {"Retry-After": "3600"})
+	var r: ApiResult = await mh.report_opponent(CompetitionFixtures.OPPONENT, "bullying", CompetitionFixtures.MATCH_ID)
+	assert_int(r.status).is_equal(429)
+	# Sent once: the per-hour report limit is never waited out behind the sheet (max_rate_limit_retries 0).
+	assert_int(h.http.count(CompetitionFixtures.ROUTE_REPORT)).is_equal(1)
+	assert_array(notices).contains(["ui.chat.report.rate_limited"])
+
+
 func test_report_and_block_an_opponent() -> void:
 	h.http.reply(CompetitionFixtures.ROUTE_REPORT, 201, {"report_id": "0193b0a0-0000-7000-8000-00000000c101", "status": "open"})
 	var r: ApiResult = await mh.report_opponent(CompetitionFixtures.OPPONENT, "rude_language", CompetitionFixtures.MATCH_ID)

@@ -19,6 +19,16 @@ func test_moderation_decisions_map_to_the_table_of_chat_system_4_3() -> void:
 	assert_str(String(ChatFeedbackMapper.for_code("CHAT_RATE_LIMITED")["key"])).is_equal("ui.chat.feedback.rate_limited")
 
 
+func test_report_limit_says_try_later_and_stays_until_closed() -> void:
+	# SECURITY_ARCHITECTURE §14 (chat_report 20/hour): the 429 of createReport is never a silent failure.
+	var limited: Dictionary = ChatFeedbackMapper.for_report("RATE_LIMITED")
+	assert_str(String(limited["key"])).is_equal("ui.chat.report.rate_limited")
+	assert_str(String(limited["tone"])).is_equal(ChatFeedbackMapper.TONE_CARE)
+	assert_dict(ChatFeedbackMapper.for_report("NOT_FOUND")).is_equal(ChatFeedbackMapper.for_code("NOT_FOUND"))
+	assert_dict(ChatFeedbackMapper.for_report("NETWORK_ERROR")).is_equal(ChatFeedbackMapper.for_code("NETWORK_ERROR"))
+	assert_bool(ChatFeedbackMapper.all_keys().has("ui.chat.report.rate_limited")).is_true()
+
+
 func test_sanctions_lock_with_time_or_care() -> void:
 	var muted: Dictionary = ChatFeedbackMapper.for_sanction("mute", "auto_spam", "10:30")
 	assert_str(String(muted["key"])).is_equal("ui.chat.muted_until")

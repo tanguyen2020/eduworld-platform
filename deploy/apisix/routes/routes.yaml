@@ -23,6 +23,13 @@ login_profiles:
                   global_window: 1, global_code: LOGIN_QUEUE_BUSY, name: game-refresh }
   portal: { fields: [username, identifier], device_count: ${EW_RATE_PORTAL_DEVICE_PER_MIN}, user_count: ${EW_RATE_PORTAL_USER_PER_MIN},
             global_count: ${EW_RATE_PORTAL_GLOBAL_PER_SEC}, global_window: 1, global_code: RATE_LIMITED, name: portal-login }
+  # portal_login_rate rows of SECURITY_ARCHITECTURE §14 with their own counters (F004 T046): password:forgot per hour per
+  # normalized identifier (HMAC) and per device_id of the body; token:refresh per X-Device-Id with its own global bucket
+  # (the Keycloak threshold of login_rate), so neither shares the 10/min login counters. Never per IP (R30).
+  portal_forgot: { fields: [identifier], device_count: ${EW_RATE_PORTAL_FORGOT_DEVICE_PER_HOUR}, user_count: ${EW_RATE_PORTAL_FORGOT_USER_PER_HOUR},
+                   window: 3600, global_count: ${EW_RATE_PORTAL_GLOBAL_PER_SEC}, global_window: 1, global_code: RATE_LIMITED, name: portal-forgot }
+  portal_refresh: { fields: [], device_count: ${EW_RATE_PORTAL_REFRESH_DEVICE_PER_MIN}, global_count: ${EW_RATE_LOGIN_GLOBAL_PER_SEC},
+                    global_window: 1, global_code: RATE_LIMITED, name: portal-refresh }
 
 # api_rate_default (SECURITY_ARCHITECTURE §14): per user (`sub`), reads and writes counted apart, in Valkey (ACL user
 # EW_RATELIMIT_VALKEY_USERNAME: `apisix` on staging/production, deploy/valkey/users.acl.template).
@@ -40,6 +47,8 @@ rate_profiles:
   # per user and school (key_uri_segment 4 = {school_id} of /api/v1/schools/{school_id}/sis-imports), per hour
   school_import: { read_count: ${EW_RATE_SCHOOL_IMPORT_PER_HOUR}, write_count: ${EW_RATE_SCHOOL_IMPORT_PER_HOUR}, window: 3600,
                    key_uri_segment: 4 }
+  # POST /chat/reports per reporter (`sub`), per hour (SECURITY_ARCHITECTURE §14); no exemption by reason.
+  chat_report: { read_count: ${EW_RATE_CHAT_REPORT_PER_HOUR}, write_count: ${EW_RATE_CHAT_REPORT_PER_HOUR}, window: 3600 }
 
 routes:
   - id: auth-game-login
@@ -113,6 +122,36 @@ routes:
     body_max: 4096
     sensitive: true
     priority: 300
+
+  # portal_login_rate (SECURITY_ARCHITECTURE §14): forgotPortalPassword and refreshPortalToken have their own counters;
+  # the other /auth/portal/* operations (login, setup:password, password:reset, logout) stay on auth-portal.
+  - id: auth-portal-forgot
+    gateway: public
+    host: ${EW_PORTAL_HOST}
+    uris: [/api/v1/auth/portal/password:forgot]
+    methods: [POST]
+    upstream: core-api
+    modules: [identity]
+    auth: none
+    tenant_header: none
+    login: portal_forgot
+    body_max: 4096
+    sensitive: true
+    priority: 310
+
+  - id: auth-portal-refresh
+    gateway: public
+    host: ${EW_PORTAL_HOST}
+    uris: [/api/v1/auth/portal/token:refresh]
+    methods: [POST]
+    upstream: core-api
+    modules: [identity]
+    auth: none
+    tenant_header: none
+    login: portal_refresh
+    body_max: 4096
+    sensitive: true
+    priority: 310
 
   - id: auth-portal
     gateway: public
@@ -271,6 +310,22 @@ routes:
     modules: [game]
     auth: oidc
     rate: telemetry
+    tenant_header: required
+    body_max: 262144
+    priority: 150
+
+  # SECURITY_ARCHITECTURE §14 "POST /chat/reports" (profile chat_report, per reporter per hour). Same plugins as the
+  # player route otherwise; the 429 is the usual RATE_LIMITED Problem with Retry-After (the game tells the student to
+  # try again later and to tell a trusted adult).
+  - id: chat-report
+    gateway: public
+    cors: game
+    uris: [/api/v1/chat/reports]
+    methods: [POST]
+    upstream: core-api
+    modules: [chat]
+    auth: oidc
+    rate: chat_report
     tenant_header: required
     body_max: 262144
     priority: 150

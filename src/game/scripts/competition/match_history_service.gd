@@ -73,7 +73,11 @@ func report_opponent(user_id: String, reason: String, match_id: String = "") -> 
 	if reports == null:
 		return ApiResult.failure(ApiResult.CODE_NETWORK_ERROR)
 	var result: ApiResult = await reports.create_report(ReportService.TARGET_USER, user_id, reason, {"match_id": match_id})
-	notice_requested.emit("ui.arena.safety.reported" if result.ok else CompetitionText.error_key(result.code), {})
+	var key: String = "ui.arena.safety.reported"
+	if not result.ok:
+		# The report limit (SECURITY_ARCHITECTURE §14) says "try again later, tell a trusted adult" like the chat dialog.
+		key = ChatFeedbackMapper.KEY_REPORT_RATE if result.code == "RATE_LIMITED" else CompetitionText.error_key(result.code)
+	notice_requested.emit(key, {})
 	return result
 
 

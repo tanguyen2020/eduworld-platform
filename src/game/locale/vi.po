@@ -3246,6 +3246,9 @@ msgstr "Gửi báo cáo"
 msgid "ui.chat.report.thanks_title"
 msgstr "Cảm ơn em"
 
+msgid "ui.chat.report.rate_limited"
+msgstr "Em đã gửi nhiều báo cáo trong một lúc. Em hãy thử gửi lại sau nhé. Nếu em đang thấy sợ hoặc không an toàn, hãy nói ngay với thầy cô hoặc bố mẹ."
+
 msgid "ui.chat.report.thanks"
 msgstr "Cảm ơn em đã báo, đội an toàn EduWorld sẽ xem xét."
 

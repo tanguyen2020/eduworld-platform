@@ -60,6 +60,25 @@ expect public 19080 POST /api/v1/auth/game/login "!= 404" "login route"
 expect_route public 19080 POST /api/v1/learning/activity-attempts/x/responses "answer profile route (uri_regex)"
 expect_route public 19080 POST /api/v1/schools/x/sis-imports "CSV import profile route (uri_regex)"
 expect_route public 19080 POST /api/v1/auth/logout "auth profile route"
+# SECURITY_ARCHITECTURE §14: POST /chat/reports has its own route (profile chat_report), OIDC before the counter.
+expect_route public 19080 POST /api/v1/chat/reports "chat_report profile route"
+expect public 19080 POST /api/v1/chat/reports "= 401" "chat report without bearer → 401 (counted per sub)"
+# portal_login_rate: password:forgot and token:refresh have their own ew-login-key counters on the portal host. The
+# upstream is absent (5xx), but the limiter runs first: the 4th forgot of one identifier in the hour is 429 even from
+# four devices, and another identifier still passes (never per IP: every probe comes from 127.0.0.1).
+portal_post() { # path json → status (portal host of routes/env/local.env)
+  curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:19080$1" -H 'Host: localhost'     -H 'Content-Type: application/json' --data "$2" || true
+}
+for i in 1 2 3; do
+  got="$(portal_post /api/v1/auth/portal/password:forgot "{\"identifier\":\"Co.Lan\",\"device_id\":\"dev-$i\"}")"
+  if [ "$got" = "404" ] || [ "$got" = "429" ]; then echo "::error::forgot #$i -> $got"; fail=1; else echo "ok forgot #$i -> $got"; fi
+done
+got="$(portal_post /api/v1/auth/portal/password:forgot '{"identifier":" co.lan ","device_id":"dev-4"}')"
+if [ "$got" = "429" ]; then echo "ok forgot #4 same identifier -> 429"; else echo "::error::forgot #4 -> $got, want 429"; fail=1; fi
+got="$(portal_post /api/v1/auth/portal/password:forgot '{"identifier":"co.hoa","device_id":"dev-5"}')"
+if [ "$got" != "429" ] && [ "$got" != "404" ]; then echo "ok forgot other identifier -> $got"; else echo "::error::forgot other identifier -> $got"; fail=1; fi
+got="$(portal_post /api/v1/auth/portal/token:refresh '')"
+if [ "$got" != "404" ] && [ "$got" != "429" ]; then echo "ok portal refresh route -> $got"; else echo "::error::portal refresh -> $got"; fail=1; fi
 # F133: CORS preflight of the Web build (play origin of routes/env/local.env EW_CORS_GAME_ORIGINS) is answered on
 # the game routes with the game headers, and never on the portal cookie route.
 acao() { # port path origin [host] → Access-Control-Allow-Origin of a preflight

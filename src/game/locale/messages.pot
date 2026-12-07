@@ -1566,6 +1566,9 @@ msgstr ""
 msgid "ui.chat.report.question"
 msgstr ""
 
+msgid "ui.chat.report.rate_limited"
+msgstr ""
+
 msgid "ui.chat.report.reason.asked_personal_info"
 msgstr ""
 

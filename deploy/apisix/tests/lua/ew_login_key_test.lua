@@ -77,6 +77,39 @@ T.test("ew-login-key portal: password:forgot counts the identifier like a userna
     T.eq(login(c, { identifier = who:lower() }, { ["X-Device-Id"] = uid("dev") }), 429, "4th for one identifier")
 end)
 
+T.test("ew-login-key portal_forgot: 10 forgot requests per device_id per hour, identifiers apart", function()
+    local c = portal(uid("p-forgot-dev"), { fields = { "identifier" }, user_count = 3, device_count = 10, window = 3600 })
+    local device = uid("dev")
+    for i = 1, 10 do
+        T.eq(login(c, { identifier = uid("who"), device_id = device }), nil, "forgot " .. i)
+    end
+    local status, problem = login(c, { identifier = uid("who"), device_id = device })
+    T.eq(status, 429, "11th from one device in the hour")
+    T.eq(problem.code, "RATE_LIMITED", "code")
+    T.ok(tonumber(core.response_headers()["Retry-After"]) >= 3600, "Retry-After ≥ the hour window")
+    T.eq(login(c, { identifier = uid("who"), device_id = uid("dev") }), nil, "another device")
+    -- A username field is not the forgot identifier: the forgot profile only reads `identifier`.
+    local _, _, ctx = login(c, { username = uid("u"), device_id = uid("dev") })
+    T.eq(ctx.var.ew_login_user_hash, nil, "no identifier → no per-account counter")
+end)
+
+T.test("ew-login-key portal_refresh: no body; 31st refresh of one X-Device-Id in a minute → 429; other devices pass", function()
+    local c = portal(uid("p-refresh"), { fields = {}, device_count = 30 })
+    local device = uid("dev")
+    local function refresh(dev)
+        core.reset("POST", dev and { ["X-Device-Id"] = dev } or {}, nil)
+        return plugin.access(c, { var = {} })
+    end
+    for i = 1, 30 do
+        T.eq(refresh(device), nil, "refresh " .. i .. " (many tabs of one browser)")
+    end
+    local status, problem = refresh(device)
+    T.eq(status, 429, "31st refresh")
+    T.eq(problem.code, "RATE_LIMITED", "code")
+    T.eq(refresh(uid("dev")), nil, "another browser behind the same NAT")
+    T.eq(refresh(nil), nil, "no device id: only the global counter applies")
+end)
+
 T.test("ew-login-key portal: global threshold answers 429 with the portal code", function()
     local c = portal(uid("p-global"), { global_count = 3 })
     for i = 1, 3 do

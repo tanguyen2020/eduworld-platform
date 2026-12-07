@@ -84,7 +84,8 @@ test('F130 T052: the ADC file carries no secret (keys stay in the gateway enviro
   const { env, src } = load('staging.env.example');
   for (const gw of GATEWAYS) {
     const text = renderAdc(src, env, gw);
-    assert.doesNotMatch(text, /admin_key|X-API-KEY|password:/i);
+    // A YAML key `password:` (or a password value) — not the colon verb of a URI such as /auth/portal/password:forgot.
+    assert.doesNotMatch(text, /admin_key|X-API-KEY|^s*[a-z_]*password:/im);
     for (const s of yaml.load(text).services) {
       for (const r of s.routes) if (r.plugins['ew-api-rate']) {
         assert.equal(r.plugins['ew-api-rate'].redis_username, 'apisix', 'Valkey ACL user of the gateway (deploy/valkey/users.acl.template)');

@@ -91,6 +91,34 @@ T.test("ew-api-rate: school_import counts per user and school per hour (key_uri_
     T.eq(redis.ttl[key], 3601, "ttl = window + 1")
 end)
 
+T.test("ew-api-rate: chat_report counts reports per reporter per hour, apart from the other writes (SECURITY §14)", function()
+    redis.reset()
+    local report = conf({ name = "chat_report", read_count = 20, write_count = 20, window = 3600 })
+    local api = conf({ name = "api", write_count = 60 })
+    local path = "/api/v1/chat/reports"
+    for i = 1, 20 do
+        T.eq(call(report, "POST", path, "kid-1"), nil, "report " .. i)
+    end
+    local status, body = call(report, "POST", path, "kid-1")
+    T.eq(status, 429, "21st report in the hour")
+    T.eq(body.code, "RATE_LIMITED", "code")
+    T.eq(body.retryable, true, "retryable: the client says try again later")
+    local h = core.response_headers()
+    T.eq(h["Content-Type"], "application/problem+json", "problem json")
+    T.eq(h["Retry-After"], "3600", "rest of the hour")
+    T.eq(h["RateLimit-Limit"], "20", "limit header")
+    -- Another student behind the same school NAT IP still reports; the reporter's other writes are not blocked.
+    T.eq(call(report, "POST", path, "kid-2", { ip = "203.0.113.7" }), nil, "other reporter")
+    T.eq(call(api, "POST", "/api/v1/chat/channels/x/messages", "kid-1"), nil, "api profile has its own counter")
+    local key = "ew:rl:api:kid-1:chat_report:write:" .. math.floor(NOW / 3600)
+    T.eq(redis.store[key], 21, "counter " .. key)
+    T.eq(redis.ttl[key], 3601, "ttl = window + 1")
+    -- Valkey down: the report goes through (a safety report is never refused because the counter is unavailable).
+    redis.down = true
+    T.eq(call(report, "POST", path, "kid-1"), nil, "allow_degradation")
+    redis.down = false
+end)
+
 T.test("ew-api-rate: a crafted path segment shares one bucket", function()
     redis.reset()
     local c = conf({ name = "school_import", write_count = 1, window = 3600, key_uri_segment = 4 })

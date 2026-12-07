@@ -22,6 +22,9 @@ const KEY_MUTED_UNTIL: String = "ui.chat.muted_until"
 const KEY_RESTRICT_TEXT: String = "ui.chat.feedback.restrict_text"
 const KEY_RECONNECTING: String = "ui.chat.reconnecting"
 const KEY_GENERIC: String = "ui.chat.feedback.generic"
+## `429 RATE_LIMITED` of `createReport` (gateway profile `chat_report`, SECURITY_ARCHITECTURE §14): try again later and,
+## if unsafe now, tell a trusted adult — a safety report is never refused silently.
+const KEY_REPORT_RATE: String = "ui.chat.report.rate_limited"
 ## `category_code` of the PII step (MODERATION §3.3) — always the PII sentence.
 const PII_CODES: PackedStringArray = ["pii", "pii_pattern"]
 ## Categories decided `block_and_alert` (MODERATION §11.2 critical) — the care sentence.
@@ -70,6 +73,14 @@ static func for_code(code: String, category_code: String = "") -> Dictionary:
 	return _out(key, {}, TONE_WARNING if code in WARNING_CODES else TONE_INFO)
 
 
+## A refused `createReport` (report dialog, arena report sheet): the report limit gets the care sentence that stays until
+## the student closes it; every other code maps like `for_code`.
+static func for_report(code: String) -> Dictionary:
+	if code == "RATE_LIMITED":
+		return _out(KEY_REPORT_RATE, {}, TONE_CARE)
+	return for_code(code)
+
+
 ## Acknowledged with `moderation_state = masked`: the student sees the stars and a kind hint.
 static func for_masked() -> Dictionary:
 	return _out(KEY_MASKED, {}, TONE_INFO)
@@ -95,7 +106,7 @@ static func for_sanction(sanction_type: String, reason_code: String, time_text: 
 ## Every key this mapper can return (catalog completeness test).
 static func all_keys() -> PackedStringArray:
 	var out: PackedStringArray = [KEY_MASKED, KEY_PII, KEY_TERM, KEY_HELD, KEY_CARE, KEY_RATE, KEY_MUTED, KEY_MUTED_UNTIL,
-		KEY_RESTRICT_TEXT, KEY_RECONNECTING, KEY_GENERIC]
+		KEY_RESTRICT_TEXT, KEY_RECONNECTING, KEY_GENERIC, KEY_REPORT_RATE]
 	for v: Variant in CODE_KEYS.values():
 		if not String(v) in out:
 			out.append(String(v))

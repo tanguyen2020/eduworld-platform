@@ -388,7 +388,7 @@ func _send_report() -> void:
 	else:
 		result = await reports.create_report(String(_target["type"]), String(_target["id"]), _reason, context, note)
 	if not result.ok:
-		var fb: Dictionary = ChatFeedbackMapper.for_code(result.code)
+		var fb: Dictionary = ChatFeedbackMapper.for_report(result.code)
 		notice_requested.emit(String(fb["key"]), fb["args"] as Dictionary, String(fb["tone"]))
 		return
 	_open_thanks()

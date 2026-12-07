@@ -51,6 +51,9 @@ func create_report(target_type: String, target_id: String, reason: String, conte
 		_intent_keys[intent] = Uuid.v7()
 	var req: ApiRequest = ApiRequest.make_post(PATH_REPORTS, body)
 	req.idempotency_key = String(_intent_keys[intent])
+	# The report limit is per hour (gateway profile `chat_report`, SECURITY_ARCHITECTURE §14): never wait out
+	# `Retry-After` behind the dialog — the 429 comes back at once and the student is told to try again later.
+	req.max_rate_limit_retries = 0
 	var result: ApiResult = await send_request(req, "createReport")
 	if not result.network_error and not result.is_server_unavailable():
 		_intent_keys.erase(intent)
