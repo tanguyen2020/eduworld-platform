@@ -36,6 +36,7 @@ const (
 	DefaultWriteTimeout   = 10 * time.Second // ws_send_queue: write deadline
 	DefaultDrainWindow    = 15 * time.Second // ≤ 30 s (F090-AC-27); within EW_HTTP_SHUTDOWN_TIMEOUT
 	DefaultPresenceTTL    = 90 * time.Second // presence_ttl: TTL of ew:gateway:rt:conn:<user_id>
+	DefaultChatJoinTTL    = 24 * time.Hour   // ws_chat_autojoin_ttl: TTL of the gameplay channel index ew:gateway:rt:chat:*
 )
 
 // Config is the gateway configuration.
@@ -61,6 +62,7 @@ type Config struct {
 	WriteTimeout   time.Duration
 	DrainWindow    time.Duration
 	PresenceTTL    time.Duration
+	ChatJoinTTL    time.Duration
 	// AllowedOrigins is EW_CORS_ALLOWED_ORIGINS: a handshake carrying an Origin header (Web client) must match one
 	// of them exactly; the Godot client sends no Origin.
 	AllowedOrigins []string
@@ -70,7 +72,7 @@ type Config struct {
 // EW_WS_TIMEOUT, EW_WS_PING, EW_WS_MAX_FRAME, EW_WS_RESUME_WINDOW, EW_WS_RESUME_MAX, EW_CMD_TIMEOUT,
 // EW_WS_FRAME_RATE, EW_WS_FRAME_BURST, EW_WS_MOVE_RATE, EW_WS_RATE_VIOLATIONS, EW_WS_PROTOCOL_ERRORS,
 // EW_WS_INFLIGHT_COMMANDS, EW_WS_SEND_QUEUE, EW_WS_SEND_STALL, EW_WS_WRITE_TIMEOUT, EW_WS_DRAIN_WINDOW,
-// EW_PRESENCE_TTL and EW_CORS_ALLOWED_ORIGINS.
+// EW_PRESENCE_TTL, EW_WS_CHAT_AUTOJOIN_TTL and EW_CORS_ALLOWED_ORIGINS.
 func From(c *config.Config) (Config, error) {
 	node := c.String("EW_NODE_ID")
 	if node == "" {
@@ -98,6 +100,7 @@ func From(c *config.Config) (Config, error) {
 		WriteTimeout:   c.Duration("EW_WS_WRITE_TIMEOUT", DefaultWriteTimeout),
 		DrainWindow:    c.Duration("EW_WS_DRAIN_WINDOW", DefaultDrainWindow),
 		PresenceTTL:    c.Duration("EW_PRESENCE_TTL", DefaultPresenceTTL),
+		ChatJoinTTL:    c.Duration("EW_WS_CHAT_AUTOJOIN_TTL", DefaultChatJoinTTL),
 		AllowedOrigins: c.List("EW_CORS_ALLOWED_ORIGINS"),
 	}
 	return out, out.Validate()
@@ -130,7 +133,7 @@ func (c Config) Validate() error {
 	}
 	for name, v := range map[string]time.Duration{"EW_WS_HEARTBEAT": c.Heartbeat, "EW_WS_TIMEOUT": c.Timeout, "EW_WS_PING": c.Ping,
 		"EW_WS_RESUME_WINDOW": c.ResumeWindow, "EW_CMD_TIMEOUT": c.CmdTimeout, "EW_WS_SEND_STALL": c.SendStall,
-		"EW_WS_WRITE_TIMEOUT": c.WriteTimeout, "EW_PRESENCE_TTL": c.PresenceTTL} {
+		"EW_WS_WRITE_TIMEOUT": c.WriteTimeout, "EW_PRESENCE_TTL": c.PresenceTTL, "EW_WS_CHAT_AUTOJOIN_TTL": c.ChatJoinTTL} {
 		if v <= 0 {
 			bad = append(bad, name)
 		}

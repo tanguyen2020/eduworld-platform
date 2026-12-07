@@ -30,6 +30,7 @@ users:
     jetstream:
       EVT_REALTIME: [manage]  # modules/realtime/internal/audit EnsureStream (EVT_REALTIME + DLQ_REALTIME)
       DLQ_REALTIME: [manage]
+      EVT_CHAT: [consume]     # chat.channel_opened/closed → auto-join gameplay channels (ordered consumer, F090 T043)
 
   core-api:
     secret: core_nats_creds

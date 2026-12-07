@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/audit"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/chatjoin"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/config"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/conn"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/observability"
@@ -59,5 +60,14 @@ func Register(r *module.Registry) (*Module, error) {
 	r.Health().Register("realtime:gateway", health.Readiness, m.Ready)
 	r.SetPublic(m)
 	r.Go("realtime.gateway", m.Run)
+	if r.NATS() != nil {
+		js, err := r.JetStream()
+		if err != nil {
+			return nil, fmt.Errorf("realtime: %w", err)
+		}
+		// F090 T043: chat.channel_opened / chat.channel_closed of EVT_CHAT (stream of worker-events; retried until it
+		// exists) subscribe the connected members of a match/team/party channel without a client command.
+		r.Go("realtime.chat_autojoin", chatjoin.Consumer{JS: js, Handle: m.HandleChatEvent}.Run)
+	}
 	return &Module{manager: m}, nil
 }

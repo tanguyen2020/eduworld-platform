@@ -99,7 +99,7 @@
 
 ## Nhận từ F117 (owner chốt 2026-11-22)
 
-- [ ] T043 Gateway tự đăng ký kết nối của thành viên vào channel khi nhận `chat.channel_opened` và hủy khi `chat.channel_closed` (F117), để chat trận/đội/party có ngay không cần client gọi thêm — test integration — cỡ S
+- [x] T043 Gateway tự đăng ký kết nối của thành viên vào channel khi nhận `chat.channel_opened` và hủy khi `chat.channel_closed` (F117), để chat trận/đội/party có ngay không cần client gọi thêm — test integration — cỡ S — ✅ 2026-12-08: `internal/chatjoin` (ordered consumer `EVT_CHAT` mỗi node, worker `realtime.chat_autojoin`; kiểm `tenant_id` envelope = payload, `channel_id` = id `pkg/chatid` của `scope_ref`; index Valkey `ew:gateway:rt:chat:*` cho kết nối sau, channel đã đóng không mở lại) + `conn/chatjoin.go` — `TestChatChannelAutoJoin` (2 node: thành viên 2 node, tenant khác/không thành viên/id giả bị loại, giao lại idempotent, gỡ thành viên, kết nối sau và thay thiết bị được tự đăng ký, đóng → hủy hết, `opened` trễ không mở lại) PASS; unit `chatjoin` 4 test PASS; [REALTIME_ARCHITECTURE §5.0.1](../../docs/06-architecture/REALTIME_ARCHITECTURE.md)
 
 ## Dependencies & Execution Order
 

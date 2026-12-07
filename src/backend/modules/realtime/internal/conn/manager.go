@@ -23,6 +23,7 @@ import (
 	"github.com/valkey-io/valkey-go"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/audit"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/chatjoin"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/config"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/observability"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/realtime/internal/presence"
@@ -63,6 +64,7 @@ type Manager struct {
 	metrics   *observability.Metrics
 	validator *protocol.Validator
 	presence  *presence.Service
+	chats     chatjoin.Store // gameplay chat channel index (F090 T043)
 	clock     func() time.Time
 	accept    *ratelimit.Bucket
 
@@ -95,7 +97,7 @@ func New(d Deps) (*Manager, error) {
 		resume:   resume.Store{C: d.Valkey, Window: d.Config.ResumeWindow, Max: d.Config.ResumeMax},
 		router:   router.Router{NC: d.NATS, Timeout: d.Config.CmdTimeout}, audit: d.Audit, metrics: d.Metrics, validator: v,
 		clock: d.Now, accept: ratelimit.NewBucket(d.Config.AcceptRate, d.Config.AcceptRate), base: base, stop: stop,
-		conns: map[string]*Session{}}
+		conns: map[string]*Session{}, chats: chatjoin.Store{C: d.Valkey, TTL: d.Config.ChatJoinTTL}}
 	m.hub = subs.NewHub(d.Valkey, m.onHubState)
 	// F091 US3: presence of the connected students (Valkey ew:gateway:presence:*, signal ew.rt.presence.<tenant>).
 	m.presence = presence.New(d.Valkey, d.NATS, d.Config.PresenceTTL, d.Config.Timeout, m.now, func(ctx context.Context, user uuid.UUID) (bool, error) {
@@ -411,6 +413,9 @@ func (m *Manager) serve(ws *websocket.Conn, c rt.TicketClaims) {
 	if err := m.hub.Subscribe(ctx, rt.UserChannel(c.UserID), s); err != nil {
 		slog.Warn("realtime: user channel subscribe deferred", "error", err)
 	}
+	// F090 T043: open match/team/party channels of the student. After m.add: an event handled from now on reaches the
+	// session directly, an earlier one is already in the index.
+	s.chatAutoJoin(ctx)
 	if err := m.presence.Connected(ctx, s.presenceCaller()); err != nil { // F091-AC-21
 		slog.Warn("realtime: presence online failed", "error", err)
 	}

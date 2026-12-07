@@ -65,7 +65,7 @@ flowchart TB
 | `ConnManager` | Accept WS, xác thực ticket (`GETDEL` Valkey), đăng ký `conn_id`, heartbeat, đóng kết nối |
 | `Session` (per connection) | Danh tính đã xác thực (user, tenant, game_session, device), hàng đợi gửi (bounded), `seq` outbound, buffer resume, rate limiter |
 | `Router` | Ánh xạ `type` của message → subject NATS: lệnh `<domain>.<entity>.<verb>` → `ew.cmd.<module>.<domain>.<entity>.<verb>` (bảng định tuyến trong config, sinh từ AsyncAPI); input hub → `ew.in.room.<room_id>` |
-| `Subscriptions` | Map topic → session local; `SUBSCRIBE`/`UNSUBSCRIBE` Valkey theo đếm tham chiếu (`ew:rt:user:<id>` khi kết nối; `ew:chat:fanout`, `ew:rt:room:*:out` khi module trả `subscribe` trong reply) |
+| `Subscriptions` | Map topic → session local; `SUBSCRIBE`/`UNSUBSCRIBE` Valkey theo đếm tham chiếu (`ew:rt:user:<id>` khi kết nối; `ew:chat:fanout`, `ew:rt:room:*:out` khi module trả `subscribe` trong reply; `ew:chat:fanout` của channel `match`/`team`/`party` khi nhận `chat.channel_opened` — §5.0.1) |
 
 | `Presence` | Ghi online/offline, heartbeat vào `ew:presence:*` |
 | `Revocation` | Nhận `user.access_revoked` / `session.session.replaced` qua `ew:rt:user:<id>` → đóng `4403`/`4409` |
@@ -221,6 +221,19 @@ Pub/Sub là best-effort. Message cần đảm bảo đã được ghi bền vữ
 - NATS JetStream lỗi → module chat trả `CHAT_TEMPORARILY_UNAVAILABLE`; gateway và các tính năng realtime khác không bị ảnh hưởng.
 - Chi tiết: [CHAT_SYSTEM §5](../03-social-multiplayer/CHAT_SYSTEM.md).
 
+#### 5.0.1. Tự đăng ký channel chat gameplay (F090 T043) [Confirmed — owner "chốt hết", 2026-12-08]
+
+Channel `match`/`team`/`party` là always-on (ADR-0020 §6): học sinh nhận tin ngay khi vào trận/party, không cần client gửi `chat.channel.join`.
+
+- **Nguồn:** module chat phát `chat.channel_opened` (khi tạo channel và mỗi lần đổi membership; `member_ids` = thành viên đang hoạt động) và `chat.channel_closed` qua outbox vào `EVT_CHAT` ([EVENT_DESIGN §4.9](../07-backend/EVENT_DESIGN.md), F117). Realtime không gọi facade chat (không nằm trong `x-allowed-callers`), chỉ đọc event (R29).
+- **Consumer:** mỗi node gateway mở một ordered consumer (ephemeral, deliver-new) trên `EVT_CHAT` lọc `ew.evt.chat.chat.channel_opened` và `ew.evt.chat.chat.channel_closed` (worker `realtime.chat_autojoin`, tạo lại có backoff khi stream chưa có), giống bộ vô hiệu Principal cache: mọi node thấy mọi event theo thứ tự stream.
+- **Kiểm tra trước khi áp:** `tenant_id` của envelope = của payload; `channel_type` ∈ {`match`, `team`, `party`}; `channel_id` phải đúng UUIDv5 tính lại từ `scope_ref` (`pkg/chatid`) — id của channel khác (direct, world, club…) không bao giờ được tự đăng ký; `member_ids` ≤ 40. Event sai → bỏ, metric `result = invalid`.
+- **Index Valkey** (key thuộc gateway, [VALKEY_DESIGN §3.1](../07-backend/VALKEY_DESIGN.md)): `ew:gateway:rt:chat:channel:<channel_id>` HASH {`tenant`, `members`, `closed`} ghi bằng Lua — là nguồn quyết định: channel đã đóng không bao giờ nhận thành viên lại (event `opened` trễ/giao lại → `stale`), channel đã ghi dưới tenant khác → bỏ event (`tenant_mismatch`); `ew:gateway:rt:chat:user:<user_id>` HASH `channel_id → tenant_id` là gợi ý đọc khi bắt tay, mỗi mục được đối chiếu với key channel và xóa khi cũ. TTL `ws_chat_autojoin_ttl` (24 h, gia hạn mỗi event `opened`). Mọi node cùng ghi, các lệnh đều idempotent.
+- **Áp cho kết nối local:** `opened` → kết nối của thành viên có tenant (ticket) = `tenant_id` của event được `SUBSCRIBE` `ew:chat:fanout:<channel_id>` (đếm tham chiếu, tối đa 64 topic/kết nối, lưu vào `subs` của resume); kết nối local khác đang giữ topic đó (thành viên bị gỡ, khác tenant) bị `UNSUBSCRIBE`. `closed` → mọi kết nối local bỏ topic. Event lặp lại không đổi gì.
+- **Kết nối sau:** khi bắt tay (sau khi kết nối đã vào bảng local), gateway đọc index của học sinh và đăng ký các channel còn mở có tên học sinh — event xử lý trước đó đã nằm trong index, event sau đó tới thẳng kết nối. Resume khôi phục `subs` như mọi topic (§9).
+- **Valkey lỗi:** kết nối local vẫn được áp (`result = unavailable`); index lành lại ở event sau; client vẫn có thể `chat.channel.join` như cũ.
+- Metric `eduworld_rt_chat_channel_events_total{event, result}` (`applied`, `stale`, `tenant_mismatch`, `invalid`, `unavailable`). Log không có `member_ids`, id học sinh hay nội dung (R14).
+
 ### 5.1. Room registry & failover (module competition)
 
 ```text
@@ -351,12 +364,13 @@ sequenceDiagram
 - Battle: grace 30 s giữ chỗ (module competition); quay lại nhận `battle.state.snapshot`.
 - Party: thành viên disconnect → `party.member.status_changed{status:"disconnected"}`; leader disconnect > 60 s → tự chuyển leader [Confirmed] ([PARTY_SYSTEM](../03-social-multiplayer/PARTY_SYSTEM.md)).
 - Presence chuyển `offline` sau 45 s không có kết nối.
+- Channel chat gameplay: resume khôi phục topic đã lưu (`subs` trong meta resume, gồm topic tự đăng ký); kết nối mới không resume được tự đăng ký lại từ index `ew:gateway:rt:chat:user:<user_id>` khi bắt tay (§5.0.1).
 
 ## 10. Bảo mật realtime
 
 - Ticket opaque, hash SHA-256 khi lưu, `GETDEL` (dùng 1 lần). Không đặt JWT vào URL.
 - Kiểm tra `Origin` cho Web client; giới hạn subprotocol `eduworld.v1`.
-- Gateway không quyết định quyền nghiệp vụ: mọi lệnh join/subscribe được module sở hữu kiểm tra quyền + tenant rồi mới trả `subscribe` trong reply ([MULTITENANCY](MULTITENANCY.md)).
+- Gateway không quyết định quyền nghiệp vụ: mọi lệnh join/subscribe được module sở hữu kiểm tra quyền + tenant rồi mới trả `subscribe` trong reply ([MULTITENANCY](MULTITENANCY.md)); nguồn cấp topic duy nhất ngoài reply là event `chat.channel_opened` của module chat (§5.0.1), và gateway chỉ áp cho kết nối có tenant (từ ticket) trùng `tenant_id` của event.
 - Chỉ user NATS `realtime` (binary `realtime`) được publish `ew.cmd.>`/`ew.in.>`; handler trong `core-api` bỏ qua message lệnh từ nguồn khác.
 - Revocation: module identity phát `user.access_revoked` → `PUBLISH ew:rt:user:<id>` → gateway đóng `4403` trong ≤ 5 s.
 - Không gửi PII trong message hub/battle: chỉ `nickname`, `avatar_config`, `eid`.
