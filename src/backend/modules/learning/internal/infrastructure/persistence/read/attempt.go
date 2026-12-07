@@ -113,7 +113,7 @@ func (AttemptModel) LastAnswers(ctx context.Context, attemptID uuid.UUID) ([]rea
 		return nil, err
 	}
 	// tenancyguard:ok append-only table without deleted_at, filtered by the session tenant (RLS T as well)
-	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT ON (position) position, response, is_correct, score, is_scored
+	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT ON (position) position, response, is_correct, score, is_scored, hints_used
 		FROM assessment.attempt_answers WHERE attempt_id = $1 AND tenant_id = $2 ORDER BY position, answered_at DESC, attempt_no DESC`,
 		attemptID, tenant)
 	if err != nil {
@@ -124,7 +124,7 @@ func (AttemptModel) LastAnswers(ctx context.Context, attemptID uuid.UUID) ([]rea
 	for rows.Next() {
 		var a read.SavedAnswer
 		var resp []byte
-		if err := rows.Scan(&a.Position, &resp, &a.IsCorrect, &a.Score, &a.IsScored); err != nil {
+		if err := rows.Scan(&a.Position, &resp, &a.IsCorrect, &a.Score, &a.IsScored, &a.HintsUsed); err != nil {
 			return nil, err
 		}
 		a.Response = json.RawMessage(resp)

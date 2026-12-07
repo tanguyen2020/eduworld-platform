@@ -270,6 +270,7 @@ Sau một câu trả lời **sai** (`is_correct = false`), nếu version câu h�
 - Học sinh xin gợi ý cấp tiếp theo của một item bằng `POST /api/v1/learning/activity-attempts/{attempt_id}/items/{position}/hints:next`; server trả `{level, total_levels, hint}` lấy từ `hints[]` của version đã ghim ([QUESTION_BANK §2](QUESTION_BANK.md#2-cấu-trúc-một-question-version)). Gợi ý mở tuần tự, không nhảy cấp.
 - Chỉ cho phép khi `FeedbackTiming = immediate` và mode ∉ {`exam`, `diagnostic`, `competition`}; ngược lại `HINTS_NOT_ALLOWED`. Hết cấp → `HINTS_EXHAUSTED`.
 - Server ghi `attempt_items.hints_revealed`; lần trả lời có tính điểm ghi `hints_used` = số cấp đã mở trước lần trả lời đó. Gợi ý mở sau lần trả lời có tính điểm (khi thử lại) không ảnh hưởng evidence của lần đó.
+- `hints_used` trả cho client là của **một lần trả lời** (`attempt_answers.hints_used`): `ActivityResponseResult.hints_used` của lần trả lời đó, và `AttemptReview.items[].hints_used` của lần trả lời mà màn xem lại đang hiện (lần mới nhất của item, cùng `response`) — hai giá trị luôn khớp nhau; item chưa trả lời có `hints_used = 0`. [Confirmed — owner "chốt hết", 2026-12-08]
 - Gợi ý không trừ điểm attempt và không trừ XP; mastery giảm trọng số evidence theo `w_hint` ([LEARNING_ANALYTICS §3.1](LEARNING_ANALYTICS.md#31-định-nghĩa)).
 - Cách trình bày (gợi ý tự bật sau lượt sai, NPC đọc gợi ý): [LEARNING_EXPERIENCE §5](LEARNING_EXPERIENCE.md#5-scaffolding).
 

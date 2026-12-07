@@ -27,6 +27,9 @@ type SavedAnswer struct {
 	IsCorrect *bool
 	Score     *float64
 	IsScored  bool
+	// HintsUsed is attempt_answers.hints_used of this answer: hint levels open before it (ACTIVITY_ENGINE §8.3), the
+	// value ActivityResponseResult.hints_used returned for it.
+	HintsUsed int
 }
 
 // AttemptReadModel reads attempts in the scope of ctx (tenant + deleted_at filter, RLS T).

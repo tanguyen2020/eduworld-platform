@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
 	"testing"
@@ -50,14 +51,31 @@ func TestRenderHintCountAndReviewRecommendations(t *testing.T) {
 	}
 	_, wrong := correctOption()
 	right, _ := correctOption()
+	// One hint level opened on position 1 before its answer (ACTIVITY_ENGINE §8.3).
+	must(t, c.do(t, http.MethodPost, hintPath(a.str("attempt_id"), 1), hsAn, idem(), nil), http.StatusOK, "hint")
+	answered := map[string]string{}
 	for pos, opt := range []string{wrong, right} {
 		c.clk.Advance(answerTime)
-		must(t, c.answer(t, hsAn, a.str("attempt_id"), pos+1, map[string]any{"option_id": opt}, nil), http.StatusOK, "answer")
+		r := must(t, c.answer(t, hsAn, a.str("attempt_id"), pos+1, map[string]any{"option_id": opt}, nil), http.StatusOK, "answer")
+		answered[fmt.Sprint(pos+1)] = r.str("hints_used")
+	}
+	if answered["1"] != "1" || answered["2"] != "0" {
+		t.Fatalf("answer hints_used: %v", answered)
 	}
 	must(t, c.do(t, http.MethodPost, "/learning/activity-attempts/"+a.str("attempt_id")+":submit", hsAn, idem(), nil), http.StatusOK, "submit")
 	rv := must(t, c.do(t, http.MethodGet, "/learning/activity-attempts/"+a.str("attempt_id")+"/review", hsAn, nil, nil), http.StatusOK, "review")
 	recs := rv.items("recommendations")
 	if len(recs) != 1 || recs[0]["recommendation_id"] != rec.String() || recs[0]["kind"] != "lesson" || recs[0]["ref_id"] != lesson.String() {
 		t.Fatalf("review recommendations: %s", rv.raw)
+	}
+	// The review item carries the hints_used of the answer it shows: the value the answer response returned.
+	ri := rv.items("items")
+	if len(ri) != 2 {
+		t.Fatalf("review items: %s", rv.raw)
+	}
+	for _, it := range ri {
+		if pos := fmt.Sprint(it["position"]); fmt.Sprint(it["hints_used"]) != answered[pos] {
+			t.Fatalf("review hints_used of %s = %v, answer said %s: %s", pos, it["hints_used"], answered[pos], rv.raw)
+		}
 	}
 }

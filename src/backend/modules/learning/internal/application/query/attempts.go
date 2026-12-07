@@ -422,6 +422,7 @@ func (q Attempts) Review(ctx context.Context, id uuid.UUID) (out dto.ReviewView,
 		}
 		if s, ok := answers[it.Position]; ok {
 			item.Response = s.Response
+			item.HintsUsed = s.HintsUsed // the answer shown, as its ActivityResponseResult said (ACTIVITY_ENGINE §8.3)
 			fb, err := q.Delivery.Feedback(ctx, it.QuestionVersionID)
 			if err != nil {
 				return out, "", err
