@@ -125,7 +125,8 @@ static func append_to(label: RichTextLabel, text: String, lookup: Dictionary, ca
 		label.push_color(color)
 	var ok: bool = await _append(label, text, lookup, cache, alive, color, int(style.get("formula_size", px)),
 			float(style.get("max_width", 0.0)))
-	if styled and is_instance_valid(label):
+	# A stale fill (the label was cleared and refilled meanwhile) leaves the font and colour of the new fill pushed.
+	if styled and is_instance_valid(label) and (not alive.is_valid() or bool(alive.call())):
 		label.pop_all()
 	return ok
 
@@ -172,9 +173,9 @@ static func _append(label: RichTextLabel, text: String, lookup: Dictionary, cach
 		var block: bool = bool(s["block"])
 		if block and started:
 			label.newline()
-		var drawn: bool = await MathInline.append_to(label, m, cache, color, px, max_width)
+		var drawn: bool = await MathInline.append_to(label, m, cache, color, px, max_width, alive)
 		ok = ok and drawn
-		if not is_instance_valid(label):
+		if not is_instance_valid(label) or (alive.is_valid() and not bool(alive.call())):
 			return ok
 		started = not block
 		if block and i < parts.size() - 1:

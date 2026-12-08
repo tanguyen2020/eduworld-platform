@@ -1640,7 +1640,9 @@ func step_f071_etag() -> void:
 
 ## The interactive `balance_scale@1.0` item of "[DEV] Bài tập đủ dạng câu (bản mới nhất)" (item 7, left 3 × 7 g, tray
 ## 10/8/5/2/1 g): it renders, a student taps 10 + 8 + 2 + 1, "Kiểm tra" → the server replays the action log and grades
-## it correct. Items before it are answered like step_f063 (#2); an attempt already past item 7 is finished first.
+## it correct. Items before it are answered like step_f063 (#2); an attempt already past item 7, or one resumed at item 7
+## with a saved answer (practice: the server caps the answers of an item, 409 ANSWER_LIMIT_REACHED), is submitted and a
+## new attempt taken, so the taps always start from an empty right pan.
 func step_balance() -> void:
 	var title: String = String(opts.get("title", "[DEV] Bài tập đủ dạng câu (bản mới nhất)"))
 	var intent: Dictionary = await _assignment_intent(title)
@@ -1650,7 +1652,7 @@ func step_balance() -> void:
 	var h: Control = await _open_player(intent)
 	var q: QuestionRendererBase = null
 	var guard: int = 0
-	for _pass: int in 2:
+	for _pass: int in 3:
 		guard = 0
 		while guard < 16 and _host_state() in ["PRESENTING", "FEEDBACK"]:
 			guard += 1
@@ -1665,8 +1667,13 @@ func step_balance() -> void:
 			await frames(10)
 		q = _question()
 		if _host_state() == "PRESENTING" and q != null and q.item.type == "interactive":
-			break
-		print("live_world: balance attempt ended in %s without the interactive item — a new attempt" % _host_state())
+			var resumed: BalanceScaleWidget = (q as Node).get("balance") as BalanceScaleWidget
+			if resumed == null or resumed.model.moves_used == 0:
+				break
+			print("live_world: balance item resumed with a saved answer (%s) — the attempt is submitted" % str(resumed.model.right_weights()))
+			await h.call("_submit")
+			await until(func() -> bool: return _host_state() in ["RESULT", "RESULTS_LATER", "ERROR"], 20.0)
+		print("live_world: balance attempt ended in %s without a fresh interactive item — a new attempt" % _host_state())
 		await close_screen(&"activity_host")
 		intent = await _assignment_intent(title)
 		h = await _open_player(intent)
@@ -1683,9 +1690,12 @@ func step_balance() -> void:
 	check("balance", "config_left_3x7_tray", str(m.left_weights) == "[7, 7, 7]" and str(m.slots) == "[10, 8, 5, 2, 1]",
 			"left %s, tray %s, max moves %d" % [str(m.left_weights), str(m.slots), m.moves_left()])
 	await shot("balance-01-rendered")
-	for w: int in [10, 8, 2, 1]:
-		var slot: int = m.slots.find(w)
-		if slot >= 0:
+	# A resumed attempt restores the saved moves (InteractiveAnswer replays the saved action log): only the weights
+	# still missing go on and a weight outside 10 + 8 + 2 + 1 comes off — tapping a placed weight again removes it.
+	var target: Array[int] = [10, 8, 2, 1]
+	print("live_world: balance restored right %s, %d moves left" % [str(m.right_weights()), m.moves_left()])
+	for slot: int in m.slots.size():
+		if m.on_right[slot] != (m.slots[slot] in target):
 			widget.tray_buttons[slot].pressed.emit()
 			await frames(15)
 	await shot("balance-02-level")

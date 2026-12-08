@@ -76,6 +76,36 @@ func test_append_to_draws_the_svg_between_the_words() -> void:
 	assert_str(shown).not_contains("ba phần tư")
 
 
+## Live run 2026-12-08 (F063 T036, 1280×720): a tile refilled while its first fill still waited for the SVG drew the
+## formula twice ("6 quả, vì 12 : 2 = 612 : 2 = 6") — the stale fill added its image after the label was cleared — and
+## its pop_all took the font of the new fill off the words after the formula.
+func test_a_stale_fill_adds_no_formula_after_a_refill() -> void:
+	var text: String = "6 quả, vì [[math:%s]] nhé." % SHA
+	var style: Dictionary = {"font": ThemeDB.fallback_font, "size": 40, "color": Color.BLACK}
+	var once: RichTextLabel = auto_free(RichTextLabel.new()) as RichTextLabel
+	once.fit_content = true
+	once.autowrap_mode = TextServer.AUTOWRAP_OFF
+	add_child(once)
+	assert_bool(await MathText.append_to(once, text, _lookup(), cache, Callable(), style)).is_true()
+	var raced: RichTextLabel = auto_free(RichTextLabel.new()) as RichTextLabel
+	raced.fit_content = true
+	raced.autowrap_mode = TextServer.AUTOWRAP_OFF
+	add_child(raced)
+	var other: MathSvgCache = MathSvgCache.new(http, "https://cdn.example.invalid")
+	other.cache_dir = CACHE_DIR + "_raced"
+	var generation: Array[int] = [1]
+	MathText.append_to(raced, text, _lookup(), other, func() -> bool: return generation[0] == 1, style)
+	generation[0] = 2
+	raced.clear()
+	await MathText.append_to(raced, text, _lookup(), other, func() -> bool: return generation[0] == 2, style)
+	for i: int in 5:
+		await get_tree().process_frame
+	assert_str(raced.get_parsed_text()).is_equal(once.get_parsed_text())
+	assert_int(raced.get_content_width()).is_equal(once.get_content_width())
+	DirAccess.remove_absolute(other.cache_dir.path_join("%s.svg" % SHA))
+	DirAccess.remove_absolute(other.cache_dir)
+
+
 func test_append_to_without_svg_reads_the_speech_text() -> void:
 	var label: RichTextLabel = auto_free(RichTextLabel.new()) as RichTextLabel
 	add_child(label)
