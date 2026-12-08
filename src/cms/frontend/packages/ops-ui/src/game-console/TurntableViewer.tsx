@@ -49,7 +49,8 @@ export function TurntableViewer({ src, alt }: TurntableViewerProps) {
         value={frame}
         onChange={(v) => setFrame(v)}
         tooltip={{ formatter: (v) => t('game.turntable.frame', { n: (v ?? 0) + 1, total: TURNTABLE_FRAMES }) }}
-        aria-label={t('game.turntable.rotate')}
+        ariaLabelForHandle={t('game.turntable.rotate')}
+        ariaValueTextFormatterForHandle={(v) => t('game.turntable.frame', { n: (v ?? 0) + 1, total: TURNTABLE_FRAMES })}
         style={{ width: px }}
       />
       <Typography.Text type="secondary">{t('game.turntable.frame', { n: frame + 1, total: TURNTABLE_FRAMES })}</Typography.Text>

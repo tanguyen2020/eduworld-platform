@@ -343,10 +343,10 @@ function ShortAnswerEditor(p: TypeEditorProps) {
     <Flex vertical gap="middle">
       <Space wrap>
         <Form.Item label={t('question.maxLength')}>
-          <InputNumber min={1} max={500} value={rp.max_length as number | undefined} disabled={p.readOnly} onChange={(v) => p.set({ render_payload: { ...rp, max_length: v ?? 100 } })} />
+          <InputNumber aria-label={t('question.maxLength')} min={1} max={500} value={rp.max_length as number | undefined} disabled={p.readOnly} onChange={(v) => p.set({ render_payload: { ...rp, max_length: v ?? 100 } })} />
         </Form.Item>
         <Form.Item label={t('question.keyboard')}>
-          <SearchSelect value={(rp.keyboard as string) ?? 'text'} disabled={p.readOnly} options={['text', 'numeric'].map((v) => ({ value: v, label: t(`question.keyboards.${v}`) }))} onChange={(keyboard) => p.set({ render_payload: { ...rp, keyboard } })} />
+          <SearchSelect aria-label={t('question.keyboard')} value={(rp.keyboard as string) ?? 'text'} disabled={p.readOnly} options={['text', 'numeric'].map((v) => ({ value: v, label: t(`question.keyboards.${v}`) }))} onChange={(keyboard) => p.set({ render_payload: { ...rp, keyboard } })} />
         </Form.Item>
       </Space>
       <AcceptedAnswers field="answer_key.accepted" value={p.draft.answer_key as Partial<TextMatch>} p={p} onChange={(v) => p.set({ answer_key: { ...v } })} />
@@ -366,15 +366,15 @@ function NumericEditor(p: TypeEditorProps) {
           <InputNumber aria-label={t('question.numericValue')} value={typeof ak.value === 'number' ? ak.value : null} disabled={p.readOnly} onChange={(v) => p.set({ answer_key: { ...ak, value: v ?? undefined } })} />
         </Form.Item>
         <Form.Item label={t('question.tolerance')}>
-          <SearchSelect value={tol.type ?? 'exact'} disabled={p.readOnly} options={['exact', 'absolute', 'relative'].map((v) => ({ value: v, label: t(`question.tolerances.${v}`) }))} onChange={(type) => p.set({ answer_key: { ...ak, tolerance: type === 'exact' ? { type } : { type, value: tol.value ?? 0 } } })} />
+          <SearchSelect aria-label={t('question.tolerance')} value={tol.type ?? 'exact'} disabled={p.readOnly} options={['exact', 'absolute', 'relative'].map((v) => ({ value: v, label: t(`question.tolerances.${v}`) }))} onChange={(type) => p.set({ answer_key: { ...ak, tolerance: type === 'exact' ? { type } : { type, value: tol.value ?? 0 } } })} />
         </Form.Item>
         {tol.type && tol.type !== 'exact' && (
           <Form.Item label={t('question.toleranceValue')}>
-            <InputNumber min={0} value={tol.value} disabled={p.readOnly} onChange={(v) => p.set({ answer_key: { ...ak, tolerance: { ...tol, value: v ?? 0 } } })} />
+            <InputNumber aria-label={t('question.toleranceValue')} min={0} value={tol.value} disabled={p.readOnly} onChange={(v) => p.set({ answer_key: { ...ak, tolerance: { ...tol, value: v ?? 0 } } })} />
           </Form.Item>
         )}
         <Form.Item label={t('question.unitLabel')}>
-          <Input value={(rp.unit_label as string) ?? ''} maxLength={LIMITS.unitLabel} disabled={p.readOnly} onChange={(e) => p.set({ render_payload: { ...rp, unit_label: e.target.value || undefined } })} />
+          <Input aria-label={t('question.unitLabel')} value={(rp.unit_label as string) ?? ''} maxLength={LIMITS.unitLabel} disabled={p.readOnly} onChange={(e) => p.set({ render_payload: { ...rp, unit_label: e.target.value || undefined } })} />
         </Form.Item>
       </Space>
       <Space wrap>
@@ -677,13 +677,13 @@ function InteractiveEditor(p: TypeEditorProps) {
     <Flex vertical gap="middle">
       <Space wrap>
         <Form.Item label={t('question.widget')}>
-          <Input value={(rp.widget as string) ?? ''} maxLength={64} disabled={p.readOnly} onChange={(e) => p.set({ render_payload: { ...rp, widget: e.target.value } })} />
+          <Input aria-label={t('question.widget')} value={(rp.widget as string) ?? ''} maxLength={64} disabled={p.readOnly} onChange={(e) => p.set({ render_payload: { ...rp, widget: e.target.value } })} />
         </Form.Item>
         <Form.Item label={t('question.widgetVersion')}>
-          <Input value={(rp.widget_version as string) ?? ''} maxLength={64} disabled={p.readOnly} onChange={(e) => p.set({ render_payload: { ...rp, widget_version: e.target.value } })} />
+          <Input aria-label={t('question.widgetVersion')} value={(rp.widget_version as string) ?? ''} maxLength={64} disabled={p.readOnly} onChange={(e) => p.set({ render_payload: { ...rp, widget_version: e.target.value } })} />
         </Form.Item>
         <Form.Item label={t('question.validator')} validateStatus={p.errors['answer_key.validator'] ? 'error' : undefined} help={p.errors['answer_key.validator']}>
-          <Input value={(ak.validator as string) ?? ''} maxLength={64} disabled={p.readOnly} onChange={(e) => p.set({ answer_key: { ...ak, validator: e.target.value } })} />
+          <Input aria-label={t('question.validator')} value={(ak.validator as string) ?? ''} maxLength={64} disabled={p.readOnly} onChange={(e) => p.set({ answer_key: { ...ak, validator: e.target.value } })} />
         </Form.Item>
       </Space>
       <JsonField label={t('question.widgetConfig')} field="render_payload.config" value={rp.config} readOnly={p.readOnly} errors={p.errors} onChange={(config) => p.set({ render_payload: { ...rp, config } })} />

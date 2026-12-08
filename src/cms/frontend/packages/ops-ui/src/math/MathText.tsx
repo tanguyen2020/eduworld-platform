@@ -86,7 +86,15 @@ function Formula({ latex, display, language }: { latex: string; display: boolean
   }
   if (!state.r) return <Typography.Text type="secondary">{latex}</Typography.Text>;
   const Tag = display ? 'div' : 'span';
-  return <Tag className="ew-math" data-display={display} role="img" aria-label={state.r.speech_text} dangerouslySetInnerHTML={{ __html: state.r.svg }} />;
+  return <Tag className="ew-math" data-display={display} role="img" aria-label={state.r.speech_text} dangerouslySetInnerHTML={{ __html: decorativeSvg(state.r.svg) }} />;
+}
+
+/**
+ * The MathJax `<svg role="img">` has no name of its own: the wrapper carries the speech text, so the drawing is hidden
+ * from assistive technology (axe svg-img-alt). Display only — the stored SVG (math_id) is unchanged.
+ */
+export function decorativeSvg(svg: string): string {
+  return svg.replace(/^<svg\b(?![^>]*\baria-hidden=)/, '<svg aria-hidden="true"');
 }
 
 function Delimited({ text, language }: { text: string; language: SpeechLanguage }) {

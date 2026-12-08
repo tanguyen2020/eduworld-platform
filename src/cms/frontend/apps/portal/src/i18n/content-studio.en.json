@@ -781,6 +781,7 @@
       "difficulties": "Difficulty levels of the matrix",
       "pointsOf": "Points per question of difficulty {{d}}",
       "pointsUnit": "pt/q",
+      "pointsRow": "Points per question",
       "cell": "Questions {{lo}} · difficulty {{d}}",
       "rowTotal": "Questions",
       "addLo": "Add a learning objective",

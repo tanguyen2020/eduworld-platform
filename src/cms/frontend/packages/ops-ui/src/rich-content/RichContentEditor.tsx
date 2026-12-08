@@ -84,7 +84,7 @@ export function RichContentEditor({ id, label, value, onChange, contentLanguage,
         return (
           <Flex vertical>
             <Form.Item label={t('richContent.headingLevel')}>
-              <InputNumber min={1} max={4} value={b.level ?? 2} disabled={readOnly} onChange={(v) => update(i, { level: v ?? 2 })} />
+              <InputNumber aria-label={t('richContent.headingLevel')} min={1} max={4} value={b.level ?? 2} disabled={readOnly} onChange={(v) => update(i, { level: v ?? 2 })} />
             </Form.Item>
             {textField(i, b, false)}
           </Flex>
@@ -149,6 +149,7 @@ export function RichContentEditor({ id, label, value, onChange, contentLanguage,
             {b.type === 'image' && (
               <Form.Item
                 label={t('richContent.alt')}
+                htmlFor={`${fid}.alt`}
                 required
                 validateStatus={!b.alt || errors[`${fid}.alt`] ? 'error' : undefined}
                 help={errors[`${fid}.alt`] ?? (!b.alt ? t('richContent.altRequired') : undefined)}

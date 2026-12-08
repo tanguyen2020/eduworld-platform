@@ -21,7 +21,7 @@ export function OptionFeedbackFields({ id, option, onChange, contentLanguage, re
   const { t } = useTranslation(OPS_UI_NS);
   return (
     <Flex vertical gap="small" data-testid={`feedback-${option.id}`}>
-      <Form.Item label={t('question.misconceptionTag')} validateStatus={errors[`${id}.misconception_tag`] ? 'error' : undefined} help={errors[`${id}.misconception_tag`]}>
+      <Form.Item label={t('question.misconceptionTag')} htmlFor={`${id}.misconception_tag`} validateStatus={errors[`${id}.misconception_tag`] ? 'error' : undefined} help={errors[`${id}.misconception_tag`]}>
         <Input
           id={`${id}.misconception_tag`}
           value={option.misconception_tag ?? ''}

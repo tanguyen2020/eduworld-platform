@@ -8,10 +8,10 @@ const meta: Meta<typeof MathText> = {
   component: MathText,
   render: () => (
     <Flex vertical gap="middle">
-      <MathText text="Phân số \\(\\frac{3}{4}\\) và căn \\(\\sqrt{2}\\)" />
-      <MathText latex="x = \\dfrac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" display />
-      <MathText latex="\\vec{F} = m\\vec{a}" />
-      <MathText latex="\\ce{CO2 + H2O <=> H2CO3}" display />
+      <MathText text={'Phân số \\(\\frac{3}{4}\\) và căn \\(\\sqrt{2}\\)'} />
+      <MathText latex={'x = \\dfrac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'} display />
+      <MathText latex={'\\vec{F} = m\\vec{a}'} />
+      <MathText latex={'\\ce{CO2 + H2O <=> H2CO3}'} display />
     </Flex>
   ),
 };

@@ -13,6 +13,7 @@ export const lightTheme: ThemeConfig = {
     colorBgLayout: "#F7F8FA",
     colorBorderSecondary: "#E3E7EE",
     colorError: "#DC2626",
+    colorErrorText: "#B91C1C",
     colorInfo: "#2563EB",
     colorLink: "#2563EB",
     colorPrimary: "#2A62F0",
@@ -64,6 +65,10 @@ export const lightTheme: ThemeConfig = {
       contentFontSize: 30,
       titleFontSize: 14
     },
+    Switch: {
+      colorTextQuaternary: "#6B7280",
+      colorTextTertiary: "#4B5263"
+    },
     Tabs: {
       inkBarColor: "#2A62F0",
       itemSelectedColor: "#2A62F0"
@@ -90,6 +95,7 @@ export const darkTheme: ThemeConfig = {
     colorBgLayout: "#000000",
     colorBorderSecondary: "#303030",
     colorError: "#DC2626",
+    colorErrorText: "#F87171",
     colorInfo: "#2563EB",
     colorLink: "#8AB4F8",
     colorPrimary: "#3567EB",
@@ -141,6 +147,10 @@ export const darkTheme: ThemeConfig = {
       contentFontSize: 30,
       titleFontSize: 14
     },
+    Switch: {
+      colorTextQuaternary: "#666666",
+      colorTextTertiary: "#737373"
+    },
     Tabs: {
       inkBarColor: "#8AB4F8",
       itemSelectedColor: "#8AB4F8"
@@ -168,6 +178,7 @@ export const compactTheme: ThemeConfig = {
     colorBgLayout: "#F7F8FA",
     colorBorderSecondary: "#E3E7EE",
     colorError: "#DC2626",
+    colorErrorText: "#B91C1C",
     colorInfo: "#2563EB",
     colorLink: "#2563EB",
     colorPrimary: "#2A62F0",
@@ -218,6 +229,10 @@ export const compactTheme: ThemeConfig = {
     Statistic: {
       contentFontSize: 30,
       titleFontSize: 14
+    },
+    Switch: {
+      colorTextQuaternary: "#6B7280",
+      colorTextTertiary: "#4B5263"
     },
     Tabs: {
       inkBarColor: "#2A62F0",

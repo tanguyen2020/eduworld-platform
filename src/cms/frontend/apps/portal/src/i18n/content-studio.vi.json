@@ -781,6 +781,7 @@
       "difficulties": "Mức độ khó dùng trong ma trận",
       "pointsOf": "Điểm mỗi câu độ khó {{d}}",
       "pointsUnit": "đ/câu",
+      "pointsRow": "Điểm mỗi câu",
       "cell": "Số câu {{lo}} · độ khó {{d}}",
       "rowTotal": "Tổng câu",
       "addLo": "Thêm mục tiêu học tập",

@@ -40,7 +40,12 @@ export function TranslationJobProgress({ job, formatTime }: TranslationJobProgre
       <Flex gap="small" align="center" wrap>
         <Typography.Text strong>{t(`translations.job.kind.${job.kind}`)}</Typography.Text>
         <Tag color={STATUS_COLOR[job.status]}>{t(`translations.job.status.${job.status}`)}</Tag>
-        {pending && <Spin size="small" aria-label={t('translations.job.waiting')} />}
+        {pending && (
+          // the label sits on a status wrapper: aria-label is prohibited on the plain div of Spin (axe aria-prohibited-attr)
+          <span role="status" aria-label={t('translations.job.waiting')}>
+            <Spin size="small" />
+          </span>
+        )}
         {job.dry_run && <Tag>{t('translations.job.dryRun')}</Tag>}
       </Flex>
       {job.status === 'failed' && <Alert type="error" showIcon message={job.error_message ?? t('translations.job.failed')} />}

@@ -22,6 +22,10 @@
         "layout": { "$value": "{ops.palette.black}", "$description": "Layout background (dark)." },
         "brand-subtle": { "$value": "{ops.palette.navy.850}", "$description": "Brand-subtle surface (dark, F143)." }
       },
+      "switch": {
+        "track-off": { "$value": "{ops.palette.neutral.560}", "$description": "Switch off track (dark)." },
+        "track-off-hover": { "$value": "{ops.palette.neutral.540}", "$description": "Switch off track on hover (dark)." }
+      },
       "border": { "$value": "{ops.palette.neutral.700}", "$description": "Border (dark)." },
       "border-subtle": { "$value": "{ops.palette.neutral.800}", "$description": "Subtle border of cards, header and sidebar (dark)." },
       "sider": {

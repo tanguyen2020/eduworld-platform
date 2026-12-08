@@ -75,7 +75,11 @@ export function TranslationImportDialog(p: TranslationImportDialogProps) {
         {p.fileName && (
           <Flex gap="small" align="center">
             <Typography.Text>{p.fileName}</Typography.Text>
-            {p.uploadState === 'uploading' && <Spin size="small" aria-label={t('translations.import.uploading')} />}
+            {p.uploadState === 'uploading' && (
+              <span role="status" aria-label={t('translations.import.uploading')}>
+                <Spin size="small" />
+              </span>
+            )}
             <Typography.Text type={p.uploadState === 'error' ? 'danger' : 'secondary'}>{t(`translations.import.upload.${p.uploadState}`)}</Typography.Text>
           </Flex>
         )}

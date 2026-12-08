@@ -7,6 +7,7 @@
   --ew-antd-color-bg-layout: #F7F8FA;
   --ew-antd-color-border-secondary: #E3E7EE;
   --ew-antd-color-error: #DC2626;
+  --ew-antd-color-error-text: #B91C1C;
   --ew-antd-color-info: #2563EB;
   --ew-antd-color-link: #2563EB;
   --ew-antd-color-primary: #2A62F0;
@@ -37,6 +38,8 @@
   --ew-antd-components-menu-item-height: 40px;
   --ew-antd-components-statistic-content-font-size: 30px;
   --ew-antd-components-statistic-title-font-size: 14px;
+  --ew-antd-components-switch-color-text-quaternary: #6B7280;
+  --ew-antd-components-switch-color-text-tertiary: #4B5263;
   --ew-antd-components-tabs-ink-bar-color: #2A62F0;
   --ew-antd-components-tabs-item-selected-color: #2A62F0;
   --ew-antd-components-tag-color-error: #B91C1C;
@@ -106,6 +109,8 @@
   --ew-ops-color-sider-selected-bg: #FFFFFF;
   --ew-ops-color-sider-text-default: #DCE6FA;
   --ew-ops-color-sider-text-selected: #163A7A;
+  --ew-ops-color-switch-track-off: #6B7280;
+  --ew-ops-color-switch-track-off-hover: #4B5263;
   --ew-ops-color-text-accent: #2A62F0;
   --ew-ops-color-text-danger: #DC2626;
   --ew-ops-color-text-error: #B91C1C;
@@ -114,6 +119,7 @@
   --ew-ops-color-text-on-brand-subtle: #163A7A;
   --ew-ops-color-text-on-danger: #FFFFFF;
   --ew-ops-color-text-on-primary: #FFFFFF;
+  --ew-ops-color-text-on-switch: #FFFFFF;
   --ew-ops-color-text-primary: #1F2430;
   --ew-ops-color-text-secondary: #4B5263;
   --ew-ops-color-text-success: #166534;
@@ -134,6 +140,8 @@
   --ew-ops-mode-sider-selected-bg: #FFFFFF;
   --ew-ops-mode-sider-selected-text: #163A7A;
   --ew-ops-mode-sider-text: #DCE6FA;
+  --ew-ops-mode-switch-track-off: #6B7280;
+  --ew-ops-mode-switch-track-off-hover: #4B5263;
   --ew-ops-mode-text-accent: #2A62F0;
   --ew-ops-mode-text-base: #000000;
   --ew-ops-mode-text-danger: #DC2626;
@@ -181,6 +189,8 @@
   --ew-ops-palette-neutral-300: #D9D9D9;
   --ew-ops-palette-neutral-50: #FAFAFA;
   --ew-ops-palette-neutral-500: #A6A6A6;
+  --ew-ops-palette-neutral-540: #737373;
+  --ew-ops-palette-neutral-560: #666666;
   --ew-ops-palette-neutral-600: #595959;
   --ew-ops-palette-neutral-700: #424242;
   --ew-ops-palette-neutral-800: #303030;
@@ -190,6 +200,7 @@
   --ew-ops-palette-red-700: #B91C1C;
   --ew-ops-palette-slate-200: #E3E7EE;
   --ew-ops-palette-slate-50: #F7F8FA;
+  --ew-ops-palette-slate-500: #6B7280;
   --ew-ops-palette-slate-600: #4B5263;
   --ew-ops-palette-slate-900: #1F2430;
   --ew-ops-palette-status-error: #DC2626;
@@ -237,6 +248,7 @@
   --ew-antd-color-bg-base: #141414;
   --ew-antd-color-bg-layout: #000000;
   --ew-antd-color-border-secondary: #303030;
+  --ew-antd-color-error-text: #F87171;
   --ew-antd-color-link: #8AB4F8;
   --ew-antd-color-primary: #3567EB;
   --ew-antd-color-text: #E8E8E8;
@@ -258,6 +270,8 @@
   --ew-antd-components-menu-dark-item-selected-color: #FFFFFF;
   --ew-antd-components-menu-dark-popup-bg: #0E1C3A;
   --ew-antd-components-menu-dark-sub-menu-item-bg: #0E1C3A;
+  --ew-antd-components-switch-color-text-quaternary: #666666;
+  --ew-antd-components-switch-color-text-tertiary: #737373;
   --ew-antd-components-tabs-ink-bar-color: #8AB4F8;
   --ew-antd-components-tabs-item-selected-color: #8AB4F8;
   --ew-antd-components-tag-color-error: #F87171;
@@ -300,6 +314,8 @@
   --ew-ops-color-sider-selected-bg: #3567EB;
   --ew-ops-color-sider-text-default: #C9D6F2;
   --ew-ops-color-sider-text-selected: #FFFFFF;
+  --ew-ops-color-switch-track-off: #666666;
+  --ew-ops-color-switch-track-off-hover: #737373;
   --ew-ops-color-text-accent: #8AB4F8;
   --ew-ops-color-text-danger: #F87171;
   --ew-ops-color-text-error: #F87171;
@@ -326,6 +342,8 @@
   --ew-ops-mode-sider-selected-bg: #3567EB;
   --ew-ops-mode-sider-selected-text: #FFFFFF;
   --ew-ops-mode-sider-text: #C9D6F2;
+  --ew-ops-mode-switch-track-off: #666666;
+  --ew-ops-mode-switch-track-off-hover: #737373;
   --ew-ops-mode-text-accent: #8AB4F8;
   --ew-ops-mode-text-base: #FFFFFF;
   --ew-ops-mode-text-danger: #F87171;

@@ -5,6 +5,7 @@
 // Backend = MOCK (challenges-mock.ts).
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { PAGE_LOAD } from '../../../../test/portal-harness';
 import { accountWith, SCHOOL_PERMS } from '../../../../test/school-lms-mock';
 import { AUDIENCE, CH_IDS, confirmedEntries, ENTRY, generatedNodes, NODE, renderChallenges, stopPortals, TENANTS } from './challenges-mock';
 
@@ -144,6 +145,9 @@ describe('Chi tiết giải trường (F108-AC-15)', () => {
 
   it('cancel tournament → cancelTournament with reason; cancel a timed-quiz challenge → cancelChallenge with reason', async () => {
     const { backend } = await renderChallenges(DETAIL);
+    // the lazy page (and, first in a file, its Ant Design styles) can take > 30 s on a loaded CPU: wait for the page
+    // signal with PAGE_LOAD (a slow ByRole poll alone timed out on the page skeleton), then query the button
+    expect(await screen.findByTestId('tournament-status', {}, PAGE_LOAD)).toHaveTextContent('Nháp');
     fireEvent.click(await screen.findByRole('button', { name: 'Hủy giải' }));
     const dialog = await screen.findByRole('dialog', { name: 'Hủy giải đấu' });
     fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Trùng lịch kiểm tra' } });
@@ -154,7 +158,7 @@ describe('Chi tiết giải trường (F108-AC-15)', () => {
     cleanup();
 
     const r2 = await renderChallenges(`/school-lms/challenges/${CH_IDS.challengeQuiz}`);
-    expect(await screen.findByTestId('challenge-detail')).toBeInTheDocument();
+    expect(await screen.findByTestId('challenge-detail', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(screen.queryByTestId('tournament-panel')).toBeNull();
     click('Hủy thử thách');
     const d2 = await screen.findByRole('dialog', { name: 'Hủy thử thách' });

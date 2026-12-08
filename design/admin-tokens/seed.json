@@ -32,6 +32,14 @@
           "$value": "#A6A6A6",
           "$description": "Secondary text (dark)."
         },
+        "540": {
+          "$value": "#737373",
+          "$description": "Switch off track on hover (dark): white text 4.7:1."
+        },
+        "560": {
+          "$value": "#666666",
+          "$description": "Switch off track (dark): white text 5.7:1, 3.2:1 against the dark container."
+        },
         "600": {
           "$value": "#595959",
           "$description": "Secondary text (light)."
@@ -148,6 +156,10 @@
         "200": {
           "$value": "#E3E7EE",
           "$description": "Subtle border of cards, header and sidebar (light)."
+        },
+        "500": {
+          "$value": "#6B7280",
+          "$description": "Switch off track (light): white text 4.8:1, 4.8:1 against the white container."
         },
         "600": {
           "$value": "#4B5263",
@@ -456,6 +468,11 @@
       "$value": "{ops.color.text.secondary}",
       "$description": "Typography type=\"secondary\" and descriptions kept at AA contrast."
     },
+    "colorErrorText": {
+      "$type": "color",
+      "$value": "{ops.color.text.error}",
+      "$description": "Error text (Typography type=\"danger\", upload and field errors), exact map token: darkAlgorithm derives #BE2323 from the status red, 2.4:1 on the dark card (axe, a11yfix 2026-12-08)."
+    },
     "colorTextPlaceholder": {
       "$type": "color",
       "$value": "{ops.color.text.secondary}",
@@ -643,6 +660,18 @@
           "$type": "color",
           "$value": "{ops.color.text.on-danger}",
           "$description": "Text of the solid danger button on the danger fill."
+        }
+      },
+      "Switch": {
+        "colorTextQuaternary": {
+          "$type": "color",
+          "$value": "{ops.color.switch.track-off}",
+          "$description": "Off track of the Switch, exact (component override): the derived 25% text base is 1.9:1 under the white switch text in light mode."
+        },
+        "colorTextTertiary": {
+          "$type": "color",
+          "$value": "{ops.color.switch.track-off-hover}",
+          "$description": "Off track of the Switch on hover, exact: the global tertiary text (light grey in dark mode) would put white text below AA."
         }
       },
       "Tag": {

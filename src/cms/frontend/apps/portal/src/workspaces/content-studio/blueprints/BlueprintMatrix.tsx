@@ -1,7 +1,10 @@
 // BlueprintMatrix (F054-AC-22, ADMIN_PORTAL §3.2, EXAM_ENGINE §3): the "LO × độ khó" matrix of an assessment
-// blueprint section — rows = LOs, columns = difficulty levels with the points of one question, cells = number of
+// blueprint section — rows = LOs, columns = difficulty levels, summary row = points of one question, cells = number of
 // questions; row / column / grand totals and the check against `total_points`; each cell shows the pool of its rule
 // (available / required) and is highlighted when the pool is insufficient (QUESTION_POOL_INSUFFICIENT, pool stats).
+// The points of one question per difficulty sit in the summary row, not in the column titles: rc-table copies the
+// titles into its aria-hidden measure row (horizontal scroll), so an input there is focusable inside aria-hidden (axe
+// aria-hidden-focus).
 import { DeleteOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, InputNumber, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -37,21 +40,7 @@ export function BlueprintMatrix({ matrix, onChange, objectiveLabels, objectiveOp
     { key: 'lo', title: t('content_studio.blueprint.lo'), render: (_, r) => <Typography.Text>{objectiveLabels.get(r.lo) ?? r.lo}</Typography.Text>, fixed: 'left' },
     ...matrix.difficulties.map((d) => ({
       key: `d${d}`,
-      title: (
-        <Flex vertical gap="small">
-          <Typography.Text strong>{t('content_studio.blueprint.difficulty', { d })}</Typography.Text>
-          <InputNumber
-            size="small"
-            aria-label={t('content_studio.blueprint.pointsOf', { d })}
-            addonAfter={t('content_studio.blueprint.pointsUnit')}
-            min={0.25}
-            step={0.25}
-            disabled={readOnly}
-            value={matrix.points[d]}
-            onChange={(v) => onChange({ ...matrix, points: { ...matrix.points, [d]: v ?? 1 } })}
-          />
-        </Flex>
-      ),
+      title: t('content_studio.blueprint.difficulty', { d }),
       render: (_: unknown, r: Row) => {
         const k = cellKey(r.lo, d);
         const pool = pools[k];
@@ -109,7 +98,37 @@ export function BlueprintMatrix({ matrix, onChange, objectiveLabels, objectiveOp
           style={{ minWidth: 280 }}
         />
       </Flex>
-      <Table<Row> size="small" rowKey="lo" columns={columns} dataSource={matrix.objectives.map((lo) => ({ lo }))} pagination={false} scroll={{ x: true }} locale={{ emptyText: t('content_studio.blueprint.noLo') }} />
+      <Table<Row>
+        size="small"
+        rowKey="lo"
+        columns={columns}
+        dataSource={matrix.objectives.map((lo) => ({ lo }))}
+        pagination={false}
+        scroll={{ x: true }}
+        locale={{ emptyText: t('content_studio.blueprint.noLo') }}
+        summary={() => (
+          <Table.Summary.Row>
+            <Table.Summary.Cell index={0}>
+              <Typography.Text strong>{t('content_studio.blueprint.pointsRow')}</Typography.Text>
+            </Table.Summary.Cell>
+            {matrix.difficulties.map((d, i) => (
+              <Table.Summary.Cell key={d} index={i + 1}>
+                <InputNumber
+                  size="small"
+                  aria-label={t('content_studio.blueprint.pointsOf', { d })}
+                  addonAfter={t('content_studio.blueprint.pointsUnit')}
+                  min={0.25}
+                  step={0.25}
+                  disabled={readOnly}
+                  value={matrix.points[d]}
+                  onChange={(v) => onChange({ ...matrix, points: { ...matrix.points, [d]: v ?? 1 } })}
+                />
+              </Table.Summary.Cell>
+            ))}
+            <Table.Summary.Cell index={matrix.difficulties.length + 1} colSpan={readOnly ? 1 : 2} />
+          </Table.Summary.Row>
+        )}
+      />
       <Typography.Text data-testid="blueprint-totals">{t('content_studio.blueprint.totals', { questions, points, target: targetPoints ?? '—' })}</Typography.Text>
       {mismatch && <Alert type="error" showIcon message={t('content_studio.blueprint.pointsMismatch', { points, target: targetPoints })} />}
       {rules.length > BP_LIMITS.rules && <Alert type="error" showIcon message={t('content_studio.validation.maxItems', { limit: BP_LIMITS.rules })} />}
