@@ -153,7 +153,7 @@ func TestApplyTenantAssignmentsRefusesAssignment(t *testing.T) {
 	// an assignable.
 	reg, err := port.NewRegistry(append([]port.ResourceHandler{
 		command.CurriculumResource{Store: write.CurriculumRepo{}, Trash: write.CurriculumTrash{}},
-		command.QuestionResource{Store: write.QuestionRepo{}}}, command.DocResources(write.DocRepo{}, write.QuestionRepo{})...)...)
+		command.QuestionResource{Store: write.QuestionRepo{}, Curricula: write.CurriculumRepo{}}}, command.DocResources(write.DocRepo{}, write.QuestionRepo{}, write.CurriculumRepo{})...)...)
 	if err != nil {
 		t.Fatal(err)
 	}

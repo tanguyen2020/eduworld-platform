@@ -62,6 +62,15 @@ func TestPlatformAdminClonePreview(t *testing.T) {
 		t.Fatalf("tenant_settings: %d %s", r.status, r.raw)
 	}
 
+	// F045 T067 (OQ F030): activity is clonable, so its preview reaches module learning (no longer 422).
+	calls = p.learn.previewCalls
+	act := p.learn.add(&ta, "cp-act", false)
+	if r = preview(map[string]any{"source_tenant_id": a.tenant, "target_tenant_id": b.tenant, "resource_type": "activity",
+		"resource_ids": []string{act.String()}}, sa, nil); r.status != 200 || r.body["resource_type"] != "activity" ||
+		r.body["conflict_count"] != float64(0) || p.learn.previewCalls != calls+1 {
+		t.Fatalf("activity: %d %s", r.status, r.raw)
+	}
+
 	// The checks of createTenantClone → 422, before the facade.
 	calls = p.learn.previewCalls
 	for name, bad := range map[string]map[string]any{

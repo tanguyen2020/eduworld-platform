@@ -595,6 +595,9 @@ func (h Questions) DeleteQuestion(ctx context.Context, in DeleteQuestionInput) (
 // (question + latest version as a draft of the target tenant; never attempts, R22).
 type QuestionResource struct {
 	Store write.QuestionStore
+	// Curricula resolves the curriculum references of a version for the clone preview (F045 T066); Clone never reads
+	// it (the copied version keeps its curriculum references as they are).
+	Curricula write.CurriculumStore
 }
 
 var _ port.ResourceHandler = QuestionResource{}

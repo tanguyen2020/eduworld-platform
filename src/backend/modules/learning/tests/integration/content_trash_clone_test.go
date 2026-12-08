@@ -24,8 +24,8 @@ import (
 // docFacade wires the learning facade (trash, restore, clone) with the real handlers of F022 and F024.
 func (c *curEnv) docFacade(t *testing.T) facade.Facade {
 	t.Helper()
-	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.QuestionResource{Store: write.QuestionRepo{}}},
-		command.DocResources(write.DocRepo{}, write.QuestionRepo{})...)...)
+	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.QuestionResource{Store: write.QuestionRepo{}, Curricula: write.CurriculumRepo{}}},
+		command.DocResources(write.DocRepo{}, write.QuestionRepo{}, write.CurriculumRepo{})...)...)
 	if err != nil {
 		t.Fatal(err)
 	}

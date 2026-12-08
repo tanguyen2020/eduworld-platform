@@ -176,7 +176,7 @@ func newCurEnv(ctx context.Context, t *testing.T, opts ...envOpt) *curEnv {
 	}
 	codec, _ := page.NewCodec([]byte(strings.Repeat("k", 32)))
 	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.CurriculumResource{Store: write.CurriculumRepo{}, Trash: write.CurriculumTrash{}},
-		command.QuestionResource{Store: write.QuestionRepo{}}}, command.DocResources(write.DocRepo{}, write.QuestionRepo{})...)...)
+		command.QuestionResource{Store: write.QuestionRepo{}, Curricula: write.CurriculumRepo{}}}, command.DocResources(write.DocRepo{}, write.QuestionRepo{}, write.CurriculumRepo{})...)...)
 	if err != nil {
 		t.Fatal(err)
 	}

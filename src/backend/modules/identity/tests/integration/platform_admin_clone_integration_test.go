@@ -111,6 +111,21 @@ func TestPlatformAdminClone(t *testing.T) {
 	}
 	authztest.Cover(t, "createTenantClone", authztest.CrossTenant, authztest.RoleDenied)
 
+	// F045 T067 (OQ F030, F030 Clarifications: activity cloned like a question set): an activity clone job is accepted
+	// (202, no longer 422) and its learning step runs with resource_type activity.
+	act := p.learn.add(&ta, "c-act", false)
+	r = clone(newKey(), map[string]any{"source_tenant_id": a.tenant, "target_tenant_id": b.tenant, "resource_type": "activity",
+		"resource_ids": []string{act.String()}}, sa)
+	if r.status != 202 || r.body["resource_type"] != "activity" {
+		t.Fatalf("activity clone: %d %s", r.status, r.raw)
+	}
+	actJob := r.body["job_id"].(string)
+	p.runSagas(ctx, t)
+	if r = p.do(t, "GET", "/admin/tenant-clones/"+actJob, sa, nil, nil); r.status != 200 || r.body["status"] != "succeeded" ||
+		r.body["cloned_count"] != float64(1) {
+		t.Fatalf("activity job: %d %s", r.status, r.raw)
+	}
+
 	// AC-17: a step failing past the retries of the engine → job failed with the error of the step.
 	p.learn.failClone = 10
 	r = clone(newKey(), map[string]any{"source_tenant_id": a.tenant, "target_tenant_id": b.tenant, "resource_type": "question",

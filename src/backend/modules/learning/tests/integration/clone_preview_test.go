@@ -37,13 +37,16 @@ func previewClone(ctx context.Context, f facade.Facade, source, target uuid.UUID
 // question set of tenant A to tenant B says what executeTenantCloneStep does — the set and its tenant question cloned,
 // the platform question assigned to B kept, the platform question assigned to A only a conflict platform_not_assigned —
 // and a set that is not of the source tenant (a platform set) is not_in_source_tenant. It reads under tenancy.Bypass(tenant_clone) (audit
-// cross_tenant.accessed) and writes nothing in the content tables; a tenant user is refused.
+// cross_tenant.accessed) and writes nothing in the content tables; a tenant user is refused. F045 T066: the curricula
+// the copies keep (platform not assigned to B, assigned to B, owned by A) are curriculum nodes with their action.
 func TestClonePreview(t *testing.T) {
 	ctx := context.Background()
 	c := newCurEnv(ctx, t)
 	qc := c.qbSetup(ctx, t)
-	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.QuestionResource{Store: write.QuestionRepo{}}},
-		command.DocResources(write.DocRepo{}, write.QuestionRepo{})...)...)
+	// The registry of module.go: the curriculum handler classifies the curriculum nodes (F045 T066).
+	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.CurriculumResource{Store: write.CurriculumRepo{}, Trash: write.CurriculumTrash{}},
+		command.QuestionResource{Store: write.QuestionRepo{}, Curricula: write.CurriculumRepo{}}},
+		command.DocResources(write.DocRepo{}, write.QuestionRepo{}, write.CurriculumRepo{})...)...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,25 +69,35 @@ func TestClonePreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	type node struct{ rt, id, action, reason string }
-	var got []node
-	for _, n := range res.Nodes {
-		r := ""
-		if n.ReasonCode != nil {
-			r = string(*n.ReasonCode)
+	check := func(name string, res learningapi.PreviewTenantDataClone200JSONResponse, want []node) {
+		t.Helper()
+		var got []node
+		for _, n := range res.Nodes {
+			r := ""
+			if n.ReasonCode != nil {
+				r = string(*n.ReasonCode)
+			}
+			got = append(got, node{string(n.ResourceType), n.ResourceId.String(), string(n.Action), r})
 		}
-		got = append(got, node{string(n.ResourceType), n.ResourceId.String(), string(n.Action), r})
-	}
-	want := []node{{"question_set", set, "clone", ""}, {"question_set", platformSet, "conflict", "not_in_source_tenant"},
-		{"question", aq, "clone", ""}, {"question", onlyA, "conflict", "platform_not_assigned"}, {"question", both, "keep_reference", ""}}
-	if len(got) != len(want) {
-		t.Fatalf("nodes %+v", got)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("node %d = %+v, want %+v", i, got[i], want[i])
+		if len(got) != len(want) {
+			t.Fatalf("%s: nodes %+v, want %+v", name, got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("%s: node %d = %+v, want %+v", name, i, got[i], want[i])
+			}
 		}
 	}
-	if len(res.Edges) != 3 || res.Edges[0].FromId.String() != set || res.Edges[0].ToId.String() != aq || res.Truncated {
+	// F045 T066: the platform curriculum of the set and of its tenant question (qc, assigned to tenant A only) is one
+	// curriculum node, a conflict platform_not_assigned — the copies would keep a reference tenant B cannot read.
+	check("question set", res, []node{{"question_set", set, "clone", ""}, {"question_set", platformSet, "conflict", "not_in_source_tenant"},
+		{"question", aq, "clone", ""}, {"question", onlyA, "conflict", "platform_not_assigned"}, {"question", both, "keep_reference", ""},
+		{"curriculum", qc.cur, "conflict", "platform_not_assigned"}})
+	edge := func(i int, from, to string) bool {
+		return res.Edges[i].FromId.String() == from && res.Edges[i].ToId.String() == to
+	}
+	if len(res.Edges) != 5 || !edge(0, set, aq) || !edge(3, set, qc.cur) || !edge(4, aq, qc.cur) ||
+		res.Edges[4].ToResourceType != "curriculum" || res.Truncated {
 		t.Fatalf("edges %+v", res.Edges)
 	}
 	// Read-only: nothing written in the content tables; the bypass is audited.
@@ -99,4 +112,21 @@ func TestClonePreview(t *testing.T) {
 	if _, err := previewClone(editorA, f, c.tenantA, c.tenantB, "question_set", uuid.MustParse(set)); err == nil {
 		t.Fatal("a tenant user previewed a clone")
 	}
+
+	// F045 T066: once the platform curriculum is assigned to tenant B, the reference is kept.
+	c.assign(ctx, t, qc.cur, c.tenantB)
+	if res, err = previewClone(sa, f, c.tenantA, c.tenantB, "question", uuid.MustParse(aq)); err != nil {
+		t.Fatal(err)
+	}
+	check("assigned curriculum", res, []node{{"question", aq, "clone", ""}, {"curriculum", qc.cur, "keep_reference", ""}})
+	// F045 T066: a curriculum of tenant A (version, topic, LO of the question) is kept as it is by the clone step — a
+	// reference to the source tenant that tenant B cannot read: conflict source_tenant_reference.
+	curA, verA := c.curriculum(t, qlcmA, "CLONE_PREVIEW_A")
+	topicA := c.topic(t, qlcmA, verA, qc.subject, "CP.G3.T01", 3, "")
+	loA := must(t, c.objective(t, qlcmA, topicA, "MATH.G3.NUM.ADD", nil), http.StatusCreated, "LO A").str("objective_id")
+	qT, _ := c.question(t, qlcmA, qbCurriculum{subject: qc.subject, cur: curA, version: verA, topic: topicA, lo: loA}, nil)
+	if res, err = previewClone(sa, f, c.tenantA, c.tenantB, "question", uuid.MustParse(qT)); err != nil {
+		t.Fatal(err)
+	}
+	check("tenant curriculum", res, []node{{"question", qT, "clone", ""}, {"curriculum", curA, "conflict", "source_tenant_reference"}})
 }

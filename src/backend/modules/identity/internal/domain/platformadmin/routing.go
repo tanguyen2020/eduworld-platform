@@ -48,6 +48,7 @@ var owners = map[string]string{
 // cloneAllowlist are the types a clone job may copy (data-model §3): configuration and content only, never
 // student data (AGENTS R22).
 var cloneAllowlist = []string{"curriculum", "lesson", "learning_material", "question", "question_set", "assessment_blueprint", "media",
+	"activity", // OQ F030 (F030 Clarifications): cloned like a question set by module learning (F030 T055, F045 T067)
 	"assignment", "challenge_template", "school_settings", "tenant_settings"}
 
 // Owner returns the module owning rt.

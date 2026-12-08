@@ -24,17 +24,20 @@ type DocResource struct {
 	Type      contentmodel.ContentType
 	Store     write.DocStore
 	Questions QuestionResource // question sets: the cloner of referenced tenant questions
+	// Curricula resolves the curriculum references of a version for the clone preview (F045 T066); Clone never reads
+	// it (the copied version keeps its curriculum references as they are).
+	Curricula write.CurriculumStore
 }
 
 var _ port.ResourceHandler = DocResource{}
 
 // DocResources returns the handlers of the four F024 types and of activity (OQ F030 owner 2026-11-20: assigned,
-// cloned and trashed like a question set).
-func DocResources(store write.DocStore, questions write.QuestionStore) []port.ResourceHandler {
+// cloned and trashed like a question set); curricula resolves the curriculum references the clone preview lists.
+func DocResources(store write.DocStore, questions write.QuestionStore, curricula write.CurriculumStore) []port.ResourceHandler {
 	types := append(slices.Clone(DocTypes), contentmodel.TypeActivity)
 	out := make([]port.ResourceHandler, len(types))
 	for i, t := range types {
-		out[i] = DocResource{Type: t, Store: store, Questions: QuestionResource{Store: questions}}
+		out[i] = DocResource{Type: t, Store: store, Questions: QuestionResource{Store: questions, Curricula: curricula}, Curricula: curricula}
 	}
 	return out
 }
@@ -249,7 +252,7 @@ func (r DocResource) cloneActivityRefs(ctx context.Context, in port.CloneInput, 
 		if !set.Owner.Platform() {
 			newSet, ok := in.IDMap[setID]
 			if !ok {
-				sets := DocResource{Type: contentmodel.TypeQuestionSet, Store: r.Store, Questions: r.Questions}
+				sets := DocResource{Type: contentmodel.TypeQuestionSet, Store: r.Store, Questions: r.Questions, Curricula: r.Curricula}
 				if newSet, err = sets.Clone(ctx, port.CloneInput{JobID: in.JobID, SourceID: setID, SourceTenant: in.SourceTenant,
 					TargetTenant: in.TargetTenant, Actor: in.Actor, At: in.At, IDMap: in.IDMap}); err != nil {
 					return err

@@ -59,13 +59,18 @@ func TestRoutingLearningMaterial(t *testing.T) {
 	}
 }
 
-// activity (F030, OQ F030) is learning content: routed to learning for the trash and assignments.
+// activity (F030, OQ F030) is learning content: routed to learning for the trash, assignments and clone (F030
+// Clarifications: "gán/clone/Thùng rác như question_set"; F045 T067 [Confirmed — owner "chốt hết", 2026-12-08]).
 func TestRoutingActivity(t *testing.T) {
 	if m, err := platformadmin.Owner("activity"); err != nil || m != platformadmin.ModuleLearning {
 		t.Fatalf("owner = %q %v", m, err)
 	}
-	if !platformadmin.Assignable("activity") || !platformadmin.RestorableThroughTrash("activity") {
-		t.Fatal("activity: assignable/restorable")
+	if !platformadmin.Assignable("activity") || !platformadmin.RestorableThroughTrash("activity") || !platformadmin.Clonable("activity") {
+		t.Fatal("activity: assignable/restorable/clonable")
+	}
+	steps, err := platformadmin.PlanClone(uuid.New(), uuid.New(), "activity", []uuid.UUID{uuid.New()})
+	if err != nil || len(steps) != 1 || steps[0].Module != platformadmin.ModuleLearning || steps[0].ResourceType != "activity" || !steps[0].Root {
+		t.Fatalf("plan: %+v %v", steps, err)
 	}
 }
 
@@ -83,14 +88,15 @@ func TestRoutingBoss(t *testing.T) {
 }
 
 // F146-AC-08 (regression): the five platform data types the "Dữ liệu tenant" picker gains in F146 are routed to their
-// owner module and assignable; the clone allowlist is unchanged (only learning_material, AGENTS R22).
+// owner module and assignable; F146 left the clone allowlist unchanged (learning_material only, AGENTS R22) — F045 T067
+// later added activity (OQ F030), the other three stay out of it.
 func TestRoutingTenantDataTypes(t *testing.T) {
 	cases := []struct {
 		rt, owner string
 		clonable  bool
 	}{
 		{"learning_material", platformadmin.ModuleLearning, true},
-		{"activity", platformadmin.ModuleLearning, false},
+		{"activity", platformadmin.ModuleLearning, true}, // F045 T067 (after F146): clonable like question_set
 		{"shop_item", platformadmin.ModuleGame, false},
 		{"event_template", platformadmin.ModuleGame, false},
 		{"sticker_pack", platformadmin.ModuleChat, false},

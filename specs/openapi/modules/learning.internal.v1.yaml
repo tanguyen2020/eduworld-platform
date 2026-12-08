@@ -306,7 +306,10 @@ paths:
         bước 3): bản ghi của tenant nguồn mà bước clone sao theo (câu hỏi của tenant trong bộ câu hỏi/hoạt động, bộ câu hỏi của
         tenant trong hoạt động) → `clone`; tham chiếu bản sao giữ nguyên tới dữ liệu platform đã gán cho tenant đích →
         `keep_reference`; tham chiếu tenant đích không đọc được (dữ liệu tenant nguồn được giữ nguyên tham chiếu, dữ liệu platform
-        chưa gán cho tenant đích, bản ghi đã mất) hoặc gốc không thuộc tenant nguồn → `conflict` có `reason_code`. Đọc qua
+        chưa gán cho tenant đích, bản ghi đã mất) hoặc gốc không thuộc tenant nguồn → `conflict` có `reason_code`. Tham chiếu
+        curriculum (F045 T066: `curriculum_version_id`, topic, LO của version; LO/topic trong quy tắc chọn câu của bộ câu hỏi,
+        hoạt động, blueprint; LO của khối ví dụ mẫu) là một nút `resource_type = curriculum` cho mỗi curriculum
+        (`resource_id = curriculum_id`) — bước clone giữ nguyên tham chiếu, không sao theo. Đọc qua
         `tenancy.Bypass(tenant_clone)` (audit `cross_tenant.accessed`, mode read); không ghi, không phát event, không dùng
         `Idempotency-Key`. Không bao giờ đọc dữ liệu học sinh (R22). Chỉ Principal platform có `platform.tenant_data.clone`.
       x-allowed-callers: [identity]

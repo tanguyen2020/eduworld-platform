@@ -29,8 +29,8 @@ func TestActivityResourcePlatformOps(t *testing.T) {
 	c := newCurEnv(ctx, t)
 	qc := c.qbSetup(ctx, t)
 	f := c.docFacade(t)
-	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.QuestionResource{Store: write.QuestionRepo{}}},
-		command.DocResources(write.DocRepo{}, write.QuestionRepo{})...)...)
+	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.QuestionResource{Store: write.QuestionRepo{}, Curricula: write.CurriculumRepo{}}},
+		command.DocResources(write.DocRepo{}, write.QuestionRepo{}, write.CurriculumRepo{})...)...)
 	if err != nil {
 		t.Fatal(err)
 	}

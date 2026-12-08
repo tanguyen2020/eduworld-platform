@@ -156,7 +156,7 @@ func sessionOfCohort(t *testing.T, w resp, school uuid.UUID) string {
 func (c *curEnv) realRegistry(t *testing.T) *port.Registry {
 	t.Helper()
 	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.CurriculumResource{Store: write.CurriculumRepo{}, Trash: write.CurriculumTrash{}},
-		command.QuestionResource{Store: write.QuestionRepo{}}}, command.DocResources(write.DocRepo{}, write.QuestionRepo{})...)...)
+		command.QuestionResource{Store: write.QuestionRepo{}, Curricula: write.CurriculumRepo{}}}, command.DocResources(write.DocRepo{}, write.QuestionRepo{}, write.CurriculumRepo{})...)...)
 	if err == nil {
 		err = reg.RegisterAssignable(command.MediaResource{Store: write.MediaRepo{}})
 	}
