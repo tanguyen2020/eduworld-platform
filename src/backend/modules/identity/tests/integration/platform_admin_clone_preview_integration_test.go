@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -84,6 +85,14 @@ func TestPlatformAdminClonePreview(t *testing.T) {
 		if r = preview(bad, sa, nil); r.status != 422 || r.body["code"] != "VALIDATION_FAILED" {
 			t.Fatalf("%s: %d %s", name, r.status, r.raw)
 		}
+	}
+	// F045 T065 [Confirmed — owner "chốt hết", 2026-12-08]: competition has no clone step → challenge_template is 422 on
+	// resource_type (like createTenantClone), no longer 503.
+	r = preview(map[string]any{"source_tenant_id": a.tenant, "target_tenant_id": b.tenant, "resource_type": "challenge_template",
+		"resource_ids": []string{uuid.NewString()}}, sa, nil)
+	wantField422(t, "challenge_template preview", r)
+	if msg, _ := r.body["errors"].([]any)[0].(map[string]any)["message"].(string); !strings.Contains(msg, "cannot be cloned yet") {
+		t.Fatalf("challenge_template preview message: %s", r.raw)
 	}
 	if p.learn.previewCalls != calls {
 		t.Fatal("an invalid preview reached the facade")

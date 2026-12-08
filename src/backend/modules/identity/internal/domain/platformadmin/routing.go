@@ -49,7 +49,14 @@ var owners = map[string]string{
 // student data (AGENTS R22).
 var cloneAllowlist = []string{"curriculum", "lesson", "learning_material", "question", "question_set", "assessment_blueprint", "media",
 	"activity", // OQ F030 (F030 Clarifications): cloned like a question set by module learning (F030 T055, F045 T067)
-	"assignment", "challenge_template", "school_settings", "tenant_settings"}
+	"assignment", "school_settings", "tenant_settings"}
+
+// cloneDeferred are types of the clone contract whose owner module has no clone step yet: a clone job or a preview of
+// them is refused up front (422) instead of being accepted and failing in the module step (503). challenge_template
+// (competition): every template is platform configuration (competition.game_configs, no tenant-owned template) and
+// module competition does not implement executeTenantCloneStep; it stays assignable (F045 T065,
+// [Confirmed — owner "chốt hết", 2026-12-08]). Move a type back to cloneAllowlist when its owner clones it.
+var cloneDeferred = []string{"challenge_template"}
 
 // Owner returns the module owning rt.
 func Owner(rt string) (string, error) {
@@ -74,6 +81,9 @@ func Assignable(rt string) bool {
 
 // Clonable reports whether rt is in the clone allowlist.
 func Clonable(rt string) bool { return slices.Contains(cloneAllowlist, rt) }
+
+// CloneDeferred reports whether rt is a clone type whose owner module has no clone step yet (never Clonable).
+func CloneDeferred(rt string) bool { return slices.Contains(cloneDeferred, rt) }
 
 // RestorableThroughTrash reports whether a trash item of rt can be restored from the trash: a merged account
 // never is (its identities moved to the target account); a cleaned-up student is, through the F016 saga.

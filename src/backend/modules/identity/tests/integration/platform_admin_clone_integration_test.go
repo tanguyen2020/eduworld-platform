@@ -94,6 +94,14 @@ func TestPlatformAdminClone(t *testing.T) {
 			t.Fatalf("%s: %d %s", name, r.status, r.raw)
 		}
 	}
+	// F045 T065 [Confirmed — owner "chốt hết", 2026-12-08]: module competition has no clone step, so a challenge_template
+	// job is refused up front (422 on resource_type) instead of 202 then a competition step failing with 503.
+	r = clone(newKey(), map[string]any{"source_tenant_id": a.tenant, "target_tenant_id": b.tenant, "resource_type": "challenge_template",
+		"resource_ids": []string{uuid.NewString()}}, sa)
+	wantField422(t, "challenge_template clone", r)
+	if msg, _ := r.body["errors"].([]any)[0].(map[string]any)["message"].(string); !strings.Contains(msg, "cannot be cloned yet") {
+		t.Fatalf("challenge_template clone message: %s", r.raw)
+	}
 	if count(ctx, t, e.platform, `SELECT count(*) FROM platform.tenant_clone_jobs`) != jobs {
 		t.Fatal("an invalid request created a job")
 	}

@@ -205,3 +205,80 @@ func TestCloneDependenciesCurriculumErrors(t *testing.T) {
 		t.Fatalf("no reference: %+v %v", deps, err)
 	}
 }
+
+// weDocs is a TEST double (R17) of write.DocStore for worked_example_ref: the type of each content item; an unknown id
+// is 404 NOT_FOUND, the fail id a database error.
+type weDocs struct {
+	write.DocStore
+	items map[uuid.UUID]contentmodel.ContentType
+	fail  uuid.UUID
+	calls int
+}
+
+func (d *weDocs) Doc(_ context.Context, t contentmodel.ContentType, id uuid.UUID) (dto.Doc, error) {
+	d.calls++
+	if id == d.fail {
+		return dto.Doc{}, errors.New("database down")
+	}
+	if typ, ok := d.items[id]; ok && typ == t {
+		return dto.Doc{Type: t, ID: id}, nil
+	}
+	return dto.Doc{}, problem.New(problem.NotFound, "not found")
+}
+
+// F045 worked_example_ref [Confirmed — owner "chốt hết", 2026-12-08]: Clone keeps the worked_example_ref of a question as
+// it is, so the lister names its content item, typed as the item is (lesson or learning material), never followed, before
+// the curricula and the media; an item that is neither keeps resource_type lesson (the preview reports it not found); no
+// reference or a malformed one lists nothing; a lister without its doc store, or a store that fails, is an error — never
+// a graph that silently misses the reference.
+func TestCloneDependenciesWorkedExampleRef(t *testing.T) {
+	lessonID, materialID, goneID, failID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	docs := &weDocs{items: map[uuid.UUID]contentmodel.ContentType{lessonID: contentmodel.TypeLesson, materialID: contentmodel.TypeLearningMaterial},
+		fail: failID}
+	media := uuid.New()
+	questions := depQuestions{latest: map[uuid.UUID]dto.QuestionVersion{}}
+	question := func(ref any) uuid.UUID {
+		q := uuid.New()
+		v := dto.QuestionVersion{ID: uuid.New(), QuestionID: q, MediaRefs: []uuid.UUID{media}}
+		if ref != nil {
+			v.WorkedExampleRef = mustJSON(t, ref)
+		}
+		questions.latest[q] = v
+		return q
+	}
+	ref := func(id uuid.UUID) map[string]any { return map[string]any{"content_item_id": id, "block_id": "we_1"} }
+	qr := QuestionResource{Store: questions, Curricula: &depCurricula{}, Docs: docs}
+	mediaDep := port.CloneDependency{ResourceType: contentmodel.ResourceMedia, ID: media}
+	for name, c := range map[string]struct {
+		q    uuid.UUID
+		want []port.CloneDependency
+	}{
+		"lesson":            {question(ref(lessonID)), []port.CloneDependency{{ResourceType: contentmodel.ResourceLesson, ID: lessonID}, mediaDep}},
+		"learning material": {question(ref(materialID)), []port.CloneDependency{{ResourceType: contentmodel.ResourceLearningMaterial, ID: materialID}, mediaDep}},
+		"gone":              {question(ref(goneID)), []port.CloneDependency{{ResourceType: contentmodel.ResourceLesson, ID: goneID}, mediaDep}},
+		"no reference":      {question(nil), []port.CloneDependency{mediaDep}},
+		"null":              {question(json.RawMessage("null")), []port.CloneDependency{mediaDep}},
+		"malformed":         {question(map[string]any{"block_id": "we_1"}), []port.CloneDependency{mediaDep}},
+	} {
+		got, err := qr.CloneDependencies(context.Background(), c.q)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		sameDeps(t, name, got, c.want)
+	}
+
+	// Errors: no doc store with a reference, a failing store.
+	withRef := question(ref(lessonID))
+	if _, err := (QuestionResource{Store: questions, Curricula: &depCurricula{}}).CloneDependencies(context.Background(), withRef); !errors.Is(err, errDocsNotWired) {
+		t.Fatalf("not wired: %v", err)
+	}
+	if _, err := qr.CloneDependencies(context.Background(), question(ref(failID))); err == nil || errors.Is(err, errDocsNotWired) {
+		t.Fatalf("store error: %v", err)
+	}
+	// No reference → no doc store needed.
+	calls := docs.calls
+	if _, err := (QuestionResource{Store: questions, Curricula: &depCurricula{}}).CloneDependencies(context.Background(), question(nil)); err != nil ||
+		docs.calls != calls {
+		t.Fatalf("no reference: %v", err)
+	}
+}

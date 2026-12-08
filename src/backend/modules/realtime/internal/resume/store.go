@@ -1,7 +1,8 @@
 // Package resume keeps the resume buffer of a logical connection and the results of processed commands in Valkey
 // (F090 US2, research R3), so a client resumes on any node (no sticky session, NFR-SCAL-003):
 //   - ew:gateway:rt:resume:<sha256(token)>       LIST "<seq>|<server envelope>" of non-droppable messages (≤ max)
-//   - ew:gateway:rt:resume:<sha256(token)>:meta  HASH {user_id, game_session_id, last_seq, trimmed_seq, subs}
+//   - ew:gateway:rt:resume:<sha256(token)>:meta  HASH {user_id, game_session_id, last_seq, trimmed_seq, subs,
+//     chat_auto}
 //   - ew:gateway:rt:cmd:<user_id>:<cmd_id>        STRING result of system.command.acked/failed (or "pending")
 //
 // Every key lives resume_window. The token is stored hashed; the buffer holds server envelopes only (ids, no PII).
@@ -39,6 +40,9 @@ type Meta struct {
 	LastSeq       int64    // highest buffered seq
 	TrimmedSeq    int64    // highest seq dropped from the buffer by the size limit (0 = none)
 	Subs          []string // topics granted by modules (≤ 64)
+	// ChatAuto are the topics of Subs auto-joined from the gameplay chat channel index (F090 T043): on resume one the
+	// index no longer knows is dropped instead of restored (REALTIME_ARCHITECTURE §5.0.1).
+	ChatAuto []string
 }
 
 // Entry is one buffered message.
@@ -118,12 +122,17 @@ func (s Store) Append(ctx context.Context, token string, seq int64, data []byte)
 		[]string{strconv.FormatInt(seq, 10), string(data), strconv.Itoa(s.Max), strconv.FormatInt(s.ttl(), 10)}).Error()
 }
 
-// SaveSubs records the topics of the logical connection (restored on resume).
-func (s Store) SaveSubs(ctx context.Context, token string, subs []string) error {
-	sorted := append([]string(nil), subs...)
-	sort.Strings(sorted)
-	b, _ := json.Marshal(sorted)
-	return s.C.Do(ctx, s.C.B().Hset().Key(metaKey(token)).FieldValue().FieldValue("subs", string(b)).Build()).Error()
+// SaveSubs records the topics of the logical connection (restored on resume) and which of them were auto-joined from
+// the gameplay chat channel index (auto ⊆ subs).
+func (s Store) SaveSubs(ctx context.Context, token string, subs, auto []string) error {
+	sorted := func(l []string) string {
+		c := append([]string{}, l...)
+		sort.Strings(c)
+		b, _ := json.Marshal(c)
+		return string(b)
+	}
+	return s.C.Do(ctx, s.C.B().Hset().Key(metaKey(token)).FieldValue().FieldValue("subs", sorted(subs)).
+		FieldValue("chat_auto", sorted(auto)).Build()).Error()
 }
 
 // ErrNotFound means the buffer does not exist (expired, deleted, never issued).
@@ -149,6 +158,7 @@ func (s Store) Load(ctx context.Context, token string) (Meta, []Entry, error) {
 	meta.LastSeq, _ = strconv.ParseInt(m["last_seq"], 10, 64)
 	meta.TrimmedSeq, _ = strconv.ParseInt(m["trimmed_seq"], 10, 64)
 	_ = json.Unmarshal([]byte(m["subs"]), &meta.Subs)
+	_ = json.Unmarshal([]byte(m["chat_auto"]), &meta.ChatAuto) // absent in a meta written before the field: none
 	entries := make([]Entry, 0, len(items))
 	for _, it := range items {
 		seq, data, ok := strings.Cut(it, "|")

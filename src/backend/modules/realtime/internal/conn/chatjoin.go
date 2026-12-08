@@ -71,6 +71,13 @@ func (s *Session) grant(sub, unsub []string) {
 	if s.ctx.Err() != nil {
 		return
 	}
+	if len(sub) > 0 {
+		s.mu.Lock()
+		for _, t := range sub {
+			s.auto[t] = struct{}{} // auto-joined: checked against the index again on resume
+		}
+		s.mu.Unlock()
+	}
 	s.applySubs(sub, unsub)
 	if s.ctx.Err() != nil {
 		for _, t := range sub {

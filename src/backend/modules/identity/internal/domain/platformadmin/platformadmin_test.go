@@ -74,6 +74,32 @@ func TestRoutingActivity(t *testing.T) {
 	}
 }
 
+// F045 T065 [Confirmed — owner "chốt hết", 2026-12-08]: module competition has no clone step and every challenge
+// template is platform configuration, so challenge_template is refused at plan time (ErrCloneNotImplemented, also
+// ErrCloneNotAllowed → 422) instead of a job whose competition step fails with 503; it stays routed and assignable.
+func TestRoutingChallengeTemplateCloneDeferred(t *testing.T) {
+	if m, err := platformadmin.Owner("challenge_template"); err != nil || m != platformadmin.ModuleCompetition {
+		t.Fatalf("owner = %q %v", m, err)
+	}
+	if !platformadmin.Assignable("challenge_template") || platformadmin.Clonable("challenge_template") ||
+		!platformadmin.CloneDeferred("challenge_template") {
+		t.Fatal("challenge_template: assignable, not clonable, clone deferred")
+	}
+	_, err := platformadmin.PlanClone(uuid.New(), uuid.New(), "challenge_template", []uuid.UUID{uuid.New()})
+	if !errors.Is(err, platformadmin.ErrCloneNotImplemented) || !errors.Is(err, platformadmin.ErrCloneNotAllowed) {
+		t.Fatalf("challenge_template must not be planned for a clone: %v", err)
+	}
+	// Plain non-clonable types are not "deferred", and no deferred type is clonable.
+	if _, err := platformadmin.PlanClone(uuid.New(), uuid.New(), "quest", []uuid.UUID{uuid.New()}); errors.Is(err, platformadmin.ErrCloneNotImplemented) {
+		t.Fatalf("quest is not clonable at all, not deferred: %v", err)
+	}
+	for _, rt := range resourceTypeEnum(t) {
+		if platformadmin.CloneDeferred(rt) && platformadmin.Clonable(rt) {
+			t.Errorf("%s is both clonable and clone-deferred", rt)
+		}
+	}
+}
+
 // F145-AC-01, F145-AC-10: boss (F103) is game content assigned through the game facade like quest; never clonable (R22).
 func TestRoutingBoss(t *testing.T) {
 	if m, err := platformadmin.Owner("boss"); err != nil || m != platformadmin.ModuleGame {

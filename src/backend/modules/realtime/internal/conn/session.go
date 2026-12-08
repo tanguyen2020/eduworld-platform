@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -42,7 +43,8 @@ type Session struct {
 	seq     int64
 	token   string
 	topics  map[string]struct{}
-	cleared bool // resume buffer invalidated: nothing more is buffered
+	auto    map[string]struct{} // held topics auto-joined from the gameplay chat channel index (saved for resume)
+	cleared bool                // resume buffer invalidated: nothing more is buffered
 
 	inflight  chan struct{}
 	frames    *ratelimit.Bucket
@@ -60,7 +62,7 @@ type Session struct {
 func (m *Manager) newSession(ws *websocket.Conn, c rt.Caller) *Session {
 	ctx, cancel := context.WithCancel(m.base)
 	s := &Session{m: m, ws: ws, caller: c, ctx: ctx, cancel: cancel, q: newSendQueue(m.cfg.SendQueue),
-		topics: map[string]struct{}{}, inflight: make(chan struct{}, m.cfg.Inflight),
+		topics: map[string]struct{}{}, auto: map[string]struct{}{}, inflight: make(chan struct{}, m.cfg.Inflight),
 		frames: ratelimit.NewBucket(m.cfg.FrameRate, m.cfg.FrameBurst), moves: ratelimit.NewBucket(m.cfg.MoveRate, m.cfg.MoveRate),
 		done: make(chan struct{})}
 	s.lastFrame.Store(m.now().UnixNano())
@@ -555,6 +557,7 @@ func (s *Session) applySubs(sub, unsub []string) {
 		s.mu.Lock()
 		_, had := s.topics[t]
 		delete(s.topics, t)
+		delete(s.auto, t)
 		s.mu.Unlock()
 		if had {
 			s.m.hub.Unsubscribe(s.ctx, t, s)
@@ -587,8 +590,14 @@ func (s *Session) applySubs(sub, unsub []string) {
 	for t := range s.topics {
 		topics = append(topics, t)
 	}
+	auto := make([]string, 0, len(s.auto))
+	for t := range s.auto {
+		if _, held := s.topics[t]; held {
+			auto = append(auto, t)
+		}
+	}
 	s.mu.Unlock()
-	_ = s.m.resume.SaveSubs(context.WithoutCancel(s.ctx), token, topics)
+	_ = s.m.resume.SaveSubs(context.WithoutCancel(s.ctx), token, topics, auto)
 }
 
 // resume replays the buffer of a previous logical connection (F090-AC-14, AC-15).
@@ -624,6 +633,19 @@ func (s *Session) resume(env protocol.ClientEnvelope) {
 		fail("seq_gap")
 		return
 	}
+	// Gameplay chat channels (F090 T043, REALTIME_ARCHITECTURE §5.0.1, §9): a saved chat topic is checked against the
+	// channel index before anything is replayed — closed while the student was away, member removed, other tenant or an
+	// auto-joined channel the index no longer knows → not restored. Index unreadable → resume_failed (as when the buffer
+	// cannot be read): nothing unverified comes back, the client resyncs and joins again through module chat's policy.
+	subs, dropped, err := s.m.chats.Resumable(s.ctx, s.caller.TenantID, s.caller.UserID, meta.Subs, meta.ChatAuto)
+	if err != nil {
+		slog.Warn("realtime: resume chat channel check failed", "error", err)
+		fail("expired")
+		return
+	}
+	if dropped > 0 {
+		s.m.metrics.ResumeChatDropped.Add(float64(dropped))
+	}
 	s.mu.Lock()
 	replayed := 0
 	for _, e := range entries {
@@ -644,9 +666,16 @@ func (s *Session) resume(env protocol.ClientEnvelope) {
 	if old != "" && old != p.ResumeToken {
 		_ = s.m.resume.Delete(context.WithoutCancel(s.ctx), old)
 	}
-	s.applySubs(meta.Subs, nil)
+	s.mu.Lock()
+	for _, t := range meta.ChatAuto {
+		if slices.Contains(subs, t) {
+			s.auto[t] = struct{}{} // still auto-joined: checked again on a later resume
+		}
+	}
+	s.mu.Unlock()
+	s.applySubs(subs, nil)
 	rooms := []string{}
-	for _, t := range meta.Subs {
+	for _, t := range subs {
 		if kind, id := rt.ParseTopic(t); kind == rt.TopicRoom {
 			rooms = append(rooms, id)
 		}

@@ -37,7 +37,7 @@ func DocResources(store write.DocStore, questions write.QuestionStore, curricula
 	types := append(slices.Clone(DocTypes), contentmodel.TypeActivity)
 	out := make([]port.ResourceHandler, len(types))
 	for i, t := range types {
-		out[i] = DocResource{Type: t, Store: store, Questions: QuestionResource{Store: questions, Curricula: curricula}, Curricula: curricula}
+		out[i] = DocResource{Type: t, Store: store, Questions: QuestionResource{Store: questions, Curricula: curricula, Docs: store}, Curricula: curricula}
 	}
 	return out
 }

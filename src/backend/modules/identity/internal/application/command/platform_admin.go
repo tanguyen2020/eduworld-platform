@@ -549,6 +549,8 @@ func cloneInvalid(err error) error {
 	switch {
 	case errors.Is(err, platformadmin.ErrCloneSameTenant):
 		return problem.Invalid("target_tenant_id", problem.SubInvalid, "the target tenant must differ from the source")
+	case errors.Is(err, platformadmin.ErrCloneNotImplemented):
+		return problem.Invalid("resource_type", problem.SubInvalid, platformadmin.CloneNotImplementedMessage)
 	case errors.Is(err, platformadmin.ErrCloneNotAllowed):
 		return problem.Invalid("resource_type", problem.SubInvalid, "this resource type cannot be cloned")
 	default:

@@ -43,6 +43,9 @@ type Metrics struct {
 	Pings            prometheus.Counter
 	// ChatChannelEvents counts chat.channel_opened / chat.channel_closed applied by the node (F090 T043).
 	ChatChannelEvents *prometheus.CounterVec
+	// ResumeChatDropped counts saved chat topics not restored by a resume (channel closed, member removed, other
+	// tenant, auto-joined channel unknown to the index — F090 T043 follow-up).
+	ResumeChatDropped prometheus.Counter
 }
 
 // New creates the metrics and registers them on reg (nil: not registered, tests).
@@ -78,6 +81,8 @@ func New(reg prometheus.Registerer, node string) *Metrics {
 			Help: "WebSocket ping control frames answered by clients (ws_ping)."}),
 		ChatChannelEvents: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "eduworld_rt_chat_channel_events_total",
 			Help: "Gameplay chat channel events applied by the gateway node, by event and result."}, []string{"event", "result"}),
+		ResumeChatDropped: prometheus.NewCounter(prometheus.CounterOpts{Name: "eduworld_rt_resume_chat_dropped_total",
+			Help: "Saved chat topics a resume did not restore (gameplay channel closed, member removed or no longer verifiable)."}),
 	}
 	m.Connections.WithLabelValues(node).Set(0)
 	for _, r := range []string{ConnectOK, ConnectTicketInvalid, ConnectRejected} {
@@ -85,7 +90,8 @@ func New(reg prometheus.Registerer, node string) *Metrics {
 	}
 	if reg != nil {
 		for _, c := range []prometheus.Collector{m.Connections, m.Connect, m.PlayersOnline, m.Messages, m.QueueDropped, m.CmdLatency,
-			m.CmdFailed, m.Resume, m.TicketRejected, m.DeliveryLatency, m.Closed, m.SubscribeRefused, m.Pings, m.ChatChannelEvents} {
+			m.CmdFailed, m.Resume, m.TicketRejected, m.DeliveryLatency, m.Closed, m.SubscribeRefused, m.Pings, m.ChatChannelEvents,
+			m.ResumeChatDropped} {
 			_ = reg.Register(c)
 		}
 	}

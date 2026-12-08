@@ -598,6 +598,9 @@ type QuestionResource struct {
 	// Curricula resolves the curriculum references of a version for the clone preview (F045 T066); Clone never reads
 	// it (the copied version keeps its curriculum references as they are).
 	Curricula write.CurriculumStore
+	// Docs tells whether the worked_example_ref of a version is a lesson or a learning material for the clone preview;
+	// Clone never reads it (the copied version keeps worked_example_ref as it is).
+	Docs write.DocStore
 }
 
 var _ port.ResourceHandler = QuestionResource{}

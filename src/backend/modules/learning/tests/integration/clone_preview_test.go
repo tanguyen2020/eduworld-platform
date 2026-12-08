@@ -45,7 +45,7 @@ func TestClonePreview(t *testing.T) {
 	qc := c.qbSetup(ctx, t)
 	// The registry of module.go: the curriculum handler classifies the curriculum nodes (F045 T066).
 	reg, err := port.NewRegistry(append([]port.ResourceHandler{command.CurriculumResource{Store: write.CurriculumRepo{}, Trash: write.CurriculumTrash{}},
-		command.QuestionResource{Store: write.QuestionRepo{}, Curricula: write.CurriculumRepo{}}},
+		command.QuestionResource{Store: write.QuestionRepo{}, Curricula: write.CurriculumRepo{}, Docs: write.DocRepo{}}},
 		command.DocResources(write.DocRepo{}, write.QuestionRepo{}, write.CurriculumRepo{})...)...)
 	if err != nil {
 		t.Fatal(err)
@@ -129,4 +129,44 @@ func TestClonePreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("tenant curriculum", res, []node{{"question", qT, "clone", ""}, {"curriculum", curA, "conflict", "source_tenant_reference"}})
+
+	// F045 worked_example_ref [Confirmed — owner "chốt hết", 2026-12-08]: the clone step keeps the lesson or learning
+	// material of worked_example_ref as it is, so the preview shows it like the other kept references — a lesson of
+	// tenant A → source_tenant_reference, a platform learning material assigned to B → keep_reference (typed by the
+	// item, not assumed a lesson), a platform lesson assigned to A only → platform_not_assigned, a deleted lesson →
+	// not_found.
+	weRef := func(item, block string) map[string]any {
+		return map[string]any{"worked_example_ref": map[string]any{"content_item_id": item, "block_id": block}}
+	}
+	lessonA := must(t, c.do(t, http.MethodPost, lessonsPath, qlcmA, idem(), lessonBody(qc, workedExample("we_cp_a", 2, qc.lo))),
+		http.StatusCreated, "lesson A").str("content_id")
+	mb := lessonBody(qc, workedExample("we_cp_m", 2, qc.lo))
+	delete(mb, "completion_rule")
+	mb["material_kind"] = "worked_example"
+	material := must(t, c.do(t, http.MethodPost, materialsPath, cmNoidung, idem(), mb), http.StatusCreated, "platform material").str("content_id")
+	c.publishDoc(ctx, t, "learning_materials", "learning_material_versions", "learning_material_id", material, 1)
+	c.assignResource(ctx, t, "learning_material", material, c.tenantA)
+	c.assignResource(ctx, t, "learning_material", material, c.tenantB)
+	platLesson := must(t, c.do(t, http.MethodPost, lessonsPath, cmNoidung, idem(), lessonBody(qc, workedExample("we_cp_p", 2, qc.lo))),
+		http.StatusCreated, "platform lesson").str("content_id")
+	c.publishDoc(ctx, t, "lessons", "lesson_versions", "lesson_id", platLesson, 1)
+	c.assignResource(ctx, t, "lesson", platLesson, c.tenantA)
+	gone := must(t, c.do(t, http.MethodPost, lessonsPath, qlcmA, idem(), lessonBody(qc, workedExample("we_cp_g", 2, qc.lo))),
+		http.StatusCreated, "lesson to delete")
+
+	qLesson, _ := c.question(t, qlcmA, qc, weRef(lessonA, "we_cp_a"))
+	qMaterial, _ := c.question(t, qlcmA, qc, weRef(material, "we_cp_m"))
+	qPlatform, _ := c.question(t, qlcmA, qc, weRef(platLesson, "we_cp_p"))
+	qGone, _ := c.question(t, qlcmA, qc, weRef(gone.str("content_id"), "we_cp_g"))
+	must(t, c.do(t, http.MethodDelete, lessonsPath+"/"+gone.str("content_id"), qlcmA, ifm(gone.header.Get("ETag")), nil), http.StatusNoContent,
+		"delete lesson")
+	if res, err = previewClone(sa, f, c.tenantA, c.tenantB, "question", uuid.MustParse(qLesson), uuid.MustParse(qMaterial),
+		uuid.MustParse(qPlatform), uuid.MustParse(qGone)); err != nil {
+		t.Fatal(err)
+	}
+	check("worked example refs", res, []node{{"question", qLesson, "clone", ""}, {"question", qMaterial, "clone", ""},
+		{"question", qPlatform, "clone", ""}, {"question", qGone, "clone", ""},
+		{"lesson", lessonA, "conflict", "source_tenant_reference"}, {"curriculum", qc.cur, "keep_reference", ""},
+		{"learning_material", material, "keep_reference", ""}, {"lesson", platLesson, "conflict", "platform_not_assigned"},
+		{"lesson", gone.str("content_id"), "conflict", "not_found"}})
 }

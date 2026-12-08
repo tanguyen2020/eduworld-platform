@@ -33,7 +33,14 @@ var (
 	// ErrCloneSettingsIDs: tenant_settings clones the settings of the source tenant (resource_ids = [source]);
 	// school_settings clones the settings of one source school onto every school of the target (OQ F045-4).
 	ErrCloneSettingsIDs = errors.New("platformadmin: settings clone takes the source tenant (tenant_settings) or one source school (school_settings)")
+	// ErrCloneNotImplemented is a type of the clone contract whose owner module has no clone step yet (CloneDeferred);
+	// it is also ErrCloneNotAllowed.
+	ErrCloneNotImplemented = fmt.Errorf("%w: its owner module has no clone step yet", ErrCloneNotAllowed)
 )
+
+// CloneNotImplementedMessage is the field message of the 422 for a CloneDeferred type (createTenantClone and
+// previewTenantClone answer the same).
+const CloneNotImplementedMessage = "this resource type cannot be cloned yet (its owner module has no clone step); assign it to the target tenant instead"
 
 // CloneStep is one step of a clone plan: one module clones one resource type, receiving the id_map of the
 // previous steps (dependencies first, F045-AC-13).
@@ -54,7 +61,10 @@ func PlanClone(source, target uuid.UUID, rt string, ids []uuid.UUID) ([]CloneSte
 	if source == target {
 		return nil, ErrCloneSameTenant
 	}
-	if !Clonable(rt) {
+	switch {
+	case CloneDeferred(rt):
+		return nil, fmt.Errorf("%w: %q", ErrCloneNotImplemented, rt)
+	case !Clonable(rt):
 		return nil, fmt.Errorf("%w: %q", ErrCloneNotAllowed, rt)
 	}
 	switch {

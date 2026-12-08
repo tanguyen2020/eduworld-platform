@@ -232,6 +232,7 @@ Channel `match`/`team`/`party` là always-on (ADR-0020 §6): học sinh nhận t
 - **Áp cho kết nối local:** `opened` → kết nối của thành viên có tenant (ticket) = `tenant_id` của event được `SUBSCRIBE` `ew:chat:fanout:<channel_id>` (đếm tham chiếu, tối đa 64 topic/kết nối, lưu vào `subs` của resume); kết nối local khác đang giữ topic đó (thành viên bị gỡ, khác tenant) bị `UNSUBSCRIBE`. `closed` → mọi kết nối local bỏ topic. Event lặp lại không đổi gì.
 - **Kết nối sau:** khi bắt tay (sau khi kết nối đã vào bảng local), gateway đọc index của học sinh và đăng ký các channel còn mở có tên học sinh — event xử lý trước đó đã nằm trong index, event sau đó tới thẳng kết nối. Resume khôi phục `subs` như mọi topic (§9).
 - **Valkey lỗi:** kết nối local vẫn được áp (`result = unavailable`); index lành lại ở event sau; client vẫn có thể `chat.channel.join` như cũ.
+- **Resume sau khi channel đóng** [Confirmed — owner "chốt hết", 2026-12-08]: meta resume lưu thêm `chat_auto` (topic chat có được do tự đăng ký). Khi `system.session.resume`, **trước khi phát lại** buffer, mọi topic chat đã lưu được đối chiếu key channel của index: channel đã đóng, học sinh không còn trong `members`, hoặc ghi dưới tenant khác → **không khôi phục**; key không còn mà topic là `chat_auto` (channel gameplay không xác minh được) → không khôi phục; key không có mà topic do module cấp qua reply (club, direct, world — không bao giờ có trong index) → khôi phục như cũ. Không đọc được index (Valkey lỗi) → `system.session.resume_failed` `expired` như khi không đọc được buffer: không khôi phục gì chưa kiểm, client resync và vào lại channel qua `chat.channel.join` (qua policy của module chat). Metric `eduworld_rt_resume_chat_dropped_total`.
 - Metric `eduworld_rt_chat_channel_events_total{event, result}` (`applied`, `stale`, `tenant_mismatch`, `invalid`, `unavailable`). Log không có `member_ids`, id học sinh hay nội dung (R14).
 
 ### 5.1. Room registry & failover (module competition)
@@ -364,7 +365,7 @@ sequenceDiagram
 - Battle: grace 30 s giữ chỗ (module competition); quay lại nhận `battle.state.snapshot`.
 - Party: thành viên disconnect → `party.member.status_changed{status:"disconnected"}`; leader disconnect > 60 s → tự chuyển leader [Confirmed] ([PARTY_SYSTEM](../03-social-multiplayer/PARTY_SYSTEM.md)).
 - Presence chuyển `offline` sau 45 s không có kết nối.
-- Channel chat gameplay: resume khôi phục topic đã lưu (`subs` trong meta resume, gồm topic tự đăng ký); kết nối mới không resume được tự đăng ký lại từ index `ew:gateway:rt:chat:user:<user_id>` khi bắt tay (§5.0.1).
+- Channel chat gameplay: resume khôi phục topic đã lưu (`subs` trong meta resume, gồm topic tự đăng ký) **sau khi đối chiếu index** — channel đã đóng/bị gỡ thành viên/không xác minh được trong lúc mất kết nối không được khôi phục (§5.0.1); kết nối mới không resume được tự đăng ký lại từ index `ew:gateway:rt:chat:user:<user_id>` khi bắt tay (§5.0.1).
 
 ## 10. Bảo mật realtime
 
@@ -414,6 +415,7 @@ Kiểm chứng: TC-PERF (10.000 CCU giả lập, 70% hub/20% trận/10% học) t
 | `eduworld_rt_cmd_failed_total{module,code}` | counter | gateway |
 | `eduworld_room_count{type}`, `eduworld_room_tick_duration_seconds` | gauge, histogram | module competition (`core-api`) |
 | `eduworld_rt_resume_total{result}` | counter | gateway |
+| `eduworld_rt_resume_chat_dropped_total` | counter — topic chat đã lưu mà resume không khôi phục (§5.0.1) | gateway |
 | `eduworld_rt_ticket_rejected_total{reason}` | counter | gateway |
 | `eduworld_rt_message_delivery_latency_seconds` (đo bằng `ts` server) | histogram — NFR-PERF-003 | gateway |
 

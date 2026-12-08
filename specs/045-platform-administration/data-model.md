@@ -96,7 +96,7 @@ Loại do identity sở hữu: `class_template`, `school_settings`, `tenant_sett
 ## 3. Quy tắc kiểm tra dữ liệu
 
 - Một tenant đích cho mỗi job clone; nguồn ≠ đích; tenant phải `active` (`platform.tenants.status`).
-- Allowlist clone (code, `internal/domain/platformadmin/routing.go` `cloneAllowlist`): `curriculum`, `lesson`, `learning_material`, `question`, `question_set`, `assessment_blueprint`, `media`, `activity` (OQ F030, F045 T067 [Confirmed — owner "chốt hết", 2026-12-08]: clone như `question_set`), `assignment` (bài mẫu, không submission), `challenge_template`, `school_settings`, `tenant_settings`; không có `learning_path` (ADR-0095), `class_template` (OQ F045-4, T060) hay loại dữ liệu học sinh (R22).
+- Allowlist clone (code, `internal/domain/platformadmin/routing.go` `cloneAllowlist`): `curriculum`, `lesson`, `learning_material`, `question`, `question_set`, `assessment_blueprint`, `media`, `activity` (OQ F030, F045 T067 [Confirmed — owner "chốt hết", 2026-12-08]: clone như `question_set`), `assignment` (bài mẫu, không submission), `school_settings`, `tenant_settings`; `challenge_template` (competition) tạm ngoài allowlist (`cloneDeferred`, F045 T065 [Confirmed — owner "chốt hết", 2026-12-08]: competition chưa có `executeTenantCloneStep`, mọi template là cấu hình platform) → tạo job/xem trước trả `422` trên `resource_type`, vẫn gán được; không có `learning_path` (ADR-0095), `class_template` (OQ F045-4, T060) hay loại dữ liệu học sinh (R22).
 - Gán chỉ cho tài nguyên platform (`tenant_id IS NULL`), kiểm tra ở module sở hữu.
 - Mỗi bước saga idempotent theo `Idempotency-Key = <saga_id>:<step_no>`.
 

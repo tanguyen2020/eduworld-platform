@@ -31,6 +31,10 @@ var (
 // graph).
 var errCurriculaNotWired = errors.New("command: the clone preview needs the curriculum store to list curriculum references")
 
+// errDocsNotWired: a question lister without its doc store cannot tell the type of a worked_example_ref (never a guessed
+// graph).
+var errDocsNotWired = errors.New("command: the clone preview needs the doc store to list worked example references")
+
 func mediaDeps(refs []uuid.UUID) []port.CloneDependency {
 	out := make([]port.CloneDependency, 0, len(refs))
 	for _, id := range refs {
@@ -102,21 +106,55 @@ func curriculumDeps(ctx context.Context, store write.CurriculumStore, refs curri
 	return out, nil
 }
 
-// CloneDependencies implements port.CloneDependencyLister: Clone copies the latest version as it is, so every curriculum
-// it references (curriculum_version_id, topic_id, objective_ids) and every media asset is kept.
+// CloneDependencies implements port.CloneDependencyLister: Clone copies the latest version as it is, so the lesson or
+// learning material of its worked_example_ref, every curriculum it references (curriculum_version_id, topic_id,
+// objective_ids) and every media asset are kept.
 func (r QuestionResource) CloneDependencies(ctx context.Context, id uuid.UUID) ([]port.CloneDependency, error) {
 	vs, err := r.Store.QuestionVersions(ctx, id)
 	if err != nil || len(vs) == 0 {
 		return nil, err
 	}
 	v := vs[0]
+	out, err := r.workedExampleDeps(ctx, v.WorkedExampleRef)
+	if err != nil {
+		return nil, err
+	}
 	cur, err := curriculumDeps(ctx, r.Curricula, curriculumRefs{versions: []uuid.UUID{v.CurriculumVersionID}, topics: []uuid.UUID{v.TopicID},
 		objectives: v.ObjectiveIDs})
 	if err != nil {
 		return nil, err
 	}
+	out = append(out, cur...)
 	docs := append([]json.RawMessage{v.Stem, v.RenderPayload, v.OptionFeedback, v.Explanation}, hintsOf(v.Hints)...)
-	return append(cur, mediaDeps(MediaRefs(v.MediaRefs, docs...))...), nil
+	return append(out, mediaDeps(MediaRefs(v.MediaRefs, docs...))...), nil
+}
+
+// workedExampleDeps is the lesson or learning material of worked_example_ref (QUESTION_BANK §2, CONTENT_MODEL §9.2),
+// kept as it is by Clone (never followed nor remapped): one dependency of the type the content item has (looked up as a
+// lesson, then as a learning material, like checkWorkedExample); an item found as neither keeps resource_type lesson so
+// the preview reports it not found. No reference (or a malformed one, refused at authoring) → no dependency.
+func (r QuestionResource) workedExampleDeps(ctx context.Context, raw json.RawMessage) ([]port.CloneDependency, error) {
+	if isNull(raw) {
+		return nil, nil
+	}
+	var ref WorkedExampleRef
+	if json.Unmarshal(raw, &ref) != nil || ref.ContentItemID == uuid.Nil {
+		return nil, nil
+	}
+	if r.Docs == nil {
+		return nil, errDocsNotWired
+	}
+	for _, t := range []contentmodel.ContentType{contentmodel.TypeLesson, contentmodel.TypeLearningMaterial} {
+		_, err := r.Docs.Doc(ctx, t, ref.ContentItemID)
+		if err == nil {
+			rt, _ := contentmodel.ResourceOf(t)
+			return []port.CloneDependency{{ResourceType: rt, ID: ref.ContentItemID}}, nil
+		}
+		if pe, ok := problemOf(err); !ok || pe.Code != problem.NotFound {
+			return nil, err
+		}
+	}
+	return []port.CloneDependency{{ResourceType: contentmodel.ResourceLesson, ID: ref.ContentItemID}}, nil
 }
 
 // CloneDependencies implements port.CloneDependencyLister: a question set follows its questions and an activity the

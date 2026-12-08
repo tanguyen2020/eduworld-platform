@@ -251,3 +251,95 @@ func (e *env) waitEvents(labels map[string]string, want float64, nodes ...*node)
 		}
 	}
 }
+
+// T043 follow-up (REALTIME_ARCHITECTURE §5.0.1, §9) [Confirmed — owner "chốt hết", 2026-12-08]: a connection lost while
+// a gameplay chat channel is closed, or while the student is removed from it, does not get the channel back when it
+// resumes within resume_window: the saved chat topics are checked against the channel index (closed, member removed,
+// auto-joined channel the index no longer knows → dropped, metric eduworld_rt_resume_chat_dropped_total); an open
+// channel and a channel granted by a module reply (club, unknown to the index) are restored as before.
+func TestChatChannelResumeAfterClose(t *testing.T) {
+	e := newEnv(t)
+	ev := e.chatEvents()
+	gw1 := e.node("gw-1", nil)
+	gw2 := e.node("gw-2", nil)
+	e.consume(gw1)
+	e.consume(gw2)
+	clubID := newID()
+	club := rt.ChatFanoutChannel(clubID)
+	e.stub("chat", "chat.channel.join", func(*nats.Msg) rt.Reply { return rt.Reply{OK: true, Subscribe: []string{club}} })
+
+	an := newStudent()
+	closedP, removedP, openP, lostP := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	topic := func(p uuid.UUID) string { return rt.ChatFanoutChannel(chatid.Party(p).String()) }
+	parties := []uuid.UUID{closedP, removedP, openP, lostP}
+	for _, p := range parties {
+		ev.opened(an.tenant, p, an.user)
+	}
+	e.waitEvents(map[string]string{"event": "chat.channel_opened", "result": "applied"}, 4, gw1, gw2)
+	a := dial(t, gw1, e.ticket(an))
+	token := a.next("system.session.welcome").field("resume_token").(string)
+	for _, p := range parties {
+		e.waitNumsub(topic(p), 1)
+	}
+	a.send("chat.channel.join", newID(), map[string]any{"channel_id": clubID})
+	a.next("system.command.acked")
+	e.waitNumsub(club, 1)
+
+	// Network loss: the connection ends, no node holds the topics any more; the resume meta keeps them.
+	_ = a.ws.CloseNow()
+	for _, tp := range []string{topic(closedP), topic(removedP), topic(openP), topic(lostP), club} {
+		e.waitNumsub(tp, 0)
+	}
+	// While away: one party closes, the student is removed from another, the index entry of a third is lost.
+	ev.closed(an.tenant, closedP)
+	ev.opened(an.tenant, removedP)
+	e.waitEvents(map[string]string{"event": "chat.channel_closed", "result": "applied"}, 1, gw1, gw2)
+	e.waitEvents(map[string]string{"event": "chat.channel_opened", "result": "applied"}, 5, gw1, gw2)
+	if err := e.vk.Do(context.Background(), e.vk.B().Del().Key("ew:gateway:rt:chat:channel:"+chatid.Party(lostP).String()).Build()).Error(); err != nil {
+		t.Fatal(err)
+	}
+
+	// Resume on gw-2 within the window: the open party and the club come back, the three others do not.
+	b := dial(t, gw2, e.ticket(an))
+	b.next("system.session.welcome")
+	rid := newID()
+	b.send("system.session.resume", rid, map[string]any{"resume_token": token, "last_seq": 0})
+	if r := b.next("system.session.resumed"); r.Ref != rid {
+		t.Fatalf("resumed: %+v", r)
+	}
+	e.waitNumsub(topic(openP), 1)
+	e.waitNumsub(club, 1)
+	for _, p := range []uuid.UUID{closedP, removedP, lostP} {
+		if n := e.numsub(topic(p)); n != 0 {
+			t.Fatalf("party %s restored by the resume (%d subscribers)", p, n)
+		}
+		e.publish(topic(p), e.message("chat.message.created", map[string]any{"message_id": "late"}))
+	}
+	b.none("chat.message.created", 300*time.Millisecond)
+	if v := gw2.counter("eduworld_rt_resume_chat_dropped_total", nil); v != 3 {
+		t.Fatalf("dropped metric %v, want 3", v)
+	}
+	e.publish(club, e.message("chat.message.created", map[string]any{"message_id": "club-1"}))
+	if m := b.next("chat.message.created"); m.field("message_id") != "club-1" {
+		t.Fatalf("club: %s", m.Payload)
+	}
+	// A second resume of the same logical connection still knows the party was auto-joined: lost again, now with its
+	// index entry gone too (eviction), it cannot be verified and is dropped; the club comes back.
+	_ = b.ws.CloseNow()
+	e.waitNumsub(club, 0)
+	e.waitNumsub(topic(openP), 0)
+	if err := e.vk.Do(context.Background(), e.vk.B().Del().Key("ew:gateway:rt:chat:channel:"+chatid.Party(openP).String()).Build()).Error(); err != nil {
+		t.Fatal(err)
+	}
+	c := dial(t, gw1, e.ticket(an))
+	c.next("system.session.welcome")
+	c.send("system.session.resume", newID(), map[string]any{"resume_token": token, "last_seq": 0})
+	c.next("system.session.resumed")
+	e.waitNumsub(club, 1)
+	if n := e.numsub(topic(openP)); n != 0 {
+		t.Fatalf("unverifiable party restored by the second resume (%d subscribers)", n)
+	}
+	if !e.logClean() {
+		t.Fatal("ids or payload in the logs")
+	}
+}

@@ -10,6 +10,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port/read"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/query"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/platformadmin"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
@@ -130,9 +131,13 @@ func TestPreviewTenantClone(t *testing.T) {
 		out.ConflictCount != 0 || len(previews.asked) != asked {
 		t.Fatalf("tenant_settings: %+v %v", out, err)
 	}
-	// A module without a preview (competition: challenge_template) → 503; no gateway at all → 503.
-	if _, err := pa.PreviewTenantClone(sa, query.ClonePreviewInput{Source: src, Target: dst, ResourceType: "challenge_template",
-		ResourceIDs: []uuid.UUID{set}}); probCode(err) != problem.Unavailable {
+	// F045 T065 [Confirmed — owner "chốt hết", 2026-12-08]: competition has no clone step (challenge_template) → 422 on
+	// resource_type before any module call, like createTenantClone; no gateway at all → 503.
+	_, err = pa.PreviewTenantClone(sa, query.ClonePreviewInput{Source: src, Target: dst, ResourceType: "challenge_template",
+		ResourceIDs: []uuid.UUID{set}})
+	var pe *problem.Error
+	if probCode(err) != problem.ValidationFailed || !errors.As(err, &pe) || len(pe.Fields) != 1 || pe.Fields[0].Field != "resource_type" ||
+		pe.Fields[0].Message != platformadmin.CloneNotImplementedMessage || len(previews.asked) != asked {
 		t.Fatalf("competition: %v", err)
 	}
 	if _, err := (query.PlatformAdmin{Model: model}).PreviewTenantClone(sa, in); probCode(err) != problem.Unavailable {
