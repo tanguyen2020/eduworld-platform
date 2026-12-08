@@ -64,6 +64,8 @@ var row_width: float = 0.0
 ## Row width (with the "Xem thêm" column) at which the phone row of choices needed two columns; -1 = none.
 var _two_columns_at: float = -1.0
 var read_aloud: Button = null
+## Scroll box of the question card of a choice question (`_add_stem(parent, true)`); null otherwise. See `cap_stem`.
+var stem_scroll: ScrollContainer = null
 ## F098: a tap sends the answer (set by the host through the renderer); `double_tap` asks for a second tap first.
 var instant_answer: bool = false
 var double_tap: bool = false
@@ -215,6 +217,15 @@ func _mark_tile(b: Button, verdict: AnswerBadge.Verdict) -> void:
 	b.add_child(tag)
 
 
+## Rectangle tile `b` takes on screen with its verdict tag ("Đáp án đúng" stands across its top edge).
+static func verdict_rect(b: Button) -> Rect2:
+	var r: Rect2 = b.get_global_rect()
+	var tag: Control = b.get_node_or_null(TAG_NAME) as Control
+	if tag != null and tag.visible:
+		r = r.merge(tag.get_global_rect())
+	return r
+
+
 ## The verdict drawn on tile `b` (F098).
 static func tile_verdict(b: Button) -> AnswerBadge.Verdict:
 	var badge: AnswerBadge = b.get_node_or_null("Badge") as AnswerBadge
@@ -244,11 +255,22 @@ func _on_answer_changed() -> void:
 ## Adds the question card to `parent` (F097, STUDENT_GAME_UX_LEARNING §4.1): the stem (rich content in the attempt
 ## language, `StemLabel` at the band's stem size) and, when the item has a recorded stem, a "Đọc to" button. The
 ## stem is drawn once: the host's voice caption does not repeat it (F096-3). Returns the stem view.
-func _add_stem(parent: Control) -> Control:
+func _add_stem(parent: Control, scrollable: bool = false) -> Control:
 	card = PanelContainer.new()
 	card.name = "QuestionCard"
 	card.theme_type_variation = _card_type()
-	parent.add_child(card)
+	if scrollable:
+		# Phone fit of a choice question (STUDENT_GAME_UX_LEARNING §3.3a): the card stands in a scroll box of its own —
+		# transparent until `cap_stem` limits it, then a stem too long for the board scrolls there, not the answers.
+		stem_scroll = ScrollContainer.new()
+		stem_scroll.name = "StemScroll"
+		stem_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		stem_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		parent.add_child(stem_scroll)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stem_scroll.add_child(card)
+	else:
+		parent.add_child(card)
 	var row: HBoxContainer = HBoxContainer.new()
 	card.add_child(row)
 	var view: Control = (load(STEM_SCENE) as PackedScene).instantiate() as Control
@@ -275,6 +297,36 @@ func set_compact(on: bool) -> void:
 	if card != null:
 		card.theme_type_variation = _card_type()
 	_apply_box_types()
+
+
+## Phone fit of a choice question (STUDENT_GAME_UX_LEARNING §3.3a, live run 2026-12-08): the question card is at most
+## `height` tall and its stem scrolls inside it (`stem_scroll`); `height` < 0 lifts the limit. No-op without a stem
+## scroll box.
+func cap_stem(height: float) -> void:
+	if stem_scroll == null:
+		return
+	var mode: ScrollContainer.ScrollMode = ScrollContainer.SCROLL_MODE_DISABLED if height < 0.0 \
+			else ScrollContainer.SCROLL_MODE_AUTO
+	if stem_scroll.vertical_scroll_mode != mode:
+		stem_scroll.vertical_scroll_mode = mode
+	var want: float = maxf(height, 0.0)
+	if absf(stem_scroll.custom_minimum_size.y - want) > 0.5:
+		stem_scroll.custom_minimum_size.y = want
+
+
+## The question card is limited and its stem scrolls (`cap_stem`).
+func stem_capped() -> bool:
+	return stem_scroll != null and stem_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
+
+
+## Tiles carrying a verdict after grading (the chosen tile, and the right one when the server sent it).
+func verdict_tiles() -> Array[Button]:
+	var out: Array[Button] = []
+	for b: Button in _all_tiles():
+		var v: AnswerBadge.Verdict = tile_verdict(b)
+		if v != AnswerBadge.Verdict.NONE and v != AnswerBadge.Verdict.REST:
+			out.append(b)
+	return out
 
 
 ## Every row box of the question (itself, the stem box, the matching columns, the ordering list…) takes the spacing of
@@ -388,7 +440,13 @@ func _apply_tall(_tall: bool) -> void:
 ## tiles and grid width give the same columns and widths, and nothing is written when they did not change (the host
 ## balances again whenever a tile resizes).
 func _apply_choice_columns(grid: GridContainer, tiles: Array[Button], tall: bool) -> void:
-	var plan: Array = _plan_choice_columns(grid, tiles, tall, grid.size.x, grid.size.x + beside_width, true)
+	# The grid width the board gives (measured from the window down), never the width the tiles already widened it to
+	# (live run 2026-12-08: tiles sized for the row without "Xem thêm" kept the player wider than a 640×360 window).
+	var width: float = grid.size.x
+	var room: float = UiBuild.room_width(grid)
+	if room > 0.0:
+		width = minf(width, room)
+	var plan: Array = _plan_choice_columns(grid, tiles, tall, width, width + beside_width, true)
 	var columns: int = int(plan[0])
 	var widths: Array[float] = []
 	widths.assign(plan[1] as Array)

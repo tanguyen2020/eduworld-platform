@@ -2267,6 +2267,9 @@ msgstr "[!! Ýöüŕ áççöüñţ ïš ƀëïñğ üšëđ öñ áñöţĥëŕ
 msgid "ui.error.ACTIVITY_TYPE_NOT_SUPPORTED"
 msgstr "[!! Pĺëášë üþđáţë ţĥë ğáɱë ţö þĺáý ţĥïš áçţïvïţý. ~~~~~~~~~~~~~~~~~~ !!]"
 
+msgid "ui.error.ANSWER_LIMIT_REACHED"
+msgstr "[!! Ýöü ĥávë üšëđ áĺĺ ţĥë ţŕïëš ƒöŕ ţĥïš qüëšţïöñ. Ĺëţ'š ķëëþ ğöïñğ! ~~~~~~~~~~~~~~~~~~~~~~~~~~ !!]"
+
 msgid "ui.error.ASSIGNMENT_MAX_ATTEMPTS"
 msgstr "[!! Ýöü'vë üšëđ áĺĺ ýöüŕ ţŕïëš ƒöŕ ţĥïš áššïğñɱëñţ. ~~~~~~~~~~~~~~~~~~~ !!]"
 

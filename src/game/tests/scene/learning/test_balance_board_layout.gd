@@ -13,6 +13,7 @@ extends GdUnitTestSuite
 ## FakeHttp + the F063 contract fixtures (TEST-ONLY).
 
 const HOST_SCENE: String = "res://scenes/learning/ActivityHost.tscn"
+const HOST_STATE := preload("res://scenes/learning/activity_host.gd")
 const WINDOWS: PackedStringArray = ["1280x720", "844x390", "740x360", "640x360"]
 const SETTLE_FRAMES: int = 10
 ## Tray slots of 10 + 8 + 2 + 1 = 21 = 3 × 7.
@@ -231,3 +232,70 @@ func test_balance_status_shows_without_scrolling() -> void:
 			print("balance-layout %s: weight %.0f, below %.0f, compact %s" % [where, view.tile_max,
 					_renderer(host).hidden_below(), _renderer(host).question.compact])
 	assert_array(failures).is_empty()
+
+
+## Live run 2026-12-08 (F063 T036, 640×360): once "Kiểm tra" is graded the feedback (verdict + explanation) takes the
+## height under the card, no tray grid fitted it any more and the tray fell back to one row of five weights — the
+## balance grew wider than the board, the play row read that width back as its own (QuizActivityRenderer._row_width)
+## and the whole player slid sideways ("Thoát", the stem and "Hoàn thành" cut at the window edges). The player stays
+## inside the window and the balance inside the board, every grade band, every window, before and after grading; under
+## the card the tray stays a grid (at least two rows of weights; the question may scroll down instead).
+func test_graded_balance_keeps_the_player_inside_the_window() -> void:
+	var failures: PackedStringArray = []
+	var graded: Dictionary = LearningFixtures.response_result_correct()
+	graded["explanation"] = "Đĩa trái nặng 3 × 7 = 21 g. Đặt 10 g + 8 g + 2 g + 1 g = 21 g lên đĩa phải thì cân thăng bằng."
+	graded["explanation_math_assets"] = []
+	for band: String in UiTokens.DENSITY_BANDS:
+		for window: String in WINDOWS:
+			h.http.clear(LearningFixtures.ROUTE_RESPOND)
+			h.http.reply(LearningFixtures.ROUTE_RESPOND, 200, graded)
+			var host: Control = await _open(band, window)
+			var where: String = "%s %s" % [band, window]
+			var w: BalanceScaleWidget = _widget(host)
+			if w == null:
+				failures.append("%s: no balance" % where)
+				continue
+			w.animate = false
+			for slot: int in LEVEL_SLOTS:
+				w.tray_buttons[slot].pressed.emit()
+			await _settle()
+			failures.append_array(_inside_problems(host, where + " balanced"))
+			await host.call("press_primary")
+			await _settle()
+			var state: String = String(HOST_STATE.State.keys()[int(host.get("state"))])
+			if state != "FEEDBACK":
+				failures.append("%s: state %s after grading" % [where, state])
+			failures.append_array(_inside_problems(host, where + " graded"))
+			print("balance-graded %s: layout %s, under width %.0f, tray %s, drawing %s, board %s, host %s" % [where,
+					w.layout, w.under_width, (w.get_node("%Tray") as Control).size, (w.get_node("%Scale") as Control).size,
+					_renderer(host).scroll.size, host.size])
+	assert_array(failures).override_failure_message("\n".join(failures)).is_empty()
+
+
+## Problems with the player and the balance across the window: the board frame, "Thoát", the main button, the play
+## row, the balance and its tray inside the window; the balance and the tray inside the visible board; under the card
+## the tray weights stand in at least two rows (a grid, never one long row).
+func _inside_problems(host: Control, where: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var window_rect: Rect2 = Rect2(Vector2.ZERO, Vector2(vp.size)).grow(BandLayoutProbe.TOLERANCE_PX)
+	var w: BalanceScaleWidget = _widget(host)
+	var board: Rect2 = _renderer(host).scroll.get_global_rect().grow(BandLayoutProbe.TOLERANCE_PX)
+	var parts: Dictionary = {"frame": host.get_node("%Frame"), "exit": host.get_node("%Exit"),
+		"main button": host.get_node("%Primary"), "board": _renderer(host).scroll, "balance": w,
+		"tray": w.get_node("%Tray")}
+	for key: String in parts:
+		var c: Control = parts[key] as Control
+		if not c.is_visible_in_tree():
+			continue
+		var r: Rect2 = c.get_global_rect()
+		if r.position.x < window_rect.position.x or r.end.x > window_rect.end.x:
+			out.append("%s: %s %s outside the window %s" % [where, key, r, Vector2(vp.size)])
+		if key in ["balance", "tray"] and (r.position.x < board.position.x or r.end.x > board.end.x):
+			out.append("%s: %s %s wider than the board %s" % [where, key, r, board])
+	if w.layout == BalanceScaleWidget.Layout.UNDER:
+		var rows: Dictionary = {}
+		for b: WeightBlock in w.tray_buttons:
+			rows[roundi(b.position.y)] = true
+		if rows.size() < 2:
+			out.append("%s: tray weights on %d row (a grid of at least two rows wanted)" % [where, rows.size()])
+	return out

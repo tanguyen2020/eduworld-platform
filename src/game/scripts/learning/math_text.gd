@@ -173,10 +173,16 @@ static func _append(label: RichTextLabel, text: String, lookup: Dictionary, cach
 		var block: bool = bool(s["block"])
 		if block and started:
 			label.newline()
+		# A block formula stands centred on its own line (STUDENT_GAME_UX_LEARNING §4.4; live run 2026-12-08: it sat at
+		# the left edge of the explanation).
+		if block:
+			label.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
 		var drawn: bool = await MathInline.append_to(label, m, cache, color, px, max_width, alive)
 		ok = ok and drawn
 		if not is_instance_valid(label) or (alive.is_valid() and not bool(alive.call())):
 			return ok
+		if block:
+			label.pop()
 		started = not block
 		if block and i < parts.size() - 1:
 			label.newline()

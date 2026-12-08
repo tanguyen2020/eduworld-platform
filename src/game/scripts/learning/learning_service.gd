@@ -37,6 +37,8 @@ const CODE_PLAY_LIMIT: String = "AUDIO_PLAY_LIMIT_REACHED"
 const CODE_MEDIA_NOT_READY: String = "MEDIA_NOT_READY"
 const CODE_LOG_INVALID: String = "SIMULATION_LOG_INVALID"
 const CODE_RUN_LIMIT: String = "SIMULATION_RUN_LIMIT_REACHED"
+## `409`: the item takes no more answers (practice caps the answers of an item); the player locks it and moves on.
+const CODE_ANSWER_LIMIT: String = "ANSWER_LIMIT_REACHED"
 ## `ActivityAttemptStart` / `AdHocAttemptStart` enums (specs/openapi): other values are not sent.
 const ACTIVITY_MODES: PackedStringArray = ["practice", "assignment", "minigame", "retry_wrong", "diagnostic"]
 const ACTIVITY_CONTEXTS: PackedStringArray = ["free_play", "assignment", "lesson", "learning_path", "recommendation"]

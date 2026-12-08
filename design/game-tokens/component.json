@@ -517,7 +517,8 @@
         "$value": "{color.text.primary}",
         "$description": "Speech bubble text.",
         "$extensions": { "eduworld": { "contrastWith": [{ "token": "component.speech_bubble.bg", "level": "normal" }] } }
-      }
+      },
+      "min_width": { "$type": "dimension", "$value": "{size.layout.280}", "$description": "Narrowest the speech bubble of Mây in the activity player is while it holds words (a revealed hint, a verdict, an error); it then spans the row beside him (STUDENT_GAME_UX_LEARNING §4.7)." }
     },
     "logo": {
       "text": {

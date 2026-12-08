@@ -345,6 +345,9 @@ msgstr "This attempt has expired."
 msgid "ui.error.ATTEMPT_NOT_IN_PROGRESS"
 msgstr "This activity has ended; no more answers can be sent."
 
+msgid "ui.error.ANSWER_LIMIT_REACHED"
+msgstr "You have used all the tries for this question. Let's keep going!"
+
 msgid "ui.error.CLIENT_VERSION_UNSUPPORTED"
 msgstr "The game needs to be updated to a new version."
 

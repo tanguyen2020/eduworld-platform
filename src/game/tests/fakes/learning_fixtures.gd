@@ -16,7 +16,15 @@ const MATHJAX_SVGS: Dictionary = {
 	"978a92315472437129e9b96abd96035dafec9bac664ba2e3d7c010c963863a9f": ["math_mul_6x4.svg.txt", "6 nhân 4"],
 	"b29faac266df1e07d7228486bb4303e2d557575b22ab4527ba485a467ed4479f":
 			["math_6x3_eq_18.svg.txt", "sáu nhân ba bằng mười tám"],
+	"96586f4ce855d459305f353af84f88e7d67646469e22def30170b43066413064": ["math_frac_1_4.svg.txt", "một phần tư"],
+	"5de1fba8accec64426ec30af95f0c0e51a8353ea02c8cba99ddea5ec9e85d0b9":
+			["math_12_div_4_eq_3.svg.txt", "12 chia 4 bằng 3"],
+	"0c4e960debd799d8a9bff06d8ac1602a7b555a454b1e4c0b6d21adb24cffaf6c":
+			["math_12_div_2_eq_6.svg.txt", "12 chia 2 bằng 6"],
 }
+const FRAC_1_4_SHA: String = "96586f4ce855d459305f353af84f88e7d67646469e22def30170b43066413064"
+const DIV_12_4_SHA: String = "5de1fba8accec64426ec30af95f0c0e51a8353ea02c8cba99ddea5ec9e85d0b9"
+const DIV_12_2_SHA: String = "0c4e960debd799d8a9bff06d8ac1602a7b555a454b1e4c0b6d21adb24cffaf6c"
 const MUL_4X6_SHA: String = "3ca06b902a01c44d24216b5a51e7b25a944a4c6a7ff395d5f76bbe1d7ce578c8"
 const MUL_5X5_SHA: String = "214a5db43e0fb0fef373ddf3b2768c4b8ec810f91dee4776b8d1170e8409c477"
 const MUL_3X9_SHA: String = "30202a11a6d7fc1a389a67e8f6a77f9636d050568aaeb343b1b427f1f2bfe71f"
@@ -109,6 +117,49 @@ static func formula_options_attempt(long_count: int = 1) -> Dictionary:
 	for i: int in mini(options.size(), contents.size()):
 		(options[i] as Dictionary)["content"] = contents[i]
 	return a
+
+
+## The inline-formula `single_choice` of the live run 2026-12-08 (seed `devseed-pl-i1`): a two-sentence stem in two
+## paragraphs with a fraction inside the first ("Mẹ có 12 quả cam. Mẹ biếu bà ¼ số cam đó." / "Hỏi mẹ đã biếu bà bao
+## nhiêu quả cam?"), no recorded stem, tiles of words around a formula ("3 quả, vì 12 : 4 = 3") — the real MathJax SVGs
+## of the seed. `option_count` 3 (the seed) or 4 (+ "12 quả"); `extra_sentences` more stem paragraphs (a stem too long
+## for a phone). Not shuffled; `o_a` is right.
+static func inline_fraction_attempt(option_count: int = 3, extra_sentences: int = 0) -> Dictionary:
+	var a: Dictionary = attempt_with_types(PackedStringArray(["single_choice"]))
+	var payload: Dictionary = ((a["items"] as Array)[0] as Dictionary)["render_payload"] as Dictionary
+	var paragraphs: Array = [
+		{"type": "paragraph", "text": "Mẹ có 12 quả cam. Mẹ biếu bà [[math:%s]] số cam đó." % FRAC_1_4_SHA},
+		{"type": "paragraph", "text": "Hỏi mẹ đã biếu bà bao nhiêu quả cam?"},
+	]
+	for i: int in extra_sentences:
+		paragraphs.insert(1, {"type": "paragraph",
+			"text": "Bà chia số cam được biếu cho các cháu, mỗi cháu một phần bằng nhau, phần còn lại để dành ăn dần."})
+	payload["stem"] = {"blocks": paragraphs, "math_assets": [mathjax_ref(FRAC_1_4_SHA)]}
+	payload["shuffle_options"] = false
+	var texts: PackedStringArray = ["3 quả, vì [[math:%s]]" % DIV_12_4_SHA, "6 quả, vì [[math:%s]]" % DIV_12_2_SHA,
+		"4 quả", "12 quả"]
+	var options: Array = []
+	for i: int in clampi(option_count, 2, 4):
+		options.append({"id": "o_%s" % "abcd"[i], "content": {"blocks": [{"type": "paragraph", "text": texts[i]}],
+			"math_assets": [mathjax_ref(DIV_12_4_SHA), mathjax_ref(DIV_12_2_SHA)]}})
+	payload["options"] = options
+	return a
+
+
+## The server's grading of `o_b` ("6 quả, vì 12 : 2 = 6") for `inline_fraction_attempt`: not yet right, the option
+## feedback with a fraction in the line, the explanation with a block formula, and the right answer `o_a` (the attempts
+## of the item are used up).
+static func inline_fraction_result() -> Dictionary:
+	var r: Dictionary = response_result()
+	r["is_correct"] = false
+	r["feedback"] = {"option_id": "o_b",
+		"text": "Chưa đúng: 6 quả là một nửa số cam. Đề hỏi [[math:%s]] số cam nhé." % FRAC_1_4_SHA,
+		"math_assets": [mathjax_ref(FRAC_1_4_SHA)]}
+	r["explanation"] = "Chia 12 quả cam thành 4 phần bằng nhau: [[math-block:%s]] Vậy [[math:%s]] của 12 quả cam là 3 quả." % [
+			DIV_12_4_SHA, FRAC_1_4_SHA]
+	r["explanation_math_assets"] = [mathjax_ref(DIV_12_4_SHA), mathjax_ref(FRAC_1_4_SHA)]
+	r["correct_response"] = {"option_id": "o_a"}
+	return r
 
 
 static func item_of(type: String) -> Dictionary:

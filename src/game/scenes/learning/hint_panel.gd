@@ -110,6 +110,11 @@ func is_showing_hint() -> bool:
 	return visible and _text.visible
 
 
+## The panel holds words besides its button: a revealed hint or a status line ("Em đã xem hết gợi ý", an error).
+func has_words() -> bool:
+	return visible and (_text.visible or _status.visible)
+
+
 func level_text() -> String:
 	return _level.text
 

@@ -44,6 +44,7 @@ const ERROR_KEYS: PackedStringArray = [
 	"ui.error.ASSIGNMENT_MAX_ATTEMPTS",
 	"ui.error.ATTEMPT_EXPIRED",
 	"ui.error.ATTEMPT_NOT_IN_PROGRESS",
+	"ui.error.ANSWER_LIMIT_REACHED",
 	"ui.error.INVALID_RESPONSE",
 	"ui.error.HINTS_NOT_ALLOWED",
 	"ui.error.HINTS_EXHAUSTED",

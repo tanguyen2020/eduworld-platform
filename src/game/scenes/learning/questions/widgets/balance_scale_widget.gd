@@ -206,16 +206,20 @@ func _fit_under(height: float) -> float:
 func plan_under(height: float, row: float) -> Dictionary:
 	var tray_side: float = _tile_side
 	var flow: HFlowContainer = %Weights as HFlowContainer
-	var columns: int = _tray_columns(tray_side, height)
+	var smallest: float = minf(_tile_side, WeightBlock.side_for_number(CompactPolicy.font_floor(_band, AppState.compact),
+			float(UiTokens.DENSITY_DEPTH_REST[_band])))
+	var sep: float = float(get_theme_constant(&"separation"))
+	# The tray never takes the width the drawing needs at its smallest weights: the balance stays inside its row in every
+	# state (live run 2026-12-08: once graded, the tray fell back to one row of five weights and the balance pushed the
+	# whole player off the window).
+	var columns: int = _tray_columns(tray_side, height, row - sep - _drawing_width(smallest))
 	var tray_width: float = float(columns) * tray_side + float(columns - 1) * float(flow.get_theme_constant(&"h_separation"))
-	var room: float = floorf(row - tray_width - float(get_theme_constant(&"separation")))
+	var room: float = floorf(row - tray_width - sep)
 	var column: VBoxContainer = _view.get_parent() as VBoxContainer
 	var status: Label = %Status as Label
 	var above: float = 0.0
 	if status.visible:
 		above = label_height(status, room) + float(column.get_theme_constant(&"separation"))
-	var smallest: float = minf(_tile_side, WeightBlock.side_for_number(CompactPolicy.font_floor(_band, AppState.compact),
-			float(UiTokens.DENSITY_DEPTH_REST[_band])))
 	var side: float = tray_side
 	var width: float = _under_width_for(side, room, height - above)
 	while width < 0.0 and side > smallest:
@@ -315,13 +319,21 @@ func _drawing_width(side: float) -> float:
 	return _view.width_for(columns, side)
 
 
-## Fewest tray columns whose rows of weights (with the moves line) fit `height`; every weight on one row otherwise.
-func _tray_columns(side: float, height: float) -> int:
+## Fewest tray columns whose rows of weights (with the moves line) fit `height`. The tray beside the drawing is always a
+## grid — at most half its weights in a row, never wider than `max_width`; when no grid fits `height` (a short board: the
+## feedback of a graded answer takes the height) it keeps its widest grid and the question scrolls instead of the
+## balance growing wider than its row (live run 2026-12-08, STUDENT_GAME_UX_LEARNING §4.3).
+func _tray_columns(side: float, height: float, max_width: float = INF) -> int:
 	var count: int = maxi(tray_buttons.size(), 1)
-	for columns: int in range(1, count + 1):
+	var gap: float = float((%Weights as HFlowContainer).get_theme_constant(&"h_separation"))
+	var widest: int = count
+	if max_width < INF:
+		widest = clampi(floori((max_width + gap) / (side + gap)), 1, count)
+	var most: int = mini(widest, ceili(float(count) / 2.0))
+	for columns: int in range(1, most + 1):
 		if _tray_height(side, columns) <= height:
 			return columns
-	return count
+	return most
 
 
 ## Height of the tray column with `columns` weights of `side` per row (title hidden on the phone).

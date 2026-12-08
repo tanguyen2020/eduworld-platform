@@ -105,7 +105,11 @@ func fit_height(available: float, tall: bool) -> float:
 	# the width the row has now (never wider: nothing is cut at the right). A narrower row beside "Xem thêm" gets its
 	# width back when the whole question fits across the whole row (`planned_height`).
 	var split_now: Control = %Split as Control
-	balance.under_width = split_now.size.x if split_now.size.x > 0.0 else _row_width()
+	# Never the width the balance itself widened the row to (live run 2026-12-08): at most the row the board gives (the
+	# activity renderer measures it from the window), less the "Xem thêm" column while it shows.
+	var row_now: float = _row_width() - beside_width
+	var width_now: float = split_now.size.x if split_now.size.x > 0.0 else _row_width()
+	balance.under_width = minf(width_now, row_now) if row_now > 0.0 else width_now
 	var rest: float = used - balance.get_combined_minimum_size().y
 	_last_available = available
 	return rest + balance.fit_to(available - rest)

@@ -166,6 +166,30 @@ func test_refused_answer_shows_the_code_message_and_keeps_the_answer() -> void:
 	assert_str(status.text).contains("INVALID_RESPONSE")
 
 
+## Live run 2026-12-08: `409 ANSWER_LIMIT_REACHED` (practice caps the answers of an item) said the generic "Có lỗi xảy
+## ra. Em thử lại sau nhé." and offered "Gửi lại", which could never work. Now Mây says in kind words that this question
+## takes no more answers, the question locks and the main button moves on ("Tiếp"; the line goes with the next question).
+func test_answer_limit_reached_says_so_and_moves_on() -> void:
+	await _open(LearningFixtures.fresh_attempt())
+	h.http.reply(LearningFixtures.ROUTE_RESPOND, 409, LearningFixtures.problem(409, "ANSWER_LIMIT_REACHED"))
+	_renderer().select_index(1)
+	await _settle()
+	var status: Label = host.get_node("%Status") as Label
+	assert_bool(status.is_visible_in_tree()).is_true()
+	assert_str(tr("ui.error.ANSWER_LIMIT_REACHED")).is_not_equal("ui.error.ANSWER_LIMIT_REACHED")
+	assert_str(status.text).is_equal(tr("ui.error.ANSWER_LIMIT_REACHED"))
+	assert_str(status.text).is_not_equal(tr("ui.error.generic"))
+	assert_bool(_renderer().question.locked).is_true()
+	assert_bool(_primary().visible).is_true()
+	assert_bool(_primary().disabled).is_false()
+	assert_str(_primary().text).is_equal("ui.activity_player.next")
+	await host.call("press_primary")
+	await _settle()
+	assert_int(_renderer().index).is_equal(1)
+	assert_bool(status.visible).is_false()
+	assert_str(_primary().text).is_not_equal("ui.activity_player.resend")
+
+
 func test_offline_answer_shows_the_banner_and_is_sent_later() -> void:
 	await _open(LearningFixtures.fresh_attempt())
 	h.http.fail(LearningFixtures.ROUTE_RESPOND)

@@ -82,6 +82,8 @@ var _balance_frames: int = 0
 var _balance_passes: int = 0
 ## F149: a worked example lesson is being loaded (a second press waits for it).
 var _worked_loading: bool = false
+## The current item refused a further answer (`409 ANSWER_LIMIT_REACHED`): its line stays in Mây's bubble.
+var _limit_note: bool = false
 
 @onready var _exit: Button = %Exit
 @onready var _title: Label = %Title
@@ -298,6 +300,9 @@ func _apply_result(result: ResponseResultModel) -> void:
 
 func _next() -> void:
 	_feedback.call("clear")
+	_limit_note = false
+	_status.visible = false
+	_action_details.visible = false
 	_coach.mood = CloudyMascot.Mood.NEUTRAL
 	if renderer != null and renderer.advance():
 		_set_state(State.PRESENTING)
@@ -360,6 +365,7 @@ func _on_item_shown(position: int) -> void:
 	var attempt: AttemptModel = service.attempt
 	var item: QuestionRenderModel = attempt.item_at(position) if attempt != null else null
 	_feedback.call("clear")
+	_limit_note = false
 	_instant = false
 	_double_tap = false
 	if item == null:
@@ -478,6 +484,17 @@ func _on_action_failed(code: String) -> void:
 	if code in CLOSED_CODES:
 		_status.text = L10n.error_text(code)
 		await _show_results(true)
+		return
+	if code == LearningService.CODE_ANSWER_LIMIT:
+		# Live run 2026-12-08: `409 ANSWER_LIMIT_REACHED` — this question takes no more answers. It locks, Mây says so in
+		# kind words (not the generic "Có lỗi xảy ra") and the main button moves on (Tiếp / Hoàn thành).
+		if renderer != null:
+			renderer.set_grading(false)
+			renderer.set_locked(true)
+		_limit_note = true
+		_status.text = L10n.error_text(code)
+		_action_details.set_meta("code", _details_text(code))
+		_set_state(State.FEEDBACK)
 		return
 	_set_state(State.PRESENTING)
 	# F098: the tiles open again with the choice kept; "Gửi lại" (or a tap on the same tile) sends it again.
@@ -658,7 +675,9 @@ func _render_action_bar() -> void:
 			_primary.text = "ui.activity_player.finish" if renderer != null and renderer.is_last() \
 					else "ui.activity_player.next"
 			_primary.icon = ICON_NEXT
-			_status.visible = false
+			# The answer-limit line stays until the student moves on (`_on_action_failed`).
+			_status.visible = _limit_note
+			_action_details.visible = _limit_note
 		State.AWAITING_RESULT, State.SUBMITTING:
 			# F098: the tapped tile already says "Đang chấm…"; no second waiting button.
 			_primary.visible = not (_instant and state == State.AWAITING_RESULT)
@@ -709,9 +728,14 @@ func _refresh_coach() -> void:
 	var t: float = UiBuild.target()
 	var coach_px: float = (t * 1.5 if shown else t) if AppState.compact else float(UiTokens.COMPONENT_COACH_SIZE)
 	_coach.custom_minimum_size = Vector2.ONE * coach_px
-	var hint_only: bool = not _coach_line.visible and not _feedback.visible and not _action_row.visible
-	var hug: bool = AppState.compact and hint_only
+	# Live run 2026-12-08: a bubble holding words (a revealed hint, a verdict, an error) spans the row beside Mây and is
+	# never narrower than `component.speech_bubble.min_width` — hugging the "Gợi ý" button it wrapped a hint into a tall
+	# narrow column over the question.
+	var words: bool = _coach_line.visible or _feedback.visible or _action_row.visible \
+			or bool(_hints.call("has_words"))
+	var hug: bool = AppState.compact and not words
 	bubble.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if hug else Control.SIZE_EXPAND_FILL
+	bubble.custom_minimum_size.x = float(UiTokens.COMPONENT_SPEECH_BUBBLE_MIN_WIDTH) if shown and words else 0.0
 	queue_balance()
 
 
@@ -879,19 +903,41 @@ func queue_balance() -> void:
 ## share the rest above and below, so Mây's row sits right under the answers. Returns whether the layout changed.
 func balance() -> bool:
 	var tall: bool = size.y > size.x
-	var room: float = _body_room()
+	var capped_before: bool = bool(_feedback.call("explanation_capped"))
+	var room: float = _fit_explanation(_body_room())
 	var used: float = -1.0
 	if renderer != null and is_instance_valid(renderer) and room > 0.0 			and state in [State.PRESENTING, State.AWAITING_RESULT, State.FEEDBACK, State.SUBMITTING]:
 		used = renderer.fit_layout(room, tall)
 	var stack: bool = tall and used >= 0.0 and used + 1.0 < room
 	var height: float = ceilf(used) if stack else 0.0
 	var flags: int = Control.SIZE_FILL if stack else Control.SIZE_EXPAND_FILL
-	var changed: bool = _top_spacer.visible != stack or _body.size_flags_vertical != flags 			or absf(_body.custom_minimum_size.y - height) > 0.5
+	var changed: bool = _top_spacer.visible != stack or _body.size_flags_vertical != flags 			or absf(_body.custom_minimum_size.y - height) > 0.5 \
+			or capped_before != bool(_feedback.call("explanation_capped"))
 	_top_spacer.visible = stack
 	_bottom_spacer.visible = stack
 	_body.size_flags_vertical = flags
 	_body.custom_minimum_size.y = height
 	return changed
+
+
+## Phone fit after grading (STUDENT_GAME_UX_LEARNING §4.8, live run 2026-12-08): when Mây's bubble leaves the board too
+## little height for the graded tiles (the one the student chose and the right one), the explanation in the bubble is
+## limited to what leaves them that height and scrolls in its place (at least one line shows). Returns the room of the
+## body with that limit; elsewhere the explanation is whole.
+func _fit_explanation(room: float) -> float:
+	var heights: Vector2 = _feedback.call("explanation_heights") as Vector2
+	var need: float = 0.0
+	if AppState.compact and state == State.FEEDBACK and renderer != null and is_instance_valid(renderer) \
+			and renderer.has_method("verdict_height"):
+		need = float(renderer.call("verdict_height"))
+	# The room the body would get with the whole explanation.
+	var whole_room: float = room - (heights.x - heights.y)
+	var cap: float = floorf(maxf(heights.x - (need - whole_room), float(_feedback.call("explanation_line"))))
+	if need <= 0.0 or heights.x <= 0.0 or whole_room >= need or cap >= heights.x:
+		_feedback.call("cap_explanation", -1.0)
+		return whole_room
+	_feedback.call("cap_explanation", cap)
+	return whole_room + heights.x - cap
 
 
 ## Height the body gets when it is the only part of the board that grows (the board minus every other visible row).

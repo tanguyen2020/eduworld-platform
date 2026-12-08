@@ -35,6 +35,7 @@ func _ready() -> void:
 
 
 func clear() -> void:
+	cap_explanation(-1.0)
 	result = null
 	worked_example_ref = ""
 	worked_example_block_id = ""
@@ -64,6 +65,39 @@ func show_result(graded: ResponseResultModel, math: MathSvgCache) -> void:
 		await _fill(_feedback, fb.text, fb.math_assets, math)
 	if _explanation.visible and result == graded:
 		await _fill(_explanation, graded.explanation, graded.explanation_math, math)
+
+
+## Phone fit (STUDENT_GAME_UX_LEARNING §4.8, live run 2026-12-08): the explanation is at most `height` tall and scrolls
+## in its place, so the tile the student chose and the right one stay on the board above Mây's bubble; `height` < 0
+## lifts the limit (the explanation grows with its text).
+func cap_explanation(height: float) -> void:
+	var capped: bool = height >= 0.0
+	if _explanation.fit_content == capped:
+		_explanation.fit_content = not capped
+	_explanation.scroll_active = capped
+	var want: float = height if capped else 0.0
+	if absf(_explanation.custom_minimum_size.y - want) > 0.5:
+		_explanation.custom_minimum_size.y = want
+
+
+## (height of the whole explanation text, height it takes now) — both 0 while it is hidden.
+func explanation_heights() -> Vector2:
+	if not visible or not _explanation.visible:
+		return Vector2.ZERO
+	var whole: float = float(_explanation.get_content_height())
+	var now: float = _explanation.custom_minimum_size.y if not _explanation.fit_content else whole
+	return Vector2(whole, now)
+
+
+## Height of one line of the explanation (the least it is limited to: one line shows, the rest scrolls).
+func explanation_line() -> float:
+	var font: Font = _explanation.get_theme_font(&"normal_font")
+	return ceilf(font.get_height(_explanation.get_theme_font_size(&"normal_font_size"))) if font != null else 0.0
+
+
+## Whether the explanation is limited and scrolls in its place (`cap_explanation`).
+func explanation_capped() -> bool:
+	return not _explanation.fit_content
 
 
 ## Whether the last verdict was "correct" (Mây smiles), "incorrect" (Mây encourages) or hidden ("").

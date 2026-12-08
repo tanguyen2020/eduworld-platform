@@ -14,6 +14,8 @@ extends ActivityRendererBase
 
 const UNSUPPORTED_KEY: String = "ui.activity_player.update_required"
 const MORE_KEY: String = "ui.activity_player.more_below"
+## Times "Xem thêm" may come or go within one frame (see `_more_flips`).
+const MORE_FLIPS_MAX: int = 4
 
 var index: int = -1
 var question: QuestionRendererBase = null
@@ -22,6 +24,11 @@ var shown_at_msec: int = 0
 ## The scroll box of the question and the "Xem thêm" cue beside it (shown while more of the question is below).
 var scroll: ScrollContainer = null
 var more_below: Button = null
+## Times "Xem thêm" came or went in the frame `_flips_frame`: its column narrows the question, which can make it fit
+## again — past `MORE_FLIPS_MAX` in one frame the button stays (live run 2026-12-08: it came and went without end inside
+## one frame until the player crashed).
+var _more_flips: int = 0
+var _flips_frame: int = -1
 
 
 func _ready() -> void:
@@ -47,7 +54,7 @@ func _ready() -> void:
 	more_below.pressed.connect(scroll_down)
 	side.add_child(more_below)
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	bar.changed.connect(_refresh_more)
+	bar.changed.connect(_on_bar_changed)
 	bar.value_changed.connect(func(_value: float) -> void: _refresh_more())
 	AppState.compact_changed.connect(_on_compact_changed)
 
@@ -121,16 +128,62 @@ func fit_layout(available: float, tall: bool) -> float:
 		question.set_compact(true)
 		used = question.fit_height(available, tall)
 	_refresh_more.call_deferred()
+	_reveal_verdict.call_deferred()
 	return used
 
 
+## Height of body the graded tiles need to stand whole in view together (their union, top to bottom, with the room of
+## this renderer around its scroll box); 0 before grading.
+func verdict_height() -> float:
+	if question == null or not is_instance_valid(question) or not question.locked:
+		return 0.0
+	var top: float = INF
+	var bottom: float = -INF
+	for b: Button in question.verdict_tiles():
+		var r: Rect2 = QuestionRendererBase.verdict_rect(b)
+		top = minf(top, r.position.y)
+		bottom = maxf(bottom, r.end.y)
+	if bottom <= top:
+		return 0.0
+	return bottom - top + maxf(size.y - scroll.size.y, 0.0)
+
+
+## After grading: the board scrolls so the graded tiles — the chosen one and the right one — are in view (both when they
+## fit one page, else the first of them).
+func _reveal_verdict() -> void:
+	if question == null or not is_instance_valid(question) or scroll == null or not question.locked:
+		return
+	var tiles: Array[Button] = question.verdict_tiles()
+	if tiles.is_empty():
+		return
+	var origin: float = (%Content as Control).get_global_rect().position.y
+	var top: float = INF
+	var bottom: float = -INF
+	for b: Button in tiles:
+		var r: Rect2 = QuestionRendererBase.verdict_rect(b)
+		top = minf(top, r.position.y - origin)
+		bottom = maxf(bottom, r.end.y - origin)
+	var page: float = scroll.size.y
+	var at: float = float(scroll.scroll_vertical)
+	if bottom - top > page or top < at:
+		at = top
+	elif bottom > at + page:
+		at = bottom - page
+	if absf(at - float(scroll.scroll_vertical)) >= 1.0:
+		scroll.scroll_vertical = int(at)
+
+
 ## Width of the question row without the "Xem thêm" column: the play row less its spacing (stable while the column
-## comes and goes); 0 before the row is laid out.
+## comes and goes); 0 before the row is laid out. The play row is measured from the window down
+## (`UiBuild.room_width`), never from its own size: a question wider than the board widens the play row, and a row width read back from it kept the
+## question that wide (live run 2026-12-08: the graded balance pushed the whole player off a 640×360 window).
 func _row_width() -> float:
 	var play: Control = scroll.get_parent() as Control if scroll != null else null
 	if play == null or play.size.x <= 0.0:
 		return 0.0
-	return play.size.x - float(play.get_theme_constant(&"separation"))
+	var room: float = UiBuild.room_width(self)
+	var width: float = minf(play.size.x, room) if room > 0.0 else play.size.x
+	return width - float(play.get_theme_constant(&"separation"))
 
 
 ## "Xem thêm": one page of the question further down.
@@ -149,6 +202,13 @@ func hidden_below() -> float:
 	return maxf(bar.max_value - bar.page - bar.value, 0.0)
 
 
+## The board's content changed size: "Xem thêm" is judged again and, once graded, the graded tiles brought into view
+## (a scroll asked for before the content grew was cut to the old end).
+func _on_bar_changed() -> void:
+	_refresh_more()
+	_reveal_verdict()
+
+
 func _refresh_more() -> void:
 	if more_below == null or not is_instance_valid(more_below):
 		return
@@ -160,6 +220,13 @@ func _refresh_more() -> void:
 		# gets that width; the column of "Xem thêm" would keep it narrower and taller than the board for good.
 		var planned: float = question.planned_height()
 		below = not (planned >= 0.0 and planned <= scroll.size.y + 1.0)
+	if _flips_frame != Engine.get_process_frames():
+		_flips_frame = Engine.get_process_frames()
+		_more_flips = 0
+	if was and not below and _more_flips >= MORE_FLIPS_MAX:
+		below = true
+	if below != was:
+		_more_flips += 1
 	more_below.visible = below
 	if question != null:
 		if more_below.visible != was:

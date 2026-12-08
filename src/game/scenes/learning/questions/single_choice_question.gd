@@ -11,7 +11,11 @@ func _make_answer() -> AnswerModel:
 
 
 func _build() -> void:
-	_add_stem(%Stem as Control)
+	# Phone fit (STUDENT_GAME_UX_LEARNING §3.3a, live run 2026-12-08): on the compact canvas the stem reads at the band
+	# body size (Theme `StemLabelPhone`, as over the balance on the smallest phone) so a two-sentence stem and ≤ 4 tiles
+	# fit the board; its card scrolls on its own when the stem is still too long (`fit_height`).
+	stem_variation = &"StemLabelPhone" if AppState.compact else &"StemLabel"
+	_add_stem(%Stem as Control, true)
 	var grid: GridContainer = %Answers as GridContainer
 	var options: Array = render_options()
 	grid.columns = UiBuild.answer_columns(options.size(), false)
@@ -93,13 +97,20 @@ func _apply_tall(tall: bool) -> void:
 
 ## Phone (compact canvas, STUDENT_GAME_UX_LEARNING §3.3a): a question taller than the board — long answers wrapped on
 ## a small phone — gives the instruction line ("Chọn một đáp án") to its answer tiles; tapping a tile is the one thing
-## to do. Elsewhere the instruction stays.
+## to do. A stem still too long for the board (live run 2026-12-08) is limited to the height left above the tiles and
+## scrolls in its card — the answer tiles always stay whole on the board (never the answers scroll), the card keeps at
+## least a touch target of height. Elsewhere the instruction stays and nothing is limited.
 func fit_height(available: float, tall: bool) -> float:
 	var prompt: Label = %Prompt as Label
 	prompt.visible = true
+	cap_stem(-1.0)
 	var used: float = super.fit_height(available, tall)
 	if AppState.compact and not tall and used > available:
 		prompt.visible = false
+		used = super.fit_height(available, tall)
+	if AppState.compact and not tall and used > available + 1.0 and stem_scroll != null:
+		var whole: float = stem_scroll.get_combined_minimum_size().y
+		cap_stem(maxf(floorf(whole - (used - available)), UiBuild.target()))
 		used = super.fit_height(available, tall)
 	return used
 

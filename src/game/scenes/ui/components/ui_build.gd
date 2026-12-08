@@ -399,3 +399,44 @@ static func fit_wrapping(b: Button, cap: float) -> void:
 		extra += minf(float(b.get_theme_constant(&"icon_max_width")), float(b.icon.get_width())) \
 				+ float(b.get_theme_constant(&"h_separation"))
 	b.custom_minimum_size.x = ceilf(maxf(target(), maxf(minf(whole, cap), widest) + extra))
+
+
+## Width `c` gets from the window or the board it stands in, whatever its content asks: the width the outermost
+## container above it is laid out at by its anchors (in a Control parent or the window), less the content margins of
+## every panel and the room taken by siblings in a row on the way down. 0 when unknown (not in a tree). Layout code
+## sizes content from this, never from a container its content already widened (live run 2026-12-08: a row read back
+## from its own width kept the player wider than a 640×360 window).
+static func room_width(c: Control) -> float:
+	if c == null or not c.is_inside_tree():
+		return 0.0
+	var taken: float = 0.0
+	var node: Control = c
+	while node.get_parent() is Container:
+		var parent: Container = node.get_parent() as Container
+		taken += _taken_beside(parent, node)
+		node = parent
+	var holder: Node = node.get_parent()
+	var outer: float = (holder as Control).size.x if holder is Control else node.get_viewport_rect().size.x
+	var laid: float = outer * (node.anchor_right - node.anchor_left) + node.offset_right - node.offset_left
+	return maxf(laid - taken, 0.0)
+
+
+## Width `parent` takes from its child `child`: its panel margins, and in a row the other children with the spacing.
+static func _taken_beside(parent: Container, child: Control) -> float:
+	if parent is PanelContainer or parent is ScrollContainer:
+		var box: StyleBox = parent.get_theme_stylebox(&"panel")
+		return box.get_minimum_size().x if box != null else 0.0
+	if parent is MarginContainer:
+		return float(parent.get_theme_constant(&"margin_left") + parent.get_theme_constant(&"margin_right"))
+	if not parent is BoxContainer or (parent as BoxContainer).vertical:
+		return 0.0
+	var out: float = 0.0
+	var shown: int = 0
+	for sibling: Node in parent.get_children():
+		var s: Control = sibling as Control
+		if s == null or not s.visible or s.top_level:
+			continue
+		shown += 1
+		if s != child:
+			out += s.get_combined_minimum_size().x
+	return out + float(parent.get_theme_constant(&"separation")) * float(maxi(shown - 1, 0))

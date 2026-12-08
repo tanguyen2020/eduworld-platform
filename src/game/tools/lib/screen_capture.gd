@@ -34,6 +34,10 @@ const SCREENS: PackedStringArray = [
 	"activity_formula_options_selected",
 	# Phone layout of long choices: four tiles of words around a formula (two columns on a phone).
 	"activity_formula_options_long",
+	# Live run 2026-12-08 (phone fit, lot 3): the graded balance; the seed's inline-formula single choice — fresh, a hint,
+	# graded (chosen + right tile in view), and `409 ANSWER_LIMIT_REACHED`.
+	"activity_balance_scale_graded", "activity_inline_fraction", "activity_inline_fraction_hint",
+	"activity_inline_fraction_feedback", "activity_answer_limit",
 	"result", "world_map", "settings", "about",
 	# F114: the Settings window per tab, the logout confirmation over it.
 	"settings_graphics", "settings_sound", "settings_access", "settings_info", "settings_logout",
@@ -127,6 +131,8 @@ var _band: String = "g1_3"
 
 
 const JPG_QUALITY: float = 0.88
+## The activity player script (its State enum: a tap that did not send the answer yet still PRESENTING).
+const HOST_SCRIPT := preload("res://scenes/learning/activity_host.gd")
 
 ## Output format of the captures (`--format=png|jpg`).
 var image_format: String = "png"
@@ -1092,6 +1098,71 @@ func _screen_activity_balance_scale_level() -> Node:
 		for slot: int in [0, 1, 3, 4]:
 			widget.tray_buttons[slot].pressed.emit()
 	for i: int in 40:
+		await get_tree().process_frame
+	return host
+
+
+## Live run 2026-12-08: … then graded with the seed's explanation (the tray stays a grid, the player inside the window).
+func _screen_activity_balance_scale_graded() -> Node:
+	var host: Control = await _screen_activity_balance_scale_level() as Control
+	var graded: Dictionary = LearningFixtures.response_result_correct()
+	graded["explanation"] = "Đĩa trái nặng 3 × 7 = 21 g. Đặt 10 g + 8 g + 2 g + 1 g = 21 g lên đĩa phải thì cân thăng bằng."
+	graded["explanation_math_assets"] = []
+	host.call("_apply_result", ResponseResultModel.from_dict(graded))
+	for i: int in 40:
+		await get_tree().process_frame
+	return host
+
+
+## Live run 2026-12-08: the seed's inline-formula single choice (two-sentence stem with ¼, tiles "3 quả, vì 12 : 4 = 3").
+func _screen_activity_inline_fraction() -> Node:
+	var host: Control = await _activity_host([], LearningFixtures.inline_fraction_attempt(3))
+	for i: int in 30:
+		await get_tree().process_frame
+	return host
+
+
+## … a hint revealed by Mây (the bubble spans the row).
+func _screen_activity_inline_fraction_hint() -> Node:
+	var host: Control = await _screen_activity_inline_fraction() as Control
+	var hint: Dictionary = LearningFixtures.hint(1, 2)
+	hint["text"] = "Muốn tìm [[math:%s]] của một số, em chia số đó thành 4 phần bằng nhau." % LearningFixtures.FRAC_1_4_SHA
+	hint["math_assets"] = [LearningFixtures.mathjax_ref(LearningFixtures.FRAC_1_4_SHA)]
+	_harness.http.clear(LearningFixtures.ROUTE_HINT)
+	_harness.http.reply(LearningFixtures.ROUTE_HINT, 200, hint)
+	await host.call("_on_hint_requested")
+	for i: int in 30:
+		await get_tree().process_frame
+	return host
+
+
+## … "6 quả" chosen and graded: not yet right, the option feedback and the explanation (block formula centred), the
+## right tile marked — the chosen and the right tile stay in view above Mây's bubble.
+func _screen_activity_inline_fraction_feedback() -> Node:
+	var host: Control = await _screen_activity_inline_fraction() as Control
+	_harness.http.clear(LearningFixtures.ROUTE_RESPOND)
+	_harness.http.reply(LearningFixtures.ROUTE_RESPOND, 200, LearningFixtures.inline_fraction_result())
+	await _select(host, 1)
+	for i: int in 10:
+		await get_tree().process_frame
+	if int(host.get("state")) == HOST_SCRIPT.State.PRESENTING:
+		await host.call("press_primary")
+	for i: int in 60:
+		await get_tree().process_frame
+	return host
+
+
+## … `409 ANSWER_LIMIT_REACHED`: Mây's kind line, the question locked, "Tiếp".
+func _screen_activity_answer_limit() -> Node:
+	var host: Control = await _screen_activity_inline_fraction() as Control
+	_harness.http.clear(LearningFixtures.ROUTE_RESPOND)
+	_harness.http.reply(LearningFixtures.ROUTE_RESPOND, 409, LearningFixtures.problem(409, "ANSWER_LIMIT_REACHED"))
+	await _select(host, 1)
+	for i: int in 10:
+		await get_tree().process_frame
+	if int(host.get("state")) == HOST_SCRIPT.State.PRESENTING:
+		await host.call("press_primary")
+	for i: int in 60:
 		await get_tree().process_frame
 	return host
 

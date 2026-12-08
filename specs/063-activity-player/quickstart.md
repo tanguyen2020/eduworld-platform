@@ -91,6 +91,8 @@ Kết luận lượt 4: 3 (đề, ví dụ mẫu), 5, 9, 10 đạt trên stack; 
 
 Kết luận lượt 6: ADR-0111 trên stack ✅ (HTTP + Godot 3 cửa sổ, sau sửa client); `balance_scale` ✅ chấm đúng ở 3 cửa sổ nhưng ❌ bố cục 640×360 sau khi chấm; còn: 6 (cắt mạng thật), 12 (bản build thiếu renderer), Android (DEV-AND-MID1), T034 — T036 chưa đóng.
 
+**Sửa client sau lượt 6 (2026-12-08, chờ chạy lại trên stack)** — test-first, mỗi lỗi một test đỏ trước khi sửa ([STUDENT_GAME_UX_LEARNING §3.3a "Nội dung thật trên điện thoại"](../../docs/05-ux/STUDENT_GAME_UX_LEARNING.md#33a-khung-làm-bài-như-một-trò-chơi-f097-confirmed--owner-chốt-hết-2026-11-26)): cân đã chấm ở 640×360 không còn đẩy trình phát ra ngoài cửa sổ (khay luôn là lưới; `QuizActivityRenderer._row_width` đo từ cửa sổ — `test_balance_board_layout.gd::test_graded_balance_keeps_the_player_inside_the_window`); đề hai câu có ¼ + ≤ 4 ô vừa bảng ở 640×360 (`StemLabelPhone`; đề quá dài tự cuộn trong thẻ đề, ô đáp án không bao giờ cuộn); sau khi chấm phần giải thích trên điện thoại tự cuộn trong chỗ của nó, ô đã chọn và ô đáp án đúng luôn thấy, công thức khối căn giữa; bong bóng gợi ý trải hết hàng (`test_inline_math_phone_fit.gd`, câu `devseed-pl-i1` với SVG thật của seed); `409 ANSWER_LIMIT_REACHED` nói lời riêng và cho "Tiếp" (`test_activity_host.gd::test_answer_limit_reached_says_so_and_moves_on`). Ảnh fixture: `D:/game/phonefit-shots/v3/`. GdUnit4 toàn bộ 2229 test: 2196 pass, 33 skip, 0 lỗi (2026-12-10).
+
 Còn chờ: các bước ⏳ ở trên (chạy seed §6 trên stack rồi sửa backend cho 3, 9a, 10 rồi chạy lại; nội dung overlay ví dụ mẫu (5: chờ spec bước ví dụ mẫu + seed summary); cắt mạng, thiết bị Android), T034 (DEV-AND-MID1).
 
 ## 6. Dữ liệu seed DEV cho các kịch bản (2026-12-06)

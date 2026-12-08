@@ -2199,6 +2199,9 @@ msgstr ""
 msgid "ui.error.ACTIVITY_TYPE_NOT_SUPPORTED"
 msgstr ""
 
+msgid "ui.error.ANSWER_LIMIT_REACHED"
+msgstr ""
+
 msgid "ui.error.ASSIGNMENT_MAX_ATTEMPTS"
 msgstr ""
 

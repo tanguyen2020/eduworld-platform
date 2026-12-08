@@ -345,6 +345,9 @@ msgstr "Lượt làm bài đã hết hạn."
 msgid "ui.error.ATTEMPT_NOT_IN_PROGRESS"
 msgstr "Bài này đã kết thúc, em không trả lời thêm được."
 
+msgid "ui.error.ANSWER_LIMIT_REACHED"
+msgstr "Câu này em đã trả lời đủ lượt rồi. Mình đi tiếp nhé!"
+
 msgid "ui.error.CLIENT_VERSION_UNSUPPORTED"
 msgstr "Trò chơi cần được cập nhật lên phiên bản mới."
 
