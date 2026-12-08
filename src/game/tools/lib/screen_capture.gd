@@ -71,6 +71,9 @@ const SCREENS: PackedStringArray = [
 	"arena_result_report", "arena_history_report",
 	# F142 T041 (AC-27): the neutral "adjusted" flag of a voided match on the history card and in its detail.
 	"arena_history_adjusted", "arena_history_adjusted_detail",
+	# The report limit (429 RATE_LIMITED, SECURITY_ARCHITECTURE §14): the care box of the chat dock and the notice of
+	# the arena report sheet (result, history) say "try again later, tell a trusted adult now".
+	"chat_report_limited", "arena_result_report_limited", "arena_history_report_limited",
 	# F138: textured characters in game — the Wardrobe studio preview, the hub with other students around, an emote
 	# played from the open emote wheel.
 	"wardrobe_studio", "hub_crowd", "hub_emote", "hub_emote_play",
@@ -738,6 +741,10 @@ func _screen_chat_care() -> Node:
 
 func _screen_chat_mini() -> Node:
 	return await _chat_world("mini")
+
+
+func _screen_chat_report_limited() -> Node:
+	return await _chat_world("report_limited")
 
 
 # ---------- F109 arena ----------

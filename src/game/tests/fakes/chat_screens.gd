@@ -5,9 +5,12 @@ extends RefCounted
 ## screen) fed by the contract fixtures: `team` (team battle, tabs Đội / Cả trận, reactions, reply, receipts, typing),
 ## `menu`, `report`, `thanks`, `picker` (sticker tab with a locked pack), `blocked` (PII sentence), `muted` (composer
 ## locked until a time), `closed` (match ended, retention days), `care` (care message), `mini` (2-line strip while a
-## question is shown). Neutral placeholder text only (AGENTS R15).
+## question is shown), `report_limited` (the report sent over the hourly limit: `429 RATE_LIMITED`, the care box with
+## `ui.chat.report.rate_limited`). Neutral placeholder text only (AGENTS R15).
 
-const VIEWS: PackedStringArray = ["team", "menu", "report", "thanks", "picker", "blocked", "muted", "closed", "care", "mini"]
+const VIEWS: PackedStringArray = [
+	"team", "menu", "report", "thanks", "picker", "blocked", "muted", "closed", "care", "mini", "report_limited",
+]
 
 
 ## Points the chat of `services` at the fixtures (CDN of the fixtures, no disk cache).
@@ -55,12 +58,18 @@ static func build(view: String, parent: Control, services: ServiceLocator, http:
 	match view:
 		"menu":
 			dock.dialogs().open_menu(chat.store.find(team, ChatFixtures.MSG_TEXT))
-		"report":
+		"report", "report_limited":
 			var m: ChatMessageModel = chat.store.find(team, ChatFixtures.MSG_TEXT)
 			dock.dialogs().open_report(ReportService.TARGET_MESSAGE, m.message_id, m.sender_nickname, m.sender_id)
 			var chip: Button = dock.sheet().find_child("Reason_rude_language", true, false) as Button
 			chip.button_pressed = true
 			chip.pressed.emit()
+			if view == "report_limited":
+				# Over the hourly report limit (SECURITY_ARCHITECTURE §14): the care box says try later / tell an adult.
+				http.clear(ChatFixtures.ROUTE_REPORT).reply(ChatFixtures.ROUTE_REPORT, 429,
+						AuthHarness.problem(429, "RATE_LIMITED"), {"Retry-After": "3600"})
+				dock.sheet().footer_button(ChatDialogs.ACT_SEND).pressed.emit()
+				await _frames(parent, 8)
 		"thanks":
 			var m2: ChatMessageModel = chat.store.find(team, ChatFixtures.MSG_TEXT)
 			dock.dialogs().open_report(ReportService.TARGET_MESSAGE, m2.message_id, m2.sender_nickname, m2.sender_id)

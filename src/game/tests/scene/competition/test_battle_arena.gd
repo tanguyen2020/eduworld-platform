@@ -343,6 +343,28 @@ func test_result_report_without_a_note_sends_no_note() -> void:
 	assert_str(String(body["reason"])).is_equal("cheating")
 
 
+## The report limit (429 RATE_LIMITED, SECURITY_ARCHITECTURE §14): the sheet closes and the result screen says "try
+## again later, tell a trusted adult now" above its buttons (before: the sheet closed and nothing was said); sent once.
+func test_result_report_over_the_limit_says_try_later_above_the_buttons() -> void:
+	await _open()
+	await _question_snapshot()
+	s.push_example("battle.match.ended", "win")
+	await _frames(8)
+	s.h.http.clear(CompetitionFixtures.ROUTE_REPORT).reply(CompetitionFixtures.ROUTE_REPORT, 429,
+			AuthHarness.problem(429, "RATE_LIMITED"), {"Retry-After": "3600"})
+	var r: MatchResultView = arena.result_view()
+	assert_str(r.notice_text()).is_empty()
+	r.safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
+	await _frames()
+	(r.find_child("Reason_bullying", true, false) as Button).pressed.emit()
+	r.dialogs().sheet.footer_button(ChatDialogs.ACT_SEND).pressed.emit()
+	await _frames(6)
+	assert_int(s.h.http.count(CompetitionFixtures.ROUTE_REPORT)).is_equal(1)
+	assert_str(String(r.dialogs().view)).is_not_equal("thanks")
+	assert_str(r.notice_text()).is_equal(tr("ui.chat.report.rate_limited"))
+	assert_bool(r.back_button().is_visible_in_tree()).is_true()
+
+
 func _counter(n: int) -> String:
 	return tr("ui.report.note.counter").format({"n": LocaleFormat.number(n), "max": LocaleFormat.number(ReportService.NOTE_MAX_LENGTH)})
 

@@ -33,6 +33,9 @@ var _back: Button = null
 var _sheet: ChatSheet = null
 var _dialogs: ChatDialogs = null
 var _outcome_key: String = ""
+## The answer of a report / block from the sheet ("Đã gửi", the report limit…), above the buttons so it is never
+## scrolled away (the sheet closes when the student sends).
+var _notice: Dictionary = {}
 
 
 func _init() -> void:
@@ -56,6 +59,8 @@ func _init() -> void:
 	_safety_box = UiBuild.vbox(&"FieldBox")
 	_safety_box.name = "SafetyBox"
 	box.add_child(_safety_box)
+	_notice = ArenaUi.notice()
+	add_child(_notice["panel"] as PanelContainer)
 	var buttons: HFlowContainer = HFlowContainer.new()
 	buttons.name = "Buttons"
 	buttons.alignment = FlowContainer.ALIGNMENT_END
@@ -73,6 +78,8 @@ func _init() -> void:
 	_dialogs = ChatDialogs.new(_sheet)
 	# F109-AC-16: the arena report sheet has the optional note for the Safety Team (never on the chat panel).
 	_dialogs.note_enabled = true
+	_dialogs.notice_requested.connect(func(key: String, args: Dictionary, _tone: String) -> void:
+		ArenaUi.show_notice(_notice, key, args))
 
 
 func bind_safety(chat: ChatService, social: SocialService, reports: ReportService) -> void:
@@ -86,6 +93,7 @@ func show_result(summary: MatchSummary, view: BattleView, again: bool) -> void:
 	UiBuild.clear(_review)
 	UiBuild.clear(_safety_box)
 	_safety = null
+	(_notice["panel"] as PanelContainer).visible = false
 	_tier.show_tier(null)
 	_summary = summary
 	_encouragement = null
@@ -236,3 +244,9 @@ func _stat(icon: String, text: String) -> HBoxContainer:
 	UiBuild.expand(l)
 	row.add_child(l)
 	return row
+
+
+## Text of the notice above the buttons ("" when hidden).
+func notice_text() -> String:
+	var panel: PanelContainer = _notice["panel"] as PanelContainer
+	return (_notice["label"] as Label).text if panel.visible else ""

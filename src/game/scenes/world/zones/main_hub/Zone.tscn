@@ -249,7 +249,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.2)
 material_override = ExtResource("9_toon")
 mesh = ExtResource("15_board")
 
-[node name="Title" type="Label3D" parent="Interactables/SchoolAssignmentsBoard/Board"]
+[node name="Title" type="Label3D" parent="Interactables/SchoolAssignmentsBoard/Board" groups=["zone_label"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.55, -1.2)
 billboard = 1
 text = "ui.hub.board.school_assignments"
@@ -278,8 +278,8 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.2)
 material_override = ExtResource("9_toon")
 mesh = ExtResource("15_board")
 
-[node name="Title" type="Label3D" parent="Interactables/ExamBoard/Board"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.55, -1.2)
+[node name="Title" type="Label3D" parent="Interactables/ExamBoard/Board" groups=["zone_label"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 3.55, -1.2)
 billboard = 1
 text = "ui.hub.board.exam_sessions"
 pixel_size = 0.01
@@ -307,8 +307,8 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.2)
 material_override = ExtResource("9_toon")
 mesh = ExtResource("15_board")
 
-[node name="Title" type="Label3D" parent="Interactables/EventBoard/Board"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.55, -1.2)
+[node name="Title" type="Label3D" parent="Interactables/EventBoard/Board" groups=["zone_label"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3.55, -1.2)
 billboard = 1
 text = "ui.hub.board.events"
 pixel_size = 0.01

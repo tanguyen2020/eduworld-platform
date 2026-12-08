@@ -10,14 +10,16 @@ extends RefCounted
 ## the subject / topic), `tournament_error` (`409 TOURNAMENT_FULL` on sign-up); T049 (F109-AC-16): `result_report` (the
 ## report sheet of the result with a reason chosen and a sample note typed) and `history_report` (the sheet of a past
 ## match, empty note); F142 T041 (F142-AC-27): `history_adjusted` / `history_adjusted_detail` (the server flag
-## `result_adjusted` on the first match: the neutral "adjusted" words on its card and in its detail).
+## `result_adjusted` on the first match: the neutral "adjusted" words on its card and in its detail); `result_report_limited`
+## / `history_report_limited` (the report sent over the hourly limit: `429 RATE_LIMITED`, `ui.chat.report.rate_limited`).
 
 const VIEWS: PackedStringArray = [
 	"arena", "leaderboard_goal", "leaderboard_top", "leaderboard_ranked", "history", "history_detail", "tournaments",
 	"tournament_bracket", "duel", "queue", "queue_timeout", "ready_check", "battle_question", "battle_recorded",
 	"battle_reveal", "battle_team", "battle_reconnect", "result_win", "result_loss", "result_quiz_goal",
 	"result_quiz_rank", "result_cancelled", "duel_incoming", "result_encouragement", "tournament_error",
-	"result_report", "history_report", "history_adjusted", "history_adjusted_detail",
+	"result_report", "history_report", "history_adjusted", "history_adjusted_detail", "result_report_limited",
+	"history_report_limited",
 ]
 ## TEST-ONLY sample words of the note in `result_report` (placeholder text, AGENTS R17).
 const SAMPLE_NOTE: String = "Bạn ấy nói lời không hay trong trận"
@@ -53,7 +55,7 @@ static func prepare(services: ServiceLocator, http: FakeHttp, team: bool = false
 static func build(view: String, parent: Control, services: ServiceLocator, http: FakeHttp) -> Control:
 	var self_id: String = prepare(services, http, view == "battle_team")
 	if view.begins_with("battle_") or view.begins_with("result_"):
-		return await _battle(view, parent, services, self_id)
+		return await _battle(view, parent, services, self_id, http)
 	if view in ["queue", "queue_timeout", "ready_check", "duel_incoming"]:
 		return await _hud(view, parent, services, self_id)
 	var tab: String = ArenaScreen.TAB_PLAY
@@ -95,10 +97,13 @@ static func build(view: String, parent: Control, services: ServiceLocator, http:
 	match view:
 		"history_detail", "history_adjusted_detail":
 			await screen.history().open_detail(CompetitionFixtures.MATCH_ID)
-		"history_report":
+		"history_report", "history_report_limited":
 			await screen.history().open_detail(CompetitionFixtures.MATCH_ID)
 			await _frames(parent, 6)
 			screen.history().safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
+			if view == "history_report_limited":
+				await _frames(parent, 2)
+				await _send_limited(screen.history().dialogs(), screen.history(), http)
 		"tournament_bracket":
 			await screen.tournaments().open_detail(CompetitionFixtures.TOURNAMENT_ID)
 		"tournament_error":
@@ -149,7 +154,7 @@ static func _hud(view: String, parent: Control, services: ServiceLocator, self_i
 	return hud
 
 
-static func _battle(view: String, parent: Control, services: ServiceLocator, self_id: String) -> Control:
+static func _battle(view: String, parent: Control, services: ServiceLocator, self_id: String, http: FakeHttp) -> Control:
 	var team: bool = view == "battle_team"
 	var quiz: bool = view.begins_with("result_quiz")
 	var match_id: String = CompetitionFixtures.TEAM_MATCH_ID if team else (CompetitionFixtures.QUIZ_MATCH_ID if quiz else CompetitionFixtures.MATCH_ID)
@@ -182,9 +187,9 @@ static func _battle(view: String, parent: Control, services: ServiceLocator, sel
 			var st: Dictionary = CompetitionFixtures.ws("battle.participant.status_changed", "opponent_disconnected", self_id)
 			st["grace_until"] = bc.now_ms() + 20000
 			bc.handle_message("battle.participant.status_changed", st)
-		"result_win", "result_loss", "result_cancelled", "result_quiz_goal", "result_quiz_rank", "result_encouragement", 				"result_report":
+		"result_win", "result_loss", "result_cancelled", "result_quiz_goal", "result_quiz_rank", "result_encouragement", "result_report", "result_report_limited":
 			services.matchmaking.last_search = {"mode": mode, "subject_id": CompetitionFixtures.MATH, "topic_id": ""}
-			var name: String = {"result_win": "win", "result_report": "win", "result_loss": "loss", "result_cancelled": "cancelled",
+			var name: String = {"result_win": "win", "result_report": "win", "result_report_limited": "win", "result_loss": "loss", "result_cancelled": "cancelled",
 				"result_quiz_goal": "timed_quiz_grade_goal", "result_quiz_rank": "timed_quiz_rank",
 				"result_encouragement": "loss_streak_encouragement"}[view]
 			var ended: Dictionary = CompetitionFixtures.ws("battle.match.ended", name, self_id)
@@ -202,7 +207,7 @@ static func _battle(view: String, parent: Control, services: ServiceLocator, sel
 			bc.handle_message("battle.match.ended", ended)
 	arena.advance(0.1)
 	await _frames(parent, FRAMES)
-	if view == "result_report":
+	if view.begins_with("result_report"):
 		var r: MatchResultView = arena.result_view()
 		r.safety().report_button(CompetitionFixtures.OPPONENT).pressed.emit()
 		await _frames(parent, 2)
@@ -213,7 +218,23 @@ static func _battle(view: String, parent: Control, services: ServiceLocator, sel
 		note.text = SAMPLE_NOTE
 		note.text_changed.emit(note.text)
 		await _frames(parent, 6)
+		if view == "result_report_limited":
+			await _send_limited(r.dialogs(), r, http)
 	return arena
+
+
+## Sends the open report sheet of `dialogs` (a reason chosen first if none is) while the server answers
+## `429 RATE_LIMITED` (the hourly report limit, SECURITY_ARCHITECTURE §14).
+static func _send_limited(dialogs: ChatDialogs, host: Control, http: FakeHttp) -> void:
+	http.clear(CompetitionFixtures.ROUTE_REPORT).reply(CompetitionFixtures.ROUTE_REPORT, 429,
+			AuthHarness.problem(429, "RATE_LIMITED"), {"Retry-After": "3600"})
+	var send: Button = dialogs.sheet.footer_button(ChatDialogs.ACT_SEND)
+	if send.disabled:
+		var chip: Button = host.find_child("Reason_bullying", true, false) as Button
+		chip.set_pressed_no_signal(true)
+		chip.pressed.emit()
+	send.pressed.emit()
+	await _frames(host, 8)
 
 
 static func _frames(node: Node, n: int) -> void:

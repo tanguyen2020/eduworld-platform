@@ -128,6 +128,21 @@ Marker thế giới (đá Tia Sáng của `WorldAnchor`, `QuestMarker3D` — nh�
 
 Chỉ là hiển thị: seed và vị trí điểm neo không đổi, `Area3D` tương tác vẫn hoạt động, không báo service (AGENTS R1). Ví dụ: ở spawn Hub, đá Tia Sáng của `quest.hub.welcome_sign` (0, 0, 12) nằm giữa camera và nhân vật nên được ẩn; khi học sinh đi tới, đá ở phía trước nhân vật và hiện lại. Test: `tests/unit/world/test_marker_fader.gd`.
 
+### 5.2. Nhãn vùng không chồng nhau (2026-12-08)
+
+Nhãn nổi của thế giới (`Label3D` billboard trong nhóm node `zone_label`, ví dụ tên bảng ở Quảng trường Tia Sáng) không bao giờ đè lên nhau trên màn hình [Confirmed — owner "chốt hết", 2026-12-08]:
+
+| Quy tắc | Giá trị |
+|---|---|
+| Bố cục | Ở các góc nhìn mặc định — ảnh `overview`, `player` của `tools/capture_hub.gd` và camera thứ ba ở spawn mặc định (`Player.tscn` + `camera_distance`) — trên 1280×720, 844×390, 640×360, tiếng Việt và tiếng Anh, mọi nhãn đều hiện và cách nhau ≥ 16 px (theo cửa sổ cao 720 px, co theo chiều cao); vị trí nhãn của Hub: [WORLD_DESIGN §4.1](../01-game-design/WORLD_DESIGN.md#41-thị-trấn-trung-tâm-a-c-f) |
+| Góc khác (học sinh xoay camera) | `WorldLabelDeclutter` (do `ZoneRoot` thêm) chiếu các nhãn bằng camera đang dùng, gần trước xa sau; nhãn có khung (cộng khoảng cách 16 px) chạm khung của nhãn gần hơn đang hiện thì bị ẩn — nhãn gần camera luôn được giữ |
+| Hiện lại khi | khung cách các nhãn đang hiện thêm 6 px (trễ chống nhấp nháy) |
+| Khung nhãn | bề rộng = AABB của `Label3D` (billboard trả AABB lập phương theo nửa cạnh lớn nhất, nên trục x đúng bằng bề rộng chữ); chiều cao = số dòng × chiều cao font + viền, nhân `pixel_size` |
+| Tần suất kiểm | 10 lần/giây, không mỗi frame |
+| Cách ẩn | tắt `visible` của `Label3D`; nhãn của bảng đang ẩn (bảng "Nhà trường giao" khi trường tắt, F141) không được tính |
+
+Chỉ là hiển thị: interactable vẫn hoạt động, không báo service (AGENTS R1). Test: `tests/scene/world/test_hub_label_layout.gd`.
+
 ## 6. Hiệu năng
 
 Mọi con số (ngân sách theo cảnh, asset, ánh sáng, physics, dung lượng gói vùng, preset) do [PERFORMANCE_BUDGET](PERFORMANCE_BUDGET.md) sở hữu (§5, §7, §8, §11, §13). Mục này mô tả **cách áp dụng** trong pipeline dựng thế giới.

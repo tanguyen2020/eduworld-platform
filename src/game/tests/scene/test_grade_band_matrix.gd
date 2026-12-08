@@ -714,10 +714,12 @@ func test_chat_list_shows_three_messages_in_every_band() -> void:
 ## F109 (F109-AC-01…AC-27 layout; STUDENT_GAME_UX_SOCIAL §8): the arena, its tabs (a leaderboard per server visibility,
 ## history detail, tournament bracket — tree / path by band), the friend duel, the HUD queue bar and ready check, and the
 ## battle screen (question, reveal, team battle, result win / Timed Quiz grade goal), and the server deltas of 2026-11-27
-## (a friend's duel prompt, the loss-streak encouragement, a tournament problem sentence) in every band × window.
+## (a friend's duel prompt, the loss-streak encouragement, a tournament problem sentence), the report limit sentence
+## (429 on the result / history report sheet) in every band × window.
 const ARENA_MATRIX_VIEWS: PackedStringArray = ["arena", "leaderboard_goal", "leaderboard_ranked", "history_detail",
 	"tournament_bracket", "duel", "queue", "ready_check", "battle_question", "battle_reveal", "battle_team", "result_win",
-	"result_quiz_goal", "duel_incoming", "result_encouragement", "tournament_error"]
+	"result_quiz_goal", "duel_incoming", "result_encouragement", "tournament_error", "result_report_limited",
+	"history_report_limited"]
 
 
 func _arena(vp: SubViewport, view: String) -> Node:

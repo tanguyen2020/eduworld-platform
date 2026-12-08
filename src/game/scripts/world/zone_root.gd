@@ -76,6 +76,8 @@ func _ready() -> void:
 		refresh_spark_tree()
 	# F097 (F096-4): markers near the camera are hidden so they never cover the player.
 	add_child(MarkerFader.new())
+	# WORLD_DESIGN §4.1: floating zone labels never cover each other (the nearer one stays shown).
+	add_child(WorldLabelDeclutter.new())
 	QualityManager.register_world(self)
 	QualityManager.quality_changed.connect(_on_quality_changed)
 	_on_quality_changed(QualityManager.preset)

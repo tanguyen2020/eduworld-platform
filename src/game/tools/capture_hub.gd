@@ -2,6 +2,7 @@ extends SceneTree
 ## Review capture of the Main Hub art (F067 T020, DESIGN_SYSTEM §9, WORLD_DESIGN §11): renders the hub zone from fixed
 ## camera shots to PNG so the look can be reviewed and kept as evidence. Needs a renderer (not --headless):
 ##   godot --path src/game -s res://tools/capture_hub.gd -- --out=<dir> [--tag=after] [--preset=medium] [--shots=a,b]
+##         [--size=1280x720] (phone windows: 844x390, 640x360; a size other than 1280x720 joins the file name)
 ##   godot --path src/game --rendering-method gl_compatibility -s res://tools/capture_hub.gd -- --out=<dir> --tag=compat
 ## Display only: the zone runs non-interactive data (a sample avatar on the local player), no network, no server state.
 ## F068 T040: `--mastery=<MasteryLevel>|insufficient_data` feeds a sample `SchoolGradeMastery` body to the Spark Tree
@@ -55,7 +56,15 @@ func _run() -> void:
 	var preset: String = _arg("preset", "medium")
 	var only: PackedStringArray = _arg("shots", "").split(",", false)
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1280, 720)
+	var size_arg: String = _arg("size", "1280x720")
+	var size: Vector2i = Vector2i(size_arg.get_slice("x", 0).to_int(), size_arg.get_slice("x", 1).to_int())
+	if size.x <= 0 or size.y <= 0:
+		printerr("capture_hub: bad --size %s (WxH)" % size_arg)
+		quit(2)
+		return
+	DisplayServer.window_set_size(size)
+	root.size = size
+	var suffix: String = "" if size_arg == "1280x720" else "_" + size_arg
 	var quality: Node = root.get_node("QualityManager")
 	quality.call("apply_preset", preset, false)
 	var zone: Node3D = (load(ZONE) as PackedScene).instantiate() as Node3D
@@ -88,7 +97,7 @@ func _run() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var image: Image = root.get_texture().get_image()
-		var path: String = out_dir.path_join("hub_%s_%s.png" % [tag, shot])
+		var path: String = out_dir.path_join("hub_%s_%s%s.png" % [tag, shot, suffix])
 		image.save_png(path)
 		count += 1
 	print("capture_hub: %d images (%s, preset %s, %s) in %s" % [
