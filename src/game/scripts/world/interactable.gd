@@ -22,8 +22,14 @@ const PLAYER_GROUP: StringName = &"local_player"
 		"minigame_station", "seat") var kind: String = "info_sign"
 ## i18n key of the prompt, e.g. `ui.hub.action.read` ("Xem").
 @export var prompt_key: String = ""
+## WORLD_DESIGN §4.1 "tên nơi gần người chơi" (2026-12-10): icon of the place shown beside its name in the HUD name hint
+## (PlaceHintChip) while the player stands in this area; null = the name alone. The name is the translation key of the
+## floating zone label (Label3D, group `zone_label`) of this anchor — one key for both, never a second string.
+@export var place_icon: Texture2D = null
 
 var player_inside: bool = false
+var _place_label: Label3D = null
+var _place_label_found: bool = false
 
 
 func _ready() -> void:
@@ -31,6 +37,18 @@ func _ready() -> void:
 	monitorable = false
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
+
+
+## Translation key of the place name: the text of the first zone label (Label3D in the group `zone_label`) under this
+## anchor, e.g. `ui.hub.board.exam_sessions` ("Phòng thi"); "" when the anchor has no floating name.
+func place_name_key() -> String:
+	if not _place_label_found:
+		_place_label_found = true
+		for node: Node in find_children("*", "Label3D", true, false):
+			if node.is_in_group(WorldLabelDeclutter.GROUP):
+				_place_label = node as Label3D
+				break
+	return _place_label.text if is_instance_valid(_place_label) else ""
 
 
 ## The player confirmed the action (key `interact`, the ContextActionButton or a tap).

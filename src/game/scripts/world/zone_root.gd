@@ -12,6 +12,11 @@ extends Node3D
 ## GradeMasteryService and hands it to `SparkTree.show_mastery()`; no data → the tree's default stage (3).
 
 signal interaction_focus_changed(interactable_id: String, prompt_key: String)
+## WORLD_DESIGN §4.1 "tên nơi gần người chơi" (2026-12-10): the named place (an Interactable with a floating zone label)
+## whose interaction area the player stands in, nearest first — `name_key` is the translation key of its label ("" = none),
+## `icon` its `place_icon`. The HUD shows it as a name chip (PlaceHintChip): on a phone the world label is often hidden
+## by WorldLabelDeclutter (drawn too small), so the student still knows what the board in front of them is.
+signal place_hint_changed(name_key: String, icon: Texture2D)
 signal player_spawned(spawn_point_id: String)
 ## F071: intents of the world anchors, handled by WorldRoot through the services (the zone decides nothing).
 signal portal_requested(portal_id: String, target_area_id: String)
@@ -52,6 +57,8 @@ const KILL_Y: float = -30.0
 
 var player: CharacterBody3D = null
 var focused: Interactable = null
+## The named place of the HUD name hint (place_hint_changed), null when the player is near none.
+var hinted: Interactable = null
 var _inside: Array[Interactable] = []
 
 
@@ -175,6 +182,37 @@ func refresh_spark_tree(service: GradeMasteryService = null) -> void:
 func _physics_process(_delta: float) -> void:
 	if player != null and player.global_position.y < KILL_Y:
 		return_home()
+	# Two areas overlap: the nearer one wins as the player walks (focus and name hint follow).
+	if _inside.size() > 1:
+		_refresh_nearest()
+
+
+## The Interactable the player stands in that is nearest to the player (`named_only`: only those with a place name);
+## null when none. Without a player body the last one entered.
+func nearest_inside(named_only: bool = false) -> Interactable:
+	var best: Interactable = null
+	var best_d: float = INF
+	for item: Interactable in _inside:
+		if not is_instance_valid(item) or not item.is_visible_in_tree():
+			continue
+		if named_only and item.place_name_key().is_empty():
+			continue
+		var d: float = item.global_position.distance_squared_to(player.global_position) if player != null else 0.0
+		if best == null or d <= best_d:
+			best = item
+			best_d = d
+	return best
+
+
+## WORLD_DESIGN §4.1: focus = the nearest area the player stands in; name hint = the nearest named place among them.
+func _refresh_nearest() -> void:
+	var near: Interactable = nearest_inside()
+	if near != focused:
+		_set_focus(near)
+	var place: Interactable = nearest_inside(true)
+	if place != hinted:
+		hinted = place
+		place_hint_changed.emit(place.place_name_key() if place != null else "", place.place_icon if place != null else null)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -197,12 +235,12 @@ func _connect_interactable(item: Interactable) -> void:
 func _on_player_entered(_id: String, item: Interactable) -> void:
 	if not item in _inside:
 		_inside.append(item)
-	_set_focus(item)
+	_refresh_nearest()
 
 
 func _on_player_exited(_id: String, item: Interactable) -> void:
 	_inside.erase(item)
-	_set_focus(_inside.back() if not _inside.is_empty() else null)
+	_refresh_nearest()
 
 
 func _set_focus(item: Interactable) -> void:

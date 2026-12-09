@@ -95,6 +95,8 @@ var keep_clear: Array[Control] = []
 var _chat: ChatHubButton = null
 ## F111: the calendar button of the Event center (side bar, under "Thêm") with its static "new" dot.
 var _events: EventCenterButton = null
+## WORLD_DESIGN §4.1: name of the place the player stands next to (set_place_hint), beside the ContextActionButton.
+var _place_hint: PlaceHintChip = null
 
 ## F096: the current "Việc tiếp theo" suggestion (NextStepHint.for_assignments).
 var next_step: Dictionary = {}
@@ -155,6 +157,17 @@ func _ready() -> void:
 	# Owned by the HUD scene again so find_child / unique names still reach the moved button.
 	row.owner = self
 	_menu.owner = self
+	# WORLD_DESIGN §4.1: the place name chip next to the action button (placed in the free corner, _place_place_hint).
+	_place_hint = PlaceHintChip.new()
+	var hud_root: Control = _home.get_parent().get_parent() as Control
+	hud_root.add_child(_place_hint)
+	hud_root.move_child(_place_hint, bottom.get_index() + 1)
+	_place_hint.owner = self
+	_place_hint.resized.connect(_place_place_hint, CONNECT_DEFERRED)
+	(bottom as Control).resized.connect(_place_place_hint, CONNECT_DEFERRED)
+	_joystick.resized.connect(_place_place_hint, CONNECT_DEFERRED)
+	_joystick.visibility_changed.connect(_place_place_hint, CONNECT_DEFERRED)
+	get_viewport().size_changed.connect(_place_place_hint, CONNECT_DEFERRED)
 	_events.bind_store(AppState.services.live_events.store if AppState.services != null else null)
 	_chat.bind_hub(AppState.services.chat_hub if AppState.services != null else null)
 	_party.party_pressed.connect(_on_party_pressed)
@@ -184,6 +197,8 @@ func _exit_tree() -> void:
 	bind_progression(null, null)
 	if get_viewport() != null and get_viewport().size_changed.is_connected(_layout_left_column):
 		get_viewport().size_changed.disconnect(_layout_left_column)
+	if get_viewport() != null and get_viewport().size_changed.is_connected(_place_place_hint):
+		get_viewport().size_changed.disconnect(_place_place_hint)
 	for pair: Array in [[AppState.player_changed, _on_player_changed], [AppState.assignments_changed,
 			_on_assignments_changed], [AppState.grade_band_changed, apply_band], [AppState.compact_changed, _on_compact_changed],
 			[EventBus.locale_changed, _on_locale_changed]]:
@@ -211,6 +226,7 @@ func apply_band(value: String) -> void:
 	_party.apply_band()
 	_place_invite_toast()
 	_place_toasts.call_deferred()
+	_place_place_hint.call_deferred()
 	_render()
 
 
@@ -257,6 +273,118 @@ func party_hud() -> PartyHud:
 ## ContextActionButton for the Interactable the player stands in ("" hides it).
 func set_context_action(interactable_id: String, prompt_key: String) -> void:
 	_context_action.call("show_prompt", interactable_id, prompt_key)
+	_place_place_hint.call_deferred()
+
+
+## WORLD_DESIGN §4.1 "tên nơi gần người chơi": the name of the place the player stands next to (`name_key` = the
+## translation key of its zone label, "" hides the chip) with its icon (null = none).
+func set_place_hint(name_key: String, icon: Texture2D = null) -> void:
+	_place_hint.present(name_key, icon)
+	_place_place_hint()
+
+
+func place_hint() -> PlaceHintChip:
+	return _place_hint
+
+
+## The screen room the HUD may use (Root coordinates): the window, inside the display safe area on a phone (notch,
+## rounded corners, home bar), less the HUD edge gap.
+func safe_rect() -> Rect2:
+	var root: Control = _place_hint.get_parent() as Control
+	var rect: Rect2 = Rect2(Vector2.ZERO, root.size)
+	if OS.has_feature("mobile"):
+		var screen: Vector2 = Vector2(DisplayServer.screen_get_size())
+		var safe: Rect2 = Rect2(DisplayServer.get_display_safe_area())
+		if screen.x > 0.0 and screen.y > 0.0 and safe.has_area():
+			var k: Vector2 = root.size / screen
+			rect = rect.intersection(Rect2(safe.position * k, safe.size * k))
+	return rect.grow(-float(UiTokens.SIZE_SPACE_8))
+
+
+## The HUD controls the place name chip must never cover (global rects): the joystick, every button of the top bar, the
+## side bar and the bottom-right row (chat, action, "Về Quảng trường"), the left column, the quest tracker and the
+## controls of other layers on screen (`keep_clear`: the emote button).
+func place_hint_avoid() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var singles: Array[Control] = [_joystick, _next_step_card, _xp_panel, get_node_or_null(^"QuestTracker") as Control]
+	singles.append_array(keep_clear)
+	for bar: String in ["TopBar", "SideBar", "BottomRight"]:
+		for child: Node in (find_child(bar, true, false) as Control).get_children():
+			if child is Control and child.name != &"Spacer":
+				singles.append(child as Control)
+	for c: Control in singles:
+		if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.get_global_rect().has_area():
+			out.append(c.get_global_rect())
+	return out
+
+
+## WORLD_DESIGN §4.1: the place name chip sits next to the action button — first on its row, left of the bottom-right
+## buttons; else just above them (over the action button, then right-aligned), slid left past any control in the way —
+## the first spot inside `safe_rect()` that covers no control of `place_hint_avoid()` (every band, every phone size).
+func _place_place_hint() -> void:
+	if _place_hint == null or not is_inside_tree() or not _place_hint.visible:
+		return
+	var root: Control = _place_hint.get_parent() as Control
+	var origin: Vector2 = root.get_global_rect().position
+	var gap: float = float(UiTokens.SIZE_SPACE_8)
+	_place_hint.anchor_left = 0.0
+	_place_hint.anchor_right = 0.0
+	_place_hint.anchor_top = 0.0
+	_place_hint.anchor_bottom = 0.0
+	var chip: Vector2 = _place_hint.get_combined_minimum_size()
+	var safe: Rect2 = safe_rect()
+	var avoid: Array[Rect2] = []
+	for r: Rect2 in place_hint_avoid():
+		avoid.append(Rect2(r.position - origin, r.size))
+	var bottom: Control = _home.get_parent() as Control
+	var row: Rect2 = Rect2(bottom.get_global_rect().position - origin, bottom.size)
+	var action: Rect2 = Rect2(_context_action.get_global_rect().position - origin, _context_action.size) \
+			if _context_action.is_visible_in_tree() else row
+	# The bottom-right row may wrap onto two lines: the spots follow the action button, not the row box.
+	var beside: float = action.get_center().y - chip.y * 0.5
+	var above: float = action.position.y - gap - chip.y
+	var spots: Array[Vector2] = [
+		Vector2(action.position.x - gap - chip.x, beside),
+		Vector2(action.get_center().x - chip.x * 0.5, above),
+		Vector2(row.end.x - chip.x, above),
+		Vector2(row.end.x - chip.x, row.position.y - gap - chip.y),
+	]
+	var chosen: Rect2 = Rect2()
+	var found: bool = false
+	for spot: Vector2 in spots:
+		var rect: Rect2 = _slide_left(Rect2(spot, chip), avoid, safe, gap)
+		if safe.encloses(rect) and not _covers(rect, avoid):
+			chosen = rect
+			found = true
+			break
+	if not found:
+		chosen = Rect2(Vector2(clampf(spots[2].x, safe.position.x, safe.end.x - chip.x), above), chip)
+	_place_hint.offset_left = chosen.position.x
+	_place_hint.offset_top = chosen.position.y
+	_place_hint.offset_right = chosen.end.x
+	_place_hint.offset_bottom = chosen.end.y
+
+
+## `rect` kept inside `safe` horizontally, then moved left of each control of `avoid` it meets (at most once per control).
+static func _slide_left(rect: Rect2, avoid: Array[Rect2], safe: Rect2, gap: float) -> Rect2:
+	var out: Rect2 = rect
+	out.position.x = minf(out.position.x, safe.end.x - out.size.x)
+	for i: int in avoid.size():
+		var moved: bool = false
+		for other: Rect2 in avoid:
+			if out.intersects(other):
+				out.position.x = other.position.x - gap - out.size.x
+				moved = true
+		if not moved:
+			break
+	return out
+
+
+static func _covers(rect: Rect2, avoid: Array[Rect2]) -> bool:
+	for other: Rect2 in avoid:
+		if rect.intersects(other):
+			return true
+	return false
 
 
 ## System banner (curfew warning, errors); `key` "" hides it.
@@ -393,6 +521,7 @@ func _on_assignments_changed(_count: int) -> void:
 
 func _on_locale_changed(_locale: String) -> void:
 	_render()
+	_place_place_hint.call_deferred()
 
 
 ## F069-AC-01: follows the progression and the wallet of the session (null unbinds; previews and HUD-only tests).

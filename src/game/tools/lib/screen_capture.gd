@@ -102,6 +102,9 @@ const SCREENS: PackedStringArray = [
 	# F148 (F148-AC-11): the third-person camera at the Hub south edge (lake opening, back to the invisible boundary wall)
 	# and against the north wall of the south-west house zoomed in to 4 m.
 	"hub_edge_south", "hub_edge_house",
+	# WORLD_DESIGN §4.1 (hubhint 2026-12-10): the player next to "Phòng thi" and next to "Bảng tin sự kiện" — the HUD
+	# name chip of the place beside the action button (on a phone the joystick shows as on a touch screen).
+	"hub_near_exam", "hub_near_events",
 	# F149 (F149-AC-15): the worked example overlay after a wrong answer — problem + step 1, the last step with the
 	# self-explain prompt, and "not available yet" when getLesson is refused.
 	"worked_example_step1", "worked_example_last", "worked_example_unavailable", "worked_example_formula",
@@ -412,6 +415,29 @@ func _edge_world(at: Vector3, yaw: float, distance: float) -> Node:
 	var arm: SpringArm3D = rig.spring_arm if rig != null else null
 	print("capture_screens: %s player %s spring %.2f / %.2f" % [_band, zone.player.global_position,
 			arm.get_hit_length() if arm != null else -1.0, arm.spring_length if arm != null else -1.0])
+	return world
+
+
+## WORLD_DESIGN §4.1: the player in front of the exam board ("Phòng thi"), facing it.
+func _screen_hub_near_exam() -> Node:
+	return await _near_world(Vector3(-6.0, 0.0, 5.4))
+
+
+## WORLD_DESIGN §4.1: the player in front of the event board ("Bảng tin sự kiện"), facing it.
+func _screen_hub_near_events() -> Node:
+	return await _near_world(Vector3(-8.0, 0.0, -3.6))
+
+
+func _near_world(at: Vector3) -> Node:
+	var world: Node = await _edge_world(at, 0.0, CharacterDefaults.CAMERA_DISTANCE_DEFAULT)
+	for i: int in 20:
+		await get_tree().physics_frame
+	var hud: CanvasLayer = world.find_child("MainHud", true, false) as CanvasLayer
+	if hud != null and CompactPolicy.is_compact(Vector2(get_tree().root.size)):
+		(hud.find_child("Joystick", true, false) as Control).visible = true
+	var chip: PlaceHintChip = hud.call("place_hint") as PlaceHintChip if hud != null else null
+	print("capture_screens: place hint '%s' at %s" % [chip.shown_text() if chip != null else "", chip.get_global_rect()
+			if chip != null else Rect2()])
 	return world
 
 

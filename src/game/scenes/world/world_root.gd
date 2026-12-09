@@ -402,6 +402,10 @@ func _on_focus_changed(interactable_id: String, prompt_key: String) -> void:
 	_hud.call("set_context_action", interactable_id, prompt_key)
 
 
+func _on_place_hint_changed(name_key: String, icon: Texture2D) -> void:
+	_hud.call("set_place_hint", name_key, icon)
+
+
 func _on_break_reminder_shown(_reminder_no: int, minutes_played: int) -> void:
 	_break_dialog.call("open", minutes_played)
 
@@ -457,6 +461,9 @@ func _on_party_session_ended(info: Dictionary) -> void:
 
 func _bind_zone(z: ZoneRoot) -> void:
 	z.interaction_focus_changed.connect(_on_focus_changed)
+	# WORLD_DESIGN §4.1: the name chip of the place next to the player (a new zone starts with none).
+	_hud.call("set_place_hint", "", null)
+	z.place_hint_changed.connect(_on_place_hint_changed)
 	z.portal_requested.connect(_on_portal_requested)
 	z.npc_requested.connect(_on_npc_requested)
 	z.discovery_requested.connect(_on_discovery_requested)

@@ -142,7 +142,7 @@ Nhãn nổi của thế giới (`Label3D` billboard trong nhóm node `zone_label
 | Quá nhỏ thì ẩn (2026-12-09) [Confirmed — owner "chốt hết", 2026-12-09] | nhãn có cỡ chữ trên màn hình (`font_size` × `pixel_size` × tỉ lệ khung chiếu) nhỏ hơn cỡ chữ thân nhỏ nhất của khối (`density.<band>.font.small`; trên điện thoại chế độ compact lấy sàn `density.compact.font.small` — `CompactPolicy.font_floor`, đổi từ canvas UI 720 px, compact 540 px, sang chiều cao cửa sổ) bị ẩn, không vẽ chữ li ti; hiện lại khi lớn hơn sàn 5 %. Xét trước luật chồng nhau (nhãn quá nhỏ không che nhãn khác) |
 | Cách ẩn | tắt `visible` của `Label3D`; nhãn của bảng đang ẩn (bảng "Nhà trường giao" khi trường tắt, F141) không được tính |
 
-Chỉ là hiển thị: interactable vẫn hoạt động, không báo service (AGENTS R1). Test: `tests/scene/world/test_hub_label_layout.gd`.
+Chỉ là hiển thị: interactable vẫn hoạt động, không báo service (AGENTS R1). Test: `tests/scene/world/test_hub_label_layout.gd`. Nhãn bị ẩn vẫn có tên trên HUD khi nhân vật đứng cạnh nơi đó (chip tên nơi, [WORLD_DESIGN §4.1](../01-game-design/WORLD_DESIGN.md#41-thị-trấn-trung-tâm-a-c-f), 2026-12-10).
 
 ## 6. Hiệu năng
 
