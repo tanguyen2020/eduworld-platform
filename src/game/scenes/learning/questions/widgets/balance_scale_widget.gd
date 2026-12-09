@@ -47,6 +47,8 @@ var under_width: float = 0.0
 var plate_taps: bool = true
 
 var _view: BalanceScaleView = null
+## The tray folded away once graded on a phone (`fold_tray`): the drawing gets the whole row.
+var tray_folded: bool = false
 var _tile_side: float = float(UiTokens.SIZE_CONTROL_88)
 ## Touch target of the band on this canvas (CompactPolicy.button_target).
 var _target: float = float(UiTokens.SIZE_CONTROL_44)
@@ -212,9 +214,10 @@ func plan_under(height: float, row: float) -> Dictionary:
 	# The tray never takes the width the drawing needs at its smallest weights: the balance stays inside its row in every
 	# state (live run 2026-12-08: once graded, the tray fell back to one row of five weights and the balance pushed the
 	# whole player off the window).
-	var columns: int = _tray_columns(tray_side, height, row - sep - _drawing_width(smallest))
-	var tray_width: float = float(columns) * tray_side + float(columns - 1) * float(flow.get_theme_constant(&"h_separation"))
-	var room: float = floorf(row - tray_width - sep)
+	var columns: int = 0 if tray_folded else _tray_columns(tray_side, height, row - sep - _drawing_width(smallest))
+	var tray_width: float = 0.0 if tray_folded \
+			else float(columns) * tray_side + float(columns - 1) * float(flow.get_theme_constant(&"h_separation"))
+	var room: float = floorf(row) if tray_folded else floorf(row - tray_width - sep)
 	var column: VBoxContainer = _view.get_parent() as VBoxContainer
 	var status: Label = %Status as Label
 	var above: float = 0.0
@@ -229,7 +232,7 @@ func plan_under(height: float, row: float) -> Dictionary:
 		# Nothing fits (a stem of many lines): the shortest drawing at the smallest weights — the question scrolls.
 		width = _shortest_under_width(side, room)
 	return {"side": side, "width": width, "tray_side": tray_side, "tray_width": tray_width,
-		"height": maxf(above + _drawing_height(side, width), _tray_height(tray_side, columns))}
+		"height": maxf(above + _drawing_height(side, width), 0.0 if tray_folded else _tray_height(tray_side, columns))}
 
 
 ## Widest drawing (at most `room`, at least plates holding every weight in two rows) whose plates of weights of `side`
@@ -338,6 +341,8 @@ func _tray_columns(side: float, height: float, max_width: float = INF) -> int:
 
 ## Height of the tray column with `columns` weights of `side` per row (title hidden on the phone).
 func _tray_height(side: float, columns: int) -> float:
+	if tray_folded:
+		return 0.0
 	var tray: VBoxContainer = %Tray as VBoxContainer
 	var flow: HFlowContainer = %Weights as HFlowContainer
 	var v_gap: float = float(flow.get_theme_constant(&"v_separation"))
@@ -393,6 +398,13 @@ func _show_names(on: bool) -> void:
 ## Side of a weight now (tray and largest plate weight).
 func weight_side() -> float:
 	return _view.tile_max if _view != null else _tile_side
+
+
+## Graded on a phone (review 2026-12-08, v4): the tray takes no more taps, so it folds away and the drawing — the beam
+## and both plates, the reward — gets the whole row under the card (`plan_under`).
+func fold_tray() -> void:
+	tray_folded = true
+	(%Tray as Control).visible = false
 
 
 func set_locked(value: bool) -> void:
@@ -453,6 +465,8 @@ func _height_at(side: float) -> float:
 	var left: float = drawing
 	if status.visible:
 		left += status.get_combined_minimum_size().y + float(column.get_theme_constant(&"separation"))
+	if tray_folded:
+		return left
 	var tray: VBoxContainer = %Tray as VBoxContainer
 	var flow: HFlowContainer = %Weights as HFlowContainer
 	var sep: float = float(tray.get_theme_constant(&"separation"))

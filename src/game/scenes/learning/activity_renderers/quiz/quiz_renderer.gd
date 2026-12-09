@@ -108,6 +108,8 @@ func show_result(result: ResponseResultModel) -> void:
 		question.set_locked(true)
 		# F098: the graded tile shows the server's verdict (and the right answer only when the server sent it).
 		question.show_verdict(result)
+		if result != null and result.has_verdict:
+			question.settle_after_grading()
 
 
 func supports_instant_answer() -> bool:

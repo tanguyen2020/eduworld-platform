@@ -612,3 +612,28 @@ static func _scroll_of(c: Control, stop: Node) -> ScrollContainer:
 ## Control `c` takes a click, tap or keyboard focus (a locked or display-only control takes none).
 static func _takes_input(c: Control) -> bool:
 	return c.mouse_filter != Control.MOUSE_FILTER_IGNORE or c.focus_mode != Control.FOCUS_NONE
+
+
+## Text lines cut by the edge of a scrolling `board` (review 2026-12-08, v4): every visible Label / RichTextLabel under
+## `root` is either whole inside what `board` (and any scroll box between them) shows, or wholly out of view — never a
+## line half shown. `skip` holds controls left out (a text that scrolls on purpose).
+static func partial_text_problems(root: Control, board: ScrollContainer, where: String,
+		skip: Array[Control] = []) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for node: Node in root.find_children("*", "Control", true, false):
+		var c: Control = node as Control
+		if not (c is Label or c is RichTextLabel) or not c.is_visible_in_tree() or skip.has(c):
+			continue
+		if c is Label and (c as Label).text.is_empty():
+			continue
+		var shown: Rect2 = board.get_global_rect()
+		var up: Node = c.get_parent()
+		while up != null and up != board:
+			if up is ScrollContainer:
+				shown = shown.intersection((up as Control).get_global_rect())
+			up = up.get_parent()
+		var r: Rect2 = c.get_global_rect()
+		var cut: Rect2 = r.intersection(shown)
+		if cut.get_area() > TOLERANCE_PX * r.size.x and not shown.grow(TOLERANCE_PX).encloses(r):
+			out.append("%s: text %s %s half shown in %s" % [where, c.name, r, shown])
+	return out

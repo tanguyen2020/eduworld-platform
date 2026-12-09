@@ -263,6 +263,7 @@ func test_feedback_keeps_the_chosen_and_right_tiles_in_view() -> void:
 				var seen: Rect2 = QuestionRendererBase.verdict_rect(b)
 				if not box.encloses(seen):
 					failures.append("%s: tile %s with its verdict tag %s not in view %s" % [where, id, seen, box])
+			failures.append_array(_graded_board_problems(host, where))
 			if QuestionRendererBase.tile_verdict(tiles["o_b"] as Button) != AnswerBadge.Verdict.TRY:
 				failures.append("%s: chosen tile not marked" % where)
 			if QuestionRendererBase.tile_verdict(tiles["o_a"] as Button) != AnswerBadge.Verdict.ANSWER:
@@ -280,6 +281,37 @@ func test_feedback_keeps_the_chosen_and_right_tiles_in_view() -> void:
 			print("inline-feedback %s: explanation limited %s, board %s, bubble %s" % [where, limited, box,
 					bubble.get_global_rect()])
 	assert_array(failures).override_failure_message("\n".join(failures)).is_empty()
+
+
+## Once graded (review 2026-12-08, v4): no text line of the question half shown at the board edge (the stem shows
+## whole or not at all); the verdict tags ("Đáp án đúng", "Chưa đúng, không sao!") cover no other text; every tile clear of
+## the board's scroll bar (never cut at the right).
+func _graded_board_problems(host: Control, where: String) -> PackedStringArray:
+	var r: QuizActivityRenderer = _renderer(host)
+	var q: QuestionRendererBase = r.question
+	var out: PackedStringArray = BandLayoutProbe.partial_text_problems(q, r.scroll, where)
+	var texts: Array[Control] = []
+	for node: Node in q.find_children("*", "Control", true, false):
+		var c: Control = node as Control
+		if (c is Label or c is RichTextLabel) and c.is_visible_in_tree() and c.name != QuestionRendererBase.TAG_NAME:
+			texts.append(c)
+	var bar: VScrollBar = r.scroll.get_v_scroll_bar()
+	var clear_x: float = r.scroll.get_global_rect().end.x - (bar.size.x if bar.visible else 0.0)
+	var tiles: Dictionary = _tiles(host)
+	for id: Variant in tiles:
+		var b: Button = tiles[id] as Button
+		if b.get_global_rect().end.x > clear_x + BandLayoutProbe.TOLERANCE_PX:
+			out.append("%s: tile %s %s cut at the right (board clear to x %.0f)" % [where, id, b.get_global_rect(), clear_x])
+		var tag: Control = b.get_node_or_null(QuestionRendererBase.TAG_NAME) as Control
+		if tag == null or not tag.is_visible_in_tree():
+			continue
+		for t: Control in texts:
+			if b.is_ancestor_of(t):
+				continue
+			if tag.get_global_rect().grow(-BandLayoutProbe.TOLERANCE_PX).intersects(t.get_global_rect()):
+				out.append("%s: tag of %s %s over the text %s %s" % [where, id, tag.get_global_rect(), t.name,
+						t.get_global_rect()])
+	return out
 
 
 ## A revealed hint on a phone: Mây's bubble spans the row beside him (up to the main button) and is never narrower than

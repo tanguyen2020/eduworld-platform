@@ -74,6 +74,29 @@ func _tile_for_response(response: Dictionary) -> Button:
 	return buttons.get(String(response.get("option_id", ""))) as Button
 
 
+## Graded (review 2026-12-08, v4): the verdict tags ("Đáp án đúng", "Chưa đúng, không sao!") stand across the top
+## edge of their tile — room is kept for them above the grid and between its rows, so they cover no other text.
+func _after_grading() -> void:
+	var tag_h: float = 0.0
+	for b: Button in _all_tiles():
+		var tag: Control = b.get_node_or_null(TAG_NAME) as Control
+		if tag != null:
+			tag_h = maxf(tag_h, tag.get_combined_minimum_size().y)
+	if tag_h <= 0.0:
+		return
+	var grid: GridContainer = %Answers as GridContainer
+	var room: Control = grid.get_parent().get_node_or_null("TagRoom") as Control
+	if room == null:
+		room = Control.new()
+		room.name = "TagRoom"
+		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.get_parent().add_child(room)
+		grid.get_parent().move_child(room, grid.get_index())
+	room.custom_minimum_size.y = ceilf(tag_h / 2.0)
+	if grid.columns < _all_tiles().size():
+		grid.add_theme_constant_override(&"v_separation", maxi(grid.get_theme_constant(&"v_separation"), ceili(tag_h)))
+
+
 func _all_tiles() -> Array[Button]:
 	var out: Array[Button] = []
 	for b: Variant in buttons.values():
@@ -102,13 +125,14 @@ func _apply_tall(tall: bool) -> void:
 ## least a touch target of height. Elsewhere the instruction stays and nothing is limited.
 func fit_height(available: float, tall: bool) -> float:
 	var prompt: Label = %Prompt as Label
-	prompt.visible = true
+	prompt.visible = not graded
 	cap_stem(-1.0)
 	var used: float = super.fit_height(available, tall)
 	if AppState.compact and not tall and used > available:
 		prompt.visible = false
 		used = super.fit_height(available, tall)
-	if AppState.compact and not tall and used > available + 1.0 and stem_scroll != null:
+	if AppState.compact and not tall and used > available + 1.0 and stem_scroll != null \
+			and stem_scroll.is_visible_in_tree():
 		var whole: float = stem_scroll.get_combined_minimum_size().y
 		cap_stem(maxf(floorf(whole - (used - available)), UiBuild.target()))
 		used = super.fit_height(available, tall)

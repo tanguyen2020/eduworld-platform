@@ -266,10 +266,31 @@ func test_graded_balance_keeps_the_player_inside_the_window() -> void:
 			if state != "FEEDBACK":
 				failures.append("%s: state %s after grading" % [where, state])
 			failures.append_array(_inside_problems(host, where + " graded"))
+			failures.append_array(_graded_scale_problems(host, where + " graded"))
 			print("balance-graded %s: layout %s, under width %.0f, tray %s, drawing %s, board %s, host %s" % [where,
 					w.layout, w.under_width, (w.get_node("%Tray") as Control).size, (w.get_node("%Scale") as Control).size,
 					_renderer(host).scroll.size, host.size])
 	assert_array(failures).override_failure_message("\n".join(failures)).is_empty()
+
+
+## Once graded (review 2026-12-08, v4): the balanced scale is the reward — the drawing (beam and both plates) whole
+## inside the visible board, above Mây's bubble; no weight and no text line of the question half shown at the board edge.
+func _graded_scale_problems(host: Control, where: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var r: QuizActivityRenderer = _renderer(host)
+	var board: Rect2 = r.scroll.get_global_rect()
+	var drawing: Control = _widget(host).get_node("%Scale") as Control
+	if not drawing.is_visible_in_tree() or not board.grow(BandLayoutProbe.TOLERANCE_PX).encloses(drawing.get_global_rect()):
+		out.append("%s: scale %s not whole in the board %s" % [where, drawing.get_global_rect(), board])
+	for node: Node in r.question.find_children("*", "Control", true, false):
+		var b: Control = node as Control
+		if not b is WeightBlock or not b.is_visible_in_tree():
+			continue
+		var cut: Rect2 = b.get_global_rect().intersection(board)
+		if cut.get_area() > 1.0 and not board.grow(BandLayoutProbe.TOLERANCE_PX).encloses(b.get_global_rect()):
+			out.append("%s: weight %s %s half shown in %s" % [where, b.name, b.get_global_rect(), board])
+	out.append_array(BandLayoutProbe.partial_text_problems(r.question, r.scroll, where))
+	return out
 
 
 ## Problems with the player and the balance across the window: the board frame, "Thoát", the main button, the play

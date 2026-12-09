@@ -66,6 +66,8 @@ var _two_columns_at: float = -1.0
 var read_aloud: Button = null
 ## Scroll box of the question card of a choice question (`_add_stem(parent, true)`); null otherwise. See `cap_stem`.
 var stem_scroll: ScrollContainer = null
+## The server graded the answer and the question settled for the verdict (`settle_after_grading`).
+var graded: bool = false
 ## F098: a tap sends the answer (set by the host through the renderer); `double_tap` asks for a second tap first.
 var instant_answer: bool = false
 var double_tap: bool = false
@@ -317,6 +319,30 @@ func cap_stem(height: float) -> void:
 ## The question card is limited and its stem scrolls (`cap_stem`).
 func stem_capped() -> bool:
 	return stem_scroll != null and stem_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
+
+
+## The server graded the answer (review 2026-12-08, v4): the instruction line goes (nothing more to tap) and, on the
+## compact phone canvas, the question card folds away whole — decided once from the window and the graded state, never
+## from measured sizes — so the verdict tiles (or the balanced scale) stand whole above Mây's bubble, with no stem line
+## half shown at the board edge. A larger window keeps the card.
+func settle_after_grading() -> void:
+	graded = true
+	var prompt: Control = get_node_or_null("%Prompt") as Control
+	if prompt != null:
+		prompt.visible = false
+	if AppState.compact:
+		var holder: Control = get_node_or_null("%Stem") as Control
+		if holder == null:
+			holder = stem_scroll if stem_scroll != null else card
+		if holder != null:
+			holder.visible = false
+	_after_grading()
+	layout_invalidated.emit.call_deferred()
+
+
+## Hook of `settle_after_grading` for each question type (overridden).
+func _after_grading() -> void:
+	pass
 
 
 ## Tiles carrying a verdict after grading (the chosen tile, and the right one when the server sent it).

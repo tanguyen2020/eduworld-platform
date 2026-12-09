@@ -75,7 +75,7 @@ func fit_height(available: float, tall: bool) -> float:
 	if balance != null:
 		# Under the card on the smallest phone the instruction line gives its room (the status line and the tray say
 		# what to do).
-		(%Prompt as Label).visible = not is_under()
+		(%Prompt as Label).visible = not is_under() and not graded
 	var used: float = super.fit_height(available, tall)
 	if balance == null:
 		return used
@@ -167,7 +167,7 @@ func _apply_side() -> void:
 	var side: bool = _wants_side()
 	var under: bool = not side and AppState.compact
 	(%Split as BoxContainer).vertical = not side
-	(%Prompt as Label).visible = not under
+	(%Prompt as Label).visible = not under and not graded
 	# On the compact canvas the stem reads between the band body and stem sizes beside the balance (Theme
 	# `StemLabelCompact`), at the band body size in the full-width card over it on the smallest phone (`StemLabelPhone`,
 	# at most two lines): redrawn when the layout changes.
@@ -190,7 +190,7 @@ func _apply_side() -> void:
 
 ## Side layout wanted: the compact canvas, unless this row width already left the card too narrow.
 func _wants_side() -> bool:
-	return AppState.compact and not (_narrow_width > 0.0 and absf(_row_width() - _narrow_width) < 1.0)
+	return AppState.compact and not graded and not (_narrow_width > 0.0 and absf(_row_width() - _narrow_width) < 1.0)
 
 
 ## Width of the question row without the "Xem thêm" column of the activity renderer (its play row, stable while the
@@ -205,6 +205,17 @@ static func _stem_variation_for(compact_canvas: bool, under: bool = false) -> St
 	if compact_canvas and under:
 		return &"StemLabelPhone"
 	return &"StemLabelCompact" if compact_canvas else &"StemLabel"
+
+
+## Graded (review 2026-12-08, v4): the balanced scale is the reward — the tray takes no more taps and folds away (every
+## window); on the compact phone canvas the card is folded too (`settle_after_grading`) and the drawing (beam and both
+## plates) gets the whole board under the status line, so it stands whole above Mây's bubble.
+func _after_grading() -> void:
+	if balance == null:
+		return
+	balance.fold_tray()
+	if AppState.compact:
+		_apply_side()
 
 
 func is_supported() -> bool:
