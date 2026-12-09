@@ -152,6 +152,83 @@ func test_chat_list_moves_the_next_card_when_a_card_grows() -> void:
 	_assert_none(failures)
 
 
+## Fix (chat dock band-matrix flake, 2026-12-10): a card re-bound from the pool when the list resizes, scrolls or
+## changes language / band is measured before the frame is drawn — no single frame shows one card over the next. The
+## probe runs on EVERY frame after the change (before: the card kept its estimated height for a frame, up to 500 px
+## drawn over the next card).
+func test_chat_list_never_draws_a_card_over_the_next_on_any_frame() -> void:
+	var failures: PackedStringArray = []
+	for band: String in UiTokens.DENSITY_BANDS:
+		AppState.set_grade_band(band)
+		var vp: SubViewport = SubViewport.new()
+		vp.size = Vector2i(1168, 540)
+		add_child(vp)
+		var holder: Control = Control.new()
+		holder.theme = AppState.theme_service.current_theme
+		vp.add_child(holder)
+		var list: ChatMessageList = ChatMessageList.new()
+		holder.add_child(list)
+		list.size = Vector2(560, 400)
+		var self_id: String = CompetitionPlayer.self_id(AppState)
+		list.context = {"self_id": self_id}
+		var entries: Array[ChatMessageModel] = []
+		for m: Variant in ChatFixtures.history(self_id)["data"] as Array:
+			entries.append(ChatMessageModel.from_dict(m as Dictionary))
+		list.set_entries(entries)
+		for i: int in SETTLE_FRAMES:
+			await await_idle_frame()
+		# Shorter (a typing line or notice appeared under it), narrower (a phone column), taller again, then new texts
+		# (a language or band switch: every height forgotten).
+		var changes: Array[Callable] = [
+			func() -> void: list.size = Vector2(560, 180),
+			func() -> void: list.size = Vector2(300, 180),
+			func() -> void: list.size = Vector2(560, 400),
+			func() -> void: list.invalidate(),
+		]
+		var names: PackedStringArray = ["shorter", "narrower", "taller", "invalidated"]
+		for c: int in changes.size():
+			changes[c].call()
+			for f: int in SETTLE_FRAMES:
+				await await_idle_frame()
+				for line: String in BandLayoutProbe.overlapping_messages(holder, vp):
+					failures.append("%s %s frame %d: %s" % [band, names[c], f + 1, line])
+		vp.queue_free()
+		await await_idle_frame()
+	_assert_none(failures)
+
+
+## The match chat dock of the band matrix, probed on every frame for 1.5 s after it is built — past the first typing /
+## receipt render of the dock (`ChatDock.COALESCE_SEC`), which shortens the list and re-binds a card: no card is ever
+## drawn over the next one.
+func test_chat_dock_never_draws_a_card_over_the_next_while_it_opens() -> void:
+	var failures: PackedStringArray = []
+	for band: String in ["g1_3", "g8_9"]:
+		for window: String in ["1024x600", "740x360"]:
+			AppState.set_grade_band(band)
+			var compact: bool = BandLayoutProbe.compact_of(window)
+			AppState.set_compact(compact)
+			var vp: SubViewport = SubViewport.new()
+			vp.size = BandLayoutProbe.SIZES[window] as Vector2i
+			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			add_child(vp)
+			var root: Control = Control.new()
+			root.theme = AppState.theme_service.current_theme
+			vp.add_child(root)
+			root.size = Vector2(vp.size)
+			var started: int = Time.get_ticks_msec()
+			await ChatScreens.build("team", root, s.services, s.h.http)
+			var frame: int = 0
+			while Time.get_ticks_msec() - started < 1500 and frame < 600:
+				frame += 1
+				for line: String in BandLayoutProbe.overlapping_messages(root, vp):
+					failures.append("%s %s frame %d: %s" % [band, window, frame, line])
+				await await_idle_frame()
+			vp.queue_free()
+			await await_idle_frame()
+	AppState.set_compact(false)
+	_assert_none(failures)
+
+
 # ---------- question + reconnect on the compact canvas ----------
 
 func _answers_seen(arena: Control, vp: Viewport, label: String, compact: bool) -> PackedStringArray:

@@ -30,6 +30,8 @@ const STICK_PX: float = 24.0
 const GROUP_WINDOW_MS: int = 180000
 ## Height cache key part of the place in a group (bit 1 = first, bit 0 = last).
 const GROUP_TAGS: PackedStringArray = ["0", "1", "2", "3"]
+## Measure passes allowed per frame before the rest waits for the next frame (a card settles in 2–3).
+const MAX_PASSES_PER_FRAME: int = 8
 
 var entries: Array[ChatMessageModel] = []
 ## Bubble context: {self_id, catalog, assets, budget}.
@@ -43,6 +45,11 @@ var _pool: Array[ChatBubble] = []
 var _width: float = 0.0
 var _stick: bool = true
 var _measure: bool = false
+## A measure pass is queued for the end of this frame (`_queue_measure`).
+var _measure_queued: bool = false
+## Measure passes run since the last `_process` (bounded so a height that keeps changing cannot stall a frame; the
+## next `_process` goes on).
+var _passes: int = 0
 var _gap: float = 0.0
 ## A scroll set by the list itself (pinning to the newest message) — not the student scrolling away.
 var _auto: bool = false
@@ -91,7 +98,7 @@ func set_entries(list: Array[ChatMessageModel]) -> void:
 	for bubble: Variant in _active.values():
 		if (bubble as ChatBubble).is_stale():
 			(bubble as ChatBubble).refresh()
-	_measure = true
+	_queue_measure()
 	relayout()
 	if was_bottom:
 		scroll_to_bottom()
@@ -116,7 +123,7 @@ func refresh_key(key: String) -> void:
 		var b: ChatBubble = _active[i] as ChatBubble
 		if b.message != null and b.message.key() == key:
 			b.refresh()
-			_measure = true
+			_queue_measure()
 
 
 ## Texts changed for every message (locale, density, quick catalog): heights are measured again, bubbles redrawn.
@@ -124,7 +131,7 @@ func invalidate() -> void:
 	_heights.clear()
 	for b: Variant in _active.values():
 		(b as ChatBubble).refresh()
-	_measure = true
+	_queue_measure()
 	relayout()
 
 
@@ -210,7 +217,7 @@ func relayout() -> void:
 	# F125 polish: a new width (column resized, title dropped, band / compact change) wraps every card again — measure
 	# the cards on screen at that width instead of keeping the estimate.
 	if not is_equal_approx(width, _width):
-		_measure = true
+		_queue_measure()
 	_width = width
 	_wkey = "@%d@" % int(_width)
 	_offsets.resize(entries.size())
@@ -319,7 +326,7 @@ func _layout_visible() -> void:
 			b = _take()
 			b.bind(entries[idx], context, g.x == 1, g.y == 1)
 			_active[idx] = b
-			_measure = true
+			_queue_measure()
 			_place(b, idx)
 			if _fresh.has(entries[idx].key()):
 				_fresh.erase(entries[idx].key())
@@ -327,7 +334,7 @@ func _layout_visible() -> void:
 		else:
 			if b.group_first != (g.x == 1) or b.group_last != (g.y == 1):
 				b.set_group(g.x == 1, g.y == 1)
-				_measure = true
+				_queue_measure()
 			_place(b, idx)
 		var shown: bool = _offsets[idx] + b.size.y > top and _offsets[idx] < bottom
 		b.update_animation(shown)
@@ -359,7 +366,7 @@ func _take() -> ChatBubble:
 		b = ChatBubble.new()
 		b.menu_requested.connect(func(m: ChatMessageModel) -> void: menu_requested.emit(m))
 		# F125 polish: a card whose real height changed after it was laid out is measured again (no overlap).
-		b.minimum_size_changed.connect(func() -> void: _measure = true)
+		b.minimum_size_changed.connect(_queue_measure)
 		_content.add_child(b)
 	b.visible = true
 	return b
@@ -456,8 +463,33 @@ func _process(delta: float) -> void:
 		else:
 			_scroll_t = -1.0
 			_snap_next = false
-	if not _measure:
+	_passes = 0
+	if _measure:
+		_measure_pass()
+
+
+## A bubble was bound, re-wrapped or changed its real height: measure the cards on screen again at the end of this
+## frame — after the containers sorted, before the frame is drawn — so no frame shows one card drawn over the next
+## (a pooled card re-bound with an estimated height when the list resized, scrolled or changed language / band).
+func _queue_measure() -> void:
+	_measure = true
+	if _measure_queued:
 		return
+	_measure_queued = true
+	_measure_deferred.call_deferred()
+
+
+func _measure_deferred() -> void:
+	_measure_queued = false
+	if not _measure or _content == null or _passes >= MAX_PASSES_PER_FRAME:
+		return
+	_passes += 1
+	_measure_pass()
+
+
+## Stores the real height of every card on screen and lays the list out again when one changed; else sizes each card
+## to its measured height.
+func _measure_pass() -> void:
 	_measure = false
 	var changed: bool = false
 	for i: Variant in _active.keys():
