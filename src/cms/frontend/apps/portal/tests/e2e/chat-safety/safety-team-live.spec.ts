@@ -12,6 +12,8 @@
 // plus EW_E2E_PORTAL_URL, EW_E2E_PASSWORD. The term added is a neutral placeholder (R15: no sensitive word in code); the
 // toggled category is restored. Sanctions are short (1 minute). No secret is written anywhere (AGENTS R4).
 // The describe "quickstart T050" at the end runs every other step of the quickstart (live run 2026-12-03, see there).
+// After an interrupted switch run (TH Demo A left with a step off): EW_E2E_SWITCH_RESTORE=1 --grep "switches \(cleanup\)"
+// rejects the pending E2E requests and turns every step of TH Demo A back on (verified on the screen).
 import { randomUUID } from 'node:crypto';
 import { expect, request as pwRequest, test, type APIRequestContext, type APIResponse, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { uuidv7 } from '../../../src/shared/api/ids';
@@ -231,6 +233,21 @@ function apiResponse(page: Page, re: RegExp, method?: string, timeout = 60_000) 
   return page.waitForResponse((r) => re.test(new URL(r.url()).pathname) && (!method || r.request().method() === method), { timeout });
 }
 
+type ModerationStatusBody = { disabled_steps: string[]; enabled_all: boolean; expires_at?: string | null };
+
+/** Reloads `page` and returns getTenantModerationStatus of that boot — the school banner renders from it (useModerationStatus). */
+async function reloadModerationStatus(page: Page): Promise<ModerationStatusBody> {
+  const status = apiResponse(page, /\/tenant\/chat\/moderation-status$/, 'GET', 90_000);
+  await page.reload();
+  const res = await status;
+  expect(res.status()).toBe(200);
+  return (await res.json()) as ModerationStatusBody;
+}
+
+/** True when the status turns no step off (or its expiry lapsed, which the banner also hides — bannerLevels). */
+const moderationAllOn = (s: ModerationStatusBody) =>
+  (s.disabled_steps.length === 0 && s.enabled_all) || (!!s.expires_at && Date.parse(s.expires_at) <= Date.now());
+
 async function withSession<T>(browser: Browser, user: string, fn: (s: Session) => Promise<T>, onContext?: (c: BrowserContext) => void | Promise<void>): Promise<T> {
   const s = await openSession(browser, user, onContext);
   try {
@@ -389,11 +406,21 @@ test.describe('@F122-live quickstart T050 (các bước còn lại)', () => {
       browser,
       'ad.truong.a',
       async ({ page, context }) => {
+        // the list of the screen (default: waiting for acknowledgement, last 30 days → created_from); the menu badge
+        // query of the shell has no created_from. The rows are waited for from its answer (the empty state is a page
+        // template of F144, not antd Empty).
+        const listed = page.waitForResponse(
+          (r) => new URL(r.url()).pathname.endsWith('/tenant/safety/school-notifications') && new URL(r.url()).searchParams.has('created_from'),
+          { timeout: 60_000 },
+        );
         await spaGoto(page, '/school-lms/safety-notifications');
+        const res = await listed;
+        expect(res.status()).toBe(200);
+        const waiting = ((await res.json()) as { data: unknown[] }).data.length;
         const rows = tableRows(page);
-        await expect(rows.first().or(page.locator('.ant-empty:visible').first())).toBeVisible({ timeout: 60_000 });
         expect(net.api().some((r) => apiPath(r) === '/tenant/safety/school-notifications' && r.queryNames.includes('created_from'))).toBe(true);
-        test.skip(!(await rows.count()), 'no notification waiting for acknowledgement (step 5 sends one; acknowledged on an earlier run)');
+        test.skip(!waiting, 'no notification waiting for acknowledgement (step 5 sends one; acknowledged on an earlier run)');
+        await expect(rows.first()).toBeVisible({ timeout: 30_000 });
         await expect(page.getByTestId('safety-notifications-badge')).toBeVisible();
         await expect(page.getByText('Thông báo không chứa nội dung chat của học sinh.')).toBeVisible();
         const title = ((await rows.first().getByRole('link').first().textContent()) ?? '').trim();
@@ -472,9 +499,11 @@ test.describe('@F122-live quickstart T050 (các bước còn lại)', () => {
       // drafts of anyone before this run (a publish would ship them)
       let req = termsReq((q) => q.get('status') === 'draft');
       await pick(page, 'Trạng thái', 'Bản nháp');
-      expect((await req).status()).toBe(200);
-      await page.waitForTimeout(1500);
-      const foreignDrafts = await pane.locator('.ant-table-tbody tr.ant-table-row').count();
+      const drafts = await req;
+      expect(drafts.status()).toBe(200);
+      // the table shows this page of drafts: count from the response, then wait until the rows are rendered
+      const foreignDrafts = ((await drafts.json()) as { data: unknown[] }).data.length;
+      await expect(pane.locator('.ant-table-tbody tr.ant-table-row')).toHaveCount(foreignDrafts);
       req = termsReq((q) => q.get('status') === 'draft' && q.get('locale') === 'en');
       await pick(page, 'Ngôn ngữ', 'en');
       expect((await req).status()).toBe(200);
@@ -544,6 +573,9 @@ const SWITCHES = '/platform-admin/moderation-switches';
 async function openSwitches(page: Page) {
   await spaGoto(page, SWITCHES);
   await expect(page.getByRole('heading', { level: 1, name: 'Công tắc kiểm duyệt' })).toBeVisible({ timeout: 60_000 });
+  // a router move to the same screen keeps its tab: back on "Công tắc" (else the history tab of step 12 hides the rows
+  // and a teardown would toggle the topbar filter off instead of on)
+  await page.getByRole('tab', { name: 'Công tắc', exact: true }).click();
   // the topbar filter is kept by the session (a second click on the option would clear it): pick it only when the row is not there
   const filtered = await tenantSwitch(page, 'Lọc spam').waitFor({ timeout: 15_000 }).then(() => true, () => false);
   if (!filtered) {
@@ -713,10 +745,8 @@ test.describe('@F122-live quickstart T050 — công tắc kiểm duyệt (bướ
       mark('sm no banner ok');
       // step 14: a school of another tenant sees no banner
       await withSession(browser, 'ad.truong.b', async ({ page: other }) => {
-        const status = other.waitForResponse((r) => /\/tenant\/chat\/moderation-status$/.test(new URL(r.url()).pathname), { timeout: 90_000 });
-        await other.reload();
-        expect((await status).status()).toBe(200);
-        await other.waitForTimeout(3000);
+        // the banner renders from getTenantModerationStatus: the other tenant's answer has no step off, so no banner
+        expect(moderationAllOn(await reloadModerationStatus(other))).toBe(true);
         await expect(other.getByTestId('moderation-disabled-banner')).toHaveCount(0);
       });
 
@@ -729,7 +759,7 @@ test.describe('@F122-live quickstart T050 — công tắc kiểm duyệt (bướ
       await expect(hist).toContainText('Mọi bước bật');
       await expect(hist).toContainText('Lọc spam');
       await expect(hist).toContainText('Đã duyệt');
-      expect(await hist.locator('code').count()).toBeGreaterThanOrEqual(2); // actor + approver
+      await expect(hist.getByTestId('id-label')).toHaveCount(2); // actor + approver (IdLabel "Người dùng #…", F144)
       await page.getByRole('tab', { name: 'Công tắc', exact: true }).click();
 
       mark('step 12 ok');
@@ -738,12 +768,8 @@ test.describe('@F122-live quickstart T050 — công tắc kiểm duyệt (bướ
       await withSession(browser, 'ad.truong.a', async ({ page: school }) => {
         await expect
           .poll(
-            async () => {
-              await school.reload();
-              await school.getByRole('navigation', { name: 'Menu điều hướng' }).first().waitFor({ timeout: 30_000 });
-              await school.waitForTimeout(3000);
-              return school.getByTestId('moderation-disabled-banner').count();
-            },
+            // the status of the boot says whether the banner must be gone (module chat reads the switch asynchronously)
+            async () => (moderationAllOn(await reloadModerationStatus(school)) ? school.getByTestId('moderation-disabled-banner').count() : -1),
             { timeout: 4 * 60_000, intervals: [10_000] },
           )
           .toBe(0);
@@ -790,6 +816,24 @@ test.describe('@F122-live quickstart T050 — công tắc kiểm duyệt (bướ
       await expect(tenantSwitch(admin2.page, 'Phát hiện bắt nạt')).toHaveAttribute('aria-checked', 'true');
     } finally {
       if (Object.keys(original).length) await cleanupSwitches(admin.page, admin2.page, original);
+      await admin.close();
+      await admin2.close();
+    }
+  });
+});
+
+test.describe('@F122-live quickstart T050 — công tắc kiểm duyệt (dọn sau lượt bị ngắt)', () => {
+  test.skip(!e2eReady || process.env.EW_E2E_SWITCH_RESTORE !== '1', 'teardown after an interrupted switch run (EW_E2E_SWITCH_RESTORE=1)');
+  test.use({ actionTimeout: 45_000, navigationTimeout: 90_000 });
+
+  test('switches (cleanup): reject pending E2E requests, every step of TH Demo A back on', async ({ browser }) => {
+    test.setTimeout(10 * 60_000);
+    const admin = await openSession(browser, 'sa.admin');
+    const admin2 = await openSession(browser, 'sa.admin2');
+    try {
+      const all = Object.fromEntries(['Toàn bộ kiểm duyệt', 'Danh mục từ nhạy cảm', 'Lọc spam', 'Phát hiện bắt nạt', 'Phân tích sau'].map((s) => [s, true]));
+      await cleanupSwitches(admin.page, admin2.page, all);
+    } finally {
       await admin.close();
       await admin2.close();
     }
@@ -1113,7 +1157,8 @@ test.describe('@F122-live quickstart T050 — trường, phân quyền, lỗi, c
       expect(((await res.json()) as { code?: string }).code).toBe('FEATURE_NOT_DISABLEABLE');
       await admin.page.unroute(/\/admin\/feature-flags\/menu\.live_ops\.moderation_cases$/);
       await dialog.getByRole('button', { name: /Hủy|Cancel/ }).click();
-      await expect(sm.page.locator('nav[aria-label="Menu điều hướng"] a[href="/live-ops/moderation-cases"]').first()).toBeVisible();
+      // still in the menu: rendered under "Kiểm duyệt", which the sidebar may show collapsed after the reloads above
+      await expect(sm.page.locator('nav[aria-label="Menu điều hướng"] a[href="/live-ops/moderation-cases"]').first()).toBeAttached();
     } finally {
       await admin.page.unroute(/\/admin\/feature-flags\//).catch(() => undefined);
       if (queueTurnedOff) await setFlag(admin.page, { key: 'menu.live_ops.moderation_cases', kind: 'Menu' }, 'on', 'E2E F122 bước 29: khôi phục hàng đợi case');
@@ -1141,10 +1186,12 @@ test.describe('@F122-live quickstart T050 — club (bước 23, phần đọc)',
       await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toBeVisible({ timeout: 60_000 });
       const listed = page.waitForResponse((r) => /\/social\/clubs$/.test(new URL(r.url()).pathname) && new URL(r.url()).searchParams.get('status') === 'active');
       await pick(page, 'Trạng thái', 'Đang hoạt động');
-      expect((await listed).status()).toBe(200);
-      await page.waitForTimeout(2000);
+      const res = await listed;
+      expect(res.status()).toBe(200);
+      // the table shows this page of active clubs: count from the response, then wait until the rows are rendered
+      const count = ((await res.json()) as { data: unknown[] }).data.length;
       const rows = tableRows(page);
-      const count = await rows.count();
+      await expect(rows).toHaveCount(count);
       test.info().annotations.push({ type: 'step-23', description: `active clubs of DEMOA1: ${count}` });
       if (!count) return;
       const members = page.waitForResponse((r) => /\/clubs\/[^/]+\/members$/.test(new URL(r.url()).pathname));
@@ -1234,14 +1281,20 @@ async function setClubCreation(page: Page, on: boolean): Promise<boolean> {
 
 /** Archives every synthetic "E2E F122 CLB …" club of the school (active or pending) from the portal list; a full page load first closes any open dialog. */
 async function archiveSyntheticClubs(page: Page): Promise<void> {
-  for (const status of ['Đang hoạt động', 'Chờ duyệt']) {
+  for (const [status, value] of [['Đang hoạt động', 'active'], ['Chờ duyệt', 'pending_approval']] as const) {
     for (let i = 0; i < 5; i++) {
+      // listed before the load: "Chờ duyệt" is the default filter of the screen (no new request when picked again)
+      const listed = page.waitForResponse(
+        (r) => /\/social\/clubs$/.test(new URL(r.url()).pathname) && r.request().method() === 'GET' && new URL(r.url()).searchParams.get('status') === value,
+        { timeout: 60_000 },
+      );
       await page.goto('/school-lms/clubs');
       await expect(page.getByRole('combobox', { name: 'Trạng thái', exact: true })).toBeVisible({ timeout: 60_000 });
       await pick(page, 'Trạng thái', status);
-      await page.waitForTimeout(2000);
+      const clubs = (await (await listed).json()) as { data: { name: string }[] };
+      if (!clubs.data.some((c) => c.name.startsWith('E2E F122 CLB'))) break;
       const row = tableRows(page).filter({ hasText: 'E2E F122 CLB' }).first();
-      if (!(await row.count())) break;
+      await expect(row).toBeVisible();
       await row.getByRole('button', { name: 'Lưu trữ', exact: true }).click();
       const archived = apiResponse(page, /\/social\/clubs\/[^/]+:archive$/, 'POST');
       await page.getByRole('dialog').getByRole('button', { name: 'Lưu trữ', exact: true }).click();
@@ -1288,14 +1341,18 @@ test.describe('@F122-live quickstart T050 — club (bước 23, duyệt/gỡ th�
         // (a refused attempt creates nothing, so each attempt carries its own Idempotency-Key — a replayed key would return the 403;
         // keys are UUIDv7, ADR-0089 §4)
         let created!: APIResponse;
-        for (let i = 0; i < 20; i++) {
-          created = await owner.api.post('social/clubs', {
-            headers: { 'Idempotency-Key': uuidv7() },
-            data: { club_type: 'interest_group', name: `E2E F122 CLB ${Date.now().toString(36)}`, description: 'Dữ liệu kiểm thử tổng hợp (E2E F122 bước 23)' },
-          });
-          if (created.status() !== 403) break;
-          await page.waitForTimeout(3000);
-        }
+        await expect
+          .poll(
+            async () => {
+              created = await owner.api.post('social/clubs', {
+                headers: { 'Idempotency-Key': uuidv7() },
+                data: { club_type: 'interest_group', name: `E2E F122 CLB ${Date.now().toString(36)}`, description: 'Dữ liệu kiểm thử tổng hợp (E2E F122 bước 23)' },
+              });
+              return created.status();
+            },
+            { timeout: 60_000, intervals: [3_000] },
+          )
+          .not.toBe(403);
         expect(created.status(), await created.text()).toBe(201);
         const club = (await created.json()) as { club_id: string; name: string; status: string };
         clubId = club.club_id;
@@ -1391,17 +1448,25 @@ async function shortExpiry(page: Page, minutes: number): Promise<() => number> {
   return () => expiresAt;
 }
 
-/** Seconds from `expiresAt` until `check` holds, reloading every 5 s (≤ `limitS` after the expiry). */
-async function secondsAfterExpiry(page: Page, expiresAt: number, limitS: number, check: () => Promise<boolean>): Promise<number> {
+/**
+ * Seconds from `expiresAt` until `check` holds, reloading every 5 s (≤ `limitS` after the expiry). Each reload waits for
+ * the GET answer matching `loaded` (the data the screen renders from) and hands its body to `check`.
+ */
+async function secondsAfterExpiry(page: Page, expiresAt: number, limitS: number, loaded: RegExp, check: (body: unknown) => Promise<boolean>): Promise<number> {
+  // Deliberate fixed wait: the switch turns itself back on only once the shortened expires_at has passed (shortExpiry,
+  // SIMULATED step 13) — there is no signal to wait on before that moment.
   await page.waitForTimeout(Math.max(0, expiresAt - Date.now()));
-  for (;;) {
-    await page.reload();
-    await page.getByRole('navigation', { name: 'Menu điều hướng' }).first().waitFor({ timeout: 60_000 });
-    await page.waitForTimeout(2000);
-    if (await check()) return Math.round((Date.now() - expiresAt) / 1000);
-    if (Date.now() - expiresAt > limitS * 1000) throw new Error(`still not back ${limitS} s after expires_at`);
-    await page.waitForTimeout(5000);
-  }
+  await expect
+    .poll(
+      async () => {
+        const data = apiResponse(page, loaded, 'GET');
+        await page.reload();
+        return check(await (await data).json());
+      },
+      { message: `back on ≤ ${limitS} s after expires_at`, timeout: Math.max(5_000, expiresAt + limitS * 1000 - Date.now()), intervals: [5_000] },
+    )
+    .toBe(true);
+  return Math.round((Date.now() - expiresAt) / 1000);
 }
 
 test.describe('@F122-live quickstart T050 — bước cấp trên bị khóa (10), hết hạn tự bật lại (13)', () => {
@@ -1453,7 +1518,7 @@ test.describe('@F122-live quickstart T050 — bước cấp trên bị khóa (10
       mark('step 10 locked by platform ok');
 
       // step 13 (platform level): after expires_at the step turns itself back on and the tenant row is unlocked
-      const platformBack = await secondsAfterExpiry(page, platformExpiry(), 120, async () =>
+      const platformBack = await secondsAfterExpiry(page, platformExpiry(), 120, SWITCH_WRITE, async () =>
         (await platformSwitch(page, 'Lọc spam').getAttribute('aria-checked', { timeout: 10_000 }).catch(() => null)) === 'true' &&
         (await tenantSwitch(page, 'Lọc spam').isEnabled({ timeout: 10_000 }).catch(() => false)));
       test.info().annotations.push({ type: 'step-13', description: `platform spam back on ${platformBack} s after expires_at` });
@@ -1476,7 +1541,8 @@ test.describe('@F122-live quickstart T050 — bước cấp trên bị khóa (10
           }, { timeout: Math.max(30_000, tenantExpiry() - Date.now() - 10_000), intervals: [5_000] })
           .toBe(true);
         await expect(banner).toContainText('Đang tắt kiểm duyệt: Lọc spam — đến');
-        const gone = await secondsAfterExpiry(school, tenantExpiry(), 120, async () => (await banner.count()) === 0);
+        const gone = await secondsAfterExpiry(school, tenantExpiry(), 120, /\/tenant\/chat\/moderation-status$/, async (body) =>
+          moderationAllOn(body as ModerationStatusBody) && (await banner.count()) === 0);
         test.info().annotations.push({ type: 'step-13', description: `school banner gone ${gone} s after expires_at` });
         mark(`school banner gone after ${gone} s`);
         expect(gone, 'banner gone ≤ 60 s after expires_at (+ one 5 s reload)').toBeLessThanOrEqual(67);

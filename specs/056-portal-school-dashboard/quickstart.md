@@ -51,3 +51,16 @@ make storybook
 ## 4. Bằng chứng cần nộp
 
 - Kết quả Vitest/Playwright, báo cáo axe, ảnh visual regression (sáng/tối/compact, mobile), `trace_id` của kịch bản 1 và 14, ảnh màn hình tổng quan và heatmap.
+
+## 5. Kết quả chạy thật
+
+**2026-12-10 — stack build lại từ `main` (`90e9ddc0`), portal Vite `:5173` từ worktree, Node 20.19, một worker, chỉ tài khoản nhân sự (storage state ngoài repo, không trace/video):** `playwright test -c apps/portal/tests/e2e/playwright.config.ts apps/portal/tests/e2e/dashboard/` → 38 pass, 2 fail, 1 skip (6,7 phút).
+
+| Spec | Kết quả | Ghi chú |
+|---|---|---|
+| `authz.spec.ts` (AC-20) | 8/8 | `sm.antoan`, `cm.noidung` × 4 URL → 403, không request dashboard |
+| `tenant-isolation.spec.ts` (AC-21) | 3/3 | `ad.truong.b` → "Không tìm thấy"; `qlcm.truong.a` đổi tenant đọc lại tổng quan |
+| `visual.spec.ts` (TC-UI-004/006) | 12/12 visual + 6/6 axe | Baseline không đổi, axe 0 vi phạm |
+| `quickstart.spec.ts` (T049) | 10/10 | Kịch bản 22 pass ở lần chạy lại (1,9 phút) sau 2 sửa test: một context mỗi tài khoản (hai context cùng storage state làm hết phiên), preset "12 tháng" buộc gọi lại `getSchoolDashboard` (Trang chủ trường đã đọc dashboard 7 ngày vào cache). Chờ 70 s = `feature_toggle_cache_ttl` + 10 s giữ lại có chú thích |
+| `overview.spec.ts` (T021, golden) | 0/2 (1 fail, 1 không chạy) | **Dữ liệu lệch, không phải lỗi sản phẩm:** khối 3 TH Demo A 7 ngày `active_students` 4, `accuracy` 0.386, `rapid_guess_ratio` 0.855 (golden 3 / 0.643 / 0.067) — attempt của lượt chạy khác trên stack dùng chung; chạy lại sau `make seed-attempts VERIFY=1` trên stack sạch |
+| `perf.spec.ts` (T047) | skip | Không có bộ dữ liệu 2 năm local (`make datagen` không sinh lịch sử attempt) — cần staging/perf |

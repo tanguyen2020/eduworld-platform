@@ -271,6 +271,10 @@ test.describe('@F056 quickstart — School Learning Dashboard trên stack thật
     test.setTimeout(10 * 60_000);
     const flag: FlagTarget = { key: 'action.school_lms.reports.export', kind: 'Thao tác', tenant: /TH Demo A/ };
     let hold: Awaited<ReturnType<typeof holdPermissions>> | undefined;
+    // one live context per account: the suite context of ad.truong.a saves its (rotated) refresh cookie and closes
+    // first — two contexts booted from the same storage state share one refresh family, and the rotation of one ended
+    // the other's session ("Phiên làm việc đã hết") in the middle of this scenario (run 2026-12-10)
+    await s.close();
     const u = await openSession(browser, 'ad.truong.a', async (ctx) => {
       hold = await holdPermissions(ctx, /\/api\/v1\/lms\/reports$/);
     });
@@ -286,6 +290,9 @@ test.describe('@F056 quickstart — School Learning Dashboard trên stack thật
       // the backend applies the change within feature_toggle_cache_ttl (≤ principal_cache_ttl, 60 s): wait for it, then
       // the stale portal (permissions held) still offers the button — export until the backend refuses it. A click only
       // when the button is enabled (a queued export disables it), never waiting on it.
+      // Deliberate fixed wait = feature_toggle_cache_ttl (60 s) + 10 s margin (docs/00-overview/CONFIG_DEFAULTS.md
+      // `feature_toggle_cache_ttl`, ADR-0090): there is no client-visible signal of the backend cache refresh, and every
+      // export clicked before it would queue a real report on the shared stack.
       await u.page.waitForTimeout(70_000);
       await expect
         .poll(
@@ -302,8 +309,12 @@ test.describe('@F056 quickstart — School Learning Dashboard trên stack thật
       await expect.poll(() => hold!.reloadsAfterRelease(), { timeout: 60_000 }).toBeGreaterThan(0);
       await expect(u.page.getByTestId('item-analysis').getByTestId('export-button')).toHaveCount(0, { timeout: 60_000 });
       // the dashboard itself stays readable
-      const dash = u.page.waitForResponse(isSchoolDashboard, { timeout: 60_000 });
+      // (the school home of the boot already read the 7-day dashboard, so the overview answers from the query cache:
+      // a range not read in this context asks the backend again)
       await spaGoto(u.page, BASE);
+      await expect(u.page.getByTestId('widget-assignments')).toBeVisible({ timeout: 60_000 });
+      const dash = u.page.waitForResponse(isSchoolDashboard, { timeout: 60_000 });
+      await preset(u.page, '12 tháng');
       expect((await dash).status()).toBe(200);
     } finally {
       if (original) await setFlag(a.page, flag, original, 'Khôi phục sau kiểm thử E2E F056 quickstart 22');

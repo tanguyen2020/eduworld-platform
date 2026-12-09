@@ -11,6 +11,7 @@
 // repo): a copy of every screenshot for review.
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import path from 'node:path';
+import { CSRF_COOKIE } from '../../../src/auth/csrf';
 import { ACCOUNTS, MockPortalBackend } from '../../../src/test/mock-backend';
 import { CS, installChatSafetyMock, SAFETY_ACCOUNTS, chatSafetyState } from '../../../src/test/chat-safety-mock';
 import { TEST_CONFIG } from '../../../src/test/test-config';
@@ -143,7 +144,11 @@ async function mockPortal(page: Page): Promise<MockPortalBackend> {
     const headers = Object.fromEntries(Object.entries(await req.allHeaders()).filter(([k]) => !DROP.has(k) && !k.startsWith(':') && !k.startsWith('sec-')));
     const body = req.method() === 'GET' || req.method() === 'HEAD' ? undefined : (req.postDataBuffer() ?? undefined);
     const res = await backend.fetch(new Request(target, { method: req.method(), headers, body }));
-    await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers.entries()), body: Buffer.from(await res.arrayBuffer()) });
+    const out = Object.fromEntries(res.headers.entries());
+    // the real gateway sets the readable CSRF cookie with the session (ADR-0091 §4); without it the portal shows its
+    // "cookies blocked" toast for 4.5 s, which a screenshot catches or not depending on the load time (flaky baseline)
+    if (res.ok && /\/auth\/portal\/(login|token:refresh)$/.test(u.pathname) && backend.csrf) out['set-cookie'] = `${CSRF_COOKIE}=${backend.csrf}; Path=/; Secure; SameSite=Strict`;
+    await route.fulfill({ status: res.status, headers: out, body: Buffer.from(await res.arrayBuffer()) });
   };
   await page.route((u) => u.origin === origin && (u.pathname.startsWith(PUB) || u.pathname.startsWith(INT)), answer);
   return backend;
