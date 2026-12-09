@@ -71,3 +71,35 @@ test('a new text color token without contrastWith fails', () => {
     rm(dir);
   }
 });
+
+test('Form field error text and required mark use the AA error text in every admin mode (a11y2 2026-12-08)', () => {
+  const loaded = loadContexts();
+  const { report } = checkContrast(loaded);
+  const expected = { 'web-light': '#B91C1C', 'web-dark': '#F87171', 'web-compact': '#B91C1C' };
+  for (const [ctxName, value] of Object.entries(expected)) {
+    const ctx = loaded.contexts[ctxName];
+    for (const p of ['antd.components.Form.colorError', 'antd.components.Form.labelRequiredMarkColor']) {
+      assert.equal(ctx.resolved.get(p), value, `${ctxName} ${p}`);
+    }
+    const pairs = report.pairs.filter((x) => x.context === ctxName && x.fg === 'ops.color.text.error');
+    for (const bg of ['ops.color.bg.container', 'ops.color.bg.layout']) {
+      const pair = pairs.find((x) => x.bg === bg);
+      assert.ok(pair?.pass, `${ctxName} ops.color.text.error on ${bg}`);
+    }
+  }
+});
+
+test('an antd component color override outside every declared pair fails', () => {
+  const dir = copyDesign();
+  try {
+    assert.equal(find(checkContrast(loadContexts(dir)).errors, 'contrast-component-uncovered'), undefined);
+    editJson(dir, 'admin-tokens/seed.json', (j) => {
+      j.antd.components.Form.colorError.$value = '{ops.palette.status.error}';
+    });
+    const e = find(checkContrast(loadContexts(dir)).errors, 'contrast-component-uncovered', 'antd.components.Form.colorError');
+    assert.ok(e);
+    assert.match(e.message, /ops\.palette\.status\.error/);
+  } finally {
+    rm(dir);
+  }
+});

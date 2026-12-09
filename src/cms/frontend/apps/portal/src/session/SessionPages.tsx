@@ -1,7 +1,8 @@
 // Session pages (F051 T020, T021): tenant picker after sign-in (F051-AC-03/05 — search by name/code, pre-selected
 // remembered tenant, "Nhớ lựa chọn", sign out), "session ended" dialog (F051-AC-07) and the guard of every protected
 // route that maps the session state to a page (spinner, /login with returnUrl, picker, no access, scope error).
-import { Button, Checkbox, Flex, Input, Modal, Radio, Result, Spin, Tag, Typography } from 'antd';
+import { Button, Checkbox, Flex, Input, Modal, Radio, Result, Tag, Typography } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -103,7 +104,7 @@ export function RequireSession() {
   if (status === 'restoring' || status === 'resolving_scope') {
     return (
       <Flex justify="center" align="center" style={{ minHeight: '100vh' }}>
-        <Spin size="large" aria-label={t('shell.session.restoring')} />
+        <LoadingStatus size="large" label={t('shell.session.restoring')} />
       </Flex>
     );
   }

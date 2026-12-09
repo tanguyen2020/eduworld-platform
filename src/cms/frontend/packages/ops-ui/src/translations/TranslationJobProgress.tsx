@@ -1,9 +1,10 @@
 // TranslationJobProgress (F082-AC-12, AC-14, AC-15): one export/import job of the game translations — status, the signed
 // download link of an export with its expiry (report_link_ttl, shown in ICT by the caller's `formatTime`), the report of
 // an import (total / updated / skipped, every refused row with its `code`), the message of a failed job. Presentational.
-import { Alert, Descriptions, Flex, Spin, Table, Tag, Typography } from 'antd';
+import { Alert, Descriptions, Flex, Table, Tag, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { OPS_UI_NS } from '../i18n';
+import { LoadingStatus } from '../states/LoadingStatus';
 
 export interface TranslationReportError {
   ref?: string;
@@ -40,12 +41,7 @@ export function TranslationJobProgress({ job, formatTime }: TranslationJobProgre
       <Flex gap="small" align="center" wrap>
         <Typography.Text strong>{t(`translations.job.kind.${job.kind}`)}</Typography.Text>
         <Tag color={STATUS_COLOR[job.status]}>{t(`translations.job.status.${job.status}`)}</Tag>
-        {pending && (
-          // the label sits on a status wrapper: aria-label is prohibited on the plain div of Spin (axe aria-prohibited-attr)
-          <span role="status" aria-label={t('translations.job.waiting')}>
-            <Spin size="small" />
-          </span>
-        )}
+        {pending && <LoadingStatus size="small" label={t('translations.job.waiting')} />}
         {job.dry_run && <Tag>{t('translations.job.dryRun')}</Tag>}
       </Flex>
       {job.status === 'failed' && <Alert type="error" showIcon message={job.error_message ?? t('translations.job.failed')} />}

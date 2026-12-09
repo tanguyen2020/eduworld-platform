@@ -2,6 +2,7 @@
 // succeeded/partially_failed/failed; shows the count, `id_map` (source → copy) and the saga `errors`. A failed or
 // partially failed job is never re-run automatically.
 import { Alert, Descriptions, List, Spin, Table, Tag, Typography } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useTranslation } from 'react-i18next';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useCloneJob, type TenantCloneJob } from '../api/clones';
@@ -21,7 +22,7 @@ export function CloneJobView({ jobId }: { jobId: string }) {
   const { t } = useTranslation();
   const job = useCloneJob(jobId);
   if (job.error) return <ProblemMessage error={job.error} />;
-  if (!job.data) return <Spin aria-label={t('app.loading')} />;
+  if (!job.data) return <LoadingStatus label={t('app.loading')} />;
   const j = job.data;
   const final = isFinalJob(j.status);
   return (

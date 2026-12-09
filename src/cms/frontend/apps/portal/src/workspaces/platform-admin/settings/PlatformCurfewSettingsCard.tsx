@@ -3,7 +3,8 @@
 // when the window crosses midnight); save checks HH:MM (schema pattern) and the mandatory reason, asks a confirmation
 // stating the impact (every student of every tenant: game sign-in, game session, chat), then
 // putPlatformCurfewSettings with If-Match. `422` field errors land on `start`/`end`/`reason`, `412` stays as a message.
-import { App as AntApp, Button, Card, Descriptions, Form, Input, Spin, Tag } from 'antd';
+import { App as AntApp, Button, Card, Descriptions, Form, Input, Tag } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -47,7 +48,7 @@ export function PlatformCurfewSettingsCard({ canEdit }: { canEdit: boolean }) {
   const d = curfew.data;
   return (
     <Card title={t('platform.settings.curfewTitle')} extra={d?.is_default ? <Tag>{t('platform.settings.curfewDefault')}</Tag> : null}>
-      {curfew.isPending ? <Spin aria-label={t('app.loading')} /> : null}
+      {curfew.isPending ? <LoadingStatus label={t('app.loading')} /> : null}
       {curfew.error ? <ProblemMessage error={curfew.error} /> : null}
       {d ? (
         <Descriptions column={1} size="small">

@@ -43,6 +43,10 @@ export const lightTheme: ThemeConfig = {
     Card: {
       headerFontSize: 18
     },
+    Form: {
+      colorError: "#B91C1C",
+      labelRequiredMarkColor: "#B91C1C"
+    },
     Layout: {
       bodyBg: "#F7F8FA",
       headerBg: "#FFFFFF",
@@ -124,6 +128,10 @@ export const darkTheme: ThemeConfig = {
     },
     Card: {
       headerFontSize: 18
+    },
+    Form: {
+      colorError: "#F87171",
+      labelRequiredMarkColor: "#F87171"
     },
     Layout: {
       bodyBg: "#000000",
@@ -207,6 +215,10 @@ export const compactTheme: ThemeConfig = {
     },
     Card: {
       headerFontSize: 18
+    },
+    Form: {
+      colorError: "#B91C1C",
+      labelRequiredMarkColor: "#B91C1C"
     },
     Layout: {
       bodyBg: "#F7F8FA",

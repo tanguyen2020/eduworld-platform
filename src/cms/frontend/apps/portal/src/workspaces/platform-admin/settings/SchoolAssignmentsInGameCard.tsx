@@ -4,7 +4,8 @@
 // (Bật / Tắt / Theo mặc định platform → state inherit). Reason mandatory, a confirmation, putFeatureFlag with If-Match
 // (version of the row) and X-Tenant-Id of the target tenant; 412 reloads the row and says "Đã có người sửa". Display
 // only: the backend authorizes (platform.feature_flag.write) and audits every write (AGENTS R7, R20).
-import { Alert, App as AntApp, Button, Card, Descriptions, Flex, Form, Radio, Spin, Tag } from 'antd';
+import { Alert, App as AntApp, Button, Card, Descriptions, Flex, Form, Radio, Tag } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -83,7 +84,7 @@ export function SchoolAssignmentsInGameCard({ canEdit }: { canEdit: boolean }) {
     <Card title={t('platform.settings.schoolTasksTitle')}>
       <Flex vertical gap="middle">
       <Alert type="info" showIcon message={t('platform.settings.schoolTasksHint')} />
-      {list.isPending ? <Spin aria-label={t('app.loading')} /> : null}
+      {list.isPending ? <LoadingStatus label={t('app.loading')} /> : null}
       {list.error ? <ProblemMessage error={list.error} /> : null}
       {!list.isPending && !list.error && !flag && !hasNextPage ? <Alert type="warning" showIcon message={t('platform.settings.schoolTasksMissing')} /> : null}
       <Descriptions size="small" column={1}>

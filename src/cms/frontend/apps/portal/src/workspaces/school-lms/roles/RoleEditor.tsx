@@ -1,7 +1,8 @@
 // Role editor (F052 T034, F052-AC-14, F052-AC-15): a system role (`is_system`) is read-only with "Nhân bản thành role
 // tùy biến" instead of Sửa/Xóa; a custom role is saved with a reason and If-Match (ETag of getTenantRole); deleting a
 // role still held by users answers 409 → hint to revoke the UserRole first. Create = createTenantRole (Idempotency-Key).
-import { Alert, App, Button, Drawer, Form, Input, Space, Spin, Tag } from 'antd';
+import { Alert, App, Button, Drawer, Form, Input, Space, Tag } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -83,7 +84,7 @@ export function RoleEditor({ target, onClose, onClone }: { target: RoleEditorTar
     <Drawer open title={title} onClose={onClose} width="min(720px, 100vw)" data-testid="role-editor">
       {role.error ? <QueryError error={role.error} resource /> : null}
       {!initial ? (
-        <Spin aria-label={t('app.loading')} />
+        <LoadingStatus label={t('app.loading')} />
       ) : (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           {readOnly ? (

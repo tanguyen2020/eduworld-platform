@@ -5,7 +5,8 @@
 // "Cập nhật lúc HH:mm:ss" from `as_of`; a refused/failed read shows the error and NO numbers) and "Giám sát sự kiện".
 // "Tổng quan" has no tenant filter of its own: the KPIs are platform-wide (Prometheus has no tenant label, `tenant_ids`
 // has no effect — contract), so the System Admin reads a scope note instead (ADMIN_PORTAL §2.5 d).
-import { Alert, Flex, Spin, Tabs, Typography } from 'antd';
+import { Alert, Flex, Tabs, Typography } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { TenantScopeHint } from '../../../shell/TenantControls';
@@ -18,7 +19,7 @@ function OverviewTab() {
   const { t } = useTranslation();
   const q = useLiveOpsOverview();
   let body;
-  if (q.isPending) body = <Spin aria-label={t('app.loading')} />;
+  if (q.isPending) body = <LoadingStatus label={t('app.loading')} />;
   else if (q.isError) body = <LiveOpsError error={q.error} />;
   else if (!q.data.kpis.length) body = <Alert type="info" showIcon message={t('liveOps.dashboard.empty')} />;
   else body = <KpiCards kpis={q.data.kpis} />;

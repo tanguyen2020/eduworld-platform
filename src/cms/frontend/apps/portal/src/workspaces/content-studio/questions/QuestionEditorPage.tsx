@@ -18,7 +18,8 @@ import {
   type QuestionDraft,
   type WorkflowAction,
 } from '@eduworld/ops-ui/content';
-import { Alert, Card, Flex, Form, Input, Modal, Result, Spin, Tabs } from 'antd';
+import { Alert, Card, Flex, Form, Input, Modal, Result, Tabs } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -75,7 +76,7 @@ export function QuestionEditorPage({ questionId }: { questionId?: string }) {
   const { t } = useTranslation();
   const q = useCmsQuestion(questionId);
   const [nonce, setNonce] = useState(0);
-  if (questionId && q.isPending) return <Spin aria-label={t('content_studio.loading')} />;
+  if (questionId && q.isPending) return <LoadingStatus label={t('content_studio.loading')} />;
   if (questionId && q.error) {
     return q.error instanceof ApiError && q.error.status === 404 ? <Result status="404" title={t('content_studio.question.notFound')} /> : <ProblemMessage error={q.error} />;
   }

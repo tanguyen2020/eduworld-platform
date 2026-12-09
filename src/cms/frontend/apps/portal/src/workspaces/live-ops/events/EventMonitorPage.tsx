@@ -3,8 +3,8 @@
 // (participants, participation rate, community goal progress, milestone claims, rewards granted, "Cập nhật lúc") and
 // the emergency operations (EventRunActions). The selected run is looked up again in the reloaded rows, so a 409 or a
 // finished operation shows the current status. Display only (AGENTS R1).
-import { EmptyState, SearchSelect } from '@eduworld/ops-ui';
-import { Button, Card, Descriptions, Flex, Progress, Spin, Table, Tag, Typography } from 'antd';
+import { EmptyState, LoadingStatus, SearchSelect } from '@eduworld/ops-ui';
+import { Button, Card, Descriptions, Flex, Progress, Table, Tag, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,7 +37,7 @@ function RunDetail({ run }: { run: EventRunSummary }) {
       <Flex vertical gap="middle">
         {run.status === 'suspended' && run.suspended_reason ? <Typography.Text type="secondary">{t('liveOps.events.suspendedReason', { reason: run.suspended_reason })}</Typography.Text> : null}
         <EventRunActions run={run} name={name} />
-        {stats.isPending ? <Spin aria-label={t('app.loading')} /> : null}
+        {stats.isPending ? <LoadingStatus label={t('app.loading')} /> : null}
         {stats.isError ? <LiveOpsError error={stats.error} /> : null}
         {s ? (
           <Descriptions size="small" column={{ xs: 1, md: 2 }} bordered>

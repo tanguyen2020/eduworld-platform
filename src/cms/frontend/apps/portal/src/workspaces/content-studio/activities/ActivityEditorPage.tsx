@@ -20,7 +20,8 @@ import {
   type MathBuildResult,
   type WorkflowAction,
 } from '@eduworld/ops-ui/content';
-import { Alert, Button, Card, Form, Input, InputNumber, Result, Spin, Tag } from 'antd';
+import { Alert, Button, Card, Form, Input, InputNumber, Result, Tag } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -87,7 +88,7 @@ export function ActivityEditorPage({ id, type }: { id?: string; type?: ActivityT
   const { t } = useTranslation();
   const q = useActivityQuery(id);
   const [nonce, setNonce] = useState(0);
-  if (id && q.isPending) return <Spin aria-label={t('content_studio.loading')} />;
+  if (id && q.isPending) return <LoadingStatus label={t('content_studio.loading')} />;
   if (id && q.error) return q.error instanceof ApiError && q.error.status === 404 ? <Result status="404" title={t('content_studio.notFound')} /> : <ProblemMessage error={q.error} />;
   const server = q.data?.data;
   const editorType = (server?.activity_type ?? type) as ActivityType | undefined;

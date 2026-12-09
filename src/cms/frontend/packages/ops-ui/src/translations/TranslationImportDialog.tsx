@@ -2,10 +2,11 @@
 // (the caller uploads it and follows the server check), run a dry run (report only, nothing written), read the report,
 // then confirm the real import (a new intent with its own Idempotency-Key, kept on retry). Presentational: the caller
 // owns the operations and the state; no machine translation.
-import { Alert, Button, Flex, Form, Modal, Radio, Spin, Typography } from 'antd';
+import { Alert, Button, Flex, Form, Modal, Radio, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OPS_UI_NS } from '../i18n';
+import { LoadingStatus } from '../states/LoadingStatus';
 import { TranslationJobProgress, type TranslationJobView } from './TranslationJobProgress';
 
 export type ImportUploadState = 'idle' | 'uploading' | 'ready' | 'error';
@@ -75,11 +76,7 @@ export function TranslationImportDialog(p: TranslationImportDialogProps) {
         {p.fileName && (
           <Flex gap="small" align="center">
             <Typography.Text>{p.fileName}</Typography.Text>
-            {p.uploadState === 'uploading' && (
-              <span role="status" aria-label={t('translations.import.uploading')}>
-                <Spin size="small" />
-              </span>
-            )}
+            {p.uploadState === 'uploading' && <LoadingStatus size="small" label={t('translations.import.uploading')} />}
             <Typography.Text type={p.uploadState === 'error' ? 'danger' : 'secondary'}>{t(`translations.import.upload.${p.uploadState}`)}</Typography.Text>
           </Flex>
         )}

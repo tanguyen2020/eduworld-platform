@@ -1,7 +1,8 @@
 // Self-registration switch (F135-AC-25, ADR-0104): self_registration_enabled — on: the game shows "Tạo tài khoản" and
 // students can create an account in the common tenant; off (incident): the button disappears and registerStudent answers
 // 403 REGISTRATION_DISABLED, password recovery keeps working. Saving needs a reason (audit) and a confirmation.
-import { App as AntApp, Button, Card, Form, Spin, Switch, Tag } from 'antd';
+import { App as AntApp, Button, Card, Form, Switch, Tag } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -44,7 +45,7 @@ export function SelfRegistrationSettingsCard({ canEdit }: { canEdit: boolean }) 
   const d = current.data;
   return (
     <Card title={t('platform.settings.selfRegTitle')} extra={d?.is_default ? <Tag>{t('platform.settings.curfewDefault')}</Tag> : null}>
-      {current.isPending ? <Spin aria-label={t('app.loading')} /> : null}
+      {current.isPending ? <LoadingStatus label={t('app.loading')} /> : null}
       {current.error ? <ProblemMessage error={current.error} /> : null}
       <Form form={form} name="self_registration" layout="vertical" disabled={!canEdit || !d} onFinish={save}>
         <Form.Item name="enabled" label={t('platform.settings.selfRegEnabled')} valuePropName="checked" extra={t('platform.settings.selfRegHint')}>

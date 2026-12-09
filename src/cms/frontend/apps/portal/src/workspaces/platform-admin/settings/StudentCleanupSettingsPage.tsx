@@ -2,7 +2,8 @@
 // null, cleanup disabled), `notice_days`, `allow_tenant_override`, `approval_threshold_percent` within the schema
 // bounds, mandatory reason (3–500); warning under CONFIG_DEFAULTS `inactive_student_cleanup_low_days_warning` (still
 // saved with the reason). PUT with If-Match (ETag of the GET); `422` field errors land on their field.
-import { Alert, App as AntApp, Button, Card, Form, InputNumber, Spin, Switch } from 'antd';
+import { Alert, App as AntApp, Button, Card, Form, InputNumber, Switch } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -59,7 +60,7 @@ export function StudentCleanupSettingsCard({ canEdit }: { canEdit: boolean }) {
 
   return (
     <Card title={t('platform.settings.cleanupTitle')}>
-      {settings.isPending ? <Spin aria-label={t('app.loading')} /> : null}
+      {settings.isPending ? <LoadingStatus label={t('app.loading')} /> : null}
       {settings.error ? <ProblemMessage error={settings.error} /> : null}
       <Form form={form} name="student_cleanup" layout="vertical" disabled={!canEdit || !settings.data} onFinish={save}>
         <Form.Item name="enabled" label={t('platform.settings.cleanupEnabled')} valuePropName="checked">

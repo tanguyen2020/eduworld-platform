@@ -5,7 +5,8 @@
 // Admin, release tabs (versions, releases, usages, preview) under the editor. Builders ≥ 1024 px; smaller screens read.
 // The page orchestrates only; rules live in module learning (AGENTS R1).
 import { ContentEditorShell, useAutosave, type EditorBlocker, type WorkflowAction } from '@eduworld/ops-ui/content';
-import { Alert, Button, Card, Form, Result, Spin } from 'antd';
+import { Alert, Button, Card, Form, Result } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -60,7 +61,7 @@ export function DocumentEditorPage<S>(props: DocumentEditorPageProps<S>) {
   const { t } = useTranslation();
   const q = useDocumentQuery(props.type, props.id);
   const [nonce, setNonce] = useState(0);
-  if (props.id && q.isPending) return <Spin aria-label={t('content_studio.loading')} />;
+  if (props.id && q.isPending) return <LoadingStatus label={t('content_studio.loading')} />;
   if (props.id && q.error) return q.error instanceof ApiError && q.error.status === 404 ? <Result status="404" title={t('content_studio.notFound')} /> : <ProblemMessage error={q.error} />;
   const loaded = q.data;
   return (

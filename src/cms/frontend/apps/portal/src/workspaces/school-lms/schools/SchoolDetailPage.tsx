@@ -1,6 +1,7 @@
 // School detail (F052 T016, F052-AC-01..03, F052-AC-07): getTenantSchool; out-of-scope school (404/403) → "Không tìm
 // thấy" without revealing it exists. Edit and approve are wrapped in ActionGate (action.school_lms.schools.edit).
-import { Button, Card, Descriptions, Space, Spin } from 'antd';
+import { Button, Card, Descriptions, Space } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
@@ -19,7 +20,7 @@ export function SchoolDetailPage() {
   const [editing, setEditing] = useState(false);
   const [approving, setApproving] = useState(false);
   if (q.error) return <QueryError error={q.error} resource />;
-  if (!q.data) return <Spin aria-label={t('app.loading')} />;
+  if (!q.data) return <LoadingStatus label={t('app.loading')} />;
   const s = q.data;
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>

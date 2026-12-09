@@ -3,7 +3,7 @@
 // updateTenantSettings = JSON Merge Patch of the changed fields + If-Match; shows `effective_cleanup_days`; warns
 // below the cleanup threshold. 403 PERMISSION_DENIED on the cleanup override / 422 RETENTION_BELOW_MINIMUM → error at
 // that field and the saved value is kept.
-import { Alert, App, Button, Card, Descriptions, Form, InputNumber, Space, Spin } from 'antd';
+import { Alert, App, Button, Card, Descriptions, Form, InputNumber, Space } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { actionStatus } from '../../../permissions/menuRegistry';
@@ -14,7 +14,7 @@ import { LIMITS } from '../common/fieldSchemas';
 import { AllowedHoursField } from './AllowedHoursField';
 import { cleanupWarning, mergePatch, type TenantSettingsForm } from './tenantSettingsForm';
 import { useTenantSettings, useUpdateTenantSettings } from './useSettings';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { LoadingStatus, SearchSelect } from '@eduworld/ops-ui';
 
 export function TenantSettingsPage() {
   const { t, i18n } = useTranslation();
@@ -30,7 +30,7 @@ export function TenantSettingsPage() {
   if (perms.includes('tenant.student_cleanup.configure')) editable.add('inactive_student_cleanup_days');
   if (perms.includes('tenant.chat_retention.configure')) editable.add('gameplay_chat_retention_days');
   if (q.error) return <QueryError error={q.error} />;
-  if (!q.data) return <Spin aria-label={t('app.loading')} />;
+  if (!q.data) return <LoadingStatus label={t('app.loading')} />;
   const saved = q.data;
   const submit = async (v: TenantSettingsForm) => {
     const patch = mergePatch(saved, v, editable);

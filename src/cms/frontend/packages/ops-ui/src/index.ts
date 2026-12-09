@@ -18,6 +18,9 @@ export { ErrorState } from './states/ErrorState';
 export type { ErrorStateProps } from './states/ErrorState';
 export { PageSkeleton } from './states/PageSkeleton';
 export type { PageSkeletonProps } from './states/PageSkeleton';
+// Section/inline spinner with an accessible name (DESIGN_SYSTEM §4.5): never put aria-label on antd Spin.
+export { LoadingStatus } from './states/LoadingStatus';
+export type { LoadingStatusProps } from './states/LoadingStatus';
 // Page template (F143, DESIGN_SYSTEM §4.3): page header (h1 + description + actions) and the toolbar above a list.
 export { PageHeader } from './layout/PageHeader';
 export type { PageHeaderProps } from './layout/PageHeader';

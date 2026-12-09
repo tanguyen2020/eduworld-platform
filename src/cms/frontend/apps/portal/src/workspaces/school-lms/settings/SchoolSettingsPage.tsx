@@ -2,7 +2,8 @@
 // is gone — ADR-0095 D5; `class_leaderboard_enabled` is never sent and leaves the contract with WP-I1),
 // `student_club_creation` — updateSchoolSettings (JSON Merge Patch of changed fields, If-Match) with errors at the
 // field — the curfew card and the daily play limit card (OQ-17). A school of the `common` tenant (virtual school) shows only the platform curfew.
-import { App, Button, Card, Form, Space, Spin, Switch } from 'antd';
+import { App, Button, Card, Form, Space, Switch } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -81,7 +82,7 @@ export function SchoolSettingsPage() {
         <SchoolSelect value={schoolId} onChange={setSchoolId} />
       </Form.Item>
       {q.error ? <QueryError error={q.error} resource={!(q.error instanceof ApiError && q.error.code === 'FEATURE_DISABLED')} /> : null}
-      {schoolId && !q.data && !q.error ? <Spin aria-label={t('app.loading')} /> : null}
+      {schoolId && !q.data && !q.error ? <LoadingStatus label={t('app.loading')} /> : null}
       {schoolId && q.data ? (
         <>
           <CurfewSettingsCard key={`${schoolId}-${q.dataUpdatedAt}`} schoolId={schoolId} settings={q.data} isCommon={!!school?.is_virtual} onReload={() => void q.refetch()} />

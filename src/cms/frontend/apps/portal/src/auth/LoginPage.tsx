@@ -6,7 +6,8 @@
 // and clears the password. No redirect to Keycloak, no tenant choice before sign-in, no tenant in the URL. The privacy
 // policy and game links are not shown: the runtime config has no URL for them (AGENTS R3), only the sentences stay.
 import { UserOutlined } from '@ant-design/icons';
-import { Alert, App as AntApp, Button, Flex, Form, Input, Spin, Typography, theme } from 'antd';
+import { Alert, App as AntApp, Button, Flex, Form, Input, Typography, theme } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -79,7 +80,7 @@ function LoginForm() {
   if (status === 'restoring') {
     return (
       <AuthLayout title={t('shell.login.welcome')} languageToggle={false}>
-        <Spin aria-label={t('shell.session.restoring')} />
+        <LoadingStatus label={t('shell.session.restoring')} />
       </AuthLayout>
     );
   }

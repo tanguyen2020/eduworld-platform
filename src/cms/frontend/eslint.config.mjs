@@ -5,6 +5,7 @@
 //   i18next/no-literal-string — UI strings only through translation files (F050-AC-04)
 //   ew/no-single-page-list — no list read as one big page / hand-written cursor loop (owner rule 2026-11-22, ADMIN_PORTAL §1.6)
 //   ew/no-cross-workspace-import — a portal workspace never imports another workspace (one lazy chunk each, ADR-0027 §3)
+//   ew/no-spin-aria-label  — no aria-label on antd Spin (prohibited on its div); LoadingStatus instead (DESIGN_SYSTEM §4.5)
 //   no-restricted-imports  — antd Select only through SearchSelect (searchable, diacritic-insensitive; ADMIN_PORTAL §1.6)
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
@@ -49,6 +50,7 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
       'ew/no-single-page-list': 'error',
       'ew/no-cross-workspace-import': 'error',
+      'ew/no-spin-aria-label': 'error',
       'no-restricted-imports': [
         'error',
         { paths: [{ name: 'antd', importNames: ['Select'], message: 'Use SearchSelect from @eduworld/ops-ui (showSearch + diacritic-insensitive filter + empty state; ADMIN_PORTAL §1.6).' }] },

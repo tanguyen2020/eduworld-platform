@@ -569,6 +569,18 @@
           "$description": "Card title."
         }
       },
+      "Form": {
+        "colorError": {
+          "$type": "color",
+          "$value": "{ops.color.text.error}",
+          "$description": "Field error text under a Form.Item (explain-error) and its feedback icon, exact (component override): Form styles read colorError, and darkAlgorithm derives a red below AA on the dark card (a11y2 2026-12-08). Inputs keep the global colorError border."
+        },
+        "labelRequiredMarkColor": {
+          "$type": "color",
+          "$value": "{ops.color.text.error}",
+          "$description": "Required-field asterisk of a Form label, exact: the default is the derived colorError (dark, below AA on the dark card)."
+        }
+      },
       "Menu": {
         "collapsedWidth": {
           "$type": "dimension",

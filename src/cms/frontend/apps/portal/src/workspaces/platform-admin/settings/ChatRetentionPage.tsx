@@ -1,7 +1,8 @@
 // Gameplay chat retention (F057 T037, F057-AC-16, ADR-0033): days ≥ `minimum_days` returned by the server (schema
 // minimum when absent) and ≤ schema maximum, ephemeral hours, tenant override, mandatory reason; PUT with If-Match.
 // `422 RETENTION_BELOW_MINIMUM` (or a VALIDATION_FAILED on the field) is shown on the days field by its code.
-import { App as AntApp, Button, Card, Form, InputNumber, Spin, Switch } from 'antd';
+import { App as AntApp, Button, Card, Form, InputNumber, Switch } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -45,7 +46,7 @@ export function ChatRetentionCard({ canEdit }: { canEdit: boolean }) {
 
   return (
     <Card title={t('platform.settings.chatTitle')}>
-      {settings.isPending ? <Spin aria-label={t('app.loading')} /> : null}
+      {settings.isPending ? <LoadingStatus label={t('app.loading')} /> : null}
       {settings.error ? <ProblemMessage error={settings.error} /> : null}
       <Form form={form} name="chat_retention" layout="vertical" disabled={!canEdit || !settings.data} onFinish={save}>
         <Form.Item

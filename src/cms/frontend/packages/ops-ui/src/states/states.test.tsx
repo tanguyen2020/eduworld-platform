@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderOps } from '../test/render';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
+import { LoadingStatus } from './LoadingStatus';
 import { PageSkeleton } from './PageSkeleton';
 
 describe('page states (F143)', () => {
@@ -28,6 +29,19 @@ describe('page states (F143)', () => {
     await renderOps(<PageSkeleton />);
     const s = screen.getByRole('status', { name: 'Đang tải' });
     expect(s).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('LoadingStatus is a named status; the Spin div carries no aria-label (axe aria-prohibited-attr)', async () => {
+    const { container } = await renderOps(<LoadingStatus />);
+    const s = screen.getByRole('status', { name: 'Đang tải' });
+    expect(s).toHaveAttribute('aria-busy', 'true');
+    expect(s.querySelector('.ant-spin')).not.toBeNull();
+    expect(container.querySelector('.ant-spin[aria-label]')).toBeNull();
+  });
+
+  it('LoadingStatus takes the caller label and spinner size', async () => {
+    await renderOps(<LoadingStatus label="Đang khôi phục phiên làm việc" size="large" />);
+    expect(screen.getByRole('status', { name: 'Đang khôi phục phiên làm việc' }).querySelector('.ant-spin-lg')).not.toBeNull();
   });
 
   it('F143-AC-17 ErrorState: plain text, trace id and a retry button', async () => {
