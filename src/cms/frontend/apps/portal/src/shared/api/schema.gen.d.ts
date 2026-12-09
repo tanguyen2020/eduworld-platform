@@ -19833,6 +19833,12 @@ export interface components {
         PortalCsrfCookie: string;
         /** @description Phải bằng giá trị cookie `__Host-ew_portal_csrf`; thiếu/lệch → `403 CSRF_TOKEN_INVALID` (ADR-0091 mục 4) */
         PortalCsrfHeader: string;
+        /**
+         * @description `device_id` của trình duyệt (UUID ngẫu nhiên lưu `localStorage`, cùng giá trị portal gửi trong body `portalLogin` và
+         *     `forgotPortalPassword`; F051-AC-30). Gateway đếm giới hạn làm mới theo thiết bị (profile `portal_refresh`, SECURITY_ARCHITECTURE
+         *     §14). Không phải credential, không dùng để xác thực; thiếu thì chỉ ngưỡng toàn cục áp dụng. Không giới hạn theo IP (AGENTS R30).
+         */
+        PortalDeviceIdHeader: string;
         /** @description Refresh token của portal (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth/portal`) — JavaScript không đọc được (ADR-0091 mục 4) */
         PortalRefreshCookie: string;
         /** @description Refresh token của portal; vắng mặt khi phiên đã hết (đăng xuất vẫn `204`) */
@@ -26125,6 +26131,12 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /**
+                 * @description `device_id` của trình duyệt (UUID ngẫu nhiên lưu `localStorage`, cùng giá trị portal gửi trong body `portalLogin` và
+                 *     `forgotPortalPassword`; F051-AC-30). Gateway đếm giới hạn làm mới theo thiết bị (profile `portal_refresh`, SECURITY_ARCHITECTURE
+                 *     §14). Không phải credential, không dùng để xác thực; thiếu thì chỉ ngưỡng toàn cục áp dụng. Không giới hạn theo IP (AGENTS R30).
+                 */
+                "X-Device-Id"?: components["parameters"]["PortalDeviceIdHeader"];
                 /** @description Phải bằng giá trị cookie `__Host-ew_portal_csrf`; thiếu/lệch → `403 CSRF_TOKEN_INVALID` (ADR-0091 mục 4) */
                 "X-EW-CSRF": components["parameters"]["PortalCsrfHeader"];
             };

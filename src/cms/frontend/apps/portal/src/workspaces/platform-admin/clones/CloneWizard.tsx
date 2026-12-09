@@ -1,17 +1,18 @@
 // Clone wizard (F057 T025, F057-AC-07/08, ADMIN_PORTAL §3.7, AGENTS R22): 1. source tenant + type (configuration and
 // content only, no student data) + record ids (≤ maxItems of TenantCloneRequest); 2. exactly one target tenant, the
-// source is not offered and there is no "all tenants"; 3. dependency preview — skipped while previewTenantClone does
-// not exist (said on screen); 4. run createTenantClone (Idempotency-Key) and follow the job (CloneJobView).
+// source is not offered and there is no "all tenants"; 3. dependency preview (previewTenantClone, ClonePreviewStep —
+// conflicts or a cut graph refuse step 4, T053); 4. run createTenantClone (Idempotency-Key) and follow the job.
 import { Alert, Button, Form, Space, Steps, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
-import { CLONABLE_TYPES, CLONE_PREVIEW_AVAILABLE, useCreateClone, type TenantCloneRequest } from '../api/clones';
+import { CLONABLE_TYPES, useCreateClone, type TenantCloneRequest } from '../api/clones';
 import type { ResourceType } from '../api/common';
 import { useTenantDirectory } from '../api/tenants';
 import { isUuid, LIMITS } from '../limits';
 import { TenantSelect } from '../ui';
 import { CloneJobView } from './CloneJobPage';
+import { ClonePreviewStep } from './ClonePreviewStep';
 import { SearchSelect } from '@eduworld/ops-ui';
 
 interface SourceValues {
@@ -59,10 +60,12 @@ export function CloneWizard() {
     );
   }
 
+  // one request for the preview (step 3) and the run (step 4): what was previewed is what runs
+  const request: TenantCloneRequest | null =
+    source && target ? { source_tenant_id: source.source_tenant_id, target_tenant_id: target, resource_type: source.resource_type, resource_ids: source.resource_ids } : null;
   const run = () => {
-    if (!source || !target) return;
-    const body: TenantCloneRequest = { source_tenant_id: source.source_tenant_id, target_tenant_id: target, resource_type: source.resource_type, resource_ids: source.resource_ids };
-    create.mutate(body, { onSuccess: (job) => setJobId(job.job_id) });
+    if (!request) return;
+    create.mutate(request, { onSuccess: (job) => setJobId(job.job_id) });
   };
 
   return (
@@ -137,17 +140,7 @@ export function CloneWizard() {
           </Space>
         </Form>
       ) : null}
-      {step === 2 ? (
-        <Space direction="vertical">
-          {CLONE_PREVIEW_AVAILABLE ? null : <Alert type="warning" showIcon message={t('platform.clone.previewUnavailable')} />}
-          <Space>
-            <Button onClick={() => setStep(1)}>{t('platform.clone.back')}</Button>
-            <Button type="primary" onClick={() => setStep(3)}>
-              {t('platform.clone.next')}
-            </Button>
-          </Space>
-        </Space>
-      ) : null}
+      {step === 2 && request ? <ClonePreviewStep request={request} onBack={() => setStep(1)} onNext={() => setStep(3)} /> : null}
       {step === 3 && source && target ? (
         <Space direction="vertical">
           <Typography.Paragraph>

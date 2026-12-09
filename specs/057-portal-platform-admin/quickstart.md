@@ -69,7 +69,7 @@ Chạy trong `src/cms/frontend` (tối đa 3 worker), commit `6b7a82d`. Backend 
 |---|---|
 | 1–4 | `TenantListPage.test.tsx` › Bộ lọc tenant (cursor, "đã tắt"); `TrashPage.test.tsx` (không `X-Tenant-Id`, `tenant_ids[]`, cột Tenant); `useCrossTenantScope.test.ts`; `Catalog.test.tsx` › Import (tenant đích bắt buộc); `shell/TenantFilter.test.tsx` (F051) |
 | 5–6, 20 | `AssignToTenantsDialog.test.tsx` (gán 2 tenant, gỡ gán có thông điệp lịch sử giữ nguyên, thử lại giữ `Idempotency-Key`, lỗi có `trace_id`) |
-| 7–8 | `CloneWizard.test.tsx` (`succeeded` + `id_map`, `partially_failed` không tự chạy lại, không loại dữ liệu học sinh, đích ≠ nguồn); bước xem trước chờ `previewTenantClone` (OQ F057-1) |
+| 7–8 | `CloneWizard.test.tsx` (`succeeded` + `id_map`, `partially_failed` không tự chạy lại, không loại dữ liệu học sinh, đích ≠ nguồn); bước xem trước `previewTenantClone` (OQ F057-1, T053): `ClonePreview.test.tsx` (không xung đột → Tiếp, xung đột chặn rồi xem trước lại, `truncated`, `503 UNAVAILABLE`, `403`) + `clones/clonePreview.test.ts` |
 | 9–10 | `TrashPage.test.tsx` (lý do 3–1000 + bộ đếm, `X-Tenant-Id` của bản ghi, `restorable=false`/`409`, không "Xóa vĩnh viễn") |
 | 11–13 | `Catalog.test.tsx` (quốc gia có lý do, sửa gửi `If-Match` = `version` của dòng — OQ F057-3; tỉnh `status=all`, kế thừa; danh mục trường `tenant_ids[]` nhiều tenant + cột Tenant + lọc `status` — OQ F057-4; import dry-run → lỗi theo dòng → xác nhận áp dụng) |
 | 14–16b | `SystemSettings.test.tsx` (cảnh báo < 60 ngày, `default_days=null`, duyệt lần dọn, "Hủy lần dọn" có lý do + thử lại giữ `Idempotency-Key` — OQ F057-2, `RETENTION_BELOW_MINIMUM`, giới nghiêm "Mặc định", "hôm sau", HH:MM, xác nhận, `If-Match`, `422`/`412` theo code) |

@@ -44,7 +44,7 @@ Các điểm thiếu/mâu thuẫn gặp khi triển khai; lấy mặc định [C
 - OQ F057-2 → **Đã giải quyết ở portal:** lần dọn `awaiting_approval` có nút "Hủy lần dọn" (cùng `ActionGate` `action.platform_admin.system_settings.approve_cleanup`) → `ReasonDialog` (lý do 3..500 theo contract) → `cancelStudentCleanupRun` với `Idempotency-Key` (giữ nguyên khi thử lại cùng dữ liệu) và `X-Tenant-Id` = tenant của lần dọn; thành công → lần dọn "Đã hủy". Cờ `CLEANUP_CANCEL_AVAILABLE` và dòng "Nút Hủy có khi…" đã gỡ (luôn bật).
 - OQ F057-3 → **Đã giải quyết ở portal:** sửa/tắt tenant, sửa/tắt quốc gia, sửa tỉnh gửi `If-Match: W/"<version>"` lấy từ `version` của dòng danh sách (không còn `428` khi sửa bản ghi chưa ghi trong phiên); `412 VERSION_MISMATCH` hiển thị theo `code` và tải lại danh sách để lần sửa sau dùng version mới.
 - OQ F057-4 → **Đã giải quyết ở portal:** danh mục trường của System Admin đọc liên tenant bằng `tenant_ids[]` của bộ lọc tenant (`useCrossTenantScope`, không `X-Tenant-Id`, chọn được nhiều tenant), có cột Tenant và bộ lọc trạng thái (`status`); chưa chọn tenant nào thì màn yêu cầu chọn ít nhất một (backend từ chối đọc liên tenant không có `tenant_ids`). Người dùng tenant vẫn khóa vào tenant của phiên.
-- OQ F057-1: `CLONE_PREVIEW_AVAILABLE` vẫn tắt tới khi backend `previewTenantClone` xong (đã chốt làm 2026-11-20, task F045 + task bổ sung của F057).
+- OQ F057-1: ~~`CLONE_PREVIEW_AVAILABLE` vẫn tắt tới khi backend `previewTenantClone` xong~~ — xong 2026-12-08: backend F045 T064, bước 3 wizard F057 T053, cờ đã gỡ.
 
 ### Session 2026-11-20 (owner chốt)
 

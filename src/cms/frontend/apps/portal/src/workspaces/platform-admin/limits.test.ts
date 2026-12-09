@@ -106,12 +106,23 @@ describe('resource types (F057-AC-08, AGENTS R22)', () => {
     }
   });
 
-  // F146-AC-07 (AGENTS R34): F146 changes neither the trash filter (enum minus boss, asserted above) nor the clone list.
-  it('F146-AC-07: the clone types are unchanged', () => {
-    expect([...CLONABLE_TYPES]).toEqual([
-      'curriculum', 'lesson', 'question', 'question_set', 'assessment_blueprint', 'media', 'assignment',
-      'challenge_template', 'school_settings', 'tenant_settings',
-    ]);
+  // F146-AC-07 (AGENTS R34): F146 changed neither the trash filter (enum minus boss, asserted above) nor the clone list;
+  // F045 T067 (activity) + learning_material: the wizard offers exactly the backend allowlist, in its order.
+  it('clone types = cloneAllowlist of module identity (platformadmin/routing.go)', () => {
+    const go = fs.readFileSync(path.join(REPO, 'src/backend/modules/identity/internal/domain/platformadmin/routing.go'), 'utf8');
+    const block = /var cloneAllowlist = \[\]string\{([\s\S]*?)\}\r?\n/.exec(go)![1]!;
+    const allow = [...block.replace(/\/\/.*$/gm, '').matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+    expect([...CLONABLE_TYPES]).toEqual(allow);
+    expect(CLONABLE_TYPES).toEqual(expect.arrayContaining(['activity', 'learning_material']));
+  });
+
+  it('every clone type has a vi and en label; challenge_template stays assignable but is not offered (F045 T065)', () => {
+    expect(CLONABLE_TYPES as readonly string[]).not.toContain('challenge_template');
+    expect(ASSIGNABLE_TYPES as readonly string[]).toContain('challenge_template');
+    for (const x of CLONABLE_TYPES) {
+      expect((vi.resourceType as Record<string, string>)[x], `vi ${x}`).toBeTruthy();
+      expect((en.resourceType as Record<string, string>)[x], `en ${x}`).toBeTruthy();
+    }
   });
 
   it('the clone wizard offers no student data type', () => {

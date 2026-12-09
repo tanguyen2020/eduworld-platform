@@ -51,6 +51,20 @@ describe('token store and portal session API (F051-AC-02)', () => {
     setItem.mockRestore();
   });
 
+  it('refreshPortalToken sends X-Device-Id = the device_id of portalLogin (gateway portal_refresh per device, R30)', async () => {
+    const backend = new MockPortalBackend();
+    const api = createAuthApi({ config: TEST_CONFIG, getLocale: () => 'vi-VN', hasTranslation: () => true, fetch: backend.fetch });
+    const login = await api.login({ username: 'sa.admin', password: 'Demo@12345', device_id: deviceId() });
+    expect(login.ok).toBe(true);
+    expect((await api.refresh(backend.csrf)).ok).toBe(true);
+    const sentId = (backend.calls('POST', '/auth/portal/login')[0]!.body as { device_id: string }).device_id;
+    const refresh = backend.calls('POST', '/auth/portal/token:refresh')[0]!;
+    expect(refresh.headers['x-device-id']).toBe(sentId);
+    expect(refresh.headers['x-device-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    await api.logout(backend.csrf);
+    expect(backend.calls('POST', '/auth/portal/logout')[0]!.headers['x-device-id']).toBeUndefined();
+  });
+
   it('every portal session call is same-origin public gateway, credentials include, no Authorization/X-Tenant-Id', async () => {
     const backend = new MockPortalBackend();
     const seen: RequestInit[] = [];

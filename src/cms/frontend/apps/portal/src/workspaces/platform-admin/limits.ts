@@ -26,6 +26,8 @@ export const LIMITS = {
   assignTenantIds: ASSIGN_TENANT_IDS_LIMIT,
   unassignReason: { source: 'paths./admin/tenant-assignments.delete.requestBody.reason', maxLength: 500 },
   cloneResourceIds: { source: 'components.schemas.TenantCloneRequest.properties.resource_ids', maxItems: 500 },
+  // previewTenantClone cuts the graph past this many nodes (`truncated`); shown in the notice of wizard step 3
+  clonePreviewNodes: { source: 'components.schemas.TenantClonePreview.properties.nodes', maxItems: 5000 },
   restoreReason: { source: 'components.schemas.RestoreRequest.properties.reason', minLength: 3, maxLength: 1000 },
   localizedName: { source: 'components.schemas.LocalizedName.properties.vi', minLength: 1, maxLength: 255 },
   countryReason: { source: 'components.schemas.CountryInput.properties.reason', maxLength: 1000 },

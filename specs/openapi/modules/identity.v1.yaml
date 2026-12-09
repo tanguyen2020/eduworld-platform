@@ -367,6 +367,7 @@ paths:
         - $ref: '#/components/parameters/PortalRefreshCookie'
         - $ref: '#/components/parameters/PortalCsrfCookie'
         - $ref: '#/components/parameters/PortalCsrfHeader'
+        - $ref: '#/components/parameters/PortalDeviceIdHeader'
       responses:
         '200':
           description: Access token mới; refresh token và CSRF đã xoay vòng trong cookie
@@ -5285,6 +5286,20 @@ components:
         minLength: 43
         maxLength: 64
         pattern: ^[A-Za-z0-9_-]+$
+    PortalDeviceIdHeader:
+      name: X-Device-Id
+      in: header
+      required: false
+      description: |
+        `device_id` của trình duyệt (UUID ngẫu nhiên lưu `localStorage`, cùng giá trị portal gửi trong body `portalLogin` và
+        `forgotPortalPassword`; F051-AC-30). Gateway đếm giới hạn làm mới theo thiết bị (profile `portal_refresh`, SECURITY_ARCHITECTURE
+        §14). Không phải credential, không dùng để xác thực; thiếu thì chỉ ngưỡng toàn cục áp dụng. Không giới hạn theo IP (AGENTS R30).
+      schema:
+        type: string
+        format: uuid
+        minLength: 36
+        maxLength: 36
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
     PortalRefreshCookieOptional:
       name: __Secure-ew_portal_rt
       in: cookie

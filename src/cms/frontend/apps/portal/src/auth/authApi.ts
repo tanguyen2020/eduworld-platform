@@ -1,7 +1,7 @@
 // authApi (F051 T017, ADR-0091): the six portal session operations `/api/v1/auth/portal/*` — portalLogin,
 // refreshPortalToken, portalLogout, setupPortalPassword, forgotPortalPassword, resetPortalPassword. Public gateway,
 // same origin, `credentials: "include"` so the browser sends/stores the HttpOnly refresh cookie; refresh and logout
-// carry `X-EW-CSRF`. No Authorization, no X-Tenant-Id, no Idempotency-Key (contract). Bodies (password, setup
+// carry `X-EW-CSRF`; refresh also carries `X-Device-Id` (the login device_id) for the gateway's per-device limit. No Authorization, no X-Tenant-Id, no Idempotency-Key (contract). Bodies (password, setup
 // ticket, reset token) are never logged or stored; errors map to ApiError by Problem `code` (F050-AC-14).
 import type { RuntimeConfig } from '../shared/api/types';
 import { traceparent, uuidv7 } from '../shared/api/ids';
@@ -9,6 +9,10 @@ import { ApiError, i18nKeyFor, toApiError, type HasTranslation } from '../shared
 import { parseRetryAfter } from '../shared/api/middleware/retry';
 import type { components } from '../shared/api/schema.gen';
 import { CSRF_HEADER } from './csrf';
+import { deviceId } from './deviceId';
+
+/** Header of refreshPortalToken read by the gateway profile `portal_refresh` (SECURITY_ARCHITECTURE §14). */
+export const DEVICE_ID_HEADER = 'X-Device-Id';
 
 type Schemas = components['schemas'];
 export type PortalLoginRequest = Schemas['PortalLoginRequest'];
@@ -104,7 +108,8 @@ export function createAuthApi(opts: AuthApiOptions): AuthApi {
   return {
     // the login page is always English (owner 2026-11-23): its request asks for English Problem texts too
     login: (body) => post<PortalTokenResponse>(AUTH_PATHS.login, body, undefined, body.locale),
-    refresh: (csrf) => post<PortalTokenResponse>(AUTH_PATHS.refresh, undefined, csrf),
+    // same device_id as portalLogin: the gateway counts refreshes per device (portal_refresh), never per IP (R30)
+    refresh: (csrf) => post<PortalTokenResponse>(AUTH_PATHS.refresh, undefined, csrf, undefined, { [DEVICE_ID_HEADER]: deviceId() }),
     logout: (csrf) => post<undefined>(AUTH_PATHS.logout, undefined, csrf),
     setupPassword: (body) => post<PortalSetupResult>(AUTH_PATHS.setupPassword, body),
     forgotPassword: (body) => post<undefined>(AUTH_PATHS.forgotPassword, body),

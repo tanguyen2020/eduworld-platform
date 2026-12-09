@@ -1,6 +1,6 @@
 // MOCK (test only, AGENTS R17): in-memory stand-in of the workspace D operations of specs/openapi/eduworld-api.v1.yaml
 // (identity module, F010/F016/F045) plugged into MockPortalBackend as overrides — tenants (cursor, `version` on list rows,
-// create/update with ETag/If-Match), tenant assignments, clone jobs, trash, catalog (countries/provinces with `version`,
+// create/update with ETag/If-Match), tenant assignments, clone preview + jobs, trash, catalog (countries/provinces with `version`,
 // listCatalogSchools with X-Tenant-Id or `tenant_ids[]` + `status`), school imports, platform settings, cleanup runs
 // (approve, cancel with reason + Idempotency-Key replay), feature flags with per-tenant overrides (F141 card).
 // It records requests only; it is NOT a backend, enforces no authorization and is never imported by application code.
@@ -48,6 +48,8 @@ export const IDS = {
   deletedBy: '0193a4d2-1111-7000-8000-000000000099',
   job: '0193a4d2-4444-7000-8000-000000000001',
   cloneCopy: '0193a4d2-4444-7000-8000-000000000002',
+  previewQuestion: '0193a4d2-4444-7000-8000-000000000003',
+  previewMedia: '0193a4d2-4444-7000-8000-000000000004',
   importDry: '0193a4d2-5555-7000-8000-000000000001',
   importApply: '0193a4d2-5555-7000-8000-000000000002',
   runAwaiting: '0193a4d2-6666-7000-8000-000000000001',
@@ -70,6 +72,8 @@ export interface PlatformState {
   assignments: Map<string, { tenant_id: string; assigned_at: string }[]>;
   cloneFinal: 'succeeded' | 'partially_failed' | 'failed';
   clonePolls: number;
+  /** previewTenantClone answer: a TenantClonePreview body (200) or a Problem (status + code). */
+  clonePreview: Record<string, unknown> | { status: number; code: string };
   trash: Record<string, unknown>[];
   cleanup: Record<string, unknown>;
   chat: Record<string, unknown>;
@@ -97,6 +101,30 @@ export interface MockFlag {
   version: number;
 }
 
+/** MOCK previewTenantClone graph without conflict: the question set, one question cloned with it, one platform media kept. */
+export function clonePreviewOk(): Record<string, unknown> {
+  return {
+    nodes: [
+      { resource_type: 'question_set', resource_id: IDS.questionSet, action: 'clone', root: true },
+      { resource_type: 'question', resource_id: IDS.previewQuestion, action: 'clone', root: false },
+      { resource_type: 'media', resource_id: IDS.previewMedia, action: 'keep_reference', root: false },
+    ],
+    edges: [
+      { from_resource_type: 'question_set', from_id: IDS.questionSet, to_resource_type: 'question', to_id: IDS.previewQuestion },
+      { from_resource_type: 'question', from_id: IDS.previewQuestion, to_resource_type: 'media', to_id: IDS.previewMedia },
+    ],
+    conflict_count: 0,
+    truncated: false,
+  };
+}
+
+/** MOCK previewTenantClone graph whose question uses platform media not assigned to the target tenant (one conflict). */
+export function clonePreviewConflict(): Record<string, unknown> {
+  const ok = clonePreviewOk();
+  const nodes = (ok.nodes as Record<string, unknown>[]).map((n) => (n.resource_id === IDS.previewMedia ? { ...n, action: 'conflict', reason_code: 'platform_not_assigned' } : n));
+  return { ...ok, nodes, conflict_count: 1 };
+}
+
 export function platformState(): PlatformState {
   return {
     tenants: [...Object.values(TENANTS), DISABLED_TENANT].map((t) => ({ ...t, school_count: 1 })),
@@ -105,6 +133,7 @@ export function platformState(): PlatformState {
     assignments: new Map(),
     cloneFinal: 'succeeded',
     clonePolls: 0,
+    clonePreview: clonePreviewOk(),
     trash: [
       { resource_type: 'question', resource_id: IDS.trashQuestion, tenant_id: TENANTS.thDemoA.tenant_id, title: 'Câu hỏi bảng nhân 7', deleted_at: '2026-11-18T08:00:00Z', deleted_by: IDS.deletedBy, delete_reason: 'Xóa nhầm', restorable: true },
       { resource_type: 'question', resource_id: IDS.trashConflict, tenant_id: TENANTS.thDemoA.tenant_id, title: 'Câu hỏi trùng mã', deleted_at: '2026-11-17T08:00:00Z', deleted_by: IDS.deletedBy, restorable: false },
@@ -203,7 +232,12 @@ export function withPlatformMock(backend: MockPortalBackend, state: PlatformStat
       s.assignments.set(k, (s.assignments.get(k) ?? []).filter((a) => !(body.tenant_ids as string[]).includes(a.tenant_id)));
       return new Response(null, { status: 204 });
     }
-    // clone jobs
+    // clone preview + jobs
+    if (route === 'POST /admin/tenant-clones:preview') {
+      const p = s.clonePreview;
+      if (typeof p.status === 'number') return problem(p.status, String(p.code));
+      return json(200, { ...p, source_tenant_id: body.source_tenant_id, target_tenant_id: body.target_tenant_id, resource_type: body.resource_type });
+    }
     if (route === 'POST /admin/tenant-clones') {
       return json(202, { job_id: IDS.job, status: 'queued', source_tenant_id: body.source_tenant_id, target_tenant_id: body.target_tenant_id, resource_type: body.resource_type });
     }
