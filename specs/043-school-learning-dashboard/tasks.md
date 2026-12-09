@@ -120,13 +120,19 @@
       - Tải: p50 213 ms, **p95 564 ms**, max 3546 ms, 0 lỗi.
       - `platform_summary_2y` p50 2699 / p95 3774 ms, 0 lỗi.
       - `tenant_summary_1y_2y` 3 timeout, p50 2592 ms (gấp 3,3 lần lần 12, cùng code).
+    - **Lần 14** (2026-12-10, `origin/main` `90e9ddc04`, không đổi code dashboard từ `4042b75e0`; container mới, sinh dữ liệu + rollup 36,4 phút, database 4601 MB, cùng số dòng như trên; test chạy toàn bộ 2933 s, kết quả **FAIL**):
+      - Tải máy: CPU các container khác (mẫu `docker stats` mỗi 30 s) trung bình 61 % ở pha tuần tự, 56 % ở pha tải, cao nhất 517 % (03:39:21, một container khác đạt 468 %). `docker stats` không thấy tải trên host Windows: cùng lúc chạy Vitest `web-test` (1 worker) của chính lượt kiểm này và tiến trình của các agent khác.
+      - Tuần tự: thao tác trường/khối p95 ≤ 295 ms, **trừ** `grade_dashboard_31d`: p50 294 / p95 6257 / max 7384 ms, 3/20 timeout (`DASHBOARD_QUERY_TIMEOUT`) liên tiếp trong 17 s (03:33:32–03:33:49). Input tuần tự tất định (seed PCG cố định, dữ liệu tất định), cùng thao tác này đạt ở lần 8/11/13. `tenant_summary_1y_2y` p50 675 / **p95 1432** / max 1450 ms, 0 lỗi. `platform_summary_2y` p50 1527 / **p95 1880** / max 2122 ms, 0 lỗi (tốt nhất từ trước tới nay).
+      - Tải TC-PERF-025 (1700 yêu cầu trong 10 phút): p50 90 ms, **p95 275 ms**, p99 16244 ms, max 22254 ms, 9 lỗi (0,53 %, vượt ngưỡng 0,5 %). Cả 9 lỗi nằm trong 10 s (03:39:12–03:39:21), trong đó cả câu `SET` tenant đầu transaction cũng timeout (`entx: set tenant: … 57014` → `UNAVAILABLE`), tức là cả VM bị khựng, không phải câu dashboard chậm.
+      - EXPLAIN (`TIMING OFF`) pass, không Seq Scan đọc dòng rollup ngày; câu đắt nhất `active_cells` 1451 ms (platform) / 521 ms (tenant).
   - **Gate của test:**
     - TC-PERF-025 và mọi thao tác trường/tenant: p95 ≤ 2 s, max < 5 s, lỗi ≤ 0,5 %; chạy tuần tự thì 0 lỗi.
     - Platform summary (System Admin, không thuộc dòng p95 nào của §15): 0 lỗi và max < 5 s, chỉ báo cáo p95.
     - Không Seq Scan đọc dòng của partition rollup ngày.
-  - **Kết luận:** sau sửa, TC-PERF-025 đạt ở 3/7 lần (lần 8, 11, 13), đều vào lúc VM ít tranh chấp. Summary tenant/platform đạt hay không tùy tải của VM dùng chung (2 vCPU cho cả stack compose, build image và testcontainers của các agent khác). **Chưa có một lần chạy nào pass toàn bộ gate.**
+  - **Kết luận:** sau sửa, TC-PERF-025 đạt ở 3/8 lần (lần 8, 11, 13), đều vào lúc VM ít tranh chấp; lần 14 có p95 tốt nhất (275 ms) nhưng trượt vì một cú khựng 10 s của VM (max 22 s, 0,53 % lỗi). Summary tenant/platform đạt hay không tùy tải của VM dùng chung (2 vCPU cho cả stack compose, build image và testcontainers của các agent khác); lần 14 cả hai đạt (0 lỗi, max ≤ 2,2 s). **Chưa có một lần chạy nào pass toàn bộ gate.**
   - **Còn mở:**
     - Chạy lại trên máy/replica không dùng chung (staging/perf, F132 `make datagen`), hoặc local trong khung giờ độc quyền VM, để có bằng chứng lặp lại được.
+    - 3 timeout tuần tự của `grade_dashboard_31d` ở lần 14: chưa rõ là khựng VM hay input chậm thật (container đã hủy). Lần chạy sau nên giữ cụm (`EW_PERF043_PG`) để EXPLAIN lại đúng 20 input tuần tự của thao tác này.
     - Platform summary 2 năm chạm mọi học sinh (p50 ≈ 1,9–2,7 s trên 2 vCPU đang có tải); theo dõi trên replica thật (production `shared_buffers` 32 GB).
 
 ### Implementation cho User Story 3
@@ -175,7 +181,7 @@
 
 - [x] T039 [P] Metric DASHBOARD_DATA §13 + cảnh báo `DashboardSlow`, `RollupLagHigh`, `DayCloseNotDone` — file: `src/backend/modules/learning/internal/infrastructure/observability/dashboard_metrics.go`, `deploy/observability/prometheus/rules/dashboard.yaml` (đường dẫn cũ `deploy/observability/alerts/learning-dashboard.yaml` không dùng — thư mục rule Prometheus của MONITORING/F131 là `deploy/observability/prometheus/rules/`) — **xong 2026-11-29:** ba cảnh báo có trong `rules/dashboard.yaml` (F131 T023) + test `prometheus/tests/dashboard.test.yaml`; kiểm lại thấy `RollupLagHigh` đọc `eduworld_rollup_lag_seconds` mà module learning chưa xuất → thêm gauge `eduworld_rollup_lag_seconds{module="learning",rollup="progress_daily"}` (thời gian từ event tới rollup của ngày còn mở; event trễ của ngày đã đóng chỉ vào `eduworld_rollup_late_events_total`) — Bằng chứng: `TestProgressRollupLag` FAIL (`lags []`) → PASS, `TestRollupLagGauge` FAIL (chưa có `RollupLag`) → PASS; `TestDashboardRollupGolden`, `TestDashboardRollupLateAndDuplicate` PASS. Phía game (`module="game"`) thuộc F080
 - [x] T040 [P] Cập nhật CHANGELOG và trạng thái F043 trong CODE_PLAN — file: `CHANGELOG.md`, `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md` — Bằng chứng: CHANGELOG, CODE_PLAN (In progress — AC-22 chờ kiểm thử tải)
-- [ ] T041 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — file: `specs/043-school-learning-dashboard/quickstart.md` — **Một phần**: kịch bản 1–12 tương ứng test integration `TestDashboard*`, `TestSchoolDashboardWidgets`, `TestClassDashboardAndSeries`, `TestStudentLearningProfile`, `TestTenantAndPlatformSummary` (local, testcontainers); kịch bản 13 (tải): 2026-12-03 chạy local trên dữ liệu tổng hợp (T029) — chưa đạt lặp lại được, chờ staging/perf
+- [ ] T041 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — file: `specs/043-school-learning-dashboard/quickstart.md` — **Một phần**: kịch bản 1–12 tương ứng test integration `TestDashboard*`, `TestSchoolDashboardWidgets`, `TestClassDashboardAndSeries`, `TestStudentLearningProfile`, `TestTenantAndPlatformSummary` (local, testcontainers); kịch bản 13 (tải): 2026-12-03 chạy local trên dữ liệu tổng hợp (T029); lặp lại 2026-12-10 (lần 14: p95 tải 275 ms nhưng 9/1700 lỗi trong một cú khựng VM 10 s, 3 timeout tuần tự `grade_dashboard_31d`) — chưa đạt lặp lại được, chờ staging/perf hoặc khung giờ độc quyền VM
 
 ## Nhận từ F056 (OQ F056-3, owner chốt 2026-11-21)
 
@@ -189,7 +195,7 @@
 
 ## Definition of Done
 
-- [ ] Mọi tiêu chí F043-AC-* có test pass (ghi mã test/TC) — 26/27: F043-AC-22 có EXPLAIN pass và kiểm thử tải local trên dữ liệu tổng hợp (T029, 2026-12-03) nhưng chưa có lần đo lặp lại được trên máy không dùng chung
+- [ ] Mọi tiêu chí F043-AC-* có test pass (ghi mã test/TC) — 26/27: F043-AC-22 có EXPLAIN pass và kiểm thử tải local trên dữ liệu tổng hợp (T029, 2026-12-03) nhưng chưa có lần đo lặp lại được trên máy không dùng chung (lặp lại lần 14 ngày 2026-12-10 vẫn FAIL, xem T029)
 - [x] `make gen-check`, `make lint`, `make test`, `make test-integration` (và `make web-test`/`make godot-test` nếu có client) xanh — chạy lệnh nền tương đương (máy không có `make`)
 - [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17) — số thông báo an toàn trả `null` tới F122
 - [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi — DATABASE_DESIGN §1.1/§2.7, CHANGELOG; giá trị CONFIG_DEFAULTS không đổi
