@@ -40,6 +40,16 @@ describe('parent email confirmation /phu-huynh/xac-nhan (F135-AC-13)', () => {
     expect(parentTokenStore.get()).toBeNull();
   });
 
+  it('while confirming: a named status (LoadingStatus), no aria-label on the Spin div', async () => {
+    const backend = new MockPortalBackend();
+    backend.overrides.push((r) => (r.path === '/auth/parent/email:confirm' ? new Promise<Response>(() => {}) : undefined));
+    parentTokenStore.set(TOKEN);
+    await renderPortal({ url: '/phu-huynh/xac-nhan', backend });
+    const status = await screen.findByRole('status', { name: 'Đang xác nhận…' });
+    expect(status).toHaveAttribute('aria-busy', 'true');
+    expect(document.querySelector('.ant-spin[aria-label]')).toBeNull();
+  });
+
   it('410 LINK_EXPIRED → one generic sentence', async () => {
     const backend = new MockPortalBackend();
     backend.overrides.push((r) => (r.path === '/auth/parent/email:confirm' ? problem(410, 'LINK_EXPIRED') : undefined));

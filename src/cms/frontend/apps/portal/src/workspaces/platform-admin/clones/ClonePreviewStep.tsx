@@ -3,7 +3,8 @@
 // the clone does with it). "Tiếp" is refused while the backend reports conflicts or a cut graph; `503 UNAVAILABLE` (the
 // owning module has no preview yet) is said on screen and the clone may go on; any other error stops here.
 // ClonePreviewView is presentational (Storybook); ClonePreviewStep wires the query.
-import { Alert, Button, Space, Spin, Table, Tag, Typography } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
+import { Alert, Button, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -84,7 +85,7 @@ export function ClonePreviewView({ state, refreshing = false, onBack, onNext, on
     <Space direction="vertical" data-testid="clone-preview">
       {state.kind === 'loading' ? (
         <Space>
-          <Spin />
+          <LoadingStatus label={t('platform.clone.preview.loading')} />
           <Typography.Text>{t('platform.clone.preview.loading')}</Typography.Text>
         </Space>
       ) : null}

@@ -282,6 +282,7 @@
         "complete": "You have finished the first steps. You can reopen the guide from the Help button.",
         "done": "Done",
         "unknown": "Could not check yet. Try again in a few minutes.",
+        "checking": "Checking this step",
         "retry": "Try again"
       },
       "summary": {

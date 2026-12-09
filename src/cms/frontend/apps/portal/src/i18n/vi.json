@@ -282,6 +282,7 @@
         "complete": "Đã hoàn tất các bước đầu. Bạn có thể mở lại hướng dẫn từ nút Trợ giúp.",
         "done": "Đã xong",
         "unknown": "Chưa kiểm tra được. Thử lại sau ít phút.",
+        "checking": "Đang kiểm tra bước này",
         "retry": "Thử lại"
       },
       "summary": {

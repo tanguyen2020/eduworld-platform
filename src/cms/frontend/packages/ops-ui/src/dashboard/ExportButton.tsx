@@ -3,11 +3,12 @@
 // link with its expiry time (`download_expires_at`, `dashboard_export_link_ttl_minutes`); after expiry or on `expired`
 // the link disappears and the button offers to create the report again. The file is never downloaded from the export
 // request itself. Presentational: no network call here.
-import { Alert, Button, Flex, Spin, Typography } from 'antd';
+import { Alert, Button, Flex, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OPS_UI_NS } from '../i18n';
+import { LoadingStatus } from '../states/LoadingStatus';
 
 export type ExportJobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'expired';
 
@@ -61,10 +62,10 @@ export function ExportButton({ onExport, label, pending, job, errorMessage, disa
         <Button onClick={onExport} loading={pending} disabled={disabled || running}>
           {expired ? t('dashboard.export.recreate') : (label ?? t('dashboard.export.button'))}
         </Button>
-        <span role="status" aria-live="polite">
+        <span role="status" aria-live="polite" data-testid="export-status">
           {running ? (
             <Flex gap="small" align="center">
-              <Spin size="small" />
+              <LoadingStatus size="small" label={t('dashboard.export.preparing')} data-testid="export-preparing" />
               <Typography.Text>{t('dashboard.export.preparing')}</Typography.Text>
             </Flex>
           ) : null}

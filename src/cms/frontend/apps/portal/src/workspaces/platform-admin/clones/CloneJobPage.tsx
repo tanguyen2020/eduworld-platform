@@ -1,7 +1,7 @@
 // Clone job view (F057 T025, F057-AC-07, edge case `partially_failed`): getTenantClone polled until
 // succeeded/partially_failed/failed; shows the count, `id_map` (source → copy) and the saga `errors`. A failed or
 // partially failed job is never re-run automatically.
-import { Alert, Descriptions, List, Spin, Table, Tag, Typography } from 'antd';
+import { Alert, Descriptions, List, Table, Tag, Typography } from 'antd';
 import { LoadingStatus } from '@eduworld/ops-ui';
 import { useTranslation } from 'react-i18next';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
@@ -33,7 +33,7 @@ export function CloneJobView({ jobId }: { jobId: string }) {
           <Tag color={STATUS_COLOR[j.status]} data-testid="clone-status">
             {t(`platform.clone.jobStatus.${j.status}`)}
           </Tag>
-          {final ? null : <Spin size="small" />}
+          {final ? null : <LoadingStatus size="small" label={t('app.loading')} data-testid="clone-running" />}
         </Descriptions.Item>
         <Descriptions.Item label={t('platform.tenantData.resourceType')}>{t(`platform.resourceType.${j.resource_type}`)}</Descriptions.Item>
       </Descriptions>

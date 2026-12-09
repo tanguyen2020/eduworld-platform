@@ -4,7 +4,8 @@
 // role's `scope_kind` and is reloaded when the editor opens (a new `catalog_version` refreshes it). Server answers are
 // shown by `code` and never clear the form: `422 PERMISSION_NOT_ALLOWED_FOR_SCOPE` lists the rejected codes, `412`,
 // `409`, `403` (system role) show their message; a role deleted meanwhile (`404`) closes the editor.
-import { Alert, App as AntApp, Form, Modal, Radio, Spin } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
+import { Alert, App as AntApp, Form, Modal, Radio } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PermissionPicker } from '../../../shared/authz/PermissionPicker';
@@ -91,7 +92,7 @@ export function PlatformRoleEditor({ target, onClose }: { target: EditorTarget; 
   return (
     <Modal open title={title} width={720} okText={t('platform.common.save')} cancelText={t('platform.common.cancel')} confirmLoading={mutation.isPending} onOk={submit} onCancel={onClose} destroyOnHidden okButtonProps={{ disabled: loading || !!existing.error }}>
       {loading ? (
-        <Spin />
+        <LoadingStatus label={t('app.loading')} />
       ) : (
         <Form form={form} name="platform_role" layout="vertical" initialValues={initialValues}>
           <LimitedField name="code" label={t('platform.roles.code')} limit={LIMITS.roleCode} required />

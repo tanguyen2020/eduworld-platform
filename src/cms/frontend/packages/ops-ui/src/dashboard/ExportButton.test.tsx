@@ -14,7 +14,10 @@ describe('ExportButton (F056-AC-14, F056-AC-15)', () => {
   it('running job: "Đang chuẩn bị báo cáo", button disabled, no link', async () => {
     const onExport = vi.fn();
     await renderOps(<ExportButton onExport={onExport} job={{ status: 'running' }} now={() => NOW} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Đang chuẩn bị báo cáo…');
+    expect(screen.getByTestId('export-status')).toHaveTextContent('Đang chuẩn bị báo cáo…');
+    // the spinner is named on its own status wrapper (LoadingStatus), never via aria-label on the Spin div
+    expect(screen.getByRole('status', { name: 'Đang chuẩn bị báo cáo…' })).toHaveAttribute('aria-busy', 'true');
+    expect(document.querySelector('.ant-spin[aria-label]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Xuất báo cáo' })).toBeDisabled();
     expect(screen.queryByTestId('export-link')).toBeNull();
   });

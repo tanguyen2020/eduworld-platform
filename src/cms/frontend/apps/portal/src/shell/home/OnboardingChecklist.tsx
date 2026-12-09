@@ -2,7 +2,8 @@
 // "x/y bước", one button per step to the menu doing it, "Ẩn hướng dẫn". When every step is done the card shrinks to
 // "Đã hoàn tất các bước đầu". Display only: steps and their checks come from the workspace home (onboarding.ts).
 import { CheckCircleFilled, ExclamationCircleOutlined } from '@ant-design/icons';
-import { Button, Card, Flex, Progress, Spin, Tag, Typography, theme } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
+import { Button, Card, Flex, Progress, Tag, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { WorkspaceKey } from '../../generated/menu-catalog';
@@ -11,6 +12,7 @@ import { progress, type StepStatus } from './onboarding';
 import { useOnboardingHidden, type OnboardingStepView } from './useOnboarding';
 
 function StepIcon({ status, index }: { status: StepStatus; index: number }) {
+  const { t } = useTranslation();
   const { token } = theme.useToken();
   const circle = {
     width: token.controlHeight,
@@ -25,7 +27,7 @@ function StepIcon({ status, index }: { status: StepStatus; index: number }) {
     color: 'var(--ew-ops-color-text-on-brand-subtle)',
   } as const;
   if (status === 'done') return <CheckCircleFilled aria-hidden style={{ fontSize: token.controlHeight, color: token.colorSuccess, flex: 'none' }} />;
-  if (status === 'loading') return <span style={circle}><Spin size="small" /></span>;
+  if (status === 'loading') return <span style={circle}><LoadingStatus size="small" label={t('shell.home.start.checking')} /></span>;
   if (status === 'unknown') return <span style={circle}><ExclamationCircleOutlined aria-hidden /></span>;
   return (
     <span aria-hidden style={circle}>

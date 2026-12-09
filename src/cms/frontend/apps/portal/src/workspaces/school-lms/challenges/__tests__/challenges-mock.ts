@@ -328,6 +328,8 @@ export interface RenderChallengesOptions {
   disabledMenus?: string[];
   disabledActions?: string[];
   setup?: (s: ChallengesMockState) => void;
+  /** Requests left unanswered (held pending, ahead of the challenge mock) to see a loading state. */
+  hold?: (r: RecordedRequest) => boolean;
 }
 
 export async function renderChallenges(url: string, opts: RenderChallengesOptions = {}) {
@@ -340,6 +342,7 @@ export async function renderChallenges(url: string, opts: RenderChallengesOption
   backend.overrides.unshift((r) => (r.method === 'GET' && r.path === '/learning/subjects' ? json(200, { items: [{ subject_id: IDS.subjectMath, code: 'math', name: { vi: 'Toán' } }] }) : undefined));
   const state = installChallengesMock(backend);
   opts.setup?.(state);
+  if (opts.hold) backend.overrides.unshift((r) => (opts.hold!(r) ? new Promise<Response>(() => {}) : undefined));
   setViewportWidth(1440);
   const r = await renderPortal({ url, backend });
   return { ...r, state };

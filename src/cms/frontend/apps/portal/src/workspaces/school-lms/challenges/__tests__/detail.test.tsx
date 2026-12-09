@@ -5,7 +5,7 @@
 // Backend = MOCK (challenges-mock.ts).
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PAGE_LOAD } from '../../../../test/portal-harness';
+import { PAGE_LOAD, pageContent } from '../../../../test/portal-harness';
 import { accountWith, SCHOOL_PERMS } from '../../../../test/school-lms-mock';
 import { AUDIENCE, CH_IDS, confirmedEntries, ENTRY, generatedNodes, NODE, renderChallenges, stopPortals, TENANTS } from './challenges-mock';
 
@@ -31,6 +31,23 @@ describe('Danh sách thử thách (F108-AC-15)', () => {
     await waitFor(() => expect(within(screen.getByTestId('challenge-table')).queryByText('Giải Toán khối 3')).toBeNull());
     expect(backend.calls('GET', '/lms/challenges').some((r) => new URLSearchParams(r.search).get('grade_level') === '2')).toBe(true);
     expect(backend.calls('GET', '/lms/challenges').every((r) => new URLSearchParams(r.search).get('limit') === '50' && !r.search.includes('class_id'))).toBe(true);
+  });
+});
+
+describe('Đang tải chi tiết (DESIGN_SYSTEM §4.5)', () => {
+  it('challenge still loading: a named status "Đang tải…", no aria-label on the Spin div', async () => {
+    await renderChallenges(DETAIL, { hold: (r) => r.method === 'GET' && r.path === `/lms/challenges/${CH_IDS.challengeTournament}` });
+    const status = await waitFor(() => pageContent().getByRole('status', { name: 'Đang tải…' }), PAGE_LOAD);
+    expect(status).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByTestId('challenge-detail')).toBeNull();
+    expect(document.querySelector('.ant-spin[aria-label]')).toBeNull();
+  });
+
+  it('tournament still loading under a loaded challenge: a named status "Đang tải…"', async () => {
+    await renderChallenges(DETAIL, { hold: (r) => r.method === 'GET' && r.path === TOUR });
+    const detail = await screen.findByTestId('challenge-detail', undefined, PAGE_LOAD);
+    expect(await within(detail).findByRole('status', { name: 'Đang tải…' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByTestId('tournament-status')).toBeNull();
   });
 });
 

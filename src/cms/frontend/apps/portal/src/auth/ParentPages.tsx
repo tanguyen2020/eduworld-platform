@@ -5,7 +5,8 @@
 //   new recovery code, shown once (never stored).
 // Like /reset-password the token is read then removed from the address bar at once (history.replaceState), kept in memory
 // only, never sent to telemetry; no sign-in, no workspace chunk, the whole portal runs with Referrer-Policy: no-referrer.
-import { Alert, Button, Flex, Form, Input, Result, Spin, Typography } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
+import { Alert, Button, Flex, Form, Input, Result, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePortalRuntime } from '../app/runtime';
@@ -78,8 +79,8 @@ export function ParentConfirmPage() {
   return (
     <AuthLayout title={t('shell.parent.confirmTitle')}>
       {state === 'pending' ? (
-        <Flex vertical align="center" gap="middle" role="status">
-          <Spin />
+        <Flex vertical align="center" gap="middle">
+          <LoadingStatus label={t('shell.parent.confirming')} />
           <Typography.Text>{t('shell.parent.confirming')}</Typography.Text>
         </Flex>
       ) : null}

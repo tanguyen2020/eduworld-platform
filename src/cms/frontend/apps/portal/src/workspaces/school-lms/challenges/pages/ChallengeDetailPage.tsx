@@ -6,7 +6,8 @@
 // audience), confirmTournamentEntries, generateTournamentBracket, withdrawTournamentEntry, confirmBracketNode,
 // overrideBracketNode (reason + 2-step), cancelTournament / cancelChallenge (reason). The buttons follow the status
 // shown; the server decides whether an action is allowed (AGENTS R1).
-import { Button, Descriptions, Flex, Popconfirm, Space, Spin, Table, Tabs, Typography } from 'antd';
+import { LoadingStatus } from '@eduworld/ops-ui';
+import { Button, Descriptions, Flex, Popconfirm, Space, Table, Tabs, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -115,7 +116,7 @@ function TournamentPanel({ id, names }: { id: string; names: Map<string, string>
   const [registered, setRegistered] = useState<TournamentEntryResult | null>(null);
   if (q.error) return <ChallengeProblem error={q.error} />;
   const tour = q.data;
-  if (!tour) return <Spin />;
+  if (!tour) return <LoadingStatus label={t('app.loading')} />;
   // no bracket yet (404 before generation) = no entry list either
   const missing = b.error instanceof ApiError && b.error.status === 404;
   const bracket = b.data ?? EMPTY_BRACKET;
@@ -266,7 +267,7 @@ export function ChallengeDetailPage() {
   // real names: the grade of the challenge, plus the other grades of the school when students were added
   const names = useSchoolStudentNames(c?.tournament_id ? c.school_id : undefined, grade ? [grade, ...(included.length ? school.grades.filter((g) => g !== grade) : [])] : []);
   if (q.error) return isHiddenResource(q.error) ? <NotFoundResult /> : <ChallengeProblem error={q.error} />;
-  if (!c) return <Spin />;
+  if (!c) return <LoadingStatus label={t('app.loading')} />;
   return (
     <Flex vertical gap="middle" data-testid="challenge-detail">
       <Link to="..">{t('portal.school_lms.common.back')}</Link>
