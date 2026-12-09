@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 ## views — the review shots of tools/capture_hub.gd (`overview`, `player`) and the real third-person camera at the
 ## default spawn (`spawn`, from Player.tscn + CharacterDefaults) — on PC (1280×720) and phones held sideways (844×390,
 ## 640×360), in Vietnamese and English, with every board shown (the school board too: worst case). The layout alone keeps
-## them clear (every label stays shown); WorldLabelDeclutter hides the farther of two labels at any other angle.
+## them clear; WorldLabelDeclutter hides the farther of two labels at any other angle, and any label drawn below the
+## smallest body font of the band (g1_3, g6_7; compact floor on a phone) — every label left on screen is readable.
 
 const ZONE: String = "res://scenes/world/zones/main_hub/Zone.tscn"
 const PLAYER: String = "res://scenes/character/Player.tscn"
@@ -15,17 +16,25 @@ const SHOTS: Dictionary = {
 }
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(844, 390), Vector2i(640, 360)]
 const LOCALES: PackedStringArray = ["vi-VN", "en-US"]
+const BANDS: PackedStringArray = ["g1_3", "g6_7"]
 
 var _locale: String = ""
 var _ports: Array[SubViewport] = []
+var _band: String = ""
+var _compact: bool = false
+var _summary: PackedStringArray = []
 
 
 func before_test() -> void:
 	_locale = String(Settings.locale)
+	_band = AppState.grade_band
+	_compact = AppState.compact
 
 
 func after_test() -> void:
 	Settings.set_locale(_locale, false)
+	AppState.set_grade_band(_band)
+	AppState.set_compact(_compact)
 	for port: SubViewport in _ports:
 		if is_instance_valid(port):
 			port.free()
@@ -84,6 +93,8 @@ func test_hub_board_labels_do_not_overlap_at_the_default_views() -> void:
 	for locale: String in LOCALES:
 		Settings.set_locale(locale, false)
 		for size: Vector2i in SIZES:
+			# A phone held sideways (short side < 500) runs in compact mode (CompactPolicy, F125).
+			AppState.set_compact(size.y < 500)
 			var made: Array = await _hub(size)
 			var zone: ZoneRoot = made[0] as ZoneRoot
 			var camera: Camera3D = made[1] as Camera3D
@@ -95,21 +106,94 @@ func test_hub_board_labels_do_not_overlap_at_the_default_views() -> void:
 				var where: String = "%s %s %dx%d %s" % [view_name, locale, size.x, size.y, str(rects)]
 				assert_int(rects.size()).override_failure_message("labels seen: " + where).is_equal(3)
 				var gap: float = WorldLabelDeclutter.GAP_PX * float(size.y) / WorldLabelDeclutter.REFERENCE_HEIGHT
-				var names: Array = rects.keys()
-				for i: int in names.size():
-					var a: Rect2 = rects[names[i]] as Rect2
-					assert_bool(a.has_area()).override_failure_message("empty rect: " + where).is_true()
-					for j: int in range(i + 1, names.size()):
-						var b: Rect2 = rects[names[j]] as Rect2
-						assert_bool(a.grow(gap).intersects(b)).override_failure_message(
-								"%s overlaps %s: %s" % [names[i], names[j], where]).is_false()
-				# The layout keeps them clear, so the declutter has nothing to hide at a default view.
+				# A label drawn below the band's smallest body font is hidden; the labels left are readable and never
+				# overlap (where two readable labels would touch, the nearer stays and the farther is hidden).
 				var declutter: WorldLabelDeclutter = zone.get_node("LabelDeclutter") as WorldLabelDeclutter
-				declutter.refresh(camera)
-				assert_array(declutter.hidden).override_failure_message("hidden at " + where).is_empty()
+				for band: String in BANDS:
+					AppState.set_grade_band(band)
+					_reset(declutter)
+					declutter.refresh(camera)
+					var floor_px: float = declutter.floor_px(float(size.y))
+					var at: String = "%s %s: floor %.1f px" % [band, where, floor_px]
+					var small_seen: PackedStringArray = []
+					var shown: Dictionary = {}
+					for label: Label3D in WorldLabelDeclutter.labels_by_distance(zone.get_tree(), camera, declutter.hidden):
+						var rect: Rect2 = WorldLabelDeclutter.screen_rect(label, camera)
+						var font_px: float = WorldLabelDeclutter.screen_font_px(label, rect)
+						var board: String = String(label.get_parent().get_parent().name)
+						assert_bool(rect.has_area()).override_failure_message("empty rect %s: %s" % [board, at]).is_true()
+						if label in declutter.too_small:
+							small_seen.append("%s %.1f" % [board, font_px])
+							assert_float(font_px).override_failure_message("hidden but readable %s: %s" % [board, at]) \
+									.is_less(floor_px)
+						elif label in declutter.hidden:
+							continue  # hidden for overlap: checked below
+						else:
+							assert_bool(label.visible).override_failure_message("%s hidden: %s" % [board, at]).is_true()
+							assert_float(font_px).override_failure_message("tiny %s %.1f px: %s" % [board, font_px, at]) \
+									.is_greater_equal(floor_px)
+							for other: String in shown:
+								assert_bool(rect.grow(gap).intersects(shown[other] as Rect2)).override_failure_message(
+										"%s overlaps %s: %s" % [board, other, at]).is_false()
+							shown[board] = rect
+					# A readable label hidden for overlap really touches a nearer shown one (the nearer label wins).
+					for label: Label3D in declutter.hidden:
+						if label in declutter.too_small:
+							continue
+						var hidden_rect: Rect2 = WorldLabelDeclutter.screen_rect(label, camera).grow(gap)
+						var touches: bool = false
+						for other: String in shown:
+							touches = touches or hidden_rect.intersects(shown[other] as Rect2)
+						assert_bool(touches).override_failure_message("hidden for nothing %s: %s" % [label.get_path(), at]) \
+								.is_true()
+					if view_name == "player" and size.y == 720:
+						# The review shot: "Phòng thi" (near) stays readable; for lớp 1–3 "Bảng tin sự kiện" (far) is hidden.
+						assert_array(shown.keys()).override_failure_message("near board hidden: " + at).contains(["ExamBoard"])
+						if band == "g1_3":
+							assert_array(shown.keys()).override_failure_message("tiny board shown: " + at).not_contains(["EventBoard"])
+					_summary.append("%s %s %dx%d %s: small %s" % [view_name, locale, size.x, size.y, band, str(small_seen)])
 			(made[0] as Node).get_parent().free()
 			await await_idle_frame()
+	print("hub labels: ", "\n".join(_summary))
 
+
+## Shows again what the declutter hid (each default view starts from a fresh state, no hysteresis carried over).
+func _reset(declutter: WorldLabelDeclutter) -> void:
+	for label: Label3D in declutter.hidden:
+		label.visible = true
+	declutter.hidden.clear()
+	declutter.too_small.clear()
+
+
+## A label too far away for the band's smallest body font is hidden (never drawn tiny) and shows again when near.
+func test_a_label_drawn_below_the_smallest_body_font_is_hidden() -> void:
+	Settings.set_locale("vi-VN", false)
+	AppState.set_grade_band("g1_3")
+	var made: Array = await _hub(Vector2i(1280, 720))
+	var zone: ZoneRoot = made[0] as ZoneRoot
+	var camera: Camera3D = made[1] as Camera3D
+	var declutter: WorldLabelDeclutter = zone.get_node("LabelDeclutter") as WorldLabelDeclutter
+	var title: Label3D = zone.get_node("Interactables/ExamBoard/Board/Title") as Label3D
+	# The floor is the band's smallest body font (canvas px of the 720-px UI canvas = window px at 1280×720).
+	assert_float(declutter.floor_px(720.0)).is_equal(float(CompactPolicy.font_floor("g1_3", false)))
+	var toward: Vector3 = Vector3(0.0, 0.0, 1.0)
+	_place(camera, [title.global_position + toward * 3.0, title.global_position, 60.0])
+	declutter.refresh(camera)
+	assert_bool(title.visible).is_true()
+	_place(camera, [title.global_position + toward * 40.0, title.global_position, 60.0])
+	declutter.refresh(camera)
+	assert_bool(title.visible).is_false()
+	assert_array(declutter.too_small).contains([title])
+	assert_float(WorldLabelDeclutter.screen_font_px(title, WorldLabelDeclutter.screen_rect(title, camera))).is_less(
+			declutter.floor_px(720.0))
+	_place(camera, [title.global_position + toward * 3.0, title.global_position, 60.0])
+	declutter.refresh(camera)
+	assert_bool(title.visible).is_true()
+	assert_array(declutter.too_small).not_contains([title])
+	# A phone in compact mode measures against the compact canvas (540 px high) and the compact font floor.
+	AppState.set_compact(true)
+	assert_float(declutter.floor_px(390.0)).is_equal_approx(
+			float(CompactPolicy.font_floor("g1_3", true)) * 390.0 / float(UiTokens.COMPONENT_COMPACT_LOGICAL_HEIGHT), 0.01)
 
 func test_declutter_hides_the_farther_label_and_shows_it_again() -> void:
 	Settings.set_locale("vi-VN", false)
@@ -122,6 +206,8 @@ func test_declutter_hides_the_farther_label_and_shows_it_again() -> void:
 	var from_far: Vector3 = (near.global_position - far.global_position).normalized()
 	_place(camera, [near.global_position + from_far * 8.0, far.global_position, 60.0])
 	var declutter: WorldLabelDeclutter = zone.get_node("LabelDeclutter") as WorldLabelDeclutter
+	# Overlap only: no size floor here (the size rule has its own test).
+	declutter.min_font_px = 0.0
 	declutter.refresh(camera)
 	assert_bool(near.visible).is_true()
 	assert_bool(far.visible).is_false()

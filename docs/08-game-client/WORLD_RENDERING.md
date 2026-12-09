@@ -134,11 +134,12 @@ Nhãn nổi của thế giới (`Label3D` billboard trong nhóm node `zone_label
 
 | Quy tắc | Giá trị |
 |---|---|
-| Bố cục | Ở các góc nhìn mặc định — ảnh `overview`, `player` của `tools/capture_hub.gd` và camera thứ ba ở spawn mặc định (`Player.tscn` + `camera_distance`) — trên 1280×720, 844×390, 640×360, tiếng Việt và tiếng Anh, mọi nhãn đều hiện và cách nhau ≥ 16 px (theo cửa sổ cao 720 px, co theo chiều cao); vị trí nhãn của Hub: [WORLD_DESIGN §4.1](../01-game-design/WORLD_DESIGN.md#41-thị-trấn-trung-tâm-a-c-f) |
+| Bố cục | Ở các góc nhìn mặc định — ảnh `overview`, `player` của `tools/capture_hub.gd` và camera thứ ba ở spawn mặc định (`Player.tscn` + `camera_distance`) — trên 1280×720, 844×390, 640×360, tiếng Việt và tiếng Anh, các nhãn đang hiện cách nhau ≥ 16 px và đọc được (xem "Quá nhỏ thì ẩn"); hai nhãn đọc được mà chạm nhau thì nhãn gần giữ, nhãn xa ẩn (ví dụ lớp 6–9 ở ảnh `player`: "Bảng tin sự kiện" sau "Phòng thi") (theo cửa sổ cao 720 px, co theo chiều cao); vị trí nhãn của Hub: [WORLD_DESIGN §4.1](../01-game-design/WORLD_DESIGN.md#41-thị-trấn-trung-tâm-a-c-f) |
 | Góc khác (học sinh xoay camera) | `WorldLabelDeclutter` (do `ZoneRoot` thêm) chiếu các nhãn bằng camera đang dùng, gần trước xa sau; nhãn có khung (cộng khoảng cách 16 px) chạm khung của nhãn gần hơn đang hiện thì bị ẩn — nhãn gần camera luôn được giữ |
 | Hiện lại khi | khung cách các nhãn đang hiện thêm 6 px (trễ chống nhấp nháy) |
 | Khung nhãn | bề rộng = AABB của `Label3D` (billboard trả AABB lập phương theo nửa cạnh lớn nhất, nên trục x đúng bằng bề rộng chữ); chiều cao = số dòng × chiều cao font + viền, nhân `pixel_size` |
 | Tần suất kiểm | 10 lần/giây, không mỗi frame |
+| Quá nhỏ thì ẩn (2026-12-09) [Confirmed — owner "chốt hết", 2026-12-09] | nhãn có cỡ chữ trên màn hình (`font_size` × `pixel_size` × tỉ lệ khung chiếu) nhỏ hơn cỡ chữ thân nhỏ nhất của khối (`density.<band>.font.small`; trên điện thoại chế độ compact lấy sàn `density.compact.font.small` — `CompactPolicy.font_floor`, đổi từ canvas UI 720 px, compact 540 px, sang chiều cao cửa sổ) bị ẩn, không vẽ chữ li ti; hiện lại khi lớn hơn sàn 5 %. Xét trước luật chồng nhau (nhãn quá nhỏ không che nhãn khác) |
 | Cách ẩn | tắt `visible` của `Label3D`; nhãn của bảng đang ẩn (bảng "Nhà trường giao" khi trường tắt, F141) không được tính |
 
 Chỉ là hiển thị: interactable vẫn hoạt động, không báo service (AGENTS R1). Test: `tests/scene/world/test_hub_label_layout.gd`.

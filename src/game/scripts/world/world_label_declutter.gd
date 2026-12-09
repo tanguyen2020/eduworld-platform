@@ -5,7 +5,8 @@ extends Node
 ## are projected with the active camera, nearest first; a label whose screen rectangle (plus `GAP_PX`) meets the rectangle
 ## of a nearer shown label is hidden, and shows again once it is clear by `HYSTERESIS_PX` more (no flicker while the
 ## camera moves). The Hub layout keeps every label clear at the default views (test_hub_label_layout); this guards every
-## other camera angle the student orbits to. Rendering only: the interactable keeps working, no service is told (R1).
+## other camera angle the student orbits to. A label whose text would be drawn below the smallest body font of the band
+## (too far away) is hidden too, never drawn tiny (2026-12-09). Rendering only: the interactable keeps working, no service is told (R1).
 ## Checked a few times per second, not per frame (same cadence as MarkerFader).
 
 const GROUP: StringName = &"zone_label"
@@ -16,8 +17,16 @@ const HYSTERESIS_PX: float = 6.0
 const CHECK_INTERVAL_SEC: float = 0.1
 const REFERENCE_HEIGHT: float = 720.0
 
-## Labels hidden by this node (it only shows again what it hid itself).
+## A label drawn smaller than this share of the readable floor shows again only above floor × (1 + this): no flicker.
+const SIZE_HYSTERESIS: float = 0.05
+
+## Labels hidden by this node (it only shows again what it hid itself): covered by a nearer label or too small.
 var hidden: Array[Label3D] = []
+## The subset of `hidden` hidden because their text is drawn below the readable floor.
+var too_small: Array[Label3D] = []
+## Smallest readable text in UI canvas px; < 0 = the smallest body font of the student's band (`density.<band>.font.small`,
+## compact floor on a phone — CompactPolicy.font_floor). Tests set it.
+var min_font_px: float = -1.0
 var _accum: float = 0.0
 
 
@@ -35,15 +44,36 @@ func _process(delta: float) -> void:
 		refresh(camera)
 
 
-## Applies the rule for `camera` (also used by tests).
+## Readable floor of a label's glyphs in window pixels: the band's smallest body font (canvas px) scaled from the UI
+## canvas (720 px high; `component.compact.logical_height` in compact mode) to the window height.
+func floor_px(window_height: float) -> float:
+	var canvas_px: float = min_font_px
+	if canvas_px < 0.0:
+		canvas_px = float(CompactPolicy.font_floor(AppState.grade_band, AppState.compact))
+	var logical: float = float(UiTokens.COMPONENT_COMPACT_LOGICAL_HEIGHT) if AppState.compact else REFERENCE_HEIGHT
+	return canvas_px * window_height / logical
+
+
+## Applies the rules for `camera` (also used by tests): first the size (a label drawn below the readable floor is hidden,
+## never drawn tiny), then the overlap (nearer readable label wins).
 func refresh(camera: Camera3D) -> void:
-	var scale: float = camera.get_viewport().get_visible_rect().size.y / REFERENCE_HEIGHT
+	var window_height: float = camera.get_viewport().get_visible_rect().size.y
+	var scale: float = window_height / REFERENCE_HEIGHT
+	var readable_px: float = floor_px(window_height)
 	var shown: Array[Rect2] = []
 	for label: Label3D in labels_by_distance(get_tree(), camera, hidden):
 		var rect: Rect2 = screen_rect(label, camera)
+		var was_small: bool = label in too_small
+		var need: float = readable_px * (1.0 + SIZE_HYSTERESIS) if was_small else readable_px
+		var small: bool = rect.has_area() and screen_font_px(label, rect) < need
+		if small != was_small:
+			if small:
+				too_small.append(label)
+			else:
+				too_small.erase(label)
 		var was_hidden: bool = label in hidden
-		var margin: float = (GAP_PX + (HYSTERESIS_PX if was_hidden else 0.0)) * scale
-		var blocked: bool = rect.has_area() and _meets(rect.grow(margin), shown)
+		var margin: float = (GAP_PX + (HYSTERESIS_PX if was_hidden and not was_small else 0.0)) * scale
+		var blocked: bool = small or (rect.has_area() and _meets(rect.grow(margin), shown))
 		if blocked and not was_hidden:
 			label.visible = false
 			hidden.append(label)
@@ -55,6 +85,17 @@ func refresh(camera: Camera3D) -> void:
 	for i: int in range(hidden.size() - 1, -1, -1):
 		if not is_instance_valid(hidden[i]):
 			hidden.remove_at(i)
+	for i: int in range(too_small.size() - 1, -1, -1):
+		if not is_instance_valid(too_small[i]) or not too_small[i] in hidden:
+			too_small.remove_at(i)
+
+
+## Size of the label's font on screen (window px) for its projected rectangle `rect` (screen_rect).
+static func screen_font_px(label: Label3D, rect: Rect2) -> float:
+	var box: Rect2 = text_box(label)
+	if box.size.y <= 0.0:
+		return 0.0
+	return float(label.font_size) * label.pixel_size * rect.size.y / box.size.y
 
 
 ## The zone labels whose parent chain is shown (a hidden board takes its label away), nearest to `camera` first.

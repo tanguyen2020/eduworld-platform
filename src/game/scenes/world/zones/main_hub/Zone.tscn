@@ -253,7 +253,7 @@ mesh = ExtResource("15_board")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.55, -1.2)
 billboard = 1
 text = "ui.hub.board.school_assignments"
-pixel_size = 0.01
+pixel_size = 0.018
 
 [node name="ExamBoard" type="Area3D" parent="Interactables"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 4)
@@ -282,7 +282,7 @@ mesh = ExtResource("15_board")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 3.55, -1.2)
 billboard = 1
 text = "ui.hub.board.exam_sessions"
-pixel_size = 0.01
+pixel_size = 0.018
 
 [node name="EventBoard" type="Area3D" parent="Interactables"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -5)
@@ -311,7 +311,7 @@ mesh = ExtResource("15_board")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3.55, -1.2)
 billboard = 1
 text = "ui.hub.board.events"
-pixel_size = 0.01
+pixel_size = 0.018
 
 [node name="Portals" type="Node3D" parent="."]
 
