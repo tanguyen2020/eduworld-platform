@@ -2,7 +2,7 @@
 // original language first), original language (chosen at creation), subject, grade(s), topic(s), LOs (curriculum
 // lists of F053). Every text is capped by its OpenAPI maxLength (ADR-0041). The topics come from the current curriculum
 // version of subject × khối (F053 T066, OQ F053-9); none → the picker explains why.
-import { BilingualField } from '@eduworld/ops-ui/content';
+import { BilingualField, toLangMap } from '@eduworld/ops-ui/content';
 import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { topicPickerHelp, useCurrentTopics, useObjectives, useSubjects } from '../curriculum/useCurriculum';
@@ -15,6 +15,8 @@ export interface DocMeta {
   subject_id?: string;
   grade_levels: number[];
   topic_ids: string[];
+  /** Curriculum version of the picked topic (T066): createLesson needs it with topics/LOs. */
+  curriculum_version_id?: string;
   objective_ids: string[];
 }
 
@@ -36,7 +38,8 @@ export function DocMetaFields<T extends DocMeta>({ value, onChange, readOnly, la
   const err = (f: string) => ({ validateStatus: errors[f] || errors[`/${f}`] ? ('error' as const) : undefined, help: errors[f] ?? errors[`/${f}`] });
   return (
     <Form layout="vertical" component="div" disabled={readOnly}>
-      <BilingualField id="title" label={t('content_studio.builder.title')} value={value.title} onChange={(v) => set({ title: (v ?? {}) as DocMeta['title'] })} contentLanguage={value.content_language} maxLength={LIMITS.name} required readOnly={readOnly} error={errors.title ?? errors['/title']} />
+      {/* LearningName is always an object ({vi}); the field gives a bare string when only the original is filled */}
+      <BilingualField id="title" label={t('content_studio.builder.title')} value={value.title} onChange={(v) => set({ title: toLangMap(v, value.content_language) as DocMeta['title'] })} contentLanguage={value.content_language} maxLength={LIMITS.name} required readOnly={readOnly} error={errors.title ?? errors['/title']} />
       <Form.Item label={t('content_studio.question.contentLanguage')}>
         <SearchSelect
           aria-label={t('content_studio.question.contentLanguage')}
@@ -50,7 +53,7 @@ export function DocMetaFields<T extends DocMeta>({ value, onChange, readOnly, la
         />
       </Form.Item>
       <Form.Item label={t('content_studio.question.subject')} {...err(F.subject)}>
-        <SearchSelect aria-label={t('content_studio.question.subject')} allowClear value={value.subject_id} loading={subjects.isFetching} options={(subjects.data?.data ?? []).map((s) => ({ value: s.subject_id, label: label(s.name) }))} onChange={(v?: string) => set({ subject_id: v, topic_ids: [], objective_ids: [] })} />
+        <SearchSelect aria-label={t('content_studio.question.subject')} allowClear value={value.subject_id} loading={subjects.isFetching} options={(subjects.data?.data ?? []).map((s) => ({ value: s.subject_id, label: label(s.name) }))} onChange={(v?: string) => set({ subject_id: v, topic_ids: [], curriculum_version_id: undefined, objective_ids: [] })} />
       </Form.Item>
       <Form.Item label={t('content_studio.question.gradeLevels')} {...err(F.grades)}>
         <SearchSelect
@@ -71,7 +74,10 @@ export function DocMetaFields<T extends DocMeta>({ value, onChange, readOnly, la
           loading={current.loading}
           notFoundContent={current.none ? topicHelp : undefined}
           options={(topics.data?.data ?? []).map((x) => ({ value: x.topic_id, label: `${x.code ?? ''} ${x.name}`.trim() }))}
-          onChange={(v: string | string[] | undefined) => set({ topic_ids: v === undefined ? [] : Array.isArray(v) ? v : [v] })}
+          onChange={(v: string | string[] | undefined) => {
+            const ids = v === undefined ? [] : Array.isArray(v) ? v : [v];
+            set({ topic_ids: ids, curriculum_version_id: ids.length ? current.pick?.version.curriculum_version_id : undefined });
+          }}
         />
       </Form.Item>
       <Form.Item label={t('content_studio.question.objectives')} {...err(F.objectives)}>

@@ -32,6 +32,8 @@ export interface QuestionMeta {
   grade_levels?: number[];
   subject_id?: string;
   topic_id?: string;
+  /** Curriculum version of the topic and LOs (required by createQuestion). */
+  curriculum_version_id?: string;
   objective_ids?: string[];
   difficulty?: number;
   content_language: 'vi' | 'en';
@@ -60,6 +62,7 @@ export function fromAuthoring(q: QuestionAuthoring): { draft: QuestionDraft; met
       grade_levels: q.grade_levels,
       subject_id: q.subject_id,
       topic_id: q.topic_id,
+      curriculum_version_id: (x.curriculum_version_id as string | undefined) ?? undefined,
       objective_ids: q.objective_ids,
       difficulty: q.difficulty,
       content_language: q.content_language ?? 'vi',
@@ -73,8 +76,9 @@ export function fromAuthoring(q: QuestionAuthoring): { draft: QuestionDraft; met
 }
 
 /**
- * Editor state → authoring body. Optional fields the author cleared are sent as `null` (JSON merge patch removes
- * them); `math_assets` are the formulas rendered in the browser (ADR-0055).
+ * Editor state → authoring body. Optional fields the author cleared are `null` here and dropped by withoutNulls
+ * before sending (the contract has no nullable field, so a cleared field cannot be removed from a saved draft yet —
+ * F053 open item); `math_assets` are the formulas rendered in the browser (ADR-0055).
  */
 export function toAuthoringBody(draft: QuestionDraft, meta: QuestionMeta, mathAssets: QuestionAuthoringInput['math_assets'], mediaRefs: string[]): Record<string, unknown> {
   return {
@@ -90,6 +94,7 @@ export function toAuthoringBody(draft: QuestionDraft, meta: QuestionMeta, mathAs
     grade_levels: meta.grade_levels,
     subject_id: meta.subject_id,
     topic_id: meta.topic_id,
+    curriculum_version_id: meta.curriculum_version_id ?? null,
     objective_ids: meta.objective_ids ?? [],
     difficulty: meta.difficulty,
     content_language: meta.content_language,
@@ -100,6 +105,11 @@ export function toAuthoringBody(draft: QuestionDraft, meta: QuestionMeta, mathAs
     // F035-AC-01: an efficacy question is exam-only; the flag is sent only once the author touched it.
     ...(meta.efficacy_instrument === undefined ? {} : { efficacy_instrument: meta.efficacy_instrument, ...(meta.efficacy_instrument ? { exam_only: true } : {}) }),
   };
+}
+
+/** Top-level `null` fields removed: createQuestion / updateQuestionDraft refuse `null` (no nullable field in the contract). */
+export function withoutNulls(body: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(body).filter(([, v]) => v !== null));
 }
 
 export function useCmsQuestion(id: string | undefined) {
@@ -123,14 +133,16 @@ export function useQuestionApi() {
   const { scopeKey } = useSession();
   const qc = useQueryClient();
   return {
+    // QuestionAuthoringInput has no nullable field: the API refuses `null` (422 INVALID) on create and on the merge
+    // patch alike, so a cleared optional field is left out (see withoutNulls)
     create: (body: Record<string, unknown>, headers: IntentHeaders & Record<string, string>) =>
-      withEtag<QuestionAuthoring>(api, api.client.POST('/cms/learning/questions', { body: body as QuestionAuthoringInput, headers: headers as never })),
+      withEtag<QuestionAuthoring>(api, api.client.POST('/cms/learning/questions', { body: withoutNulls(body) as QuestionAuthoringInput, headers: headers as never })),
     saveDraft: (id: string, version: number, body: Record<string, unknown>, etag: string | null) =>
       withEtag<QuestionAuthoring>(
         api,
         api.client.PATCH('/cms/learning/questions/{question_id}/versions/{version}', {
           params: { path: { question_id: id, version } },
-          body: body as QuestionAuthoringInput,
+          body: withoutNulls(body) as QuestionAuthoringInput,
           headers: { 'Content-Type': 'application/merge-patch+json', ...(etag ? { 'If-Match': etag } : {}) } as never,
         }),
       ),

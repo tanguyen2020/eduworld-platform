@@ -85,3 +85,24 @@ Backend module learning chưa nối route vào binary (OQ F020-3) nên các kị
 Tổng: `pnpm lint` 0 lỗi, `pnpm typecheck` 0 lỗi, `pnpm gen:check` khớp (OpenAPI + danh mục + 2 schema), `vitest run` (3 worker) trước rebase **51 file / 335 test pass** (398 s), sau rebase lên main có F023/F024/F057 **60 file / 411 test pass** (1 602 s); trong đó F053: 73 test ops-ui + 34 test portal. Một lượt chạy riêng có 1 test F051 (`catalogMenus` › 403 FEATURE_DISABLED) fail do tải CPU, chạy lại pass 8/8. `make specs-breaking` không chạy được ở máy local: oasdiff v1.11.7 (docker) không đọc được cả spec gốc trên main (lỗi `items` kiểu bool), mọi file kể cả file không đổi đều báo lỗi — delta F053 chỉ thêm trường tùy chọn/readOnly, `pnpm build` OK (5 chunk workspace, MathJax trong chunk `vendor-mathjax` + font theo range, MathLive chunk riêng, không chunk nào trong closure của entry), `check-modes` 17 component có story Light/Dark/Compact. Liên repo: `check-features` 0 lỗi, `check-portal-catalog` 0 lỗi, `check-problem-codes` 0 lỗi, `check-maxlength` 0 vi phạm, `check-enums`/`validate-schemas` 0 lỗi, `split-public --check`, `sync-platform-ops --check` khớp.
 
 Chưa làm/không tự động: E2E Playwright `@F053` và axe toàn trang (T004, T024–T026, T035, T042, T049, T056, T060), baseline visual cho 14 story mới (`make web-visual`, baseline Linux do CI tạo), HAR kịch bản 15 và `trace_id` kịch bản 8 — chờ backend learning nối vào binary (OQ F020-3, OQ F051-9).
+
+### 5.1 E2E Playwright với stack local thật (2026-12-10)
+
+Chạy trên compose local (APISIX `:9080`, backend learning thật), portal Vite của worktree ở cổng riêng, `playwright.config.ts` 1 worker, lọc `--grep @F053`; mật khẩu demo chỉ qua env, phiên lưu theo tài khoản trong thư mục tạm (xóa sau khi chạy), tối đa 1 lần đăng nhập mật khẩu mỗi tài khoản trong 15 phút. Dữ liệu thử đặt tên `e2e-f053-<thời điểm>` và được xóa mềm sau khi chạy. Compose local ký URL tải lên với host nội bộ `floci:4566` (máy host không phân giải được): đặt `EW_E2E_S3_INTERNAL_ORIGIN`/`EW_E2E_S3_PUBLIC_ORIGIN` để test chuyển PUT sang cổng host (chỉ là harness dev, không đặt thì không làm gì). Spec trong `src/cms/frontend/apps/portal/tests/e2e/content-studio/`:
+
+| Spec | Tiêu chí | Kết quả |
+|---|---|---|
+| `question-flow.spec.ts` | AC-01, AC-05, AC-06, AC-07, AC-09, AC-10 | 5/5 pass |
+| `question-authz.spec.ts` | AC-11, AC-12, AC-13 | 4/4 pass (30.8 s; chạy lại 4/4) |
+| `question-validation.spec.ts` | AC-04, AC-14 | 2/2 pass |
+| `math.spec.ts` | AC-16…AC-19 + 2 baseline `win32` (`f053-formula-set--{light,dark}`) | 6/6 pass |
+| `bilingual.spec.ts` | AC-21…AC-24 (AC-25 Removed — chỉ kiểm không có nút file dịch) | 4/4 pass |
+| `curriculum.spec.ts` | AC-26…AC-29, cô lập tenant; AC-30 một phần | 4/4 pass |
+| `worked-example.spec.ts` | AC-31, AC-32 | 2/2 pass |
+| `a11y.spec.ts` | TC-UI-006 (axe, sáng/tối) | 4/4 pass |
+
+Lượt chạy cuối cả bộ F053 + F051 `tenant-filter`: 33 pass / 1 fail (6.8 phút); test fail (AC-11 chờ request danh sách khi bộ lọc đã giữ giá trị) đã sửa và chạy lại pass. Vitest phần sửa: content-studio 8 file / 59 test pass, shell 12 file / 61 test pass; `pnpm lint`, `pnpm typecheck` 0 lỗi.
+
+Lỗi sản phẩm sửa trong lượt này: tạo/PATCH câu hỏi gửi `null` (contract không nullable → 422) → bỏ trường `null`; câu hỏi và bài học không gửi `curriculum_version_id` → ghim version theo chủ đề đã chọn; người soạn platform không có tenant phiên bị coi là nội dung tenant (422 `tenant_id`) → `sessionOwner`; tiêu đề bài học gửi chuỗi; khối ví dụ mẫu thiếu `objective_ids` (kế thừa LO của bài); ô "Độ khó" không có nhãn.
+
+Còn mở: (1) chưa xóa được trường tùy chọn đã lưu của bản nháp câu hỏi (contract không nhận `null`); (2) bài học có LO mà không chọn chủ đề chưa có `curriculum_version_id`; (3) AC-30: danh sách LO thiếu `yccd_ref` chỉ áp dụng chương trình `GDPT2018` (dữ liệu platform dùng chung) nên chưa kiểm trên stack thật; luồng bốn mắt đã kiểm tới bước "Xuất bản" (không bấm); (4) UI tạo bản nháp curriculum không có khối × môn; panel hiện "Duyệt" cho chính tác giả dù server từ chối; trong `th-demo-a` chỉ `qlcm` có `curriculum.publish`; (5) curriculum thử `E2E_F053_MXGSYWKF` (`th-demo-a`) vô tình thành bản hiện hành, đã thay bằng v3 rỗng nhưng vẫn còn trong danh sách; (6) AC-12: 1/3 lượt nút "Lưu" còn quay sau lần lưu bị chặn, không tái hiện ở 2 lượt sau.

@@ -23,9 +23,9 @@ export function openOptions(page: Page) {
   return page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').last().locator('.ant-select-item-option');
 }
 
-/** Selected item(s) shown by an antd select found by its accessible name. */
+/** Selected item(s) shown by an antd select found by its accessible name (the root `.ant-select`, also in multiple mode). */
 export function selectedItem(page: Page, label: string) {
-  return page.getByRole('combobox', { name: label, exact: true }).locator('xpath=ancestor::div[contains(@class,"ant-select")][1]').locator('.ant-select-selection-item');
+  return page.getByRole('combobox', { name: label, exact: true }).locator('xpath=ancestor::div[contains(concat(" ", @class, " "), " ant-select ")][1]').locator('.ant-select-selection-item');
 }
 
 /** System Admin: narrows the topbar "Lọc tenant" to the one tenant matching `tenant` (single-tenant screens). */

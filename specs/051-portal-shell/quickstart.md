@@ -80,3 +80,19 @@ Backend F012 chưa chạy được (binary chưa nối — OQ F010-2) nên mọi
 Tổng: `pnpm lint` 0 lỗi, `pnpm typecheck` 0 lỗi, `pnpm gen:check` khớp (OpenAPI + danh mục), `pnpm test` (2 worker) **34 file / 228 test pass** (830 s), `pnpm build` OK (5 chunk workspace, không chunk nào trong closure tĩnh của entry; không có mã MOCK trong `dist`). Storybook: `pnpm storybook:build` OK, `STORYBOOK_A11Y_PORT=6017 node tooling/storybook-a11y.mjs` (axe WCAG 2.1 A/AA) **27/27 pass** (6 component khung × Light/Dark/Compact + 9 story ops-ui) — lượt đầu 3 fail vì placeholder "Tất cả tenant" 1,83:1 → token `colorTextPlaceholder` (OQ F051-12); cổng 6007 bị một http-server cũ chiếm nên chạy cổng 6017 (tooling nay báo lỗi khi cổng bận thay vì kiểm nhầm bản build cũ). Visual: `pnpm test:visual` **55/55 pass** (36 baseline `win32` mới cho 18 story khung portal × zoom 100%/200%, 18 baseline ops-ui không đổi; một lượt bị timeout do CPU, chạy lại pass). Liên repo: `node scripts/specs/check-features.mjs` 0 lỗi, `node scripts/specs/check-portal-catalog.mjs` 0 lỗi, `bash scripts/ci/test-web-rules.sh` 3/3 pass, `design`: `node checks/run-all.mjs` OK (tokens@0.3.0, 188/188 cặp tương phản AA).
 
 Chưa làm/không tự động: kịch bản 2–8, 12–14, 20–23 với Keycloak + backend thật, HAR network, ảnh 3 breakpoint toàn trang, kịch bản 6 (thu hồi UserRole thật) — chờ F004/F012 chạy được (OQ F051-9).
+
+### 5.1 E2E Playwright với stack local thật (2026-12-10)
+
+Chạy trên compose local (APISIX `:9080`, backend thật), portal Vite của worktree ở cổng riêng, `playwright.config.ts` 1 worker; mật khẩu demo chỉ qua env (`EW_E2E_PASSWORD`), phiên lưu theo tài khoản trong thư mục tạm (`EW_E2E_STATE_DIR`, xóa sau khi chạy), `EW_E2E_LOGIN_GAP_MIN=15` chặn đăng nhập mật khẩu lặp lại một tài khoản trong 15 phút. Spec trong `src/cms/frontend/apps/portal/tests/e2e/shell/`:
+
+| Spec | Tiêu chí | Kết quả |
+|---|---|---|
+| `login.spec.ts` | AC-01..05 (4 staff + học sinh) | 6/6 pass (học sinh chỉ chạy với `EW_E2E_STUDENT_LOGIN=1`, ngoài 14:30–23:30 UTC) |
+| `logout.spec.ts` | AC-07, AC-08 | 2/2 pass |
+| `workspaces.spec.ts` | AC-09..11 | 2/2 pass |
+| `visual.spec.ts` | AC-16, 17, 19 + 6 baseline `win32` | 8/8 pass |
+| `a11y.spec.ts` | AC-18 | 7/7 pass |
+| `tenant-switch.spec.ts` | AC-20, 21 | 1/1 pass |
+| `tenant-filter.spec.ts` | AC-22..26 | 3/3 pass |
+
+Phát hiện và sửa: mục menu trong drawer (< 1280 px) cao 40 px, dưới vùng chạm 44 px của AC-19 → `SideNav` nhận `touchTarget` trong drawer. T052 (kiểm cấu hình realm) còn mở: cần quyền admin Keycloak.

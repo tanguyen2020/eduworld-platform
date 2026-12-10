@@ -30,6 +30,7 @@ export interface LessonState {
   subject_id?: string;
   grade_levels: number[];
   topic_ids: string[];
+  curriculum_version_id?: string;
   objective_ids: string[];
   estimated_minutes?: number;
   completion_rule: CompletionRule;
@@ -68,6 +69,7 @@ export function fromLesson(d: LessonAuthoring): LessonState {
     subject_id: d.subject_id,
     grade_levels: d.grade_level ? [d.grade_level] : [],
     topic_ids: d.topic_id ? [d.topic_id] : [],
+    curriculum_version_id: (d as { curriculum_version_id?: string }).curriculum_version_id,
     objective_ids: d.objective_ids ?? [],
     estimated_minutes: d.estimated_minutes,
     completion_rule: d.completion_rule ?? 'all_required_activities',
@@ -124,10 +126,12 @@ export function toLessonBody(s: LessonState, mathAssets: readonly unknown[]): Re
     ...(s.subject_id ? { subject_id: s.subject_id } : {}),
     ...(s.grade_levels[0] ? { grade_level: s.grade_levels[0] } : {}),
     ...(s.topic_ids[0] ? { topic_id: s.topic_ids[0] } : {}),
+    ...(s.curriculum_version_id ? { curriculum_version_id: s.curriculum_version_id } : {}),
     objective_ids: s.objective_ids,
     ...(s.estimated_minutes ? { estimated_minutes: s.estimated_minutes } : {}),
     completion_rule: s.completion_rule,
-    blocks: s.blocks.map(toRawBlock),
+    // a worked example needs its LOs (server 422 otherwise) and the block editor has no LO field: it takes the lesson's
+    blocks: s.blocks.map((b) => toRawBlock(b.kind === 'worked_example' && b.worked && !b.worked.objective_ids?.length ? { ...b, worked: { ...b.worked, objective_ids: s.objective_ids } } : b)),
     math_assets: [...mathAssets],
   };
 }

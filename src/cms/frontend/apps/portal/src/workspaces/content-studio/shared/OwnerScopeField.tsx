@@ -16,3 +16,12 @@ export function ownerOf(target: string | null | undefined): { body: { owner_scop
   if (target === PLATFORM_TARGET) return { body: { owner_scope: 'platform' }, headers: {} };
   return { body: { owner_scope: 'tenant', tenant_id: target }, headers: targetTenantHeaders(target) };
 }
+
+/**
+ * Owner of a create made without the owner field: platform staff with no session tenant (e.g. a content admin)
+ * write platform content — the API defaults owner_scope to tenant and would refuse it (422 tenant_id REQUIRED);
+ * a tenant user writes in its session tenant.
+ */
+export function sessionOwner(platform: boolean): ReturnType<typeof ownerOf> {
+  return ownerOf(platform ? PLATFORM_TARGET : null);
+}

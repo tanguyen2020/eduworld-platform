@@ -46,7 +46,7 @@ import { AssignedBadge } from '../shared/AssignedBadge';
 import { CONTENT_AUTOSAVE_DEBOUNCE_MS, CONTENT_AUTOSAVE_INTERVAL_MS, EDITOR_MIN_WIDTH_QUERY, LIMITS } from '../shared/config';
 import { CONTENT_TYPES } from '../shared/contentTypes';
 import { needsSpokenStem } from '../shared/gates';
-import { OWNER_FIELD, ownerOf, OwnerScopeField } from '../shared/OwnerScopeField';
+import { OWNER_FIELD, ownerOf, OwnerScopeField, sessionOwner } from '../shared/OwnerScopeField';
 import { RegradeEntryButton } from '../regrade/RegradeEntryButton';
 import { emptyActivity, fromDefinition, metaErrors, toInput, validateConfig, type ActivityDefinition, type ActivityState, type ActivityType } from './activityModel';
 import { activityEditor } from './editorRegistry';
@@ -228,7 +228,7 @@ function ActivityForm({ id, type, server, etag, reload }: { id?: string; type: A
     setBusy(a);
     try {
       if (!id) {
-        let owner = ownerOf(null);
+        let owner = sessionOwner(access.platform);
         if (access.crossTenant) {
           const v = await ownerForm.validateFields().catch(() => null);
           if (!v) return;

@@ -336,7 +336,7 @@ export function PortalLayout() {
         >
           <Flex vertical gap="middle">
             {mobile ? tenantControls : null}
-            {workspace ? <SideNav workspace={workspace} onNavigate={() => setDrawer(false)} /> : null}
+            {workspace ? <SideNav workspace={workspace} onNavigate={() => setDrawer(false)} touchTarget={TOUCH_TARGET_PX} /> : null}
           </Flex>
         </Drawer>
         <Layout.Content id={MAIN_ID} tabIndex={-1} className={SHELL_CLASSES.content} style={{ padding: desktop ? token.paddingXL : token.paddingMD }} data-testid="portal-content">

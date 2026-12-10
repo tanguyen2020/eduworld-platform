@@ -28,7 +28,7 @@ import { useAuthorship } from '../shared/authorship';
 import { AssignedBadge } from '../shared/AssignedBadge';
 import { CONTENT_AUTOSAVE_DEBOUNCE_MS, CONTENT_AUTOSAVE_INTERVAL_MS, EDITOR_MIN_WIDTH_QUERY, LIMITS } from '../shared/config';
 import { CONTENT_TYPES } from '../shared/contentTypes';
-import { OWNER_FIELD, ownerOf, OwnerScopeField } from '../shared/OwnerScopeField';
+import { OWNER_FIELD, ownerOf, OwnerScopeField, sessionOwner } from '../shared/OwnerScopeField';
 import { useDocumentApi, useDocumentQuery, type DocAuthoring, type DocType } from './useDocument';
 
 const EDITABLE = new Set(['draft', 'rejected']);
@@ -142,7 +142,7 @@ function DocumentEditorForm<S>({ type, id, title, empty, fromServer, toBody, blo
     setBusy(a);
     try {
       if (!id) {
-        let owner = ownerOf(null);
+        let owner = sessionOwner(access.platform);
         if (access.crossTenant) {
           const v = await ownerForm.validateFields().catch(() => null);
           if (!v) return;

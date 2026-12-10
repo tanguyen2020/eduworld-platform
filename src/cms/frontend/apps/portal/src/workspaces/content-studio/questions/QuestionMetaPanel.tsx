@@ -1,9 +1,9 @@
 // QuestionMetaPanel (F053-AC-04, AC-14, AC-32; data-model "Metadata"): grade levels (several, 1–9), subject, topic,
-// LOs, difficulty, original language, tags, spoken-stem exemption (grades 1–3), worked example and change note.
+// LOs (the topic of the current curriculum version, which it pins), difficulty, original language, tags, spoken-stem exemption (grades 1–3), worked example and change note.
 // Every text is capped by its OpenAPI maxLength (ADR-0041).
 import { Form, Input, InputNumber } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useObjectives, useSubjects, useTopics } from '../curriculum/useCurriculum';
+import { topicPickerHelp, useCurrentTopics, useObjectives, useSubjects } from '../curriculum/useCurriculum';
 import { LIMITS } from '../shared/config';
 import { needsSpokenStem } from '../shared/gates';
 import type { QuestionMeta } from './useQuestion';
@@ -40,7 +40,10 @@ export function QuestionMetaPanel({ value, onChange, readOnly, languageLocked, e
   const set = (patch: Partial<QuestionMeta>) => onChange({ ...value, ...patch });
   const subjects = useSubjects();
   const grade = value.grade_levels?.length === 1 ? value.grade_levels[0] : undefined;
-  const topics = useTopics({ subject_id: value.subject_id, ...(grade ? { grade_level: grade } : {}) }, !!value.subject_id);
+  // topics of the current curriculum version for subject × grade (T066); the chosen topic pins that version
+  // (createQuestion needs curriculum_version_id)
+  const current = useCurrentTopics(value.subject_id, grade);
+  const topics = current.topics;
   const objectives = useObjectives({ topic_id: value.topic_id }, !!value.topic_id);
   const label = (n: { vi?: string; en?: string }) => (i18n.language.startsWith('en') ? (n.en ?? n.vi) : (n.vi ?? n.en)) ?? '';
   const item = (field: string) => ({ validateStatus: errors[field] ? ('error' as const) : undefined, help: errors[field], 'data-field': field });
@@ -50,16 +53,16 @@ export function QuestionMetaPanel({ value, onChange, readOnly, languageLocked, e
         <SearchSelect mode="multiple" aria-label={t('content_studio.question.gradeLevels')} value={value.grade_levels ?? []} maxCount={9} options={GRADES.map((g) => ({ value: g, label: t('content_studio.curriculum.grade', { grade: g }) }))} onChange={(v: number[]) => set({ grade_levels: v })} />
       </Form.Item>
       <Form.Item label={t('content_studio.question.subject')} {...item(F.subject)}>
-        <SearchSelect aria-label={t('content_studio.question.subject')} allowClear value={value.subject_id} loading={subjects.isFetching} options={(subjects.data?.data ?? []).map((s) => ({ value: s.subject_id, label: label(s.name) }))} onChange={(v?: string) => set({ subject_id: v, topic_id: undefined, objective_ids: [] })} />
+        <SearchSelect aria-label={t('content_studio.question.subject')} allowClear value={value.subject_id} loading={subjects.isFetching} options={(subjects.data?.data ?? []).map((s) => ({ value: s.subject_id, label: label(s.name) }))} onChange={(v?: string) => set({ subject_id: v, topic_id: undefined, curriculum_version_id: undefined, objective_ids: [] })} />
       </Form.Item>
-      <Form.Item label={t('content_studio.question.topic')} {...item(F.topic)}>
-        <SearchSelect aria-label={t('content_studio.question.topic')} allowClear value={value.topic_id} loading={topics.isFetching} options={(topics.data?.data ?? []).map((x) => ({ value: x.topic_id, label: `${x.code ?? ''} ${x.name}`.trim() }))} onChange={(v?: string) => set({ topic_id: v, objective_ids: [] })} />
+      <Form.Item label={t('content_studio.question.topic')} {...item(F.topic)} extra={topicPickerHelp(t, current, i18n.language)}>
+        <SearchSelect aria-label={t('content_studio.question.topic')} allowClear value={value.topic_id} loading={topics.isFetching} options={(topics.data?.data ?? []).map((x) => ({ value: x.topic_id, label: `${x.code ?? ''} ${x.name}`.trim() }))} onChange={(v?: string) => set({ topic_id: v, curriculum_version_id: v ? current.pick?.version.curriculum_version_id : undefined, objective_ids: [] })} />
       </Form.Item>
       <Form.Item label={t('content_studio.question.objectives')} {...item(F.objectives)}>
         <SearchSelect mode="multiple" aria-label={t('content_studio.question.objectives')} value={value.objective_ids ?? []} maxCount={50} loading={objectives.isFetching} options={(objectives.data?.data ?? []).map((o) => ({ value: o.objective_id, label: `${o.code} — ${o.description}` }))} onChange={(v: string[]) => set({ objective_ids: v })} />
       </Form.Item>
       <Form.Item label={t('content_studio.question.difficulty')} {...item(F.difficulty)}>
-        <InputNumber min={1} max={5} value={value.difficulty} onChange={(v) => set({ difficulty: v ?? undefined })} />
+        <InputNumber aria-label={t('content_studio.question.difficulty')} min={1} max={5} value={value.difficulty} onChange={(v) => set({ difficulty: v ?? undefined })} />
       </Form.Item>
       <Form.Item label={t('content_studio.question.contentLanguage')}>
         <SearchSelect

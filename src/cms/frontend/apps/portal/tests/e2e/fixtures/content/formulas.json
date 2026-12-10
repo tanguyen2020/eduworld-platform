@@ -1,0 +1,41 @@
+{
+  "$comment": "F053 T004 — fixture of the @F053 Playwright suites (real stack, OQ F051-9). FAKE DEV DATA (AGENTS R17): synthetic sample formulas (Toán/Lý/Hóa) for the formula editor, the 'Như học sinh thấy' preview and the visual baselines; forbidden/invalid LaTeX for the client and server checks (ADR-0055: \\href, \\require, \\html… are refused); the media files are SYNTHETIC (generated flat-colour PNG, 0.6 s sine-tone WAV). Every item a suite creates starts with namePrefix + a run stamp and is soft-deleted afterwards. No credential, URL or answer key here (AGENTS R3, R4, R6). Select all F053 suites with `--grep @F053`.",
+  "tag": "@F053",
+  "namePrefix": "e2e-f053",
+  "accounts": {
+    "author": "cm.noidung",
+    "reviewer": "cm.duyet",
+    "tenantManager": "qlcm.truong.a",
+    "otherTenant": "ad.truong.b",
+    "systemAdmin": "sa.admin"
+  },
+  "tenant": { "name": "TH Demo A", "code": "th-demo-a" },
+  "media": {
+    "image": { "file": "media/e2e-f053-sample.png", "mime": "image/png", "altText": "Hình minh họa hai dải màu (dữ liệu kiểm thử E2E)", "license": "CC0-1.0" },
+    "audio": { "file": "media/e2e-f053-stem.wav", "mime": "audio/wav" }
+  },
+  "audioExemptReason": "Dữ liệu kiểm thử E2E: chưa thu giọng đọc đề",
+  "formulas": {
+    "math": [
+      { "id": "fraction", "latex": "\\frac{3}{4}", "display": false },
+      { "id": "root", "latex": "\\sqrt{16} = 4", "display": false },
+      { "id": "square", "latex": "(a + b)^2 = a^2 + 2ab + b^2", "display": true },
+      { "id": "sum", "latex": "\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}", "display": true }
+    ],
+    "physics": [
+      { "id": "speed", "latex": "v = \\frac{s}{t}", "display": false },
+      { "id": "force", "latex": "\\vec{F} = m \\cdot \\vec{a}", "display": false },
+      { "id": "power", "latex": "P = U \\cdot I \\quad (\\mathrm{W})", "display": true }
+    ],
+    "chemistry": [
+      { "id": "water", "latex": "\\ce{2H2 + O2 -> 2H2O}", "display": true },
+      { "id": "acid", "latex": "\\ce{H2SO4}", "display": false },
+      { "id": "limestone", "latex": "\\ce{CaCO3 ->[t^\\circ] CaO + CO2}", "display": true }
+    ]
+  },
+  "invalid": {
+    "forbidden": { "latex": "\\href{https://example.invalid}{x}", "code": "MATH_FORBIDDEN_COMMAND" },
+    "syntax": { "latex": "\\frac{1}{", "code": "MATH_SYNTAX" }
+  },
+  "limits": { "stem": 1000, "option": 1000, "feedback": 500, "misconceptionTag": 64, "changeNote": 500 }
+}

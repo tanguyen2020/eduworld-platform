@@ -39,7 +39,7 @@ import { useAuthorship } from '../shared/authorship';
 import { AssignedBadge } from '../shared/AssignedBadge';
 import { ASSETS_PER_VERSION_MAX, CONTENT_AUTOSAVE_DEBOUNCE_MS, CONTENT_AUTOSAVE_INTERVAL_MS, EDITOR_MIN_WIDTH_QUERY, LIMITS } from '../shared/config';
 import { audioGate, mediaGate, mediaRefs, originalMissing, serverGates, translationPartial, type Gate } from '../shared/gates';
-import { OWNER_FIELD, ownerOf, OwnerScopeField } from '../shared/OwnerScopeField';
+import { OWNER_FIELD, ownerOf, OwnerScopeField, sessionOwner } from '../shared/OwnerScopeField';
 import { schemaErrorMessage, validateQuestionDraft } from '../shared/schemaValidator';
 import { QuestionMetaPanel } from './QuestionMetaPanel';
 import { StudentViewPreview } from './StudentViewPreview';
@@ -200,7 +200,7 @@ function QuestionEditorForm({ questionId, server, etag, reload }: { questionId?:
     try {
       if (!questionId) {
         // first save creates the question (System Admin: owner chosen first — F053-AC-12)
-        let owner = ownerOf(null);
+        let owner = sessionOwner(access.platform);
         if (access.crossTenant) {
           const v = await ownerForm.validateFields().catch(() => null);
           if (!v) return;

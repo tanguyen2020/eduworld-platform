@@ -6,15 +6,7 @@
 // ever written: the state holds only the cookies the backend set (AGENTS R4).
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { signIn } from './auth';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-/** Folder of the storage states (src/cms/frontend/test-results is git-ignored); EW_E2E_STATE_DIR overrides it. */
-const STATE_DIR = process.env.EW_E2E_STATE_DIR ?? path.resolve(HERE, '../../../../../test-results/e2e-auth');
-
-const statePath = (username: string) => path.join(STATE_DIR, `${username.replace(/[^a-z0-9._-]/gi, '_')}.json`);
+import { signIn, STATE_DIR, statePath } from './auth';
 
 export interface Session {
   username: string;

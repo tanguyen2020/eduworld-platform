@@ -4,7 +4,7 @@
 // "…" with the full name in a tooltip. Collapsed (icon rail, desktop only), a group opens as a pop-up menu — still
 // reachable with the keyboard. Hiding is a display convenience only (AGENTS R20). No logic here.
 import { DownOutlined, HomeOutlined } from '@ant-design/icons';
-import { Menu, type MenuProps } from 'antd';
+import { ConfigProvider, Menu, type MenuProps } from 'antd';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
@@ -40,7 +40,8 @@ const GROUP_LABEL: CSSProperties = {
   marginInlineEnd: 'var(--ew-ops-size-space-4)',
 };
 
-export function SideNav({ workspace, collapsed = false, onNavigate }: { workspace: WorkspaceDef; collapsed?: boolean; onNavigate?: () => void }) {
+/** `touchTarget`: minimum item height in px of the drawer below desktop (ADMIN_PORTAL §1.5, F051-AC-19: touch targets ≥ `ops.touch-target.min`). */
+export function SideNav({ workspace, collapsed = false, onNavigate, touchTarget }: { workspace: WorkspaceDef; collapsed?: boolean; onNavigate?: () => void; touchTarget?: number }) {
   const { t } = useTranslation();
   const { view } = usePermissions();
   const location = useLocation();
@@ -92,37 +93,39 @@ export function SideNav({ workspace, collapsed = false, onNavigate }: { workspac
   };
   return (
     <nav aria-label={t('shell.layout.navigation')}>
-      <Menu
-        mode="inline"
-        theme="dark"
-        inlineIndent={20}
-        inlineCollapsed={collapsed}
-        style={{ borderInlineEnd: 'none' }}
-        selectedKeys={atHome ? [HOME_KEY] : selected ? [selected.key] : []}
-        // collapsed: antd manages the pop-up groups itself (passing every key would open them all)
-        {...(collapsed
-          ? {}
-          : {
-              openKeys,
-              onOpenChange,
-            })}
-        // the links of a closed group stay in the page (hidden): a menu never vanishes from the DOM because its group is closed
-        forceSubMenuRender
-        expandIcon={({ isOpen }) => (
-          <DownOutlined
-            aria-hidden
-            style={{
-              ...GROUP_TITLE,
-              position: 'absolute',
-              top: '50%',
-              insetInlineEnd: 'var(--ew-ops-size-space-16)',
-              fontSize: 'var(--ew-ops-size-font-13)',
-              transform: isOpen ? 'translateY(-50%) rotate(180deg)' : 'translateY(-50%)',
-            }}
-          />
-        )}
-        items={items}
-      />
+      <ConfigProvider theme={touchTarget ? { components: { Menu: { itemHeight: touchTarget } } } : undefined}>
+        <Menu
+          mode="inline"
+          theme="dark"
+          inlineIndent={20}
+          inlineCollapsed={collapsed}
+          style={{ borderInlineEnd: 'none' }}
+          selectedKeys={atHome ? [HOME_KEY] : selected ? [selected.key] : []}
+          // collapsed: antd manages the pop-up groups itself (passing every key would open them all)
+          {...(collapsed
+            ? {}
+            : {
+                openKeys,
+                onOpenChange,
+              })}
+          // the links of a closed group stay in the page (hidden): a menu never vanishes from the DOM because its group is closed
+          forceSubMenuRender
+          expandIcon={({ isOpen }) => (
+            <DownOutlined
+              aria-hidden
+              style={{
+                ...GROUP_TITLE,
+                position: 'absolute',
+                top: '50%',
+                insetInlineEnd: 'var(--ew-ops-size-space-16)',
+                fontSize: 'var(--ew-ops-size-font-13)',
+                transform: isOpen ? 'translateY(-50%) rotate(180deg)' : 'translateY(-50%)',
+              }}
+            />
+          )}
+          items={items}
+        />
+      </ConfigProvider>
     </nav>
   );
 }

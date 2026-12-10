@@ -53,6 +53,16 @@ describe('lesson model (F054-AC-21)', () => {
     expect(body.math_assets).toHaveLength(1);
   });
 
+  it('real-stack contract (F053 T056 E2E): curriculum_version_id of the topic, worked example LOs from the lesson', () => {
+    const blocks = addBlock(emptyLesson().blocks, 'worked_example');
+    const s = { ...emptyLesson(), title: { vi: 'Bài' }, subject_id: U(1), grade_levels: [4], topic_ids: [U(2)], curriculum_version_id: U(9), objective_ids: [U(5)], blocks };
+    const body = toLessonBody(s, []) as { curriculum_version_id?: string; blocks: Record<string, unknown>[] };
+    expect(body.curriculum_version_id).toBe(U(9));
+    expect(body.blocks[1]!.objective_ids).toEqual([U(5)]);
+    expect(fromLesson({ ...(body as unknown as LessonAuthoring), title: { vi: 'Bài' } }).curriculum_version_id).toBe(U(9));
+    expect(toLessonBody({ ...s, curriculum_version_id: undefined }, [])).not.toHaveProperty('curriculum_version_id');
+  });
+
   it('blockers: title, media without asset, invalid activity id, required activity for the completion rule', () => {
     const s = { ...emptyLesson(), blocks: addBlock(addBlock([], 'media'), 'activity').map((b) => ({ ...b, required: false })) };
     expect(lessonIssues(s, t).map((b) => b.field)).toEqual(['title', 'blocks.0', 'blocks.1', 'completion_rule']);
