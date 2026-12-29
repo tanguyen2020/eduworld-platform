@@ -15,6 +15,7 @@ import (
 	competitionapi "github.com/tanguyen2020/eduworld-platform/src/backend/modules/competition/api"
 	gameapi "github.com/tanguyen2020/eduworld-platform/src/backend/modules/game/api"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/application/port"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity/internal/domain/platformadmin"
 	learningapi "github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/api"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/modcall"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/problem"
@@ -531,6 +532,9 @@ func (g Gateway) CloneStep(ctx context.Context, module string, req port.CloneSte
 		return port.CloneStepResult{}, unexpected(module, "executeTenantCloneStep", res)
 	}
 	out := port.CloneStepResult{Status: string(r.Status)}
+	if r.Status == learningapi.Completed {
+		out.Status = platformadmin.CloneSucceeded // the facade says completed, the port succeeded
+	}
 	for _, c := range r.Cloned {
 		out.Cloned = append(out.Cloned, port.ClonedPair{SourceID: c.SourceId, TargetID: c.TargetId})
 	}

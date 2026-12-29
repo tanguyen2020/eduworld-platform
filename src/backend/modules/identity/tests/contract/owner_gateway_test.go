@@ -109,7 +109,7 @@ func (f *fakeLearning) ExecuteTenantCloneStep(ctx context.Context, req learninga
 	if err := f.record(ctx, "executeTenantCloneStep"); err != nil {
 		return nil, err
 	}
-	out := learningapi.ExecuteTenantCloneStep200JSONResponse{JobId: req.JobId, ResourceType: req.Body.ResourceType, Status: "succeeded"}
+	out := learningapi.ExecuteTenantCloneStep200JSONResponse{JobId: req.JobId, ResourceType: req.Body.ResourceType, Status: learningapi.Completed}
 	for _, id := range req.Body.ResourceIds {
 		out.Cloned = append(out.Cloned, struct {
 			SourceId uuid.UUID `json:"source_id"`

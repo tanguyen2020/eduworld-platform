@@ -124,6 +124,12 @@ func (h UserLifecycle) Change(ctx context.Context, route, action string, userID 
 				return err
 			}
 		}
+		// The scope of the platform route has no tenant: the entry still belongs to the audit of the account's tenant, where
+		// its Tenant Admin reads it (F052-AC-23, F059-AC-15). Platform staff have none: platform audit.
+		record := h.Audit.Record
+		if tenant != nil {
+			record = func(ctx context.Context, e audit.Event) error { return auditIn(ctx, h.Audit, *tenant, e) }
+		}
 		by := p.UserID
 		source := user.SourceOfRoute(route)
 		now := time.Now().UTC()
@@ -142,7 +148,7 @@ func (h UserLifecycle) Change(ctx context.Context, route, action string, userID 
 				if !added {
 					return nil
 				}
-				return h.Audit.Record(ctx, audit.Event{Action: t.auditAction, TargetType: "user", TargetID: userID.String(), Result: audit.ResultSuccess,
+				return record(ctx, audit.Event{Action: t.auditAction, TargetType: "user", TargetID: userID.String(), Result: audit.ResultSuccess,
 					Reason: reason, Metadata: map[string]any{"from": target.Status, "to": t.to, "route": route, "lock_source": source}})
 			}
 		case LifecycleUnlock:
@@ -161,7 +167,7 @@ func (h UserLifecycle) Change(ctx context.Context, route, action string, userID 
 				if out.HeldBySafety {
 					held = problem.New(problem.AccountLockHeldBySafety, "")
 				}
-				return h.Audit.Record(ctx, audit.Event{Action: "user.lock_released", TargetType: "user", TargetID: userID.String(),
+				return record(ctx, audit.Event{Action: "user.lock_released", TargetType: "user", TargetID: userID.String(),
 					Result: audit.ResultSuccess, Reason: reason, Metadata: map[string]any{"route": route, "lock_source": source, "status": "locked"}})
 			}
 		}
@@ -200,7 +206,7 @@ func (h UserLifecycle) Change(ctx context.Context, route, action string, userID 
 		if target.StudentSchoolID != nil {
 			ev.SchoolID = target.StudentSchoolID.String()
 		}
-		return h.Audit.Record(ctx, ev)
+		return record(ctx, ev)
 	})
 	if err != nil {
 		return err

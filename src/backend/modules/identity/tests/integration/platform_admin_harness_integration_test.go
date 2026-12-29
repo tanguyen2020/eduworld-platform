@@ -415,7 +415,7 @@ func (f *fakeLearningFacade) ExecuteTenantCloneStep(ctx context.Context, req lea
 	if prev, ok := f.cloneDone[key]; ok { // replay of the step (F020-AC-27)
 		return prev, nil
 	}
-	out := learningapi.ExecuteTenantCloneStep200JSONResponse{JobId: req.JobId, ResourceType: req.Body.ResourceType, Status: "succeeded"}
+	out := learningapi.ExecuteTenantCloneStep200JSONResponse{JobId: req.JobId, ResourceType: req.Body.ResourceType, Status: learningapi.Completed}
 	target := req.Body.TargetTenantId
 	for _, id := range req.Body.ResourceIds {
 		src, ok := f.items[id]

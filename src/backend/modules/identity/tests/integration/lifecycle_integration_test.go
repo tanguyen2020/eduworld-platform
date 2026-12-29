@@ -161,6 +161,11 @@ func TestUserLifecycle(t *testing.T) {
 	if count(ctx, t, e.platform, `SELECT count(*) FROM identity.users WHERE user_id = $1 AND status = 'deactivated' AND deactivated_at IS NOT NULL`, stB) != 1 {
 		t.Fatal("deactivated")
 	}
+	// F059-AC-15: the entry belongs to the audit of the account's tenant, not to the platform one.
+	if n := count(ctx, t, e.relay, `SELECT count(*) FROM infra.outbox_events WHERE event_type = 'audit.recorded'
+		AND envelope->'payload'->>'action' = 'user.deactivated' AND envelope->>'tenant_id' = $1`, b.tenant); n != 1 {
+		t.Fatalf("user.deactivated in the audit of tenant B: %d", n)
+	}
 	// Tenant admin cannot use the platform route.
 	if r := h.do(t, "POST", "/admin/users/"+st.String()+":lock", tok("ad.donvi.lc"), hdr(), body); r.status != 403 {
 		t.Fatalf("tenant admin on /admin: %d", r.status)
