@@ -47,7 +47,7 @@
 ```bash
 cd src/cms/frontend
 pnpm --filter portal test -- src/workspaces/platform-admin src/shared/authz
-pnpm --filter portal exec playwright test e2e/platform
+pnpm --filter portal exec playwright test -c tests/e2e/playwright.config.ts --grep @F059
 make web-lint
 make web-test
 ```
@@ -93,3 +93,16 @@ Chạy trong `src/cms/frontend` (tối đa 2 worker), sau rebase lên `origin/ma
 | `npx vitest run --maxWorkers=2` (toàn bộ web) | 77 file, 575 test: 573 pass, 2 lỗi → sửa: `groupPermissions.test.ts` (kỳ vọng cũ `role.created`, đổi theo `action_prefix`) và `TrashPage.test.tsx` (click khi lớp loading còn `pointer-events: none` dưới tải CPU → click thường); chạy lại 2 file: 16/16 pass (thêm 1 test `memberTenantsOf`) |
 | Test thay đổi (`SystemSettings`, `TenantListPage`, `Catalog`, `Users`, `AuditLogs`, `IntegrationsGuard`, `limits.test.ts`) | 7 file, 102 test pass (Users 8/8 sau khi tách test ngăn chi tiết) |
 | `node scripts/specs/check-features.mjs` · `node scripts/specs/check-portal-catalog.mjs` | 93 feature, 0 lỗi, 0 cảnh báo · 0 lỗi |
+
+### Bằng chứng E2E Playwright với stack local thật (2026-12-30)
+
+Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree ở cổng riêng, `tests/e2e/playwright.config.ts` 1 worker; mật khẩu demo chỉ qua env, phiên lưu theo tài khoản trong thư mục tạm. Dữ liệu thử có tên `e2e-<feature>-<thời điểm>`, được gỡ/thu hồi/xóa mềm sau khi chạy.
+
+| Spec (`apps/portal/tests/e2e/`) | Tiêu chí | Kết quả |
+|---|---|---|
+| `platform/roles.spec.ts` | AC-02, AC-03, AC-04, AC-05 | 3/3 pass |
+| cùng file | AC-16 (lý do trong audit) | fail trên core-api cũ; đã sửa backend, chờ bản mới |
+| `platform/user-roles.spec.ts` | AC-05…AC-09 (menu xuất hiện/biến mất ≤ 60 s) | 3/3 pass |
+| `platform/a11y-visual-f059.spec.ts` | TC-UI-004, TC-UI-006 (11 màn × sáng/tối) | 22/22 pass |
+
+Lỗi sản phẩm sửa trong lượt này: audit của role/UserRole không ghi `reason` (cột "Lý do" trống); `role="radiogroup"` ở form role và feature flag. Baseline: `__screenshots__/win32/f059-*.png` (22 ảnh).

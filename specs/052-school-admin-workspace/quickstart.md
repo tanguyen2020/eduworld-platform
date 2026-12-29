@@ -72,3 +72,14 @@ Chạy tự động trong worktree `f052-school-admin` (Windows, 2 worker Vitest
 Kịch bản §2 ↔ test: 1–3 `schools.test.tsx`; 4–7 `classes.test.tsx`, `students.test.tsx`; 8–9 `sis.test.tsx`, `sisFlow.test.ts`; 10–15 `access.test.tsx`; 16–18d `settings.test.tsx`; 19, 24 `audit.test.tsx`; 20 `schools.test.tsx`; 21 `sis.test.tsx`/`access.test.tsx`/`settings.test.tsx` (người chỉ đọc); 22 `fieldSchemas.test.ts`, `access.test.tsx`; 23 `classes.test.tsx`, `sis.test.tsx`. Chưa chạy: Playwright `@F052`, axe toàn trang (SC-005), visual baseline của `school-lms.stories.tsx` (`make web-visual` cần duyệt ảnh).
 
 - 2026-11-20: Câu hỏi mở F052-1 đã giải quyết — backend `listTenantClassStudents`, `listSchoolReconciliationIssues`, `resolveSchoolReconciliationIssue` ở commit `5c7bd53` (module identity, `TestSchoolScopedRoutes` qua HTTP thật: tenant A/B, School Admin A1/A2, replay). Ba màn tương ứng chạy được với backend thật sau khi nối binary. Chạy lại toàn bộ test school-lms: 10 file, 87/87 pass.
+
+## 6. Bằng chứng E2E Playwright với stack local thật (2026-12-30)
+
+Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree ở cổng riêng, `tests/e2e/playwright.config.ts` 1 worker; mật khẩu demo chỉ qua env, phiên lưu theo tài khoản trong thư mục tạm. Dữ liệu thử có tên `e2e-<feature>-<thời điểm>`, được gỡ/thu hồi/xóa mềm sau khi chạy.
+
+| Spec (`apps/portal/tests/e2e/`) | Tiêu chí | Kết quả |
+|---|---|---|
+| `school-lms/school-admin.spec.ts` | AC-01, AC-07, AC-08, AC-11, AC-24, AC-25 | 4/4 pass |
+| cùng file | AC-09 (kết quả cuối của dry-run) | chưa chạy (skip) |
+
+Còn mở: AC-09 cần ClamAV (`deploy/compose`, service `clamav`); không có thì worker không kết luận lượt nhập. Có scanner: đặt `EW_E2E_MALWARE_SCANNER=1` rồi chạy lại file. Các lượt dry-run không áp dữ liệu nào.

@@ -49,9 +49,9 @@
 
 ### Tests cho User Story 2
 
-- [ ] T018 [P] [US2] E2E F108-AC-09 (TC-CMS-WS-01, TC-CMS-AUTHZ-05): người dùng tenant mở `/game-ops/competition` → 403, network log không có chunk `game-ops`; `sa.admin` thấy menu — file: `src/cms/frontend/apps/portal/e2e/game-ops-competition.spec.ts` — phải FAIL trước khi code — thay bằng Vitest dựng cả portal (`game-ops/__tests__/Competition.test.tsx` "Menu và bảo vệ"); Playwright chờ stack compose (OQ F051-9)
+- [x] T018 [P] [US2] E2E F108-AC-09 (TC-CMS-WS-01, TC-CMS-AUTHZ-05): người dùng tenant mở `/game-ops/competition` → 403, network log không có chunk `game-ops`; `sa.admin` thấy menu — file: `src/cms/frontend/apps/portal/tests/e2e/game-ops/competition.spec.ts` — phải FAIL trước khi code — thay bằng Vitest dựng cả portal (`game-ops/__tests__/Competition.test.tsx` "Menu và bảo vệ"); Playwright chờ stack compose (OQ F051-9) — **2026-12-30:** pass 2/2 trên stack thật.
 - [x] T019 [P] [US2] Component test F108-AC-10, F108-AC-11: list/editor/diff/history/publish/rollback gọi đúng hook; lỗi theo `ProblemCode` (MSW nhãn MOCK), thông báo VPN — file: `src/cms/frontend/apps/portal/src/workspaces/game-ops/competition/__tests__/config_pages.test.tsx` — `game-ops/__tests__/Competition.test.tsx`
-- [ ] T020 [P] [US2] Kiểm F108-AC-12 (TC-UI-003, TC-UI-006): stylelint/ESLint chặn hardcode, axe màn danh sách/editor, i18n vi/en đủ khóa — file: `src/cms/frontend/apps/portal/e2e/game-ops-competition-a11y.spec.ts` — ESLint/stylelint + i18n vi/en (`src/i18n/keys.test.ts`); axe chờ stack compose
+- [x] T020 [P] [US2] Kiểm F108-AC-12 (TC-UI-003, TC-UI-006): stylelint/ESLint chặn hardcode, axe màn danh sách/editor, i18n vi/en đủ khóa — file: `src/cms/frontend/apps/portal/tests/e2e/game-ops/competition-a11y.spec.ts` — ESLint/stylelint + i18n vi/en (`src/i18n/keys.test.ts`); axe chờ stack compose — **2026-12-30:** pass 11/11 trên stack thật (axe danh sách + editor sáng/tối, bản tiếng Anh, điện thoại chỉ xem).
 
 ### Implementation cho User Story 2
 
@@ -68,7 +68,7 @@
 
 ### Tests cho User Story 3
 
-- [ ] T023 [P] [US3] E2E F108-AC-13 (TC-CMS-AUTHZ-06): `qlcm.truong.a`, `ad.donvi` không có menu, URL → 403; `ad.truong.a` thấy — file: `src/cms/frontend/apps/portal/e2e/school-lms-challenges.spec.ts` — phải FAIL trước khi code — Vitest `school-lms/challenges/__tests__/menu_toggle.test.tsx`; Playwright chờ stack compose
+- [x] T023 [P] [US3] E2E F108-AC-13 (TC-CMS-AUTHZ-06): `qlcm.truong.a`, `ad.donvi` không có menu, URL → 403; `ad.truong.a` thấy — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/challenges.spec.ts` — phải FAIL trước khi code — Vitest `school-lms/challenges/__tests__/menu_toggle.test.tsx`; Playwright chờ stack compose — **2026-12-30:** pass 3/3 trên stack thật.
 - [x] T024 [P] [US3] Component + E2E F108-AC-14 (TC-CMS-AUTHZ-07): wizard chỉ `allowed_params`, đối tượng một trường: khối ± học sinh thêm/loại trừ cùng trường (≤ 500, không bộ chọn lớp — ADR-0095), một `Idempotency-Key`/lần bấm, hiển thị `RESOURCE_NOT_ASSIGNED`/`VALIDATION_FAILED` — file: `src/cms/frontend/apps/portal/src/workspaces/school-lms/challenges/__tests__/wizard.test.tsx` — `wizard.test.tsx`, `challengeForm.test.ts`
 - [x] T025 [P] [US3] Component test F108-AC-15: chi tiết giải, bracket tên thật, thao tác gọi đúng operationId F107, override cần lý do + xác nhận 2 bước — file: `src/cms/frontend/apps/portal/src/workspaces/school-lms/challenges/__tests__/detail.test.tsx` — `detail.test.tsx`
 - [x] T026 [P] [US3] Test tenant F108-AC-16 (TC-CMS-TEN-03): System Admin chưa chọn tenant → nút khóa; chọn → `X-Tenant-Id` đúng; đổi tenant khi wizard mở → reset — file: `src/cms/frontend/apps/portal/src/workspaces/school-lms/challenges/__tests__/tenant_scope.test.tsx` — `tenant_scope.test.tsx`
@@ -84,7 +84,7 @@
 
 - [x] T029 [P] Cập nhật ADMIN_PORTAL §3.4/§10 (màn "Thi đấu", "Thử thách khối / giải trường" — nhãn theo ADR-0095), ghi `competition.config.reward.write` cho `competition-rewards`; đề xuất tài khoản demo `competition_admin` trong LOCAL_DEVELOPMENT — file: `docs/04-admin-portal/ADMIN_PORTAL.md`, `docs/11-operations/LOCAL_DEVELOPMENT.md` — ADMIN_PORTAL §3.4, §2.3; tài khoản `tc.thidau` (competition_admin) đã có trong LOCAL_DEVELOPMENT
 - [x] T030 [P] CHANGELOG; trạng thái F108 và cột FR chính (thêm FR-LMS-004) trong CODE_PLAN — file: `CHANGELOG.md`, `docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md` — xong
-- [ ] T031 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — file: `specs/108-competition-config-portal/quickstart.md` — chạy tự động tương đương (Go unit/integration, Vitest); chạy tay trên stack compose còn chờ
+- [ ] T031 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — file: `specs/108-competition-config-portal/quickstart.md` — chạy tự động tương đương (Go unit/integration, Vitest); chạy tay trên stack compose còn chờ — **2026-12-30:** T018/T020/T023 đã chạy trên stack thật; kịch bản ghi cấu hình (tạo/duyệt/xuất bản) chưa chạy tay.
 - [x] T032 [P] Test F108-AC-17: tắt `menu.school_lms.challenges` → menu/nút ẩn, `403 FEATURE_DISABLED` hiện thông báo và tải lại `getMyPermissions` (TC-CMS-MENU-02) — file: `src/cms/frontend/apps/portal/tests/e2e/competition/feature-toggle.spec.ts` — `menu_toggle.test.tsx`, `Competition.test.tsx` (menu tắt)
 - [x] T033 Dùng khóa catalog, không đăng ký menu tay: route/menu lấy từ registry sinh từ `specs/portal/menu-catalog.yaml` (F051), nút thao tác bọc `<ActionGate actionKey=…>` theo bảng khóa trong [plan.md](plan.md) (F108-AC-17) — file: `src/cms/frontend/apps/portal/src/workspaces/game-ops/competition/routes.tsx` — xong: menu/route từ catalog sinh, nút trong `ActionGate`
 
@@ -131,4 +131,4 @@ Quyết định triển khai ở [spec.md](spec.md) Clarifications "Session 2026
 | F108-AC-16 | `tenant_scope.test.tsx` |
 | F108-AC-17 | `menu_toggle.test.tsx`, `Competition.test.tsx` (menu `menu.game_ops.competition` tắt) |
 
-Còn: Playwright E2E/axe/visual (T018, T020, T023) và quickstart tay (T031) trên stack compose. T034 xong 2026-12-29 (consumer learning `ref_type = competition`, cùng phần learning của F078 T040).
+Còn: quickstart tay (T031) trên stack compose. T034 xong 2026-12-29 (consumer learning `ref_type = competition`, cùng phần learning của F078 T040).

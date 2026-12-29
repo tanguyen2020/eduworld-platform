@@ -36,9 +36,21 @@
 make gen-check MOD=competition && make lint MOD=competition
 make test MOD=competition && make test-integration MOD=competition
 make web-lint && make web-test
-pnpm --filter portal exec playwright test e2e/game-ops-competition.spec.ts e2e/school-lms-challenges.spec.ts
+pnpm --filter portal exec playwright test -c tests/e2e/playwright.config.ts game-ops/competition school-lms/challenges.spec.ts
 ```
 
 ## 4. Bằng chứng cần nộp
 
 - Số test pass/fail Go (`config`) và web; báo cáo Playwright + axe; ảnh màn danh sách/editor/wizard; trace_id kịch bản 5, 7, 14.
+
+### Bằng chứng E2E Playwright với stack local thật (2026-12-30)
+
+Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree ở cổng riêng, `tests/e2e/playwright.config.ts` 1 worker; mật khẩu demo chỉ qua env, phiên lưu theo tài khoản trong thư mục tạm. Dữ liệu thử có tên `e2e-<feature>-<thời điểm>`, được gỡ/thu hồi/xóa mềm sau khi chạy.
+
+| Spec (`apps/portal/tests/e2e/`) | Tiêu chí | Kết quả |
+|---|---|---|
+| `game-ops/competition.spec.ts` | AC-09 (TC-CMS-WS-01, TC-CMS-AUTHZ-05) | 2/2 pass |
+| `game-ops/competition-a11y.spec.ts` | AC-12 (TC-UI-003, TC-UI-006) | 11/11 pass |
+| `school-lms/challenges.spec.ts` | AC-13 (TC-CMS-AUTHZ-06) | 3/3 pass |
+
+Lỗi sản phẩm sửa trong lượt này: nhãn trạng thái xanh ở danh sách và panel version không đủ tương phản trên nền sáng (đổi sang màu trạng thái `success` của theme).

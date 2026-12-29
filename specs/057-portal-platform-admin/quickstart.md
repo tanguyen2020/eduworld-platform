@@ -43,7 +43,7 @@
 cd src/cms/frontend
 pnpm --filter ops-ui test -- src/tenant
 pnpm --filter portal test -- src/workspaces/platform-admin src/shared/tenancy
-pnpm --filter portal exec playwright test e2e/platform
+pnpm --filter portal exec playwright test -c tests/e2e/playwright.config.ts --grep @F057
 make web-lint
 make web-test
 ```
@@ -87,3 +87,14 @@ Chạy trong `src/cms/frontend` (tối đa 2 worker), sau rebase lên `origin/ma
 | `npx vitest run --maxWorkers=2` (toàn bộ web) | 77 file, 575 test: 573 pass, 2 lỗi → sửa: `groupPermissions.test.ts` (kỳ vọng cũ `role.created`, đổi theo `action_prefix`) và `TrashPage.test.tsx` (click khi lớp loading còn `pointer-events: none` dưới tải CPU → click thường); chạy lại 2 file: 16/16 pass (thêm 1 test `memberTenantsOf`) |
 | Test thay đổi (`SystemSettings`, `TenantListPage`, `Catalog`, `Users`, `AuditLogs`, `IntegrationsGuard`, `limits.test.ts`) | 7 file, 102 test pass (Users 8/8 sau khi tách test ngăn chi tiết) |
 | `node scripts/specs/check-features.mjs` · `node scripts/specs/check-portal-catalog.mjs` | 93 feature, 0 lỗi, 0 cảnh báo · 0 lỗi |
+
+### Bằng chứng E2E Playwright với stack local thật (2026-12-30)
+
+Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree ở cổng riêng, `tests/e2e/playwright.config.ts` 1 worker; mật khẩu demo chỉ qua env, phiên lưu theo tài khoản trong thư mục tạm. Dữ liệu thử có tên `e2e-<feature>-<thời điểm>`, được gỡ/thu hồi/xóa mềm sau khi chạy.
+
+| Spec (`apps/portal/tests/e2e/`) | Tiêu chí | Kết quả |
+|---|---|---|
+| `platform/assignments.spec.ts` | AC-05, AC-06, AC-20, TC-CMS-ASG-02 | chờ chạy lại |
+| `platform/a11y-visual.spec.ts` | TC-UI-004, TC-UI-006 (10 màn × sáng/tối) | 18/20 pass; tab "Tỉnh/thành" chờ core-api mới |
+
+Lỗi sản phẩm sửa trong lượt này: `listProvinces` từ chối `status=all` (422, tab "Tỉnh/thành" của AC-12 không mở được) và cho người dùng tenant đọc tỉnh `inactive`; nhóm chọn bắt buộc thiếu `role="radiogroup"` (axe). Baseline: `__screenshots__/win32/f057-*.png` (18 ảnh).
