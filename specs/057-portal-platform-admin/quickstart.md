@@ -94,7 +94,7 @@ Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree
 
 | Spec (`apps/portal/tests/e2e/`) | Tiêu chí | Kết quả |
 |---|---|---|
-| `platform/assignments.spec.ts` | AC-05, AC-06, AC-20, TC-CMS-ASG-02 | chờ chạy lại |
-| `platform/a11y-visual.spec.ts` | TC-UI-004, TC-UI-006 (10 màn × sáng/tối) | 18/20 pass; tab "Tỉnh/thành" chờ core-api mới |
+| `platform/assignments.spec.ts` | AC-05, AC-06, AC-20, TC-CMS-ASG-02 | 2/2 pass |
+| `platform/a11y-visual.spec.ts` | TC-UI-004, TC-UI-006 (10 màn × sáng/tối) | 20/20 pass (tab "Tỉnh/thành" trên core-api `c19cf8a8`) |
 
-Lỗi sản phẩm sửa trong lượt này: `listProvinces` từ chối `status=all` (422, tab "Tỉnh/thành" của AC-12 không mở được) và cho người dùng tenant đọc tỉnh `inactive`; nhóm chọn bắt buộc thiếu `role="radiogroup"` (axe). Baseline: `__screenshots__/win32/f057-*.png` (18 ảnh).
+Lỗi sản phẩm sửa trong lượt này: `listProvinces` từ chối `status=all` (422, tab "Tỉnh/thành" của AC-12 không mở được) và cho người dùng tenant đọc tỉnh `inactive`; nhóm chọn bắt buộc thiếu `role="radiogroup"` (axe). Baseline: `__screenshots__/win32/f057-*.png` (20 ảnh).

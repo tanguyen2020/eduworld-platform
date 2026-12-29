@@ -151,7 +151,7 @@ test.describe('@F057 platform content assigned to tenants (real stack)', () => {
       const got = await api.call('GET', `/cms/learning/questions/${questionId}`);
       expect(got.status(), 'assigned: readable by the tenant').toBe(200);
       const etag = got.headers()['etag'];
-      const write = await api.call('PATCH', `/cms/learning/questions/${questionId}/versions/1`, { body: { difficulty: 3 }, idempotent: true, headers: etag ? { 'if-match': etag } : {} });
+      const write = await api.call('PATCH', `/cms/learning/questions/${questionId}/versions/1`, { body: { difficulty: 3 }, idempotent: true, headers: { 'content-type': 'application/merge-patch+json', ...(etag ? { 'if-match': etag } : {}) } });
       expect(write.status(), 'the tenant writes platform content').toBe(403);
 
       // AC-06 on the System Admin side

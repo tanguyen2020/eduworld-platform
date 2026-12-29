@@ -46,7 +46,7 @@
 
 - [x] T017 [P] [US2] Test F057-AC-05: hộp gán chọn nhiều tenant, `assignToTenants` + `Idempotency-Key`, tab `listTenantAssignments` (TC-TEN-019) — file: `src/cms/frontend/apps/portal/src/workspaces/platform-admin/__tests__/AssignToTenantsDialog.test.tsx` — phải FAIL trước khi code — **2026-11-19:** `src/cms/frontend/apps/portal/src/workspaces/platform-admin/__tests__/AssignToTenantsDialog.test.tsx` (4 pass)
 - [x] T018 [P] [US2] Test F057-AC-06: xác nhận gỡ gán có thông điệp lịch sử giữ nguyên, `unassignFromTenants` — file: `…/platform/__tests__/AssignedTenantsTab.test.tsx` — **2026-11-19:** gộp vào `src/cms/frontend/apps/portal/src/workspaces/platform-admin/__tests__/AssignToTenantsDialog.test.tsx` › Gỡ gán
-- [ ] T019 [US2] E2E gán → `ad.truong.a` thấy chỉ đọc → gỡ gán (TC-CMS-ASG-02) — file: `src/cms/frontend/apps/portal/tests/e2e/platform/assignments.spec.ts` — **2026-11-19:** chưa làm — E2E với backend thật chờ môi trường compose (OQ F057-10) — **2026-12-30:** test đã viết; bước gán chạy được trên stack thật, cả luồng chưa pass trọn vẹn (đang chờ chạy lại).
+- [x] T019 [US2] E2E gán → `ad.truong.a` thấy chỉ đọc → gỡ gán (TC-CMS-ASG-02) — file: `src/cms/frontend/apps/portal/tests/e2e/platform/assignments.spec.ts` — **2026-11-19:** chưa làm — E2E với backend thật chờ môi trường compose (OQ F057-10) — **2026-12-30:** pass 2/2 trên stack thật (AC-05, AC-06, AC-20, TC-CMS-ASG-02) — [quickstart](quickstart.md).
 
 ### Implementation cho User Story 2
 
@@ -130,7 +130,7 @@
 ## Phase N: Polish & Cross-Cutting
 
 - [x] T045 [P] Kiểm không import component/Theme game (TC-UI-010), lint hardcode style (TC-UI-003) — kiểm: `make web-lint` — **2026-11-19:** `pnpm lint` (ESLint `ew/no-hardcoded-style`, `ew/no-game-imports`, i18n) xanh
-- [ ] T046 [P] axe + visual regression màn D (TC-UI-004, TC-UI-006) — file: `src/cms/frontend/apps/portal/tests/e2e/platform/a11y-visual.spec.ts` — **2026-11-19:** chưa làm — axe/visual toàn trang chờ E2E (OQ F057-10) — **2026-12-30:** axe + 18 baseline sáng/tối pass (9 màn). Còn mở: tab "Tỉnh/thành" (2 ảnh) — `listProvinces?status=all` trả 422; đã sửa ở backend, chờ stack chạy bản core-api mới rồi chạy lại.
+- [x] T046 [P] axe + visual regression màn D (TC-UI-004, TC-UI-006) — file: `src/cms/frontend/apps/portal/tests/e2e/platform/a11y-visual.spec.ts` — **2026-11-19:** chưa làm — axe/visual toàn trang chờ E2E (OQ F057-10) — **2026-12-30:** pass 20/20 trên stack thật (10 màn × sáng/tối, 20 baseline `win32`); tab "Tỉnh/thành" pass sau khi sửa `listProvinces?status=all` (core-api `c19cf8a8`).
 - [x] T047 [P] Cập nhật CHANGELOG — file: `CHANGELOG.md` — **2026-11-19:** `CHANGELOG.md`
 - [ ] T048 Chạy [quickstart.md](quickstart.md) với backend thật và ghi bằng chứng — **2026-11-19:** chưa chạy với backend thật (OQ F057-10); bằng chứng integration ở quickstart §4 — **2026-12-30:** một phần với backend thật qua E2E T019/T046 (kịch bản gán/gỡ gán, màn sáng/tối); clone, thùng rác, cấu hình hệ thống mới mở màn, chưa chạy thao tác ghi.
 - [x] T049 [P] Test F057-AC-22: tắt `action.platform_admin.tenant_data.clone` → menu/nút ẩn, `403 FEATURE_DISABLED` hiện thông báo và tải lại `getMyPermissions`; mục được bảo vệ không có công tắc (TC-CMS-MENU-02) — file: `src/cms/frontend/apps/portal/tests/e2e/platform-admin/feature-toggle.spec.ts` — **2026-11-19:** mức integration `src/cms/frontend/apps/portal/src/workspaces/platform-admin/__tests__/workspaceGuard.test.tsx` › Menu/action tắt (3 pass); E2E chờ OQ F057-10

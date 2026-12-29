@@ -101,7 +101,7 @@ Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree
 | Spec (`apps/portal/tests/e2e/`) | Tiêu chí | Kết quả |
 |---|---|---|
 | `platform/roles.spec.ts` | AC-02, AC-03, AC-04, AC-05 | 3/3 pass |
-| cùng file | AC-16 (lý do trong audit) | fail trên core-api cũ; đã sửa backend, chờ bản mới |
+| cùng file | AC-16 (lý do trong audit) | 1/1 pass (core-api `c19cf8a8`) |
 | `platform/user-roles.spec.ts` | AC-05…AC-09 (menu xuất hiện/biến mất ≤ 60 s) | 3/3 pass |
 | `platform/a11y-visual-f059.spec.ts` | TC-UI-004, TC-UI-006 (11 màn × sáng/tối) | 22/22 pass |
 
