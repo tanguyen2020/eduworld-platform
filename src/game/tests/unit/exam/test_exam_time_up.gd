@@ -86,6 +86,55 @@ func test_auto_submit_is_best_effort_when_the_network_is_down() -> void:
 	assert_int(h.http.count(ExamFixtures.ROUTE_SUBMIT)).is_equal(calls)
 
 
+## EXAM_ENGINE §6: the server still takes an answer given before the deadline for `exam_offline_sync_grace` (30 s). When
+## the network is down at time up and comes back within it, the queued answers must be sent before the one submit.
+func test_answers_queued_offline_reach_the_server_when_the_network_is_back_within_the_grace() -> void:
+	await _start()
+	h.clock.advance(float(ExamFixtures.DURATION_SEC) - 5.0)
+	h.http.fail(ExamFixtures.ROUTE_SAVE)
+	await service.save_answer(1, {"option_id": "o_a"})
+	await service.save_answer(2, {"option_ids": ["o_a"]})
+	h.clock.advance(5.0)
+	service.tick()
+	var over_at: int = h.clock.now_msec()
+	service.auto_submit()
+	for i: int in 200:
+		if h.clock.now_msec() - over_at >= 15_000:
+			break
+		await await_idle_frame()
+	assert_int(service.pending.size()).is_equal(2)
+	var before: int = h.http.count(ExamFixtures.ROUTE_SAVE)
+	h.http.reply(ExamFixtures.ROUTE_SAVE, 204)
+	h.http.reply(ExamFixtures.ROUTE_SUBMIT, 200, ExamFixtures.submit_result())
+	for i: int in 200:
+		if service.submitted:
+			break
+		await await_idle_frame()
+	assert_bool(service.submitted).is_true()
+	assert_int(service.pending.size()).is_equal(0)
+	assert_int(h.http.count(ExamFixtures.ROUTE_SAVE) - before).is_greater_equal(2)
+	assert_int(h.http.count(ExamFixtures.ROUTE_SUBMIT)).is_equal(1)
+	assert_int(h.clock.now_msec() - over_at).is_less(ExamService.OFFLINE_SYNC_GRACE_MS)
+
+
+## Past the grace the server refuses those answers: the queue is no longer retried, the submit is sent once (best effort).
+func test_the_queue_is_not_retried_after_the_grace() -> void:
+	await _start()
+	h.http.fail(ExamFixtures.ROUTE_SAVE)
+	h.http.fail(ExamFixtures.ROUTE_SUBMIT)
+	await service.save_answer(1, {"option_id": "o_a"})
+	h.clock.advance(float(ExamFixtures.DURATION_SEC))
+	service.tick()
+	await service.auto_submit()
+	var saves: int = h.http.count(ExamFixtures.ROUTE_SAVE)
+	h.clock.advance(60.0)
+	service.tick()
+	for i: int in 10:
+		await await_idle_frame()
+	assert_int(h.http.count(ExamFixtures.ROUTE_SAVE)).is_equal(saves)
+	assert_bool(service.locked).is_true()
+
+
 func test_time_over_on_an_answer_closes_without_retry() -> void:
 	await _start()
 	h.http.reply(ExamFixtures.ROUTE_SAVE, 422, ExamFixtures.problem(422, "EXAM_TIME_OVER"))

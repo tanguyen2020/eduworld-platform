@@ -43,6 +43,9 @@ const PAGE_LIMIT: int = 50
 const MAX_PAGES: int = 10
 ## Re-send of queued answers while offline (ApiClient already backs off inside one call).
 const OFFLINE_RETRY_MS: int = 5_000
+## CONFIG_DEFAULTS `exam_offline_sync_grace` (EXAM_ENGINE §6): how long after `deadline_at` the server still takes an
+## answer given before it — queued answers are retried until then at time up (the server decides, not this value).
+const OFFLINE_SYNC_GRACE_MS: int = 30_000
 ## Session-ending refusals (same list as AssignmentService, F062-AC-12); `TENANT_MISMATCH` is ApiClient's.
 const ACCESS_DENIED_CODES: PackedStringArray = LearningService.ACCESS_DENIED_CODES
 
@@ -220,13 +223,18 @@ func submit() -> bool:
 
 
 ## Coroutine: time up (F064-AC-12): input is already locked; queued answers are sent (the server takes those answered
-## before `deadline_at` within `exam_offline_sync_grace`), then one submit, best effort — the server auto-submits
-## anyway and decides the score.
+## before `deadline_at` within `exam_offline_sync_grace`; still offline, they are retried until that grace is over), then
+## one submit, best effort — the server auto-submits anyway and decides the score.
 func auto_submit() -> void:
 	locked = true
 	if attempt == null or submitted:
 		return
 	await flush_pending()
+	while not pending.is_empty() and _in_sync_grace():
+		await clock.wait(float(OFFLINE_RETRY_MS) / 1000.0)
+		await flush_pending()
+	if attempt == null or submitted:
+		return
 	await _submit_once()
 
 
@@ -325,6 +333,12 @@ func _begin(loaded: AttemptModel) -> void:
 	countdown.sync(loaded.deadline_at, loaded.server_time, clock.now_msec(), clock.unix_time())
 	countdown.prime(clock.now_msec())
 	last_error_code = ""
+
+
+## The next retry still reaches the server before `deadline_at + exam_offline_sync_grace` (server clock).
+func _in_sync_grace() -> bool:
+	var next_ms: int = countdown.server_now_ms(clock.now_msec()) + OFFLINE_RETRY_MS
+	return countdown.has_deadline() and next_ms < countdown.deadline_ms + OFFLINE_SYNC_GRACE_MS
 
 
 func _submit_once() -> bool:
