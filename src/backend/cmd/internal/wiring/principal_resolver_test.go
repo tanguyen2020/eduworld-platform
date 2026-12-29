@@ -98,8 +98,17 @@ func TestPrincipalResolver(t *testing.T) {
 	}
 }
 
+// noDeadline replaces module_call_deadline of reads (800 ms) in a test that is not about the deadline: on a machine under
+// load the goroutine of the call may wait longer than that for a CPU.
+func noDeadline(t *testing.T) {
+	old := modcall.DefaultDeadlines[modcall.Read]
+	modcall.DefaultDeadlines[modcall.Read] = time.Minute
+	t.Cleanup(func() { modcall.DefaultDeadlines[modcall.Read] = old })
+}
+
 // The generated identityapi.Fake serves caller-side facade tests (make test-contract).
 func TestGeneratedFake(t *testing.T) {
+	noDeadline(t)
 	var fake identityapi.Fake
 	r := wiring.PrincipalResolver{Identity: &fake}
 	ctx := tenancy.WithModule(context.Background(), "game")
@@ -118,6 +127,7 @@ func TestGeneratedFake(t *testing.T) {
 // F012 T058: TenantReason moderation_case is sent as tenant_access_reason; the Principal answered with
 // tenant_access_reason = moderation_case carries TenantAccess; an unknown reason never reaches identity.
 func TestPrincipalResolverTenantAccess(t *testing.T) {
+	noDeadline(t)
 	tenant := uuid.New()
 	tid := tenant
 	tt := identityapi.TenantType("school")
