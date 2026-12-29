@@ -89,7 +89,7 @@
 
 - [x] T038 [P] Sửa CHALLENGE_BOSS_SYSTEM §7, §8; EVENT_DESIGN §4 (`quest.party_completed`, consumer competition của `boss.encounter_completed`); REALTIME_ARCHITECTURE §4.1; VALKEY_DESIGN (room `boss`, `ew:game:clue:*`); DATABASE_DESIGN §2.8a (cột/bảng mới); MULTIPLAYER_GAMEPLAY §9.2 (`allow_continue_on_disconnect` → quy tắc QUEST_SYSTEM §6); CHANGELOG — file: `docs/01-game-design/CHALLENGE_BOSS_SYSTEM.md`, `docs/07-backend/EVENT_DESIGN.md`, `docs/06-architecture/REALTIME_ARCHITECTURE.md`, `docs/07-backend/VALKEY_DESIGN.md`, `docs/07-backend/DATABASE_DESIGN.md`
 - [x] T039 [P] Metric `eduworld_boss_*`, `eduworld_party_quest_*` — file: `src/backend/modules/game/internal/infrastructure/observability/metrics.go`
-- [ ] T040 [P] E2E boss party 2 client headless: ready → 2 phase → hạ boss → thưởng; ngắt kết nối + takeover (TC-CHL-004, TC-CHL-007) — file: `tests/e2e/boss_party_test.go`
+- [x] T040 [P] E2E boss party 2 client headless: ready → 2 phase → hạ boss → thưởng; ngắt kết nối + takeover (TC-CHL-004, TC-CHL-007) — file: `src/backend/test/e2e/boss_party_test.go` — ✅ 2026-12-30 `make test-e2e` `TestBossParty` (123 s, binary thật, nội dung DEV khối 3 và 2 boss kiểm thử publish qua workflow CMS/Console): câu riêng từng người không có đáp án; gửi lặp tính một lần; B mất mạng ở phase 1 → A thấy `connected = false` sau 43 s (ngưỡng heartbeat 45 s), B vào lại từ thiết bị khác ở node kia, `getBossEncounter` trả đúng phase, câu đã trả lời và đóng góp; câu của phase đã đóng → `BOSS_PHASE_CLOSED`; chỉ A đạt `min_contribution` ở phase 2 → A nhận 50 + 30 XP, B 0, phát lại `boss.encounter_completed` với `event_id` mới không cấp thêm; trận thứ hai cả hai đạt → mỗi người nhận một lần; learning record riêng (4 và 2 câu)
 - [ ] T041 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng
 
 ## Dependencies & Execution Order
@@ -100,7 +100,7 @@
 ## Definition of Done
 
 - [x] Mọi tiêu chí F103-AC-* có test pass (ghi mã test/TC) — bảng dưới
-- [x] gen-check, lint, test, test-integration, migrate (golden DDL) xanh cho module `game` (+ learning, competition); `make test-e2e` chưa có harness (T040)
+- [x] gen-check, lint, test, test-integration, migrate (golden DDL) xanh cho module `game` (+ learning, competition); `make test-e2e` ✅ 2026-12-30 (T040)
 - [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17) — double chỉ trong test, gắn nhãn TEST DOUBLE
 - [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật
 - [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật
@@ -109,7 +109,7 @@
 
 - Vị trí file khác plan: domain test cạnh package (`internal/domain/boss/encounter_test.go`, `internal/domain/partyquest/session_test.go`); integration `tests/integration/boss_us1_test.go`, `boss_party_test.go`, `party_quest_test.go`, `rls_boss_coop_test.go`; contract `tests/contract/boss_coop_test.go`; persistence `persistence/bosssql`, `persistence/partyquestsql`, `persistence/questsql/party.go`; room `infrastructure/room/boss_room.go`; facade `presentation/facade/party_activities.go`; consumer `presentation/consumer/boss_coop.go`; learning `application/query/material_renders.go`, `tests/integration/question_plan_boss_test.go`.
 - Quyết định khi triển khai: [spec.md Clarifications 2026-11-24 (triển khai)](spec.md#clarifications).
-- T040 (E2E 2 client headless) chưa có harness E2E realtime trong repo — luồng được phủ bằng integration (lệnh NATS gọi qua `natscmd`, room timer gọi trực tiếp, Reward Engine/consumer nhận envelope thật). T041 (quickstart tay trên compose) chưa chạy.
+- T040 (E2E 2 client headless) xong 2026-12-30 bằng `make test-e2e`. T041 (quickstart tay trên compose) chưa chạy.
 
 ## AC → test
 

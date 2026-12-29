@@ -1,0 +1,13 @@
+{
+  "$comment": "TEST DATA (make test-e2e): placeholders resolved by cmd/seed-content of module game.",
+  "curriculum_code": "GDPT2018_SAMPLE",
+  "subjects": {
+    "0193a5f4-6c1e-7b2a-9d1f-0000000720f1": "math"
+  },
+  "objectives": {
+    "01936b2e-0000-7000-8000-00000000c311": "MATH.G3.NUM.MUL_TABLE.2"
+  },
+  "activities": {
+    "0193a5f4-6c1e-7b2a-9d1f-0000001100a1": "[DEV] Quiz bảng nhân 6–9"
+  }
+}

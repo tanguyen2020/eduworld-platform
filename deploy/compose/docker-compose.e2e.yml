@@ -1,7 +1,8 @@
 # Infrastructure of `make test-e2e` (LOCAL_DEVELOPMENT §7): overlay of docker-compose.yml for the separate project
 # `eduworld-e2e`. Same images, commands and health checks as the local stack, but its own network and volumes, and random
 # ports on 127.0.0.1, so a run never reaches the stack of `make up`. Started and removed by src/backend/test/e2e/stack; only
-# postgres, valkey, nats and, for the tests of the public gateway, apisix run (Keycloak is a labelled test double, R17).
+# postgres, valkey, nats, floci (with s3-init, the buckets) and, for the tests of the public gateway, apisix run (Keycloak is a
+# labelled test double, R17).
 name: eduworld-e2e
 
 services:
@@ -15,6 +16,11 @@ services:
 
   nats:
     ports: !override ["127.0.0.1::4222"]
+
+  # Object storage: publishing learning content stores its package. Data dies with the container.
+  floci:
+    ports: !override ["127.0.0.1::4566"]
+    volumes: !reset []
 
   # Public gateway of the tests that need it (stack.Gateway): the committed routes with core-api on the host.
   apisix:

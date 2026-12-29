@@ -1,0 +1,17 @@
+{
+  "$comment": "TEST DATA (make test-e2e): the common tenant of the throwaway stack.",
+  "boss_assignments": [
+    {
+      "boss_id": "0193a5f4-6c1e-7b2a-9d1f-0000000e2e01",
+      "tenants": [
+        "common"
+      ]
+    },
+    {
+      "boss_id": "0193a5f4-6c1e-7b2a-9d1f-0000000e2e02",
+      "tenants": [
+        "common"
+      ]
+    }
+  ]
+}

@@ -88,6 +88,23 @@ func enter(t *testing.T, c *stack.Conn, area string) any {
 	return p.Result["room_id"]
 }
 
+// startActivity takes a party through its lobby: the leader p[0] selects the activity, everybody is ready, the leader
+// starts.
+func startActivity(t *testing.T, party string, p []*stack.Device, kind, ref string) {
+	t.Helper()
+	version := func() any { return getParty(t, p[0], party).Body["state_version"] }
+	p[0].Call(t, http.MethodPut, "/multiplayer/parties/"+party+"/activity",
+		map[string]any{"activity_type": kind, "activity_ref": ref, "expected_version": version()}).Want(t, "selectPartyActivity", http.StatusOK)
+	for _, d := range p {
+		if r := d.Call(t, http.MethodPut, "/multiplayer/parties/"+party+"/members/me/ready", map[string]any{"ready": true}); r.Status >= 300 {
+			t.Fatalf("setPartyReady: %d %s", r.Status, r.Raw)
+		}
+	}
+	if r := p[0].Call(t, http.MethodPost, "/multiplayer/parties/"+party+":start", map[string]any{"expected_version": version()}); r.Status >= 300 {
+		t.Fatalf("startPartySession: %d %s", r.Status, r.Raw)
+	}
+}
+
 // F101 T032 — F101-AC-14, F101-AC-17 (TC-PTY-008): in an explore activity a member loses its network. The two others see it
 // disconnected and play on in the same room; back within disconnect_grace, on the other node, it gets the state of the
 // party with the room to return to, and it is still a member of the session.
@@ -107,17 +124,7 @@ func TestPartyMemberDisconnects(t *testing.T) {
 	party := formParty(t, p[0], p[1:]...)
 	conns := connectParty(t, party, p)
 
-	version := func() any { return getParty(t, p[0], party).Body["state_version"] }
-	p[0].Call(t, http.MethodPut, "/multiplayer/parties/"+party+"/activity",
-		map[string]any{"activity_type": "explore", "activity_ref": area, "expected_version": version()}).Want(t, "selectPartyActivity", http.StatusOK)
-	for _, d := range p {
-		if r := d.Call(t, http.MethodPut, "/multiplayer/parties/"+party+"/members/me/ready", map[string]any{"ready": true}); r.Status >= 300 {
-			t.Fatalf("setPartyReady: %d %s", r.Status, r.Raw)
-		}
-	}
-	if r := p[0].Call(t, http.MethodPost, "/multiplayer/parties/"+party+":start", map[string]any{"expected_version": version()}); r.Status >= 300 {
-		t.Fatalf("startPartySession: %d %s", r.Status, r.Raw)
-	}
+	startActivity(t, party, p, "explore", area)
 	room := conns[2].Await(t, "party.session.started", sweep, nil).Payload["room_id"]
 	if s, _ := room.(string); s == "" {
 		t.Fatal("party.session.started without room_id")

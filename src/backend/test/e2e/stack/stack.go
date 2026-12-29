@@ -1,7 +1,7 @@
 //go:build e2e
 
 // Package stack is the harness of `make test-e2e` (LOCAL_DEVELOPMENT §7, TEST_STRATEGY §3): it builds core-api, realtime,
-// worker and migrate from the working tree, starts PostgreSQL, Valkey and NATS as the separate compose project
+// worker and migrate from the working tree, starts PostgreSQL, Valkey, NATS and the object storage as the separate compose project
 // `eduworld-e2e` (deploy/compose/docker-compose.e2e.yml: own network and volumes, random ports on 127.0.0.1, never the stack
 // of `make up`), migrates the five databases with cmd/migrate and runs the binaries as processes: one core-api, two
 // realtime nodes and one worker (profile all).
@@ -45,7 +45,7 @@ const (
 )
 
 // services are the infrastructure containers of the run and the port each one publishes.
-var services = map[string]string{"postgres": "5432", "valkey": "6379", "nats": "4222"}
+var services = map[string]string{"postgres": "5432", "valkey": "6379", "nats": "4222", "floci": "4566"}
 
 // Stack is the running system. Tests share one stack: each test makes its own students and never changes what another one
 // reads.
@@ -66,6 +66,7 @@ type Stack struct {
 	env             map[string]string
 	dbs             sync.Map // module → *sql.DB
 	adminSub        string
+	content         content
 }
 
 // tb lets the test doubles start from TestMain, where there is no *testing.T: cleanups run at the end of the run and a
@@ -136,6 +137,7 @@ func start(t *tb) *Stack {
 		s.ports[n] = port
 	}
 
+	s.compose(t, "run", "--rm", "--no-deps", "s3-init") // the buckets
 	step("containers")
 
 	s.IDP = httpxtest.NewIDP(t)
@@ -206,6 +208,7 @@ func (s *Stack) config() map[string]string {
 		DSN:        func(module, role string) string { return s.dsn(module+"_"+role, module) },
 		ValkeyAddr: "127.0.0.1:" + s.ports["valkey"], NATSURL: "nats://127.0.0.1:" + s.ports["nats"]})
 	env["EW_KC_ADMIN_BASE_URL"] = s.KC.AdminBaseURL()
+	env["EW_S3_ENDPOINT"] = "http://127.0.0.1:" + s.ports["floci"]
 	env["EW_REALTIME_PUBLIC_URL"] = "ws://e2e.invalid/realtime/v1" // each test picks its node: no sticky session
 	// TEST FIXTURE keys.
 	env["EW_IDENTITY_DEVICE_HASH_KEY"] = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 32))

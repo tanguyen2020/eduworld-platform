@@ -46,15 +46,7 @@ func (s *Stack) seed(t *tb) {
 		must(err)
 	}
 	exec(`UPDATE platform.tenants SET keycloak_org_id = $1 WHERE tenant_id = $2`, uuid.New(), s.Common)
-	sa := ids.New()
-	exec(`INSERT INTO identity.users (user_id, created_at, updated_at, provisioned_at, status, user_type, username, email, display_name)
-		VALUES ($1, now(), now(), now(), 'active', 'staff', $2::varchar, $3::varchar, $2::varchar)`, sa, AdminUsername, AdminUsername+"@test.vn")
-	s.KC.AddUser(s.adminSub, AdminUsername)
-	exec(`INSERT INTO identity.external_identities (external_identity_id, created_at, updated_at, issuer, subject, user_id)
-		VALUES ($1, now(), now(), $2, $3, $4)`, ids.New(), s.IDP.Issuer(), s.adminSub, sa)
-	exec(`INSERT INTO identity.user_roles (user_role_id, created_at, updated_at, user_id, role_id, scope_type, valid_from, granted_by, source)
-		SELECT $1, now(), now(), $2, role_id, 'platform', now() - interval '1 day', $2, 'manual' FROM identity.roles
-		WHERE code = 'system_admin' AND deleted_at IS NULL`, ids.New(), sa)
+	must(s.addStaff(s.adminSub, AdminUsername, "system_admin"))
 }
 
 // Response is an answer of core-api.
