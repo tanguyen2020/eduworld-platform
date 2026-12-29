@@ -36,4 +36,18 @@ describe('PlatformRoleEditor loading (DESIGN_SYSTEM §4.5)', () => {
     expect(dialog.querySelector('form')).toBeNull();
     expect(document.querySelector('.ant-spin[aria-label]')).toBeNull();
   });
+
+  it('required scope choice is a radiogroup: aria-required is not allowed on a role-less div (axe aria-allowed-attr, F059 T053)', async () => {
+    const i18n = await createI18n('vi-VN');
+    registerPlatformI18n(i18n);
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AntApp>
+          <PlatformRoleEditor target={{ mode: 'create' }} onClose={() => {}} />
+        </AntApp>
+      </I18nextProvider>,
+    );
+    await screen.findByRole('dialog');
+    expect(document.querySelector('.ant-radio-group[aria-required]')).toHaveAttribute('role', 'radiogroup');
+  });
 });

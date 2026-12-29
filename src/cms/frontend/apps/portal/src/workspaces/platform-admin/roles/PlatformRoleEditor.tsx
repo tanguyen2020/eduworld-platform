@@ -13,7 +13,7 @@ import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { rejectedPermissions, SCOPE_KINDS, useCreateRole, usePermissionCatalog, useRole, useUpdateRole, type PermissionScopeKind, type Role, type RoleInput } from '../api/roles';
 import { LIMITS, PRINCIPAL_CACHE_TTL_SECONDS } from '../limits';
-import { applyFieldErrors, LimitedField, ReasonField } from '../ui';
+import { applyFieldErrors, LimitedField, RADIOGROUP, ReasonField } from '../ui';
 
 export type EditorTarget = { mode: 'create' } | { mode: 'edit'; roleId: string } | { mode: 'clone'; source: Role };
 
@@ -101,6 +101,7 @@ export function PlatformRoleEditor({ target, onClose }: { target: EditorTarget; 
           <LimitedField name="description" label={t('platform.roles.description')} limit={LIMITS.roleDescription} textarea />
           <Form.Item name="role_scope_kind" label={t('platform.roles.scopeKind')} rules={[{ required: true }]}>
             <Radio.Group
+              {...RADIOGROUP}
               disabled={target.mode !== 'create'}
               onChange={() => form.setFieldValue('permission_codes', [])}
               options={SCOPE_KINDS.map((x) => ({ value: x, label: t(`platform.scopeKind.${x}`) }))}

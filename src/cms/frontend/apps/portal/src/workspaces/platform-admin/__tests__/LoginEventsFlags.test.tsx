@@ -50,6 +50,8 @@ describe('Feature flag (F059-AC-20/21)', () => {
     for (const name of ['Thêm', 'Tạo', 'Xóa']) expect(screen.queryByRole('button', { name })).toBeNull();
     fireEvent.click(within(screen.getByText('menu.platform_admin.audit_logs').closest('tr')!).getByRole('button', { name: 'Sửa' })); // row may sit under the table's loading overlay (pointer-events: none) under CPU load
     let dialog = await screen.findByRole('dialog');
+    // aria-required of the state field sits on a radiogroup, not on a role-less div (axe aria-allowed-attr, F059 T053)
+    expect(dialog.querySelector('.ant-radio-group[aria-required]')).toHaveAttribute('role', 'radiogroup');
     expect(within(dialog).getByLabelText('Tắt')).toBeDisabled();
     await user.click(within(dialog).getByRole('button', { name: 'Hủy' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

@@ -35,6 +35,7 @@ describe('Nhà trường giao trong game (F141-AC-14)', () => {
     const { backend, user } = await open();
     const c = card();
     expect(within(c).getByRole('radio', { name: 'Tắt' })).toBeChecked();
+    expect(within(c).getByRole('radiogroup')).toBeInTheDocument(); // aria-required needs a role (axe aria-allowed-attr, F057 T046)
     expect(within(c).queryByRole('radio', { name: 'Theo mặc định platform' })).toBeNull(); // platform scope: no inherit
 
     await pickTenant(user, 'TH Demo A (th-demo-a)');

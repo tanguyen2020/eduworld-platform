@@ -66,7 +66,7 @@ export function ConfigListPage({ title, description, menu, extraTabs = [] }: { t
       : []),
     { key: 'status', title: t('gameOps.list.status'), render: (_, v) => <DomainTag kind="content_status" value={v.status} /> },
     ...(def.translatable ? [{ key: 'translation', title: t('gameOps.translations.column'), render: (_: unknown, v: GameConfigVersion) => <TranslationStatusBadge status={v.translation_status} /> }] : []),
-    { key: 'version', title: t('gameOps.list.version'), render: (_, v) => <span>{t('gameOps.common.v', { version: v.version })} {v.is_current ? <Tag color="green">{t('gameOps.versions.current')}</Tag> : null}</span> },
+    { key: 'version', title: t('gameOps.list.version'), render: (_, v) => <span>{t('gameOps.common.v', { version: v.version })} {v.is_current ? <Tag color="success">{t('gameOps.versions.current')}</Tag> : null}</span> },
     { key: 'author', title: t('gameOps.list.author'), render: (_, v) => (v.author_id ? <IdLabel kind="user" id={v.author_id} /> : '—') },
     { key: 'updated', title: t('gameOps.list.updatedAt'), render: (_, v) => formatIct(v.updated_at) },
   ];

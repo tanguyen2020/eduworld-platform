@@ -21,14 +21,15 @@ export interface DirectApi {
   ready(): boolean;
   /** X-Tenant-Id the page sent last (null in the platform scope). */
   tenant(): string | null;
-  call(method: string, path: string, init?: { body?: unknown; headers?: Record<string, string>; idempotent?: boolean; tenant?: string | null }): Promise<APIResponse>;
+  /** `internal`: through the internal gateway (`/admin/*`, `/game-admin/*`), the public one otherwise. */
+  call(method: string, path: string, init?: { body?: unknown; headers?: Record<string, string>; idempotent?: boolean; tenant?: string | null; internal?: boolean }): Promise<APIResponse>;
 }
 
 /** Starts capturing the bearer of `page` (call before the page sends its first API request, or reload it). */
 export function directApi(page: Page): DirectApi {
   let bearer: string | null = null;
   let tenant: string | null = null;
-  let apiBase: string | undefined;
+  let config: { apiBaseUrl: string; apiInternalBaseUrl: string } | undefined;
   const onRequest = (r: Request) => {
     if (!/\/api\/v1\//.test(r.url()) || /\/auth\/portal\//.test(r.url())) return;
     const h = r.headers();
@@ -46,8 +47,8 @@ export function directApi(page: Page): DirectApi {
       if (t) headers['x-tenant-id'] = t;
       if (init.idempotent) headers['idempotency-key'] = uuidv7();
       if (init.body !== undefined) headers['content-type'] ??= 'application/json';
-      apiBase ??= await page.evaluate(async () => ((await (await fetch('/config.json', { cache: 'no-store' })).json()) as { apiBaseUrl: string }).apiBaseUrl);
-      return page.request.fetch(`${apiBase}${path}`, { method, headers, data: init.body === undefined ? undefined : JSON.stringify(init.body), failOnStatusCode: false });
+      config ??= await page.evaluate(async () => (await (await fetch('/config.json', { cache: 'no-store' })).json()) as { apiBaseUrl: string; apiInternalBaseUrl: string });
+      return page.request.fetch(`${init.internal ? config.apiInternalBaseUrl : config.apiBaseUrl}${path}`, { method, headers, data: init.body === undefined ? undefined : JSON.stringify(init.body), failOnStatusCode: false });
     },
   };
 }

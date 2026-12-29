@@ -64,6 +64,9 @@ export function TenantCell({ tenantId, directory }: { tenantId?: string | null; 
 /** Tenant picker of workspace D dialogs (shared with the AssignToTenantsDialog of src/shared/assignments). */
 export { TenantSelect } from '../../shared/tenancy/TenantSelect';
 
+/** Props of a Radio.Group in a required Form.Item: it puts aria-required on the group's div, allowed only on a radiogroup (axe aria-allowed-attr). */
+export const RADIOGROUP = { role: 'radiogroup' } as const;
+
 /** ≥ md breakpoint: write tasks (assign, clone, tenant forms) need it; smaller screens are read only. */
 export function useLargeScreen(): boolean {
   const { token } = theme.useToken();

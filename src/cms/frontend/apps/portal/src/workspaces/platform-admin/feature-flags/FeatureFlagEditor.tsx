@@ -10,7 +10,7 @@ import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { usePutFeatureFlag, type FeatureFlag, type FeatureFlagState, type FeatureFlagWrite } from '../api/featureFlags';
 import { LIMITS } from '../limits';
-import { applyFieldErrors, LimitedField, ReasonField, TenantSelect } from '../ui';
+import { applyFieldErrors, LimitedField, RADIOGROUP, ReasonField, TenantSelect } from '../ui';
 
 interface FormValues {
   scope: FeatureFlagWrite['scope'];
@@ -76,7 +76,7 @@ export function FeatureFlagEditor({ flag, tenantId, onClose }: { flag: FeatureFl
           </Form.Item>
         ) : null}
         <Form.Item name="state" label={t('platform.featureFlags.state')} rules={[{ required: true }]}>
-          <Radio.Group options={states.map((x) => ({ value: x, label: t(`platform.featureFlags.stateKind.${x}`), disabled: x === 'disabled' && !flag.can_disable }))} />
+          <Radio.Group {...RADIOGROUP} options={states.map((x) => ({ value: x, label: t(`platform.featureFlags.stateKind.${x}`), disabled: x === 'disabled' && !flag.can_disable }))} />
         </Form.Item>
         {flag.can_disable ? null : <Alert type="info" showIcon message={t('platform.featureFlags.protectedHelp')} />}
         {flag.flag_kind === 'feature' ? <LimitedField name="description" label={t('platform.featureFlags.description')} limit={LIMITS.flagDescription} textarea /> : null}

@@ -122,16 +122,27 @@ func (q Org) ListCountries(ctx context.Context, in ListInput) (out Page[dto.Coun
 	return pageOf(q.Cursors, rows, limit, func(c dto.Country) (string, uuid.UUID) { return c.CountryCode, keyID(c.CountryCode) }), nil
 }
 
-// ListProvinces is listProvinces (any authenticated user), filtered by country and status: one keyset page by
-// (code, province_id) (API_DESIGN §5).
+// ListProvinces is listProvinces (any authenticated user), filtered by country and status (default active; inactive
+// and all need platform.catalog.write): one keyset page by (code, province_id) (API_DESIGN §5).
 func (q Org) ListProvinces(ctx context.Context, country, status string, in ListInput) (out Page[dto.Province], err error) {
 	ctx, done := observability.UseCase(ctx, "identity.query.ListProvinces")
 	defer func() { done(err) }()
-	if _, err = authenticated(ctx); err != nil {
+	p, err := authenticated(ctx)
+	if err != nil {
 		return out, err
 	}
-	if status != "" && status != "active" && status != "inactive" {
-		return out, problem.Invalid("status", problem.SubInvalid, "must be active or inactive")
+	switch status {
+	case "", "active":
+		status = "active"
+	case "inactive", "all": // former provinces: System Admin only (contract of listProvinces, F057-AC-12)
+		if err := authz.Require(ctx, p, authz.PermPlatformCatalogWrite, authz.Resource{}); err != nil {
+			return out, err
+		}
+		if status == "all" {
+			status = "" // no status filter in the read model
+		}
+	default:
+		return out, problem.Invalid("status", problem.SubInvalid, "must be active, inactive or all")
 	}
 	cur, err := q.cursor(in.Cursor)
 	if err != nil {

@@ -60,7 +60,7 @@ export function VersionsPanel({ item, editorPath }: { item: ItemRef; editorPath:
       title: t('gameOps.versions.version'),
       render: (_, v) => (
         <span>
-          {t('gameOps.common.v', { version: v.version })} {v.version === current || v.is_current ? <Tag color="green">{t('gameOps.versions.current')}</Tag> : null}
+          {t('gameOps.common.v', { version: v.version })} {v.version === current || v.is_current ? <Tag color="success">{t('gameOps.versions.current')}</Tag> : null}
         </span>
       ),
     },

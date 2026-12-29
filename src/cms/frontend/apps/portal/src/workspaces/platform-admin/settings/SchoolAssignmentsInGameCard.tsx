@@ -13,7 +13,7 @@ import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useFeatureFlags, usePutFeatureFlag, type FeatureFlagState } from '../api/featureFlags';
 import { LIMITS } from '../limits';
-import { applyFieldErrors, ReasonField, TenantSelect } from '../ui';
+import { applyFieldErrors, RADIOGROUP, ReasonField, TenantSelect } from '../ui';
 
 /** The flag key (CONFIG_DEFAULTS `learning.school_assignments_in_game`). */
 const SCHOOL_ASSIGNMENTS_FLAG = 'learning.school_assignments_in_game';
@@ -112,7 +112,7 @@ export function SchoolAssignmentsInGameCard({ canEdit }: { canEdit: boolean }) {
       </Form>
       <Form form={form} name="school_assignments_in_game" layout="vertical" disabled={!canEdit || !flag} onFinish={save}>
         <Form.Item name="state" label={t('platform.settings.schoolTasksState')} rules={[{ required: true }]}>
-          <Radio.Group options={states.map((s) => ({ value: s, label: stateLabel(s) }))} />
+          <Radio.Group {...RADIOGROUP} options={states.map((s) => ({ value: s, label: stateLabel(s) }))} />
         </Form.Item>
         <ReasonField limit={LIMITS.flagReason} />
         {put.error && !stale ? <ProblemMessage error={put.error} /> : null}

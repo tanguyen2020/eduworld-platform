@@ -267,7 +267,7 @@ func (h Roles) updated(ctx context.Context, r write.RoleRow, op string, added, r
 		Platform: r.TenantID == nil, Payload: payload}); err != nil {
 		return err
 	}
-	return h.Audit.Record(ctx, audit.Event{Action: "role." + op, TargetType: "role", TargetID: r.ID.String(), Result: audit.ResultSuccess,
+	return h.Audit.Record(ctx, audit.Event{Action: "role." + op, TargetType: "role", TargetID: r.ID.String(), Result: audit.ResultSuccess, Reason: reason,
 		Metadata: map[string]any{"code": r.Code, "permissions_added": nonNilList(added), "permissions_removed": nonNilList(removed), "reason": reason}})
 }
 

@@ -287,7 +287,7 @@ func (h UserRoles) changed(ctx context.Context, r write.UserRoleRow, op string, 
 	if err := h.Events.Publish(ctx, ev); err != nil {
 		return err
 	}
-	return h.Audit.Record(ctx, audit.Event{Action: "user_role." + op, TargetType: "user", TargetID: r.UserID.String(), Result: audit.ResultSuccess,
+	return h.Audit.Record(ctx, audit.Event{Action: "user_role." + op, TargetType: "user", TargetID: r.UserID.String(), Result: audit.ResultSuccess, Reason: reason,
 		Metadata: map[string]any{"role_code": r.RoleCode, "scope_type": r.ScopeType, "user_role_id": r.ID.String(), "reason": reason}})
 }
 

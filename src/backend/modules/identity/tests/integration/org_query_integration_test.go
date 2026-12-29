@@ -63,10 +63,12 @@ func TestOrgQueries(t *testing.T) {
 	if len(countries) != 4 || !sort.StringsAreSorted(countries) || len(dedupe(countries)) != 4 {
 		t.Fatalf("countries = %v", countries)
 	}
+	// Former provinces and status=all are for the System Admin (platform.catalog.write, F057-AC-12).
+	sysAdmin := authztest.Ctx(ctx, authztest.Platform("system_admin"))
 	var former []dto.Province
 	pin := query.ListInput{Limit: 20}
 	for i := 0; ; i++ {
-		pg, err := q.ListProvinces(anyUser, "VN", "inactive", pin)
+		pg, err := q.ListProvinces(sysAdmin, "VN", "inactive", pin)
 		if err != nil || len(pg.Items) > 20 || i > 5 {
 			t.Fatalf("former provinces page %d = %+v %v", i, pg.Page, err)
 		}
@@ -86,8 +88,17 @@ func TestOrgQueries(t *testing.T) {
 	if len(former) != 63 || len(dedupe(codes)) != 63 {
 		t.Fatalf("former provinces = %d unique=%d", len(former), len(dedupe(codes)))
 	}
-	if _, err := q.ListProvinces(anyUser, "VN", "inactive", query.ListInput{Cursor: "garbage"}); code(err) != problem.BadRequest {
+	if _, err := q.ListProvinces(sysAdmin, "VN", "inactive", query.ListInput{Cursor: "garbage"}); code(err) != problem.BadRequest {
 		t.Fatalf("garbage cursor: %v (want 400)", err)
+	}
+
+	if all, err := q.ListProvinces(sysAdmin, "VN", "all", query.ListInput{Limit: 100}); err != nil || len(all.Items) != 97 || all.Page.HasMore {
+		t.Fatalf("status=all: %d provinces %v (want 34 current + 63 former)", len(all.Items), err)
+	}
+	for _, st := range []string{"inactive", "all"} {
+		if _, err := q.ListProvinces(anyUser, "VN", st, query.ListInput{}); code(err) != problem.PermissionDenied {
+			t.Fatalf("tenant user, status=%s: %v (want 403)", st, err)
+		}
 	}
 
 	// AC-10/AC-17: tenant users see only their tenant; another tenant's school is 404.
