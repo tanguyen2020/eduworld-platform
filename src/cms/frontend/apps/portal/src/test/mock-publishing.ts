@@ -481,6 +481,11 @@ export class MockPublishing {
       const v = this.curriculumVersions.find((x) => x.curriculum_id === m![1] && x.version === Number(m![2]));
       return v ? json(200, v) : problem(404, 'NOT_FOUND');
     }
+    // as the server: listCmsTopics needs curriculum_version_id; listCmsObjectives a version, topic or textbook section
+    // (a subject alone → 422) — F054 Clarifications 2026-12-30
+    const q = new URLSearchParams(r.search);
+    if (p === '/cms/learning/topics' && !q.get('curriculum_version_id')) return problem(422, 'VALIDATION_FAILED');
+    if (p === '/cms/learning/objectives' && !['curriculum_version_id', 'topic_id', 'textbook_section_id'].some((k) => q.get(k))) return problem(422, 'VALIDATION_FAILED');
     if (p === '/cms/learning/topics') return json(200, { data: [{ topic_id: P(20), code: 'T1', name: 'Phép nhân', sort_order: 1 }], page: { has_more: false, limit: 200 } });
     if (p === '/cms/learning/objectives')
       return json(200, {

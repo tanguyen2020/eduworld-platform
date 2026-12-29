@@ -140,8 +140,9 @@ services:
       AWS_ACCESS_KEY_ID: ${EW_S3_ACCESS_KEY:-test}       # floci default account (local/CI only)
       AWS_SECRET_ACCESS_KEY: ${EW_S3_SECRET_KEY:-test}
       AWS_DEFAULT_REGION: us-east-1
-      # F053: browser origins that PUT presigned uploads to ew-media-quarantine and read ew-exports links through the
-      # published port (EW_S3_PUBLIC_ENDPOINT of core-api): exact origins, comma-separated, never "*".
+      # F053: browser origins that PUT presigned uploads (ew-media-quarantine, ew-chat-assets, ew-sis-imports) and read
+      # presigned links (ew-exports, chat previews) through the published port (EW_S3_PUBLIC_ENDPOINT): exact origins,
+      # comma-separated, never "*".
       EW_S3_CORS_ALLOWED_ORIGINS: ${EW_S3_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
     command:
       - |
@@ -164,9 +165,9 @@ services:
           $$S3 s3api put-bucket-policy --bucket "$$b" --policy \
             "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"CdnPublicRead\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::$$b/*\"}]}"
         done
-        # Bucket CORS of the presigned browser requests (F053, LOCAL_DEVELOPMENT §4): uploads and export downloads only.
+        # Bucket CORS of the presigned browser requests (F053, LOCAL_DEVELOPMENT §4): uploads, previews, export downloads.
         ORIGINS=$$(printf %s "$$EW_S3_CORS_ALLOWED_ORIGINS" | sed 's/[^,][^,]*/"&"/g')
-        for b in ew-media-quarantine ew-exports; do
+        for b in ew-media-quarantine ew-exports ew-chat-assets ew-sis-imports; do
           $$S3 s3api put-bucket-cors --bucket "$$b" --cors-configuration \
             "{\"CORSRules\":[{\"AllowedOrigins\":[$$ORIGINS],\"AllowedMethods\":[\"PUT\",\"GET\",\"HEAD\"],\"AllowedHeaders\":[\"*\"],\"ExposeHeaders\":[\"ETag\"],\"MaxAgeSeconds\":3000}]}"
         done

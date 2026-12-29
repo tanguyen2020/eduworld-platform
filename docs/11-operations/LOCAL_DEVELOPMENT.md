@@ -151,8 +151,8 @@ EW_HTTP_SHUTDOWN_TIMEOUT=20s                # srv.Shutdown (BACKEND_DESIGN §13)
 EW_WORKER_SHUTDOWN_TIMEOUT=60s              # chờ handler worker đang chạy
 # ---- Object storage / CDN / media (ADR-0043, ADR-0044) ----
 EW_S3_ENDPOINT=http://localhost:4566        # floci chỉ local/CI; staging/prod: endpoint S3 managed hoặc Garage/SeaweedFS (ADR-0075)
-EW_S3_PUBLIC_ENDPOINT=                     # host ký URL presign PUT/GET cho trình duyệt (module learning, F053); rỗng = EW_S3_ENDPOINT; compose: http://localhost:4566 (backend trong container gọi S3 qua http://floci:4566)
-EW_S3_CORS_ALLOWED_ORIGINS=http://localhost:5173   # chỉ compose (s3-init): origin được CORS bucket ew-media-quarantine/ew-exports, phân tách bằng dấu phẩy, không "*"
+EW_S3_PUBLIC_ENDPOINT=                     # host ký URL presign PUT/GET cho trình duyệt (module learning, game, chat, identity — F053; staging/prod bắt buộc, DEPLOYMENT §9b); rỗng = EW_S3_ENDPOINT; compose: http://localhost:4566 (backend trong container gọi S3 qua http://floci:4566)
+EW_S3_CORS_ALLOWED_ORIGINS=http://localhost:5173   # chỉ compose (s3-init): origin được CORS bucket ew-media-quarantine/ew-exports/ew-chat-assets/ew-sis-imports, phân tách bằng dấu phẩy, không "*"
 EW_S3_REGION=us-east-1                     # floci chấp nhận region bất kỳ; dùng giá trị chuẩn để SDK ký đúng
 EW_S3_FORCE_PATH_STYLE=true               # bắt buộc với floci; staging/prod theo backend được chọn
 EW_S3_ACCESS_KEY=test                     # chỉ local/CI: floci (ENFORCE_AUTH=true) chỉ nhận tài khoản mặc định test/test; staging/prod lấy từ Docker secrets (ADR-0075)

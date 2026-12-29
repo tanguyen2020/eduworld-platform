@@ -14,7 +14,7 @@ import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { DocMetaFields } from '../builders/DocMetaFields';
 import { DocumentEditorPage, type BuilderArgs } from '../builders/DocumentEditorPage';
 import { usePoolStats, type BlueprintAuthoring, type DocAuthoring } from '../builders/useDocument';
-import { useObjectives } from '../curriculum/useCurriculum';
+import { oneGrade, useCurrentObjectives } from '../curriculum/useCurriculum';
 import { EfficacyInstrumentField } from '../questions/EfficacyInstrumentField';
 import { stemOf, type PreviewSession } from '../preview/usePreview';
 import { cellPools } from './matrixModel';
@@ -63,7 +63,8 @@ function BlueprintBody({ state, onChange, readOnly, errors, server, id }: Builde
   const { t } = useTranslation();
   const [highlight, setHighlight] = useState(false);
   const pool = usePoolStats('assessment_blueprint', id, server?.version);
-  const los = useObjectives(state.topic_ids.length === 1 ? { topic_id: state.topic_ids[0] } : { subject_id: state.subject_id }, !!state.subject_id);
+  // one topic → its LOs, else the LOs of the current version of subject × grade (F054 Clarifications 2026-12-30)
+  const los = useCurrentObjectives(state.subject_id, oneGrade(state.grade_levels), state.topic_ids.length === 1 ? state.topic_ids[0] : undefined);
   const loOptions = (los.data?.data ?? []).map((o) => ({ value: o.objective_id, label: `${o.code} — ${o.description}` }));
   const labels = new Map(loOptions.map((o) => [o.value, o.label]));
   return (

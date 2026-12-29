@@ -37,8 +37,9 @@ type GameAdmin struct {
 	RenderMaxAttempts int
 	RenderBackoff     time.Duration
 	// S3 is the object storage of game media (EW_S3_*); empty endpoint = presign answers 503 and the pipeline is idle.
-	S3Endpoint, S3Region, S3AccessKey, S3SecretKey string
-	S3Timeout                                      time.Duration
+	// S3PublicEndpoint (EW_S3_PUBLIC_ENDPOINT) signs the presigned URLs handed to browsers; empty = S3Endpoint.
+	S3Endpoint, S3PublicEndpoint, S3Region, S3AccessKey, S3SecretKey string
+	S3Timeout                                                        time.Duration
 	// CDNBase is EW_CDN_BASE_URL (CDN URLs of ready media and renders; empty = no URL).
 	CDNBase string
 	// ReportLinkTTL is report_link_ttl (EW_GAME_REPORT_LINK_TTL_MINUTES): validity of a translation file download link.
@@ -69,7 +70,7 @@ func GameAdminFrom(c *config.Config) (GameAdmin, error) {
 		ScheduleBatch:       GameAdminJobBatch},
 		RenderMaxAttempts: c.Int("EW_GAME_RENDER_MAX_ATTEMPTS", DefaultRenderMaxAttempts),
 		RenderBackoff:     time.Duration(c.Int("EW_GAME_RENDER_BACKOFF_SECONDS", DefaultRenderBackoffSeconds)) * time.Second,
-		S3Endpoint:        c.StringOr("EW_S3_ENDPOINT", ""), S3Region: c.StringOr("EW_S3_REGION", ""),
+		S3Endpoint:        c.StringOr("EW_S3_ENDPOINT", ""), S3PublicEndpoint: c.StringOr("EW_S3_PUBLIC_ENDPOINT", ""), S3Region: c.StringOr("EW_S3_REGION", ""),
 		S3AccessKey: c.StringOr("EW_S3_ACCESS_KEY", ""), S3SecretKey: c.StringOr("EW_S3_SECRET_KEY", ""),
 		S3Timeout:     c.Duration("EW_S3_TIMEOUT", 0),
 		ReportLinkTTL: time.Duration(c.Int("EW_GAME_REPORT_LINK_TTL_MINUTES", DefaultReportLinkTTLMinutes)) * time.Minute, CDNBase: strings.TrimRight(c.StringOr("EW_CDN_BASE_URL", ""), "/")}

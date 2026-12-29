@@ -10,7 +10,7 @@ import { useCursorPages } from '../../../shared/api/useCursorPages';
 import { usePortalRuntime } from '../../../app/runtime';
 import { useSession } from '../../../session/SessionProvider';
 import type { PoolStats } from '../builders/useDocument';
-import { useObjectives, useTopics } from '../curriculum/useCurriculum';
+import { oneGrade, useCurrentObjectives, useCurrentTopics } from '../curriculum/useCurriculum';
 import type { QuestionAuthoring } from '../questions/useQuestion';
 import { LIMITS } from '../shared/config';
 import { SET_LIMITS, type QuestionSetState, type SelectionRule, type SetKind } from './questionSetModel';
@@ -67,8 +67,10 @@ export function QuestionPicker({ open, onPick, onClose }: { open: boolean; onPic
 function RuleCard({ rule, index, state, onChange, onRemove, readOnly, pool }: { rule: SelectionRule; index: number; state: QuestionSetState; onChange: (r: SelectionRule) => void; onRemove: () => void; readOnly: boolean; pool?: PoolStats['rules'][number] }) {
   const { t } = useTranslation();
   const subject = rule.filters.subject_id ?? state.subject_id;
-  const topics = useTopics({ subject_id: subject }, !!subject);
-  const objectives = useObjectives({ subject_id: subject }, !!subject);
+  // the rule's grades, else the set's; one grade → that grade, else the subject only (T066, F054 Clarifications 2026-12-30)
+  const grade = oneGrade(rule.filters.grade_levels ?? state.grade_levels);
+  const topics = useCurrentTopics(subject, grade).topics;
+  const objectives = useCurrentObjectives(subject, grade);
   const f = rule.filters;
   const set = (patch: Partial<SelectionRule['filters']>) => onChange({ ...rule, filters: { ...f, ...patch } });
   return (

@@ -7,7 +7,7 @@ import { DeleteOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Checkbox, Flex, Form, Input, InputNumber, List, Segmented, Switch, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { topicPickerHelp, useCurrentTopics, useObjectives } from '../../curriculum/useCurriculum';
+import { oneGrade, topicPickerHelp, useCurrentObjectives, useCurrentTopics } from '../../curriculum/useCurriculum';
 import { QuestionPicker } from '../../question-sets/SelectionRuleEditor';
 import { allowedTypesOf, COMPLETION_MODES, FEEDBACK_TIMINGS, type ActivityType, type Config } from '../activityModel';
 import type { ActivityEditorProps } from '../editorRegistry';
@@ -39,10 +39,11 @@ export function QuestionActivityEditor({ config, onChange, readOnly, errors, typ
   const [picking, setPicking] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   // F053 T066: topics of the current curriculum version of subject × khối (one grade → that grade, else the subject)
-  const currentTopics = useCurrentTopics(subjectId, gradeLevels.length === 1 ? gradeLevels[0] : undefined, source.kind === 'selection');
+  const currentTopics = useCurrentTopics(subjectId, oneGrade(gradeLevels), source.kind === 'selection');
   const topics = currentTopics.topics;
   const topicHelp = topicPickerHelp(t, currentTopics, i18n.language);
-  const objectives = useObjectives({ subject_id: subjectId }, !!subjectId && source.kind === 'selection');
+  // LOs of the same current version (listCmsObjectives refuses a subject alone — F054 Clarifications 2026-12-30)
+  const objectives = useCurrentObjectives(subjectId, oneGrade(gradeLevels), undefined, source.kind === 'selection');
   const setContent = (patch: Record<string, unknown>) => onChange({ ...config, content: { ...content, ...patch } });
   const setSource = (s: QuestionSource) => setContent({ question_source: s });
   const err = (p: string) => errors[p] ?? errors[`${p}/`];

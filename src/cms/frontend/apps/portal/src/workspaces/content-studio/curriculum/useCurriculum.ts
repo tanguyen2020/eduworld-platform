@@ -61,12 +61,15 @@ export function pickCurrentVersion(curricula: readonly Curriculum[], versions: r
   return matches.find((m) => m.curriculum.owner_scope === 'tenant') ?? matches[0];
 }
 
+/** The one grade of a list (a picker or filter with exactly one grade), else undefined (match the subject only, T066). */
+export const oneGrade = (grades: readonly number[] | undefined): number | undefined => (grades?.length === 1 ? grades[0] : undefined);
+
 /**
- * Topics of the current curriculum version for subject × grade (F053 T066): listCmsCurricula, then
- * getCurriculumVersion of each current version (its subject_grades), then listCmsTopics with the inferred
- * curriculum_version_id (required by the contract). `none` = settled without a current version: the picker explains it.
+ * Current curriculum version for subject × grade (F053 T066): listCmsCurricula, then getCurriculumVersion of each
+ * current version (its subject_grades), then pickCurrentVersion. `grade` undefined (several or no grade) matches the
+ * subject only. `none` = settled without a current version.
  */
-export function useCurrentTopics(subjectId: string | undefined, grade: number | undefined, enabled = true) {
+export function useCurrentVersion(subjectId: string | undefined, grade: number | undefined, enabled = true) {
   const { api } = usePortalRuntime();
   const { scopeKey } = useSession();
   const on = enabled && !!subjectId;
@@ -83,9 +86,34 @@ export function useCurrentTopics(subjectId: string | undefined, grade: number | 
   const loaded = versions.flatMap((q) => (q.data ? [q.data] : []));
   const settled = curricula.isFetched && versions.every((q) => q.isFetched || q.isError);
   const pick = on ? pickCurrentVersion(current, loaded, subjectId!, grade) : undefined;
+  return { pick, settled: !on || settled, none: on && settled && !pick };
+}
+
+/**
+ * Topics of the current curriculum version for subject × grade (F053 T066): listCmsTopics with the inferred
+ * curriculum_version_id (required by the contract). `none` = settled without a current version: the picker explains it.
+ */
+export function useCurrentTopics(subjectId: string | undefined, grade: number | undefined, enabled = true) {
+  const on = enabled && !!subjectId;
+  const { pick, settled, none } = useCurrentVersion(subjectId, grade, on);
   const vid = pick?.version.curriculum_version_id;
   const topics = useTopics({ curriculum_version_id: vid, subject_id: subjectId, ...(grade ? { grade_level: grade } : {}) }, on && !!vid);
-  return { topics, pick, none: on && settled && !pick, loading: on && (!settled || topics.isFetching) };
+  return { topics, pick, none, loading: on && (!settled || topics.isFetching) };
+}
+
+/**
+ * LOs for a picker or filter (F053 Clarifications 2026-12-10, F054 Clarifications 2026-12-30): one topic → its LOs;
+ * otherwise the LOs of the current curriculum version for subject × grade (same rule as the topics, T066).
+ * listCmsObjectives needs curriculum_version_id, topic_id or textbook_section_id — the server answers 422 to a subject
+ * alone — so nothing is requested without a topic or a current version.
+ */
+export function useCurrentObjectives(subjectId: string | undefined, grade: number | undefined, topicId?: string, enabled = true) {
+  const { pick } = useCurrentVersion(subjectId, grade, enabled && !topicId);
+  const vid = pick?.version.curriculum_version_id;
+  return useObjectives(
+    topicId ? { topic_id: topicId } : { curriculum_version_id: vid, subject_id: subjectId, ...(grade ? { grade_level: grade } : {}) },
+    enabled && (topicId ? true : !!subjectId && !!vid),
+  );
 }
 
 /** Help line of a topic picker (T066): the curriculum version the topics come from, or why there are none. */
@@ -124,13 +152,14 @@ export function useTopics(filters: { curriculum_version_id?: string; subject_id?
   });
 }
 
+/** listCmsObjectives: requested only with curriculum_version_id or topic_id (a subject alone → 422 from the server). */
 export function useObjectives(filters: { curriculum_version_id?: string; topic_id?: string; subject_id?: string; grade_level?: number }, enabled = true) {
   const { api } = usePortalRuntime();
   const { scopeKey } = useSession();
   return useQuery({
     queryKey: key(scopeKey, 'objectives', filters),
     queryFn: () => fetchAllAsPage<LearningObjective>((page) => api.call(api.client.GET('/cms/learning/objectives', { params: { query: { ...filters, ...page } } }))),
-    enabled: enabled && !!(filters.curriculum_version_id || filters.topic_id || filters.subject_id),
+    enabled: enabled && !!(filters.curriculum_version_id || filters.topic_id),
   });
 }
 

@@ -349,7 +349,7 @@ func Register(r *module.Registry) (*Module, error) {
 		Audit: write.Auditor{R: core.Recorder}, Metrics: observability.GameAdminMetrics{}, RenderBackoff: adminCfg.RenderBackoff,
 		RenderMaxAttempts: adminCfg.RenderMaxAttempts, Batch: gameconfig.GameAdminJobBatch, Queue: render.LazyQueue{Get: r.JetStream}}
 	if adminCfg.S3Endpoint != "" && adminCfg.S3AccessKey != "" {
-		s3, err := storage.New(storage.Config{Endpoint: adminCfg.S3Endpoint, Region: adminCfg.S3Region, AccessKey: adminCfg.S3AccessKey,
+		s3, err := storage.New(storage.Config{Endpoint: adminCfg.S3Endpoint, PublicEndpoint: adminCfg.S3PublicEndpoint, Region: adminCfg.S3Region, AccessKey: adminCfg.S3AccessKey,
 			SecretKey: adminCfg.S3SecretKey, Timeout: adminCfg.S3Timeout}, nil)
 		if err != nil {
 			return nil, fmt.Errorf("game: %w", err)

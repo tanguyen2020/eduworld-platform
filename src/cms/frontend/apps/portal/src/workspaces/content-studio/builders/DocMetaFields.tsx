@@ -7,7 +7,7 @@
 import { BilingualField, toLangMap } from '@eduworld/ops-ui/content';
 import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { topicPickerHelp, useCurrentTopics, useObjectives, useSubjects } from '../curriculum/useCurriculum';
+import { oneGrade, topicPickerHelp, useCurrentObjectives, useCurrentTopics, useSubjects } from '../curriculum/useCurriculum';
 import { curriculumPinIssues, objectiveVersions, pinnedVersion } from './curriculumPin';
 import { LIMITS } from '../shared/config';
 import { SearchSelect } from '@eduworld/ops-ui';
@@ -33,18 +33,12 @@ const F = { subject: 'subject_id', grades: 'grade_levels', topics: 'topic_ids', 
 export function DocMetaFields<T extends DocMeta>({ value, onChange, readOnly, languageLocked, singleGrade = false, singleTopic = false, pinVersion = false, errors = {} }: { value: T; onChange: (v: T) => void; readOnly: boolean; languageLocked: boolean; singleGrade?: boolean; singleTopic?: boolean; /** The document pins one curriculum version (lesson): LOs of several versions are an error. */ pinVersion?: boolean; errors?: Readonly<Record<string, string>> }) {
   const { t, i18n } = useTranslation();
   const subjects = useSubjects();
-  const grade = value.grade_levels.length === 1 ? value.grade_levels[0] : undefined;
+  const grade = oneGrade(value.grade_levels);
   const current = useCurrentTopics(value.subject_id, grade);
   const topics = current.topics;
   const topicHelp = topicPickerHelp(t, current, i18n.language);
-  // listCmsObjectives needs curriculum_version_id, topic_id or textbook_section_id (the server answers 422 to a subject
-  // alone): one topic → its LOs; otherwise the LOs of the current version of subject × grade (T066), none without one
-  const currentVersion = current.pick?.version.curriculum_version_id;
-  const oneTopic = value.topic_ids.length === 1;
-  const objectives = useObjectives(
-    oneTopic ? { topic_id: value.topic_ids[0] } : { curriculum_version_id: currentVersion, subject_id: value.subject_id, grade_level: grade },
-    !!value.subject_id && (oneTopic || !!currentVersion),
-  );
+  // one topic → its LOs; otherwise the LOs of the current version of subject × grade (shared rule, useCurrentObjectives)
+  const objectives = useCurrentObjectives(value.subject_id, grade, value.topic_ids.length === 1 ? value.topic_ids[0] : undefined);
   const label = (n: { vi?: string; en?: string }) => (i18n.language.startsWith('en') ? (n.en ?? n.vi) : (n.vi ?? n.en)) ?? '';
   const set = (patch: Partial<DocMeta>) => onChange({ ...value, ...patch });
   const err = (f: string) => ({ validateStatus: errors[f] || errors[`/${f}`] ? ('error' as const) : undefined, help: errors[f] ?? errors[`/${f}`] });

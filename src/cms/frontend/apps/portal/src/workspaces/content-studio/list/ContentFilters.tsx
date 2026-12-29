@@ -5,7 +5,7 @@
 import { Flex, Input } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useObjectives, useSubjects, useTopics } from '../curriculum/useCurriculum';
+import { useCurrentObjectives, useCurrentTopics, useSubjects } from '../curriculum/useCurriculum';
 import { LIMITS } from '../shared/config';
 import { CONTENT_STATUSES } from '../shared/contentTypes';
 import { CONTENT_LANGUAGES, TRANSLATION_STATUSES, type ContentLanguage, type TranslationStatus } from '../shared/fieldSchemas';
@@ -19,8 +19,10 @@ export function ContentFilters({ type, value, onChange, platform }: { type: List
   const { t, i18n } = useTranslation();
   const [q, setQ] = useState(value.q ?? '');
   const subjects = useSubjects();
-  const topics = useTopics({ subject_id: value.subject_id, ...(value.grade_level ? { grade_level: value.grade_level } : {}) }, !!value.subject_id);
-  const objectives = useObjectives(value.topic_id ? { topic_id: value.topic_id } : { subject_id: value.subject_id }, !!value.subject_id);
+  // topics and LOs of the current curriculum version for subject × grade (T066; no grade → the subject only): the
+  // contract needs a version (topics) or a version/topic (LOs) — F054 Clarifications 2026-12-30
+  const topics = useCurrentTopics(value.subject_id, value.grade_level).topics;
+  const objectives = useCurrentObjectives(value.subject_id, value.grade_level, value.topic_id);
   const label = (n: { vi?: string; en?: string }) => (i18n.language.startsWith('en') ? (n.en ?? n.vi) : (n.vi ?? n.en)) ?? '';
   const set = (patch: Partial<ContentFiltersValue>) => onChange({ ...value, ...patch });
   const sel = { allowClear: true, style: { minWidth: 160 } } as const;
@@ -28,7 +30,7 @@ export function ContentFilters({ type, value, onChange, platform }: { type: List
     <Flex gap="small" wrap align="center" data-testid="content-filters">
       <Input.Search aria-label={t('content_studio.list.search')} placeholder={t('content_studio.list.search')} maxLength={LIMITS.search} value={q} onChange={(e) => setQ(e.target.value)} onSearch={(v) => set({ q: v.trim() || undefined })} allowClear style={{ maxWidth: 320 }} />
       <SearchSelect {...sel} aria-label={t('content_studio.question.subject')} placeholder={t('content_studio.question.subject')} value={value.subject_id} options={(subjects.data?.data ?? []).map((s) => ({ value: s.subject_id, label: label(s.name) }))} onChange={(v?: string) => set({ subject_id: v, topic_id: undefined, objective_id: undefined })} />
-      <SearchSelect {...sel} aria-label={t('content_studio.list.grade')} placeholder={t('content_studio.list.grade')} value={value.grade_level} options={GRADES.map((g) => ({ value: g, label: t('content_studio.curriculum.grade', { grade: g }) }))} onChange={(v?: number) => set({ grade_level: v })} />
+      <SearchSelect {...sel} aria-label={t('content_studio.list.grade')} placeholder={t('content_studio.list.grade')} value={value.grade_level} options={GRADES.map((g) => ({ value: g, label: t('content_studio.curriculum.grade', { grade: g }) }))} onChange={(v?: number) => set({ grade_level: v, topic_id: undefined, objective_id: undefined })} />
       <SearchSelect {...sel} aria-label={t('content_studio.question.topic')} placeholder={t('content_studio.question.topic')} value={value.topic_id} options={(topics.data?.data ?? []).map((x) => ({ value: x.topic_id, label: `${x.code ?? ''} ${x.name}`.trim() }))} onChange={(v?: string) => set({ topic_id: v, objective_id: undefined })} />
       <SearchSelect {...sel} aria-label={t('content_studio.list.objective')} placeholder={t('content_studio.list.objective')} value={value.objective_id} options={(objectives.data?.data ?? []).map((o) => ({ value: o.objective_id, label: o.code }))} onChange={(v?: string) => set({ objective_id: v })} />
       <SearchSelect {...sel} aria-label={t('content_studio.release.col.status')} placeholder={t('content_studio.release.col.status')} value={value.status} options={CONTENT_STATUSES.map((s) => ({ value: s, label: t(`content_studio.status.${s}`) }))} onChange={(v?: string) => set({ status: v })} />

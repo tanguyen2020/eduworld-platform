@@ -28,20 +28,24 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 )
 
-// Config of the adapter (EW_S3_ENDPOINT, EW_S3_REGION, EW_S3_ACCESS_KEY, EW_S3_SECRET_KEY, bucket name).
+// Config of the adapter (EW_S3_ENDPOINT, EW_S3_PUBLIC_ENDPOINT, EW_S3_REGION, EW_S3_ACCESS_KEY, EW_S3_SECRET_KEY, bucket name).
 type Config struct {
-	Endpoint  string // e.g. http://floci:4566
-	Region    string
-	AccessKey string
-	SecretKey string
-	Bucket    string // ew-sis-imports
-	Timeout   time.Duration
+	Endpoint string // e.g. http://floci:4566 — every call of the backend
+	// PublicEndpoint is the origin a browser reaches the same storage on, used only to sign the presigned URLs handed to
+	// clients; empty = Endpoint. Internal traffic always goes to Endpoint (F053 Clarifications 2026-12-10, DEPLOYMENT).
+	PublicEndpoint string
+	Region         string
+	AccessKey      string
+	SecretKey      string
+	Bucket         string // ew-sis-imports
+	Timeout        time.Duration
 }
 
 // S3 implements port.ObjectStorage.
 type S3 struct {
 	cfg   Config
 	base  *url.URL
+	pub   *url.URL // origin of the presigned URLs (PublicEndpoint, else base)
 	http  *http.Client
 	exec  failsafe.Executor[result]
 	clock func() time.Time
@@ -60,6 +64,14 @@ func New(cfg Config, client *http.Client) (*S3, error) {
 	if err != nil || u.Host == "" || cfg.Bucket == "" || cfg.AccessKey == "" || cfg.SecretKey == "" {
 		return nil, fmt.Errorf("s3: endpoint, bucket and credentials are required")
 	}
+	pub := u
+	if strings.TrimSpace(cfg.PublicEndpoint) != "" {
+		p, err := url.Parse(strings.TrimRight(strings.TrimSpace(cfg.PublicEndpoint), "/"))
+		if err != nil || p.Host == "" || (p.Scheme != "http" && p.Scheme != "https") || p.Path != u.Path {
+			return nil, fmt.Errorf("s3: public endpoint must be an http(s) origin with the path of the endpoint")
+		}
+		pub = p
+	}
 	if cfg.Region == "" {
 		cfg.Region = "us-east-1"
 	}
@@ -74,7 +86,7 @@ func New(cfg Config, client *http.Client) (*S3, error) {
 		WithDelay(30 * time.Second).Build()
 	rp := observability.ObserveRetry(retrypolicy.NewBuilder[result](), "identity", observability.IntegrationS3).HandleIf(transient).WithMaxRetries(2).
 		WithBackoff(100*time.Millisecond, time.Second).ReturnLastFailure().Build()
-	return &S3{cfg: cfg, base: u, http: client, exec: failsafe.With[result](rp, cb), clock: time.Now}, nil
+	return &S3{cfg: cfg, base: u, pub: pub, http: client, exec: failsafe.With[result](rp, cb), clock: time.Now}, nil
 }
 
 func (s *S3) objectURI(key string) string {
@@ -84,8 +96,8 @@ func (s *S3) objectURI(key string) string {
 // PresignPut signs a PUT whose Content-Length must equal size (the size limit is enforced by the signature).
 func (s *S3) PresignPut(_ context.Context, key string, size int64, ttl time.Duration) (string, error) {
 	uri := s.objectURI(key)
-	q := presign(s.cfg, http.MethodPut, s.base.Host, uri, map[string]string{"content-length": strconv.FormatInt(size, 10)}, s.clock().UTC(), ttl)
-	return s.base.Scheme + "://" + s.base.Host + uri + "?" + q, nil
+	q := presign(s.cfg, http.MethodPut, s.pub.Host, uri, map[string]string{"content-length": strconv.FormatInt(size, 10)}, s.clock().UTC(), ttl)
+	return s.pub.Scheme + "://" + s.pub.Host + uri + "?" + q, nil
 }
 
 // Head returns the object size.

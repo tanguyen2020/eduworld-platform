@@ -248,7 +248,7 @@ func build(r *module.Registry, m *Module, in Imports) error {
 	if err := cfg.Require("EW_S3_ENDPOINT", "EW_S3_ACCESS_KEY", "EW_S3_SECRET_KEY"); err != nil {
 		return err
 	}
-	objects, err := storage.New(storage.Config{Endpoint: cfg.String("EW_S3_ENDPOINT"), Region: cfg.String("EW_S3_REGION"),
+	objects, err := storage.New(storage.Config{Endpoint: cfg.String("EW_S3_ENDPOINT"), PublicEndpoint: cfg.String("EW_S3_PUBLIC_ENDPOINT"), Region: cfg.String("EW_S3_REGION"),
 		AccessKey: cfg.String("EW_S3_ACCESS_KEY"), SecretKey: cfg.String("EW_S3_SECRET_KEY"), Bucket: cfg.StringOr("EW_SIS_IMPORT_BUCKET", "ew-sis-imports"),
 		Timeout: cfg.Duration("EW_S3_TIMEOUT", 0)}, nil)
 	if err != nil {

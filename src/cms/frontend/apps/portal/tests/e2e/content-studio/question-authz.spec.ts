@@ -24,6 +24,7 @@ test.describe('@F053 question editor: authorization and tenant isolation (real s
   let admin: Session;
   let adminApi: DirectApi;
   let questionId: string | undefined;
+  const createdIds: string[] = []; // every question of the run (--repeat-each creates one per repetition)
   let tenantA: string | undefined;
 
   test.beforeAll(async ({ browser }) => {
@@ -32,11 +33,11 @@ test.describe('@F053 question editor: authorization and tenant isolation (real s
     adminApi = directApi(admin.page);
   });
   test.afterAll(async () => {
-    if (questionId && tenantA && adminApi?.ready()) {
-      const got = await adminApi.call('GET', `/cms/learning/questions/${questionId}`, { tenant: tenantA });
+    for (const id of tenantA && adminApi?.ready() ? createdIds : []) {
+      const got = await adminApi.call('GET', `/cms/learning/questions/${id}`, { tenant: tenantA });
       const etag = got.headers()['etag'];
-      const del = await adminApi.call('DELETE', `/cms/learning/questions/${questionId}`, { tenant: tenantA, headers: etag ? { 'if-match': etag } : {} });
-      test.info().annotations.push({ type: 'cleanup', description: `soft-delete ${questionId}: ${del.status()}` });
+      const del = await adminApi.call('DELETE', `/cms/learning/questions/${id}`, { tenant: tenantA, headers: etag ? { 'if-match': etag } : {} });
+      test.info().annotations.push({ type: 'cleanup', description: `soft-delete ${id}: ${del.status()}` });
     }
     await admin?.close();
   });
@@ -72,6 +73,7 @@ test.describe('@F053 question editor: authorization and tenant isolation (real s
     expect(body.tenant_id).toBe(tenantA);
     questionId = ((await res.json()) as { content_id: string }).content_id;
     expect(questionId).toBeTruthy();
+    createdIds.push(questionId!);
   });
 
   test('AC-13: ad.truong.b (another tenant) gets "Không tìm thấy"; the server answers 404', async ({ browser }) => {

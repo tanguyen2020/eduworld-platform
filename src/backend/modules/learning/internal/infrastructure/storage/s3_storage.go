@@ -33,7 +33,7 @@ import (
 type Config struct {
 	Endpoint string // e.g. http://floci:4566 — every call of the backend
 	// PublicEndpoint is the origin a browser reaches the same storage on, used only to sign the presigned URLs handed to
-	// clients (upload PUT, export GET); empty = Endpoint (staging/production presign a public endpoint already). Local
+	// clients (upload PUT, export GET); empty = Endpoint (staging/production must set it, DEPLOYMENT §9b). Local
 	// compose: the host port of floci, since its service name does not resolve on the host (F053 Clarifications
 	// 2026-12-10). Internal traffic always goes to Endpoint.
 	PublicEndpoint string

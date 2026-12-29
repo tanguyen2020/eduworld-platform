@@ -300,7 +300,7 @@ func Register(r *module.Registry) (*Module, error) {
 		// without it presign and the file checks answer 503 (nothing is published unchecked).
 		var objects port.AssetStorage
 		if r.Config().String("EW_S3_ENDPOINT") != "" && r.Config().String("EW_S3_ACCESS_KEY") != "" {
-			s3, err := storage.New(storage.Config{Endpoint: r.Config().String("EW_S3_ENDPOINT"), Region: r.Config().String("EW_S3_REGION"),
+			s3, err := storage.New(storage.Config{Endpoint: r.Config().String("EW_S3_ENDPOINT"), PublicEndpoint: r.Config().String("EW_S3_PUBLIC_ENDPOINT"), Region: r.Config().String("EW_S3_REGION"),
 				AccessKey: r.Config().String("EW_S3_ACCESS_KEY"), SecretKey: r.Config().String("EW_S3_SECRET_KEY"), Bucket: assetsCfg.Bucket,
 				Timeout: r.Config().Duration("EW_S3_TIMEOUT", 0)}, nil)
 			if err != nil {
