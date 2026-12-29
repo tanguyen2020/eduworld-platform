@@ -52,3 +52,7 @@ pnpm --filter portal exec playwright test tests/e2e/game-ops/chat-assets tests/e
 
 - Kịch bản 1–20 được phủ bằng test tự động (bảng AC → test trong [tasks.md](tasks.md)); chạy tay trên stack compose (`make up` + portal) chưa làm — máy triển khai không dựng stack đầy đủ (giống F079, T037 còn mở).
 - Lệnh đã chạy: `go test` unit module game/chat/identity, `go test -tags integration` (testcontainers) các test F082 và toàn bộ suite của module game/chat, Vitest các file `game-ops/__tests__` và ops-ui mới; số liệu trong báo cáo hoàn thành của CODE_PLAN.
+
+### Bằng chứng E2E Playwright với stack local thật (2026-12-30)
+
+- `game-ops/translations/access.spec.ts` (AC-18): 3/3 pass (không có bước MFA — ADR-0094); `game-ops/visual.spec.ts` (T036): 10/10 pass, baseline `f082-*`.

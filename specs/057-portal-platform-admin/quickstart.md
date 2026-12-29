@@ -98,3 +98,13 @@ Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree
 | `platform/a11y-visual.spec.ts` | TC-UI-004, TC-UI-006 (10 màn × sáng/tối) | 20/20 pass (tab "Tỉnh/thành" trên core-api `c19cf8a8`) |
 
 Lỗi sản phẩm sửa trong lượt này: `listProvinces` từ chối `status=all` (422, tab "Tỉnh/thành" của AC-12 không mở được) và cho người dùng tenant đọc tỉnh `inactive`; nhóm chọn bắt buộc thiếu `role="radiogroup"` (axe). Baseline: `__screenshots__/win32/f057-*.png` (20 ảnh).
+
+### Bằng chứng thao tác ghi trên stack local thật (2026-12-30, T048)
+
+Spec `platform/tenant-data-writes.spec.ts`; chỉ dùng câu hỏi do test tạo, cấu hình đổi xong được trả lại giá trị cũ và kiểm lại.
+
+| Kịch bản | Tiêu chí | Kết quả |
+|---|---|---|
+| Khôi phục câu hỏi từ thùng rác có lý do | AC-09 | pass |
+| Từ chối giá trị sai; đổi giờ giới nghiêm có lý do rồi trả lại | AC-16, AC-23 | pass |
+| Clone câu hỏi TH Demo A → PGD Demo | AC-07, AC-08 | chưa pass: job chạy xong nhưng trạng thái hiện "Thành công một phần". Đã sửa `owner_gateway.go` (contract `completed`), test contract và integration `Clone` pass; chạy lại sau khi dựng lại stack |

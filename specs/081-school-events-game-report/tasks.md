@@ -40,7 +40,7 @@
 
 - [x] T012 [P] [US2] Unit test F081-AC-06, F081-AC-07: cột/lọc, chế độ System Admin (`tenant_ids`, cột Tenant, `TenantTargetField`), `If-Match`, `412`/`409` → tải lại, ẩn Sửa theo trạng thái — file: `src/cms/frontend/apps/portal/tests/unit/school-lms/school-events/SchoolEventListPage.test.tsx`
 - [x] T013 [P] [US2] Unit test F081-AC-08: lý do 3–1000 ký tự, xác nhận 2 bước, `Idempotency-Key` — file: `src/cms/frontend/apps/portal/tests/unit/school-lms/school-events/CancelSchoolEventDialog.test.tsx`
-- [ ] T014 [P] [US2] E2E authorization + tenant isolation F081-AC-09: `qlcm.truong.a` → 403 không menu; `ad.truong.b` URL sự kiện TH Demo A → "Không tìm thấy" — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/school-events.spec.ts`
+- [x] T014 [P] [US2] E2E authorization + tenant isolation F081-AC-09: `qlcm.truong.a` → 403 không menu; `ad.truong.b` URL sự kiện TH Demo A → "Không tìm thấy" — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/school-events.spec.ts` — **2026-12-30:** 2/2 pass trên stack thật.
 
 ### Implementation cho User Story 2
 
@@ -63,15 +63,15 @@
 
 ## Phase 6: User Story 4 — Ràng buộc chung của màn (Priority: P2)
 
-- [ ] T029 [P] [US4] E2E F081-AC-19: lỗi hiển thị `code` + `trace_id`; viewport điện thoại chỉ xem; axe 0 lỗi serious (TC-UI-006) — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/school-events-common.spec.ts`
+- [x] T029 [P] [US4] E2E F081-AC-19: lỗi hiển thị `code` + `trace_id`; viewport điện thoại chỉ xem; axe 0 lỗi serious (TC-UI-006) — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/school-events.spec.ts` — **2026-12-30:** 2/2 pass trên stack thật.
 - [x] T030 [P] [US4] Kiểm lint không import component/Theme game, không hardcode style (TC-UI-003, TC-UI-010) — file: `src/cms/frontend/.eslintrc.cjs`, `src/cms/frontend/eslint-rules/no-game-imports.js` — kiểm: `make web-lint`
 
 ## Phase 7: Polish & Cross-Cutting
 
 - [x] T031 [P] Cập nhật tài liệu: API_DESIGN (`getSchoolEventProgress`), đề xuất đăng ký dải khối xem đóng góp theo khối vào CONFIG_DEFAULTS, CHANGELOG — file: `docs/07-backend/API_DESIGN.md`, `CHANGELOG.md`
-- [ ] T032 [P] Visual regression danh sách/tiến độ sáng/tối (TC-UI-004) — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/visual.spec.ts`
+- [x] T032 [P] Visual regression danh sách/tiến độ sáng/tối (TC-UI-004) — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/visual.spec.ts` — **2026-12-30:** 4/4 pass trên stack thật (baseline `f081-*`); sửa tương phản dòng báo trống của bảng bằng token `Table.colorTextDisabled`.
 - [ ] T033 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng — file: `specs/081-school-events-game-report/quickstart.md`
-- [ ] T034 [P] Test F081-AC-20: tắt `menu.school_lms.school_events` → menu/nút ẩn, `403 FEATURE_DISABLED` hiện thông báo và tải lại `getMyPermissions` (TC-CMS-MENU-02) — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/school-events-feature-toggle.spec.ts`
+- [x] T034 [P] Test F081-AC-20: tắt `menu.school_lms.school_events` → menu/nút ẩn, `403 FEATURE_DISABLED` hiện thông báo và tải lại `getMyPermissions` (TC-CMS-MENU-02) — file: `src/cms/frontend/apps/portal/tests/e2e/school-lms/school-events-feature-toggle.spec.ts` — **2026-12-30:** pass trên stack thật (1/1), công tắc trả về như cũ khi xong.
 - [x] T035 Dùng khóa catalog, không đăng ký menu tay: route/menu lấy từ registry sinh từ `specs/portal/menu-catalog.yaml` (F051), nút thao tác bọc `<ActionGate actionKey=…>` theo bảng khóa trong [plan.md](plan.md) (F081-AC-20) — file: `src/cms/frontend/apps/portal/src/workspaces/school-lms/routes.tsx`
 
 ## Dependencies & Execution Order

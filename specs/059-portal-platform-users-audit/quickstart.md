@@ -106,3 +106,17 @@ Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree
 | `platform/a11y-visual-f059.spec.ts` | TC-UI-004, TC-UI-006 (11 màn × sáng/tối) | 22/22 pass |
 
 Lỗi sản phẩm sửa trong lượt này: audit của role/UserRole không ghi `reason` (cột "Lý do" trống); `role="radiogroup"` ở form role và feature flag. Baseline: `__screenshots__/win32/f059-*.png` (22 ảnh).
+
+### Bằng chứng thao tác ghi trên stack local thật (2026-12-30, T056)
+
+Spec `platform/user-flag-writes.spec.ts`; tài khoản `e2e-f059-*` do test tạo và vô hiệu hóa, override feature flag được trả lại.
+
+| Kịch bản | Tiêu chí | Kết quả |
+|---|---|---|
+| Email đã dùng bị từ chối; tạo nhân sự ở TH Demo A | AC-12 | pass |
+| Khóa, mở khóa, vô hiệu hóa có lý do | AC-13 | pass |
+| Override theo tenant có lý do; tab thứ hai nhận "Đã có người sửa" | AC-20, AC-21 | pass |
+| Nhật ký của tenant có ba thao tác trên | AC-15 | chưa pass: bản ghi nằm ở audit platform. Đã sửa `user_lifecycle.go`, integration `TestUserLifecycle` pass; chạy lại sau khi dựng lại stack |
+| Xuất audit ra file | — | ngoài phạm vi (spec.md: chưa có contract) |
+
+Lỗi sản phẩm sửa trong lượt này: ngăn chi tiết tài khoản luôn hiện "Chưa có UserRole" với nhân sự trường (AC-14).

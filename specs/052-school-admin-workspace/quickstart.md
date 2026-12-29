@@ -80,6 +80,6 @@ Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree
 | Spec (`apps/portal/tests/e2e/`) | Tiêu chí | Kết quả |
 |---|---|---|
 | `school-lms/school-admin.spec.ts` | AC-01, AC-07, AC-08, AC-11, AC-24, AC-25 | 4/4 pass |
-| cùng file | AC-09 (kết quả cuối của dry-run) | chưa chạy (skip) |
+| cùng file | AC-09 (kết quả cuối của dry-run) | pass (5/5 cả file) khi có ClamAV |
 
-Còn mở: AC-09 cần ClamAV (`deploy/compose`, service `clamav`); không có thì worker không kết luận lượt nhập. Có scanner: đặt `EW_E2E_MALWARE_SCANNER=1` rồi chạy lại file. Các lượt dry-run không áp dữ liệu nào.
+AC-09 cần ClamAV; không có thì worker không kết luận lượt nhập (đúng thiết kế) và test tự bỏ qua. Cách chạy: `docker compose … --profile media up -d --no-deps clamav`, đợi `clamdcheck.sh` báo sẵn sàng (~35 giây), đặt `EW_E2E_MALWARE_SCANNER=1` rồi chạy file; xong thì `stop clamav`. Các lượt dry-run không áp dữ liệu nào.

@@ -54,3 +54,7 @@ Chạy trên compose local (gateway `:9080`/`:9180`), portal Vite của worktree
 | `school-lms/challenges.spec.ts` | AC-13 (TC-CMS-AUTHZ-06) | 3/3 pass |
 
 Lỗi sản phẩm sửa trong lượt này: nhãn trạng thái xanh ở danh sách và panel version không đủ tương phản trên nền sáng (đổi sang màu trạng thái `success` của theme).
+
+**Bổ sung 2026-12-30 (lượt 2):**
+
+- `game-ops/competition-config.spec.ts` (AC-10): 1/1 pass — `tc.thidau` soạn và gửi duyệt, gọi thẳng `:publish` nhận `403`; `sa.admin` duyệt, xuất bản, rollback, gỡ xuất bản. Cấu hình thử `e2e_f108_*` được gỡ xuất bản khi xong (API không có thao tác xóa cấu hình).

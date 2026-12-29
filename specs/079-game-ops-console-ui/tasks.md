@@ -96,7 +96,7 @@
 
 ### Tests cho User Story 6
 
-- [ ] T035 [P] [US6] E2E F079-AC-18: `ad.truong.a`, `qlcm.truong.a`, `sm.antoan` → 403, không tải chunk (TC-CMS-AUTHZ-05, TC-CMS-WS-01) — file: `tests/e2e/game-ops/authz.spec.ts` — phải FAIL trước khi code
+- [x] T035 [P] [US6] E2E F079-AC-18: `ad.truong.a`, `qlcm.truong.a`, `sm.antoan` → 403, không tải chunk (TC-CMS-AUTHZ-05, TC-CMS-WS-01) — file: `tests/e2e/game-ops/authz.spec.ts` — phải FAIL trước khi code — **2026-12-30:** 3/3 pass trên stack thật.
 - [x] T036 [P] [US6] Test F079-AC-19: step-up MFA, VPN notice (TC-CMS-WS-02) — file: `src/workspaces/game-ops/__tests__/errors.test.tsx`
 - [x] T037 [P] [US6] Test F079-AC-20: `Idempotency-Key` giữ khi retry, `maxLength` + bộ đếm, lỗi `code` + `trace_id` (TC-TEN-024) — file: `src/workspaces/game-ops/__tests__/idempotencyAndLimits.test.tsx`
 
@@ -106,7 +106,7 @@
 
 ## Phase N: Polish & Cross-Cutting
 
-- [ ] T039 [P] axe + visual regression sáng/tối danh sách, editor, Event Builder (TC-UI-004, TC-UI-006) — file: `tests/e2e/game-ops/a11y-visual.spec.ts`
+- [x] T039 [P] axe + visual regression sáng/tối danh sách, editor, Event Builder (TC-UI-004, TC-UI-006) — file: `tests/e2e/game-ops/a11y-visual.spec.ts` — **2026-12-30:** 10/10 pass trên stack thật (5 màn × sáng/tối, baseline `f079-*`); sửa tương phản ngày của lịch sự kiện bằng token `Calendar.*`.
 - [x] T040 [P] Lint hardcode style, không import game (TC-UI-003, TC-UI-010) — kiểm: `make web-lint`
 - [x] T041 [P] CHANGELOG — file: `CHANGELOG.md`
 - [ ] T042 Chạy [quickstart.md](quickstart.md) với backend thật và ghi bằng chứng

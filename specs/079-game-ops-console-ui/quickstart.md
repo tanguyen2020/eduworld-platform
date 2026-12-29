@@ -49,3 +49,9 @@ make web-test
 ## 4. Bằng chứng cần nộp
 
 - Kết quả Vitest/Playwright; network log kịch bản 2, 3, 18, 20; ảnh màn hình sáng/tối quest builder, Event Builder, progression; `trace_id` kịch bản 3, 4, 12.
+
+### Bằng chứng E2E Playwright với stack local thật (2026-12-30)
+
+- `game-ops/authz.spec.ts` (AC-18): 3/3 pass.
+- `game-ops/a11y-visual.spec.ts` (T039): 10/10 pass, baseline `f079-*` sáng/tối.
+- Lỗi tìm thấy và đã sửa: lưu nháp gửi `application/json` nên máy chủ trả `400`; nay gửi `application/merge-patch+json`.

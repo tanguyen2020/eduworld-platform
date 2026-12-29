@@ -1,5 +1,5 @@
 // Shared run of the "axe + visual regression" tasks over a list of screens on the REAL stack (TC-UI-006 axe WCAG 2.0/2.1
-// A + AA — support/a11y.ts; TC-UI-004 screenshots light and dark): one signed-in System Admin session, one axe run and
+// A + AA — support/a11y.ts; TC-UI-004 screenshots light and dark): one signed-in session (System Admin by default), one axe run and
 // one screenshot per screen and theme (the viewport, or the open dialog). The data of the shared stack changes between runs,
 // so every region with data is emptied and given a fixed height before the shot (axe runs before that, on the real rows): the
 // baselines cover the layout, spacing and theme of the screens, not their rows. A screen showing an error fails.
@@ -61,14 +61,15 @@ async function hideData(page: Page, selectors: string[]): Promise<() => Promise<
     });
 }
 
-export function screenSuite(title: string, screens: readonly Screen[]): void {
+/** `username`: the signed-in account (default the System Admin). */
+export function screenSuite(title: string, screens: readonly Screen[], username = 'sa.admin'): void {
   test.describe(title, () => {
     test.skip(!e2eReady, 'real stack not configured (EW_E2E_PORTAL_URL, EW_E2E_PASSWORD) — OQ F051-9');
 
     let s: Session;
     test.beforeAll(async ({ browser }) => {
       test.setTimeout(3 * 60_000);
-      s = await openSession(browser, 'sa.admin');
+      s = await openSession(browser, username);
       await s.page.setViewportSize(DESKTOP);
     });
     test.afterAll(async () => {

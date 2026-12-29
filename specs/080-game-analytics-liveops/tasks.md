@@ -134,7 +134,7 @@ Backend gốc `src/backend/modules/game/`; frontend gốc `src/cms/frontend/apps
 
 ### Tests cho User Story 8
 
-- [ ] T045 [P] [US8] E2E F080-AC-24: `sm.antoan`, `ad.donvi` → 403; role tenant không tải chunk (TC-CMS-WS-01) — file: `tests/e2e/live-ops/authz.spec.ts` — phải FAIL trước khi code
+- [x] T045 [P] [US8] E2E F080-AC-24: `sm.antoan`, `ad.donvi` → 403; role tenant không tải chunk (TC-CMS-WS-01) — file: `tests/e2e/live-ops/authz.spec.ts` — phải FAIL trước khi code — **2026-12-30:** 2/2 pass trên stack thật.
 - [x] T046 [P] [US8] Test F080-AC-25: step-up MFA, VPN (TC-CMS-WS-02) — file: `src/workspaces/live-ops/__tests__/errors.test.tsx`
 - [x] T047 [P] [US8] Test F080-AC-26: `maxLength`/`maxItems` tham số → 422 (TC-TEN-024) — file: `tests/integration/analytics/param_limits_test.go`
 
@@ -146,11 +146,11 @@ Backend gốc `src/backend/modules/game/`; frontend gốc `src/cms/frontend/apps
 
 - [ ] T049 [P] Tải dashboard 2 năm (TC-ANL-009, TC-DASH-010) — file: `tests/perf/analytics/dashboard_load.js`
 - [x] T050 [P] Alert `AnalyticsRawRowsHigh`, `RollupLagHigh`, `DayCloseNotDone` — file: `deploy/observability/prometheus/rules/analytics.yaml` — **bổ sung 2026-12-03** [Confirmed — owner "chốt hết"]: `RollupLagHigh` (nay ở `rules/dashboard.yaml`) đọc `eduworld_rollup_lag_seconds{module="game"}` mà module game chưa xuất → thêm gauge `{module="game",rollup="game_daily"}` như learning (F043 T039): event nghiệp vụ của consumer analytics vào ngày còn mở đặt độ trễ (event → `events_raw`, không âm) sau khi transaction commit; event trễ của ngày đã đóng chỉ đếm `eduworld_rollup_late_events_total{module="game",bucket}` (`<=48h` chốt lại — trước đây không đếm, `>48h` bỏ); telemetry client không đo lag (đồng hồ client, gửi lô offline — phương án an toàn tránh báo động giả). Hai family dùng chung một collector mỗi binary (`src/backend/pkg/observability/rollup.go`, learning chuyển sang) — trước đây counter late events của game không nhãn trùng tên với learning nên một trong hai bị đăng ký hụt. Bằng chứng: `TestRollupCollectorsShared` FAIL (chưa có `RollupLag`) → PASS, `TestAnalyticsRollupLag`/`TestAnalyticsRollupMetrics` FAIL (build: chưa có `LateEvent(bucket)`/`RollupLag`) → PASS, integration `TestAnalyticsLateEvents` (thêm kiểm metric) PASS
-- [ ] T051 [P] axe + visual regression Live dashboard, Game Analytics (TC-UI-004, TC-UI-006) — file: `tests/e2e/live-ops/a11y-visual.spec.ts`
+- [ ] T051 [P] axe + visual regression Live dashboard, Game Analytics (TC-UI-004, TC-UI-006) — file: `tests/e2e/live-ops/a11y-visual.spec.ts` — **2026-12-30:** một phần: Giám sát sự kiện và Phân tích game 4/4 pass trên stack thật (baseline `f080-*`); tab Tổng quan của Live dashboard chưa chạy vì stack local không có `EW_PROMETHEUS_URL` (`getLiveOpsOverview` trả `503`) — chạy lại với `EW_E2E_PROMETHEUS=1` khi có Prometheus.
 - [x] T052 [P] Cập nhật DATABASE_DESIGN §2.8b (`rollup_monthly`, `export_jobs`, cột mới) — file: `docs/07-backend/DATABASE_DESIGN.md`
 - [x] T053 [P] CHANGELOG — file: `CHANGELOG.md`
 - [ ] T054 Chạy [quickstart.md](quickstart.md) và ghi bằng chứng
-- [ ] T062 [P] Test F080-AC-33: tắt `action.live_ops.game_analytics.export` → menu/nút ẩn, `403 FEATURE_DISABLED` hiện thông báo và tải lại `getMyPermissions` (TC-CMS-MENU-02) — file: `src/cms/frontend/apps/portal/tests/e2e/live-ops/analytics-feature-toggle.spec.ts`
+- [x] T062 [P] Test F080-AC-33: tắt `action.live_ops.game_analytics.export` → menu/nút ẩn, `403 FEATURE_DISABLED` hiện thông báo và tải lại `getMyPermissions` (TC-CMS-MENU-02) — file: `src/cms/frontend/apps/portal/tests/e2e/live-ops/analytics-feature-toggle.spec.ts` — **2026-12-30:** pass trên stack thật (1/1), công tắc trả về như cũ khi xong.
 - [x] T063 Dùng khóa catalog, không đăng ký menu tay: route/menu lấy từ registry sinh từ `specs/portal/menu-catalog.yaml` (F051), nút thao tác bọc `<ActionGate actionKey=…>` theo bảng khóa trong [plan.md](plan.md) (F080-AC-33) — file: `src/cms/frontend/apps/portal/src/workspaces/live-ops/routes.tsx`
 
 ## Dependencies & Execution Order

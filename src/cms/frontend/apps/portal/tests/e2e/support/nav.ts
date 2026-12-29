@@ -30,7 +30,8 @@ export function selectedItem(page: Page, label: string) {
 
 /** System Admin: narrows the topbar "Lọc tenant" to the one tenant matching `tenant` (single-tenant screens). */
 export async function pickTenantFilter(page: Page, tenant: RegExp): Promise<void> {
-  await openSelect(page, 'Lọc tenant');
+  // in the topbar: a list may have a tenant filter of its own with the same name
+  await page.getByRole('banner').getByRole('combobox', { name: 'Lọc tenant', exact: true }).click({ force: true, timeout: 10_000 });
   await openOptions(page).filter({ hasText: tenant }).first().click();
   await page.keyboard.press('Escape');
 }

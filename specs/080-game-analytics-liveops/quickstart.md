@@ -59,3 +59,9 @@ cd src/cms/frontend && pnpm --filter portal test -- src/workspaces/live-ops && p
 ## 4. Bằng chứng cần nộp
 
 - Kết quả test; bảng so golden dataset; EXPLAIN query catalog; kết quả tải k6 (p95); ảnh Live dashboard, Game Analytics, Hoạt động game (workspace C) sáng/tối; `trace_id` kịch bản 10, 12, 18.
+
+### Bằng chứng E2E Playwright với stack local thật (2026-12-30)
+
+- `live-ops/authz.spec.ts` (AC-24): 2/2 pass; `live-ops/analytics-feature-toggle.spec.ts` (AC-33): 1/1 pass.
+- `live-ops/a11y-visual.spec.ts` (T051): 4/4 pass cho Giám sát sự kiện và Phân tích game. Chưa chạy: tab Tổng quan (cần Prometheus, `EW_E2E_PROMETHEUS=1`).
+- Lỗi tìm thấy và đã sửa: panel "Tiến trình & khám phá" hỏi chỉ số chưa có nguồn nên nhận `422`.

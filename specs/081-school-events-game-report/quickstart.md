@@ -39,3 +39,9 @@ pnpm --filter portal exec playwright test tests/e2e/school-lms/school-events.spe
 ## 4. Bằng chứng cần nộp
 
 - Kết quả test (số pass/fail), trace_id của bước 3 và 9, ảnh màn hình danh sách/tiến độ (sáng/tối), báo cáo axe.
+
+### Bằng chứng E2E Playwright với stack local thật (2026-12-30)
+
+- `school-lms/school-events.spec.ts` (AC-09, AC-19): 4/4 pass; `school-lms/school-events-feature-toggle.spec.ts` (AC-20): 1/1 pass; `school-lms/visual.spec.ts` (T032): 4/4 pass, baseline `f081-*`.
+- Sự kiện của mỗi lượt chạy được đặt lịch 30 ngày sau và hủy khi xong.
+- Lỗi tìm thấy và đã sửa: tên trợ năng của nút "Dùng mẫu này" không chứa chữ hiển thị (WCAG 2.5.3).
