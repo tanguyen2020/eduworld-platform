@@ -1,6 +1,6 @@
 # Inventory, Economy, Achievement & Collection
 
-> Trạng thái: Draft · Phiên bản: 0.3 · Owner: Game Systems Designer + Product Manager · Cập nhật: 2026-11-26 (F069: hành vi client §5.1) · 2026-11-23 (F075: ví Xu, Shop, inventory, collection, achievement, bút toán bù đã hiện thực trong module `game`; `item_id` là mã — ADR-0100) · 2026-11-15
+> Trạng thái: Draft · Phiên bản: 0.3 · Owner: Game Systems Designer + Product Manager · Cập nhật: 2026-12-29 (§6.2: chữ hiển thị song ngữ theo `Accept-Language`, F069 T005) · 2026-11-26 (F069: hành vi client §5.1) · 2026-11-23 (F075: ví Xu, Shop, inventory, collection, achievement, bút toán bù đã hiện thực trong module `game`; `item_id` là mã — ADR-0100) · 2026-11-15
 > Liên quan: [PROGRESSION_SYSTEM](PROGRESSION_SYSTEM.md) · [CHALLENGE_BOSS_SYSTEM](CHALLENGE_BOSS_SYSTEM.md) · [CHARACTER_SYSTEM](CHARACTER_SYSTEM.md) · [GAME_DESIGN](GAME_DESIGN.md) · [CHILD_SAFETY](../10-security/CHILD_SAFETY.md) · [ANTI_CHEAT](../10-security/ANTI_CHEAT.md) · [ADR-0028, ADR-0043, ADR-0049](../adr/README.md) · OQ-14
 
 ## 1. Mục đích và phạm vi
@@ -134,6 +134,7 @@ Client (F069, [STUDENT_GAME_UX_SOCIAL](../05-ux/STUDENT_GAME_UX_SOCIAL.md) §3):
 ### 6.2. Nguyên tắc
 
 - Nguồn nhận **xác định và công khai** (xem được "Cách nhận"), không ngẫu nhiên trả phí.
+- Chữ hiển thị cho học sinh ("Cách nhận", tên món, nhãn sổ cái Xu/vật phẩm/XP) song ngữ theo `Accept-Language` của request (server chọn `vi`/`en`, mặc định `vi`); hợp đồng giữ kiểu chuỗi [Confirmed — owner "chốt hết", 2026-12-10; F069 T005, 2026-12-29].
 - Knowledge Card gắn mastery: nhận khi đạt, **không** bị thu hồi khi mastery giảm do decay (tránh cảm giác bị phạt).
 
 ### 6.3. Trùng lặp

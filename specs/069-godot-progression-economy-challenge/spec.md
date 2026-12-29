@@ -13,6 +13,10 @@
 - Q: Ví Xu cập nhật thế nào khi chưa có message realtime riêng cho số dư? → A: Lấy `balance_after` từ `PurchaseResult`; gọi lại `getWallet` khi mở HUD/panel, sau `progression.level.reached`, `challenge.attempt.updated` kết thúc, và `notification.item.created` loại `reward`/`achievement` (F123). Không polling.
 - Q: Độ khó bị khóa hiển thị điều kiện mở (AC-UX-0601) khi contract chỉ có `available_difficulties`? → A: Client chỉ hiển thị khóa khi server trả lý do (delta `GameChallengeDetail.difficulties[]`, [contracts](contracts/README.md) §6); không tự suy luật khối ở client (R1).
 
+### Session 2026-12-29 (T005 — delta F075)
+
+- Q: Delta F075 (`how_to_obtain` `LocalizedText`, `hidden`, nhãn ledger song ngữ) làm thế nào khi đổi chuỗi → object là breaking và `hidden` trái F075-AC-22? → A: [Confirmed — owner "chốt hết", 2026-12-10] Không đổi kiểu: các trường giữ chuỗi, server chọn `vi`/`en` theo `Accept-Language` (đã có, test tích hợp game `TestKnowledgeCardsAndCollection`, `TestInventoryAndEquip`, `TestWalletAPI`, progression `source_label`); không thêm `hidden` — thành tựu ẩn chưa mở không được trả (F075-AC-22), client giữ chốt chặn `category = hidden` ([contracts §6](contracts/README.md)).
+
 ### Session 2026-11-26
 
 Owner có lệnh thường trực "thiết kế game thật dễ dùng và thu hút học sinh" và "chốt hết": điểm thiếu được chốt bằng mặc định an toàn, thân thiện với trẻ nhất (theo F096/F097, ADR-0103) và ghi [Confirmed].
