@@ -43,10 +43,11 @@
 ### Session 2026-11-20 (owner chốt)
 
 - OQ F016-2 (facade vòng đời của module chưa có dữ liệu riêng) → **Chốt:** feature tạo dữ liệu học sinh mở rộng facade của module mình: learning `mergeUserData` (giữ attempt theo `student_id` gốc, thêm liên kết sang user đích — IDENTITY_MAPPING §7) ở F030; game `cleanupStudentData`/`restoreStudentData`/`anonymizeUserData`/`mergeUserData` cho GameProfile ở F070 và gộp ledger XP bằng bản ghi bù ở F074; competition ở F100; chat ở F115. Task đã thêm vào tasks.md của các feature đó.
-- OQ F016-7 → đã giải quyết (nối binary); T036 end-to-end chạy khi có môi trường compose (không phải câu hỏi mở).
+- OQ F016-7 → đã giải quyết (nối binary); T036 end-to-end chạy bằng `make test-e2e` từ 2026-12-30 (không phải câu hỏi mở).
 - OQ F016-10 → **Chốt:** giữ `editUsernameAllowed = false` (KEYCLOAK_SSO, ADR-0067). Khi ẩn danh hóa: user Keycloak bị tắt, xóa email/họ tên/thuộc tính, **giữ username**; `identity.users.username` = `anon.<user_id>`. Username không được chứa tên thật theo quy ước: học sinh theo mã (`hs.<mã trường>.<mã học sinh>` hoặc username SIS), nhân sự theo mã/viết tắt. ACCOUNT_PROVISIONING (dòng ẩn danh hóa) cần ghi rõ username Keycloak giữ nguyên — agent docs cập nhật.
 - OQ F016-11, OQ F016-13 → **Chốt:** giữ đúng như mô tả (System Admin ghi nhận = đã duyệt, `export` → `422`; khôi phục identity trước, module tự khôi phục khi nhận `student.restored`).
 - Mọi OQ F016-1…13 còn lại giữ [Confirmed].
+- F016-AC-24, nhánh dọn thật (T036, 2026-12-30) → [Confirmed — owner "chốt hết", 2026-12-30]: học sinh đang có game session active bị bỏ qua, không dọn (ADR-0032 mục 2); nhánh này áp cho học sinh đã thoát game nhưng còn phiên đăng nhập trên thiết bị (phiên bị thu hồi `cleanup`, refresh → 401). `end_reason = cleanup` của game session chỉ còn là lưới an toàn khi học sinh mở lại game giữa lúc saga đang chạy.
 
 ### Session 2026-11-21 (owner bỏ MFA — [Confirmed])
 

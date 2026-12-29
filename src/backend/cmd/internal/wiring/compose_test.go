@@ -19,10 +19,10 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/cmd/internal/wiring"
-	"github.com/tanguyen2020/eduworld-platform/src/backend/cmd/internal/wiring/wiringtest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/buildinfo"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/health"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/module"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit/wiringtest"
 )
 
 // wiredModules are the modules whose Done features are wired into the binaries (OQ F010-2).

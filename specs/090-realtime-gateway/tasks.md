@@ -72,7 +72,7 @@
 
 - [x] T029 [P] [US4] Test F090-AC-24: control `access_revoked` (mỗi lý do, gồm `password_changed`) → `session.session.ended` đúng `reason` rồi 4403 ≤ 5 s, buffer resume bị xóa, resume sau đó thất bại (TC-AUTH-006, TC-TEN-009) — file: `src/backend/modules/realtime/tests/integration/revocation_test.go` — phải FAIL trước khi code — ✅ `TestRevocation` PASS (5 lý do, ≤ 5 s, resume bị vô hiệu)
 - [x] T042 [P] [US4] Test F090-AC-32: `session.session.ended` (`curfew`, `reopen_at`) khớp session → giao rồi `4410` (không 4403), buffer resume bị xóa, resume thất bại; khác session → giữ kết nối (TC-AUTH-092) — file: `src/backend/modules/realtime/tests/integration/session_ended_test.go` — phải FAIL trước khi code — ✅ `TestSessionEndedAndReplaced` PASS (curfew/daily_limit → 4410, khác session giữ kết nối)
-- [ ] T030 [P] [US4] Test F090-AC-25, F090-AC-26: `session.session.replaced` khớp session → giao rồi 4409; khác session → giữ kết nối (E2E với module game takeover, TC-AUTH-015) — file: `tests/e2e/realtime_takeover_test.go` — phía gateway + publisher của module game đã có test (`TestSessionEndedAndReplaced`, `TestValkeyPublisher` kiểm envelope `target.game_session_id`, `takeover_test`); E2E toàn tuyến chờ harness `make test-e2e` (chưa có trong repo)
+- [x] T030 [P] [US4] Test F090-AC-25, F090-AC-26: `session.session.replaced` khớp session → giao rồi 4409; khác session → giữ kết nối (E2E với module game takeover, TC-AUTH-015) — file: `src/backend/test/e2e/realtime_takeover_test.go` — phía gateway + publisher của module game đã có test (`TestSessionEndedAndReplaced`, `TestValkeyPublisher` kiểm envelope `target.game_session_id`, `takeover_test`) — ✅ 2026-12-30 `make test-e2e` `TestRealtimeTakeover`: binary thật, A ở node 1 nhận `session.session.replaced` đúng session rồi đóng 4409 sau 57–178 ms (395 ms khi máy tải 100% CPU) từ lúc xác nhận takeover, refresh token của A → `401 REFRESH_TOKEN_INVALID`; B ở node 2 không bị đóng bởi message cũ gửi lại; học sinh khác cùng node giữ kết nối
 
 ### Implementation cho User Story 4
 
@@ -83,7 +83,7 @@
 ### Tests cho User Story 5
 
 - [x] T032 [P] [US5] Test F090-AC-27: SIGTERM → readiness 503, gửi `system.server.draining` rồi đóng `1012` rải ≤ 30 s, resume ở node khác đủ message — file: `src/backend/modules/realtime/tests/integration/graceful_shutdown_test.go` — phải FAIL trước khi code — ✅ `TestGracefulShutdown` PASS
-- [ ] T033 [P] [US5] Test F090-AC-28, F090-AC-29: 2 node không sticky, giao đúng, thay kết nối xuyên node; vượt tốc độ nhận/`ws_per_gateway_node` → 4429 — file: `tests/e2e/realtime_multinode_test.go` — AC-28/AC-29 phủ bằng integration 2 node (`TestSingleConnection`, `TestResume`, `TestAcceptLimits`); E2E nhiều container chờ harness `make test-e2e`
+- [x] T033 [P] [US5] Test F090-AC-28, F090-AC-29: 2 node không sticky, giao đúng, thay kết nối xuyên node; vượt tốc độ nhận/`ws_per_gateway_node` → 4429 — file: `src/backend/test/e2e/realtime_multinode_test.go` — AC-28/AC-29 phủ bằng integration 2 node (`TestSingleConnection`, `TestResume`, `TestAcceptLimits`) — ✅ 2026-12-30 `make test-e2e` `TestRealtimeTwoNodes` (2 tiến trình `realtime`, không sticky: mỗi khách chỉ nhận lời mời của mình; mở lại ở node kia → kết nối cũ 4409, không kèm `session.session.replaced`, message theo node mới) và `TestRealtimeNodeLimits` (`EW_WS_MAX_CONNECTIONS=2`, `EW_WS_ACCEPT_RATE=1` → 4429 `retry_after_ms`, kết nối đang mở còn nguyên, vào được sau thời gian chờ hoặc ở node khác)
 - [x] T034 [P] [US5] Test F090-AC-30: Valkey down → readiness fail + `system.service.degraded`; phục hồi → tự subscribe lại (TC-PERF-008) — file: `src/backend/modules/realtime/tests/integration/valkey_degraded_test.go` — ✅ `TestValkeyDegraded` PASS
 
 ### Implementation cho User Story 5
@@ -109,7 +109,7 @@
 ## Definition of Done
 
 - [x] Mọi tiêu chí F090-AC-* có test pass (ghi mã test/TC) — 32/32 AC: integration realtime 17 test, game 4 test mới, unit/fuzz (2026-11-20)
-- [ ] `make gen-check`, `make lint`, `make test`, `make test-integration` xanh cho `realtime` và phần module `game` (✅ chạy lệnh nền tương đương 2026-11-20); `make test-e2e` đa node — chưa có harness trong repo (T030, T033 còn mở)
+- [x] `make gen-check`, `make lint`, `make test`, `make test-integration` xanh cho `realtime` và phần module `game` (✅ chạy lệnh nền tương đương 2026-11-20); `make test-e2e` đa node ✅ 2026-12-30 (T030, T033)
 - [x] Constitution Check trong plan.md vẫn đạt; không mock trong đường chạy thật (R17)
 - [x] Tài liệu sở hữu, CONFIG_DEFAULTS, CHANGELOG cập nhật nếu có thay đổi
 - [x] Trạng thái feature trong [CODE_PLAN](../../docs/12-project/CODE_PLAN_CMS_LMS_FIRST.md) cập nhật

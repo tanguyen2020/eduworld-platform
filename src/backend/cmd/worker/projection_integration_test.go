@@ -14,9 +14,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/cmd/internal/wiring"
-	"github.com/tanguyen2020/eduworld-platform/src/backend/cmd/internal/wiring/wiringtest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/ids"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit/wiringtest"
 )
 
 // sourceStudent is one org.students row of the identity fixture.

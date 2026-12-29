@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tanguyen2020/eduworld-platform/src/backend/cmd/internal/wiring/wiringtest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit/wiringtest"
 )
 
 // F001-AC-05 edge case: worker --profile=chat checks only eduworld_chat (plus Valkey, NATS);

@@ -37,7 +37,7 @@ export function goFiles(root = path.join(REPO_ROOT, 'src', 'backend')) {
   };
   for (const top of ['cmd', 'pkg', 'modules']) if (fs.existsSync(path.join(root, top))) walk(path.join(root, top));
   return out.map((f) => path.relative(root, f).split(path.sep).join('/'))
-    .filter((f) => !/^modules\/[^/]+\/cmd\//.test(f) && !f.startsWith('cmd/internal/wiring/wiringtest'));
+    .filter((f) => !/^modules\/[^/]+\/cmd\//.test(f) && !/^pkg\/testkit\/(wiringtest|keycloaktest)\//.test(f));
 }
 
 /** Binaries that load a Go file (null for pkg/ and cmd/: classified by the EXPECT tables). */

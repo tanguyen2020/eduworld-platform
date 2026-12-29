@@ -11,29 +11,28 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"sort"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/cmd/internal/wiring"
-	"github.com/tanguyen2020/eduworld-platform/src/backend/cmd/internal/wiring/wiringtest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/identity"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/bootstrap"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/httpx/httpxtest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/ids"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/module"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit/keycloaktest"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit/wiringtest"
 )
 
 // F135 T033 — F135-AC-27, F135-AC-28 (data side), R16 (TC-AUTH-102, TC-CHAT-047), end to end across the binaries:
 // core-api (every module, real HTTP chain, identity Principal resolution) and worker --profile=events (outbox relays →
 // NATS JetStream → projection consumers of learning, game, competition and chat) run in this process on real module
-// databases, NATS and Valkey. Only Keycloak is a TEST DOUBLE (fakeKeycloak below, R17) and the OIDC issuer is
+// databases, NATS and Valkey. Only Keycloak is a TEST DOUBLE (pkg/testkit/keycloaktest, R17) and the OIDC issuer is
 // httpxtest.IDP: a student self-registers (registerStudent) and a control student of the same grade is created by a System
 // Admin (createCommonTenantStudents, account_source = platform_common), both sign in through gameLogin (password grant of
 // the double, tokens of the test issuer). Both must be projected into ref.students of the
@@ -47,11 +46,12 @@ func TestSelfRegisteredStudentParity(t *testing.T) {
 	_, vkAddr := testkit.StartValkey(ctx, t)
 	_, natsURL := testkit.StartNATS(ctx, t)
 	idp := httpxtest.NewIDP(t)
-	kc := newFakeKeycloak(t, func(sub, sid string) string { return idp.TokenSID(sub, httpxtest.GameClient, sid, time.Now()) })
+	kc := keycloaktest.New(t, func(client, sub, sid string) string { return idp.TokenSID(sub, client, sid, time.Now()) })
+	t.Cleanup(kc.Close)
 
 	env := wiringtest.Env(wiringtest.Options{RepoRoot: testkit.RepoRoot(t), DSN: cluster.ModuleDSN, Issuer: idp.Issuer(),
 		ValkeyAddr: vkAddr, NATSURL: natsURL, SecretsDir: t.TempDir()})
-	env["EW_KC_ADMIN_BASE_URL"] = kc.srv.URL + "/admin/realms/eduworld"
+	env["EW_KC_ADMIN_BASE_URL"] = kc.AdminBaseURL()
 	env["EW_IDENTITY_DEVICE_HASH_KEY"] = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 32)) // TEST FIXTURE key
 	env["EW_IDENTITY_PII_KEY"] = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, 32))         // TEST FIXTURE key
 	// The platform curfew is a one-minute window twelve hours away, so the test never depends on the hour it runs at
@@ -488,143 +488,4 @@ func sortedKeys(m map[string]any) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// ---------- fakeKeycloak: TEST DOUBLE of the Keycloak Admin REST API (R17) ----------
-
-// fakeKeycloak answers the Admin API calls of module identity (client-credentials token, users with attributes,
-// passwords, realm roles, Organization members, logout) in memory. It is never a production path.
-type fakeKeycloak struct {
-	srv   *httptest.Server
-	mu    sync.Mutex
-	users map[string]map[string]any // id → user representation
-}
-
-// newFakeKeycloak starts the double; issue signs the access token of a password grant (sub = Keycloak id, sid).
-func newFakeKeycloak(t *testing.T, issue func(sub, sid string) string) *fakeKeycloak {
-	t.Helper()
-	k := &fakeKeycloak{users: map[string]map[string]any{}}
-	mux := http.NewServeMux()
-	mux.HandleFunc("/realms/eduworld/protocol/openid-connect/token", func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			w.WriteHeader(400)
-			return
-		}
-		switch r.PostForm.Get("grant_type") {
-		case "client_credentials":
-			writeJSONResp(w, 200, map[string]any{"access_token": "test-double-admin-token", "expires_in": 300})
-		case "password": // the password of a created user is accepted as is (the double keeps no password)
-			id := k.idOf(r.PostForm.Get("username"))
-			if id == "" {
-				writeJSONResp(w, 401, map[string]any{"error": "invalid_grant", "error_description": "Invalid user credentials"})
-				return
-			}
-			sid := "sid-" + id[:8]
-			writeJSONResp(w, 200, map[string]any{"access_token": issue(id, sid), "refresh_token": "test-double-refresh-" + sid,
-				"expires_in": 300, "refresh_expires_in": 1800, "session_state": sid, "token_type": "Bearer"})
-		default:
-			writeJSONResp(w, 400, map[string]any{"error": "unsupported_grant_type"})
-		}
-	})
-	const admin = "/admin/realms/eduworld"
-	mux.HandleFunc(admin+"/users", func(w http.ResponseWriter, r *http.Request) {
-		k.mu.Lock()
-		defer k.mu.Unlock()
-		switch r.Method {
-		case http.MethodPost:
-			var u map[string]any
-			if err := json.NewDecoder(r.Body).Decode(&u); err != nil {
-				w.WriteHeader(400)
-				return
-			}
-			for _, o := range k.users {
-				if o["username"] == u["username"] {
-					w.WriteHeader(409)
-					return
-				}
-			}
-			delete(u, "credentials") // the password is accepted and never kept
-			id := uuid.NewString()
-			u["id"] = id
-			k.users[id] = u
-			w.Header().Set("Location", "http://"+r.Host+admin+"/users/"+id)
-			w.WriteHeader(201)
-		case http.MethodGet:
-			q := r.URL.Query()
-			out := []any{}
-			for _, u := range k.users {
-				switch {
-				case q.Get("username") != "" && u["username"] == q.Get("username"):
-					out = append(out, u)
-				case q.Get("q") != "":
-					name, value, _ := strings.Cut(q.Get("q"), ":")
-					if attrs, ok := u["attributes"].(map[string]any); ok {
-						if v, ok := attrs[name].([]any); ok && len(v) > 0 && v[0] == value {
-							out = append(out, u)
-						}
-					}
-				}
-			}
-			writeJSONResp(w, 200, out)
-		}
-	})
-	mux.HandleFunc(admin+"/users/", func(w http.ResponseWriter, r *http.Request) {
-		k.mu.Lock()
-		defer k.mu.Unlock()
-		rest := strings.TrimPrefix(r.URL.Path, admin+"/users/")
-		id, sub, _ := strings.Cut(rest, "/")
-		u, ok := k.users[id]
-		if !ok {
-			w.WriteHeader(404)
-			return
-		}
-		switch {
-		case sub == "" && r.Method == http.MethodGet:
-			writeJSONResp(w, 200, u)
-		case sub == "" && r.Method == http.MethodPut:
-			var nu map[string]any
-			if err := json.NewDecoder(r.Body).Decode(&nu); err == nil {
-				nu["id"] = id
-				k.users[id] = nu
-			}
-			w.WriteHeader(204)
-		default: // reset-password, role-mappings/realm, logout, execute-actions-email
-			w.WriteHeader(204)
-		}
-	})
-	mux.HandleFunc(admin+"/roles/", func(w http.ResponseWriter, r *http.Request) {
-		name := strings.TrimPrefix(r.URL.Path, admin+"/roles/")
-		writeJSONResp(w, 200, map[string]any{"id": "role-" + name, "name": name})
-	})
-	mux.HandleFunc(admin+"/organizations/", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodGet {
-			writeJSONResp(w, 200, []any{})
-			return
-		}
-		w.WriteHeader(201)
-	})
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		t.Logf("fake Keycloak: unhandled %s %s", r.Method, r.URL.Path)
-		w.WriteHeader(204)
-	})
-	k.srv = httptest.NewServer(mux)
-	t.Cleanup(k.srv.Close)
-	return k
-}
-
-func (k *fakeKeycloak) idOf(username string) string {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	for id, u := range k.users {
-		if u["username"] == username {
-			return id
-		}
-	}
-	return ""
-}
-
-func writeJSONResp(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
 }

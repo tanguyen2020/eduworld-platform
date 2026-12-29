@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tanguyen2020/eduworld-platform/src/backend/cmd/internal/wiring/wiringtest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/ids"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/outbox"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/testkit/wiringtest"
 )
 
 // F003-AC-40 (EVENT_DESIGN §7) through the composition of the binary: `worker replay` finds the declared consumer

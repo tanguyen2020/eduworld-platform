@@ -353,7 +353,7 @@ test-anticheat: ## Unit tests of the anti-cheat harness against labelled stand-i
 	node scripts/specs/check-client-authoritative.mjs
 
 # ---------- code generation / checks ----------
-.PHONY: gen gen-check arch-check lint test test-integration test-latency test-contract
+.PHONY: gen gen-check arch-check lint test test-integration test-latency test-contract test-e2e
 gen: ## Generate code: architecture rules from x-allowed-callers, problem codes from ProblemCode (later: ent, oapi-codegen)
 	$(GO) run ./tools/archgen
 	$(GO) generate ./pkg/problem
@@ -387,10 +387,10 @@ arch-check: ## Module boundaries: Go internal/, x-allowed-callers, pkg/ and cmd/
 
 lint: ## gofmt, go vet, golangci-lint + generated depguard rules (MOD=<module> to scope)
 	test -z "$$(gofmt -l $(BACKEND)/$(if $(MOD),modules/$(MOD)))"
-	$(GO) vet -tags integration ./...
+	$(GO) vet -tags integration,e2e ./...
 	$(GO) run ./tools/lint/ewlint $(if $(MOD),./modules/$(MOD)/...,./...)
-	cd $(BACKEND) && golangci-lint run --build-tags integration $(if $(MOD),./modules/$(MOD)/...,./...)
-	cd $(BACKEND) && golangci-lint run --build-tags integration --config .golangci.arch.yml $(if $(MOD),./modules/$(MOD)/...,./...)
+	cd $(BACKEND) && golangci-lint run --build-tags integration,e2e $(if $(MOD),./modules/$(MOD)/...,./...)
+	cd $(BACKEND) && golangci-lint run --build-tags integration,e2e --config .golangci.arch.yml $(if $(MOD),./modules/$(MOD)/...,./...)
 
 # -race needs cgo (always on in CI/Linux; often off on Windows without gcc).
 RACE := $(if $(filter 1,$(shell go env CGO_ENABLED)),-race,)
@@ -408,6 +408,9 @@ test-integration: ## Integration tests with testcontainers (Docker required)
 test-contract: ## Contract tests: public/facade/event helpers, caller-side facade tests (generated api.Fake), module facade tests
 	$(GO) test -count=1 ./pkg/testkit/contract/... ./cmd/internal/wiring/...
 	$(GO) test -count=1 -run Facade ./modules/...
+
+test-e2e: ## End to end on the real binaries: core-api, two realtime nodes, worker on the throwaway compose project eduworld-e2e
+	$(GO) test -count=1 -v -tags e2e -timeout 30m ./test/e2e
 
 # ---------- identity provider (F004) ----------
 .PHONY: keycloak-import keycloak-check keycloak-test

@@ -1,0 +1,26 @@
+# Infrastructure of `make test-e2e` (LOCAL_DEVELOPMENT §7): overlay of docker-compose.yml for the separate project
+# `eduworld-e2e`. Same images, commands and health checks as the local stack, but its own network and volumes, and random
+# ports on 127.0.0.1, so a run never reaches the stack of `make up`. Started and removed by src/backend/test/e2e/stack; only
+# postgres, valkey, nats and, for the tests of the public gateway, apisix run (Keycloak is a labelled test double, R17).
+name: eduworld-e2e
+
+services:
+  postgres:
+    ports: !override ["127.0.0.1::5432"]
+    # Throwaway data: no fsync, the migrations of five databases run on every start.
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+
+  valkey:
+    ports: !override ["127.0.0.1::6379"]
+
+  nats:
+    ports: !override ["127.0.0.1::4222"]
+
+  # Public gateway of the tests that need it (stack.Gateway): the committed routes with core-api on the host.
+  apisix:
+    ports: !override ["127.0.0.1::9080"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: !override
+      - ../apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+      - ${EW_E2E_APISIX_ROUTES:-../apisix/standalone/public/apisix.yaml}:/usr/local/apisix/conf/apisix.yaml:ro
+      - ../apisix/plugins:/usr/local/apisix/custom/apisix/plugins:ro

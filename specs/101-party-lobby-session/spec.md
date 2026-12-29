@@ -30,7 +30,7 @@ Quyết định khi triển khai, chọn phương án bảo thủ nhất (owner 
 - `party.session.ended`: `outcome` = completed←completed, abandoned←timeout/all_left, aborted←disbanded, failed←server_failure; thêm `reason`, `party_activity_id`; `summary` chỉ giữ khóa `result`, `outcome`, `phases_cleared`, `steps_completed` (AC-13). Consumer `competition.party_activity_end`: `quest.party_completed` completed→completed, abandoned→all_left, failed→timeout; `boss.encounter_completed` → completed (giữ `result`); event không có `party_activity_id` (solo) bỏ qua; payload đọc theo EVENT_DESIGN §4 (schema thuộc F103). `server_failure` có ở use case, chưa có nguồn phát trong Release 1.0.
 - Kết nối lại: sweeper đẩy `party.state.snapshot` (Ready, trạng thái, hoạt động, `leader_reconnecting`, `room_id` phiên đang chạy) cho thành viên vừa online; `getParty` thêm `ready`, `leader_reconnecting`, `current_room_id` (bổ sung, không phá vỡ).
 - `party_lobby_cmd_rate` đếm trên Valkey (`ew:rl:party_lobby:<user_id>`, cửa sổ 1 s, Ready + chọn hoạt động); vượt → `429` + `Retry-After`, chỉ metric (không audit từng lần để tránh tràn audit). Chu kỳ sweeper 5 s (hằng số), khóa `ew:lock:job:party-presence-sweeper`.
-- E2E qua gateway (T015, T032) chưa có harness (F090): AC-01 đo bằng integration với Valkey thật (độ trễ tới kênh `ew:rt:user:<id>`).
+- E2E qua gateway (T015, T032): AC-01 đo bằng integration với Valkey thật (độ trễ tới kênh `ew:rt:user:<id>`) và từ 2026-12-30 đo cả đường qua hai node `realtime` bằng `make test-e2e`.
 
 ### Session 2026-11-21 (ADR-0095 — [Confirmed])
 

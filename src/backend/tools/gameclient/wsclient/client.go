@@ -233,3 +233,17 @@ func (c *Conn) Stats() (received, sent, gaps int64) {
 
 // Close closes the connection normally.
 func (c *Conn) Close() error { return c.ws.Close(websocket.StatusNormalClosure, "bye") }
+
+// Err is why the connection ended (nil while it is open): websocket.CloseStatus and CloseError.Reason give the code and the
+// reason the gateway closed it with.
+func (c *Conn) Err() error {
+	select {
+	case <-c.done:
+		return c.err
+	default:
+		return nil
+	}
+}
+
+// Abort drops the connection without a close frame, like a lost network.
+func (c *Conn) Abort() { _ = c.ws.CloseNow() }
