@@ -129,6 +129,9 @@ func fit_layout(available: float, tall: bool) -> float:
 		# Too tall for the board: tighten the question before it scrolls ("Xem thêm" then shows what is left).
 		question.set_compact(true)
 		used = question.fit_height(available, tall)
+	if used > available + 1.0 and question.fold_stem():
+		# Graded and still too tall (review 2026-12-10, v5): the card folds for good so every tile stands whole.
+		used = question.fit_height(available, tall)
 	_refresh_more.call_deferred()
 	_reveal_verdict.call_deferred()
 	return used

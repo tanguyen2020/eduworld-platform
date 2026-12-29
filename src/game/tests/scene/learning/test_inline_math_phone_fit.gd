@@ -285,7 +285,8 @@ func test_feedback_keeps_the_chosen_and_right_tiles_in_view() -> void:
 
 ## Once graded (review 2026-12-08, v4): no text line of the question half shown at the board edge (the stem shows
 ## whole or not at all); the verdict tags ("Đáp án đúng", "Chưa đúng, không sao!") cover no other text; every tile clear of
-## the board's scroll bar (never cut at the right).
+## the board's scroll bar (never cut at the right). Review v4 (2026-12-10): on every window every answer tile stands
+## whole in the visible board — none cut at the board's bottom edge behind "Xem thêm".
 func _graded_board_problems(host: Control, where: String) -> PackedStringArray:
 	var r: QuizActivityRenderer = _renderer(host)
 	var q: QuestionRendererBase = r.question
@@ -297,9 +298,12 @@ func _graded_board_problems(host: Control, where: String) -> PackedStringArray:
 			texts.append(c)
 	var bar: VScrollBar = r.scroll.get_v_scroll_bar()
 	var clear_x: float = r.scroll.get_global_rect().end.x - (bar.size.x if bar.visible else 0.0)
+	var view: Rect2 = r.scroll.get_global_rect().grow(BandLayoutProbe.TOLERANCE_PX)
 	var tiles: Dictionary = _tiles(host)
 	for id: Variant in tiles:
 		var b: Button = tiles[id] as Button
+		if not view.encloses(b.get_global_rect()):
+			out.append("%s: tile %s %s cut by the visible board %s" % [where, id, b.get_global_rect(), view])
 		if b.get_global_rect().end.x > clear_x + BandLayoutProbe.TOLERANCE_PX:
 			out.append("%s: tile %s %s cut at the right (board clear to x %.0f)" % [where, id, b.get_global_rect(), clear_x])
 		var tag: Control = b.get_node_or_null(QuestionRendererBase.TAG_NAME) as Control

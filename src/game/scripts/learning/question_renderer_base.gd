@@ -324,20 +324,38 @@ func stem_capped() -> bool:
 ## The server graded the answer (review 2026-12-08, v4): the instruction line goes (nothing more to tap) and, on the
 ## compact phone canvas, the question card folds away whole — decided once from the window and the graded state, never
 ## from measured sizes — so the verdict tiles (or the balanced scale) stand whole above Mây's bubble, with no stem line
-## half shown at the board edge. A larger window keeps the card.
+## half shown at the board edge. A larger window keeps the card (unless the tiles cannot stand whole, `fold_stem`).
 func settle_after_grading() -> void:
 	graded = true
 	var prompt: Control = get_node_or_null("%Prompt") as Control
 	if prompt != null:
 		prompt.visible = false
 	if AppState.compact:
-		var holder: Control = get_node_or_null("%Stem") as Control
-		if holder == null:
-			holder = stem_scroll if stem_scroll != null else card
+		var holder: Control = _stem_holder()
 		if holder != null:
 			holder.visible = false
 	_after_grading()
 	layout_invalidated.emit.call_deferred()
+
+
+## Graded on any window (review 2026-12-10, v5): a question taller than its board even after it tightened folds its
+## card away so every answer tile stands whole — never one cut at the board edge behind "Xem thêm". One way only: the
+## card never comes back for this item, so no later layout pass can toggle it (no "Xem thêm" loop). True when it folded.
+func fold_stem() -> bool:
+	if not graded:
+		return false
+	var holder: Control = _stem_holder()
+	if holder == null or not holder.visible:
+		return false
+	holder.visible = false
+	return true
+
+
+func _stem_holder() -> Control:
+	var holder: Control = get_node_or_null("%Stem") as Control
+	if holder == null:
+		holder = stem_scroll if stem_scroll != null else card
+	return holder
 
 
 ## Hook of `settle_after_grading` for each question type (overridden).
