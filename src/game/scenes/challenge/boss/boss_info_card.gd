@@ -131,6 +131,7 @@ func _card(b: BossSummary) -> Control:
 	var row: HBoxContainer = UiBuild.hbox(&"ToolbarBox")
 	card.add_child(row)
 	var fig: BossFigure = BossFigure.new()
+	fig.use_model = false  # a still picture per card (S06 §13)
 	fig.custom_minimum_size = Vector2.ONE * float(UiTokens.COMPONENT_COACH_SIZE)
 	fig.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(fig)

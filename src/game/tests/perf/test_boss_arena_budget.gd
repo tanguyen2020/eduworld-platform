@@ -1,13 +1,18 @@
 extends GdUnitTestSuite
 ## T014 (F110-AC-11, TC-PERF-018 CI guard; STUDENT_GAME_UX_CORE S06 §13, PERFORMANCE_BUDGET §7): the party boss screen
-## (4 members) suspends the 3D world while open (resumed on close), draws no 3D node / SubViewport of its own (a fixed
-## 2D stage: no camera to move, no joystick — the HUD layer is covered), the question panel is a Control, the light-ray
+## (4 members) suspends the 3D world while open (resumed on close), draws one 3D character of its own — the boss (owner
+## 2026-12-29 "nhân vật phải có animation và model 3D"), in one viewport ≤ 512 × 512 at ≤ 30 renders a second, inside the
+## triangles of a main NPC — (a fixed stage: no camera to move, no joystick — the HUD layer is covered), the question
+## panel is a Control outside that viewport, the light-ray
 ## particles stay ≤ 200 (High), fewer at Medium and none at Low, the visible Controls stay inside the screen UI budget,
 ## a server message is applied within the UI update budget and nothing is polled. The FPS on the reference mid-range
 ## Android device (SC-004) is a lab measurement recorded in the quickstart when it is run.
 
 const BenchmarkScript := preload("res://tests/perf/main_hub_benchmark.gd")
 const PerfTiming := preload("res://tests/perf/perf_timing.gd")
+
+## PERFORMANCE_BUDGET §8 "NPC chính".
+const BUDGET_BOSS_TRIANGLES: int = 10000
 
 var s: F110SceneHarness = null
 
@@ -46,8 +51,15 @@ func test_boss_screen_is_2d_light_and_event_driven() -> void:
 	for i: int in 30:
 		await get_tree().process_frame
 	assert_bool(QualityManager.suspend_reasons.has(BossArena.SUSPEND_REASON)).is_true()
-	assert_array(arena.find_children("*", "Node3D", true, false)).is_empty()
-	assert_array(arena.find_children("*", "SubViewport", true, false)).is_empty()
+	var viewports: Array[Node] = arena.find_children("*", "SubViewport", true, false)
+	assert_int(viewports.size()).is_equal(1)
+	var view: SubViewport = viewports[0] as SubViewport
+	assert_bool(arena.figure().is_ancestor_of(view)).is_true()
+	assert_int(maxi(view.size.x, view.size.y)).is_less_equal(512)
+	assert_bool(arena.figure().stage.is_continuous()).is_false()
+	for node: Node in arena.find_children("*", "Node3D", true, false):
+		assert_bool(view.is_ancestor_of(node)).override_failure_message(node.name).is_true()
+	assert_int(arena.figure().rig.body_mesh.mesh.get_faces().size() / 3).is_less_equal(BUDGET_BOSS_TRIANGLES)
 	assert_array(arena.find_children("*", "Camera2D", true, false)).is_empty()
 	assert_bool(arena.question_panel() is Control).is_true()
 	for id: String in [s.self_id, F110Fixtures.MATE, F110Fixtures.THIRD, F110Fixtures.STRANGER]:

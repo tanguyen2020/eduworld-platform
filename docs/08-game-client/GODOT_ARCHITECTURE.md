@@ -70,7 +70,7 @@ src/game/
 │   ├── progression/ JourneyScreen.tscn, LevelUpModal.tscn
 │   ├── inventory/   InventoryShopScreen.tscn (F069: tab Tủ đồ/Cửa hàng/Lịch sử, một AvatarPreview3D, hộp xác nhận mua dựng trong màn)
 │   ├── achievement/ AchievementCollectionScreen.tscn (F069: thành tựu, bộ sưu tập, huy hiệu trưng bày)
-│   ├── challenge/   ChallengeBoard.tscn, ChallengeHud.tscn (dải trên cùng khi chạy), ChallengeResult.tscn (F069), boss/ (F110: BossInfoCard.tscn thẻ boss của cổng/NPC, BossArena.tscn màn boss 2D trên thế giới tạm dừng — boss_energy_bar.gd, phase_timer.gd, contribution_list.gd (PartyReadyList/ContributionList), question_panel_host.gd (renderer F063), boss_figure.gd (boss vẽ vector + tia sáng CPUParticles2D theo preset), boss_result.gd)
+│   ├── challenge/   ChallengeBoard.tscn, ChallengeHud.tscn (dải trên cùng khi chạy), ChallengeResult.tscn (F069), boss/ (F110: BossInfoCard.tscn thẻ boss của cổng/NPC, BossArena.tscn màn boss 2D trên thế giới tạm dừng — boss_energy_bar.gd, phase_timer.gd, contribution_list.gd (PartyReadyList/ContributionList), question_panel_host.gd (renderer F063), boss_figure.gd (boss 3D trong một SubViewport `AvatarPreview3D`, dự phòng vẽ vector, tia sáng CPUParticles2D theo preset), boss_result.gd)
 │   ├── liveops/     EventCenterScreen.tscn (F111: event_center_screen.gd 4 tab — quest_day_tab.gd Hôm nay/Tuần này, event_card.gd, event_detail_panel.gd + community_goal_bar.gd, season_tab.gd + season_track_view.gd ảo hóa)
 │   ├── learning/    LessonViewer.tscn, ExerciseHost.tscn, ActivityHost.tscn, questions/{SingleChoice,FillBlank,...}.tscn,
 │   │                activity_renderers/{quiz,interactive_exercise,minigame,video_lesson,audio_lesson,simulation}/<Type>Renderer.tscn,

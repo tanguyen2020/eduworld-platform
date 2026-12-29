@@ -23,6 +23,10 @@
 - Q: Presence của ai được hiện? → A: Chỉ bạn bè/party/club theo policy (FR-MP-003 viết lại — không theo lớp); F110 chỉ hiện presence bạn bè do server trả.
 - Q: "Mời party" từ hồ sơ bạn? → A: Giữ nút; điều kiện mời (lớp 1–3 cùng khối với leader, cùng tenant, liên trường theo ADR-0054, party `friend` chỉ mời bạn bè) do server áp theo [PARTY_SYSTEM](../../docs/03-social-multiplayer/PARTY_SYSTEM.md); lỗi hiển thị thân thiện như F102-AC-05.
 
+### Session 2026-12-29
+
+- Q: Boss vẽ vector 2D (Session 2026-11-28) có còn phù hợp khi owner yêu cầu "nhân vật phải có animation và model 3D"? → A: Boss trong `BossArena` là model 3D có animation, trong một `SubViewport` ≤ 512×512 vẽ tối đa 30 khung/giây ([CHARACTER_SYSTEM §4.3](../../docs/01-game-design/CHARACTER_SYSTEM.md#43-nhân-vật-sống-idle-npc-boss-xem-trước)); phần còn lại của màn vẫn 2D, vẫn không có zone 3D boss, thẻ chọn boss vẫn là hình vẽ. [Proposed — cách áp dụng cho boss]
+
 ### Session 2026-11-28 (triển khai client — [Confirmed — owner "chốt hết"])
 
 Mọi điểm `[Proposed]`/thiếu trong contract được chốt theo phương án an toàn nhất, không mở rộng phạm vi (R34):

@@ -1,10 +1,13 @@
 class_name BossFigure
 extends Control
-## The boss on the arena stage (F110-AC-05, AC-07, AC-11; STUDENT_GAME_UX_CORE S06 §9, §13): a friendly cartoon monster
-## drawn with vector shapes in design-token colours (no 3D model, no SubViewport — the panel stays 2D and light on a
-## mid-range phone). A right answer of the student shoots light rays at it (CPUParticles2D, ≤ 200 particles at the High
-## preset, fewer at Medium, none at Low — QualityManager); a wrong one makes it "strike back" with a playful wobble
-## (never scary, never the word "Sai"); a new phase changes its colours in ≤ 2 s. The energy is never drawn from client
+## The boss on the arena stage (F110-AC-05, AC-07, AC-11; STUDENT_GAME_UX_CORE S06 §9, §13; CHARACTER_SYSTEM §4.3): a
+## friendly little dragon, a 3D model skinned to the `kid_base` rig and playing the clip set of every other character, in
+## the one small viewport of the arena (AvatarPreview3D: 30 renders a second, none while hidden; the world behind is
+## suspended). It breathes, blinks and looks around; a right answer of the student shoots light rays at it
+## (CPUParticles2D, ≤ 200 particles at the High preset, fewer at Medium, none at Low — QualityManager) and it squashes; a
+## wrong one makes it "strike back" with a playful dance (never scary, never the word "Sai"); a new phase changes its
+## colour in ≤ 2 s with a cheer. The boss cards of the choice window (`use_model` off) and a client without the model
+## show the vector picture. The energy is never drawn from client
 ## guesses: the arena passes the server value. Reduce motion keeps the colours, drops the movement.
 
 ## Particles per preset (AC-11: ≤ 200 at Medium is the budget; Low has none).
@@ -14,6 +17,16 @@ const TRANSITION_SEC: float = 1.2
 const PHASE_COLORS: Array[Color] = [UiTokens.COLOR_SUBJECT_ENGLISH, UiTokens.COLOR_SUBJECT_VIETNAMESE,
 	UiTokens.COLOR_SUBJECT_MATH, UiTokens.COLOR_RARITY_EPIC]
 
+const MODEL: String = KidSkeleton.MODELS_DIR + "/chr_boss_a.res"
+const STAGE: String = "res://scenes/character/AvatarPreview3D.tscn"
+const STRIKE_CLIP: String = "emote_dance"
+
+## Off before entering the tree: the still 2D picture (a card in a list, one viewport is enough — S06 §13).
+var use_model: bool = true
+## The 3D boss; null for the vector picture.
+var stage: AvatarPreview3D = null
+var rig: AvatarBuilder = null
+var anim_driver: AnimDriver = null
 var phase_index: int = 0
 var energy_pct: float = 100.0
 var defeated: bool = false
@@ -46,11 +59,45 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if use_model and ResourceLoader.exists(MODEL):
+		_build_stage()
 	custom_minimum_size = Vector2.ONE * float(UiTokens.COMPONENT_MASCOT_SIZE)
 	resized.connect(_on_resized)
 	_on_resized()
 	apply_quality(QualityManager.preset)
 	QualityManager.quality_changed.connect(apply_quality)
+
+
+func _build_stage() -> void:
+	stage = (load(STAGE) as PackedScene).instantiate() as AvatarPreview3D
+	stage.name = "Stage"
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rig = stage.get_node("Viewport/AvatarRig") as AvatarBuilder
+	rig.allow_textured = false
+	add_child(stage)
+	move_child(stage, 0)  # the light rays fly in front of it
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	anim_driver = stage.get_node("Viewport/AnimDriver") as AnimDriver
+	rig.body_mesh.mesh = load(MODEL) as Mesh
+	_paint()
+
+
+## Body colour of the phase (grey once it has no energy left).
+func body_color() -> Color:
+	return UiTokens.COLOR_CONTENT_STATUS_DRAFT if defeated else PHASE_COLORS[phase_index % PHASE_COLORS.size()]
+
+
+func _paint() -> void:
+	queue_redraw()
+	if rig != null:
+		rig.set_body_color(body_color())
+		stage.refresh()
+
+
+## A gesture of the 3D boss (none with reduced motion).
+func _act(clip: StringName) -> void:
+	if anim_driver != null and not Settings.reduce_motion:
+		anim_driver.play_action(clip)
 
 
 func _exit_tree() -> void:
@@ -65,7 +112,7 @@ func apply_quality(preset: String) -> void:
 
 func set_phase(index: int) -> void:
 	phase_index = maxi(0, index)
-	queue_redraw()
+	_paint()
 
 
 ## Light rays from the bottom (the student) into the boss: a right answer of THIS student.
@@ -74,6 +121,7 @@ func hit() -> void:
 	if rays.visible:
 		rays.restart()
 		rays.emitting = true
+	_act(AnimDriver.LAND)
 	_pulse(1.08)
 
 
@@ -81,6 +129,10 @@ func hit() -> void:
 func strike_back() -> void:
 	strikes += 1
 	if Settings.reduce_motion:
+		return
+	if anim_driver != null:
+		var visual: ItemVisual = ItemVisual.load_item(STRIKE_CLIP)
+		anim_driver.play_emote(STRIKE_CLIP, visual.emote_clip if visual != null else null)
 		return
 	_kill()
 	_tween = create_tween()
@@ -93,6 +145,7 @@ func transform_phase(next_index: int) -> float:
 	if Settings.reduce_motion:
 		set_phase(next_index)
 		return 0.0
+	_act(&"cheer")
 	_kill()
 	_tween = create_tween()
 	_tween.tween_property(self, "scale", Vector2(1.15, 0.85), TRANSITION_SEC * 0.4)
@@ -102,8 +155,10 @@ func transform_phase(next_index: int) -> float:
 
 
 func set_defeated(value: bool) -> void:
+	if value and not defeated:
+		_act(&"sad_gentle")
 	defeated = value
-	queue_redraw()
+	_paint()
 
 
 func _pulse(to: float) -> void:
@@ -130,12 +185,10 @@ func _on_resized() -> void:
 
 func _draw() -> void:
 	var side: float = minf(size.x, size.y)
-	if side <= 0.0:
+	if side <= 0.0 or stage != null:
 		return
 	var o: Vector2 = Vector2((size.x - side) / 2.0, (size.y - side) / 2.0)
-	var body: Color = PHASE_COLORS[phase_index % PHASE_COLORS.size()]
-	if defeated:
-		body = UiTokens.COLOR_CONTENT_STATUS_DRAFT
+	var body: Color = body_color()
 	var ink: Color = UiTokens.COLOR_OUTLINE
 	var line: float = maxf(2.0, side * 0.025)
 	# Horns.
