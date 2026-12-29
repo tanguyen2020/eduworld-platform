@@ -151,3 +151,37 @@ func test_only_players_sent_by_the_server_exist() -> void:
 	sync._process(0.016)
 	assert_object(sync.player_for(55)).is_null()
 	assert_int(sync.shown_count()).is_equal(1)
+
+
+## F140-AC-06 seen by the others: the network position of a seated student is where they stood when they sat down
+## (`WorldRoot._sync_local` sends the body, only the avatar moves onto the seat), so the remote avatar goes to the seat
+## within reach, with its name, and back when the student moves on. No seat near = it stays where it is.
+func test_remote_student_sits_on_the_seat_not_beside_it() -> void:
+	await _joined()
+	var seat: Interactable = auto_free(Interactable.new()) as Interactable
+	seat.kind = "seat"
+	add_child(seat)
+	seat.global_position = Vector3(3.3, 0.52, 1.25)
+	var other: Interactable = auto_free(Interactable.new()) as Interactable
+	other.kind = "info_sign"
+	add_child(other)
+	other.global_position = Vector3(2.5, 0.5, 1.25)
+	var rp: RemotePlayer = sync.player_for(3)
+	var home: Vector3 = rp.avatar.position
+	var name_home: Vector3 = rp.nickname_label.position
+	rp.apply_state({"p": Vector3(2.5, 0, 1.25), "yaw": 0.5, "anim": "sit"})
+	var ratio: float = 1.0 if rp.avatar.textured else TexturedKit.rig_ratio(KidSkeleton.BONE_REST)
+	var drop: float = PlayerController.SEAT_PIVOT_DROP * ratio
+	assert_vector(rp.avatar.global_position).is_equal_approx(Vector3(3.3, 0.52 - drop, 1.25), Vector3.ONE * 0.001)
+	assert_float(rp.nickname_label.global_position.x).is_equal_approx(3.3 + name_home.x, 0.001)
+	assert_float(rp.avatar.rotation.y).is_equal_approx(0.5, 0.001)
+	assert_vector(rp.position).is_equal_approx(Vector3(2.5, 0, 1.25), Vector3.ONE * 0.001)
+	rp.apply_state({"p": Vector3(2.5, 0, 1.3), "yaw": 0.5, "anim": "walk"})
+	assert_vector(rp.avatar.position).is_equal_approx(home, Vector3.ONE * 0.001)
+	assert_vector(rp.nickname_label.position).is_equal_approx(name_home, Vector3.ONE * 0.001)
+	rp.apply_state({"p": Vector3(9, 0, 9), "yaw": 0.0, "anim": "sit"})
+	assert_vector(rp.avatar.position).is_equal_approx(home, Vector3.ONE * 0.001)
+	# A pooled player reused for another student stands at its own place.
+	rp.apply_state({"p": Vector3(2.5, 0, 1.25), "yaw": 0.5, "anim": "sit"})
+	rp.setup(rp.eid, rp.player, null)
+	assert_vector(rp.avatar.position).is_equal_approx(home, Vector3.ONE * 0.001)

@@ -3,7 +3,7 @@ extends SceneTree
 ## sheet per sequence, and prints how much every bone moved, so a static character is found by its pose and not by eye.
 ## Needs a renderer (not --headless) and a fixed clock, so frame n is always the same moment:
 ##   godot --path src/game --rendering-method gl_compatibility --fixed-fps 60 -s res://tools/capture_anim.gd -- \
-##         --out=<dir> [--tag=after] [--only=player,remote,npc] [--kit=code] [--frames=on]
+##         --out=<dir> [--tag=after] [--only=player,remote,seat,npc,lineup] [--kit=code] [--frames=on]
 ## The work is done by tools/lib/anim_capture.gd, loaded once the autoloads exist. Display only: no network.
 
 

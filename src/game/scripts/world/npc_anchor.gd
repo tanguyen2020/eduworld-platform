@@ -28,7 +28,7 @@ const TALK_MIN: float = 1.2
 const TALK_MAX: float = 7.0
 
 @export var npc_id: String = ""
-## Baked skinned NPC bodies (res://assets/models/chr/chr_npc_*.res); display only.
+## Villager bodies for an `npc_id` without a body of its own (`look_path`); display only.
 @export var body_variants: Array[Mesh] = []
 
 var rig: AvatarBuilder = null
@@ -52,8 +52,11 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	rig = get_node_or_null(^"AvatarRig") as AvatarBuilder
 	anim_driver = get_node_or_null(^"AnimDriver") as AnimDriver
-	if rig != null and rig.body_mesh != null and not body_variants.is_empty():
-		rig.body_mesh.mesh = body_variants[variant_index(npc_id, body_variants.size())]
+	if rig != null and rig.body_mesh != null:
+		if ResourceLoader.exists(look_path(npc_id)):
+			rig.body_mesh.mesh = load(look_path(npc_id)) as Mesh
+		elif not body_variants.is_empty():
+			rig.body_mesh.mesh = body_variants[variant_index(npc_id, body_variants.size())]
 	if rig != null:
 		_home_yaw = rig.rotation.y
 	set_process(rig != null)
@@ -170,6 +173,11 @@ func start_idle_phase() -> void:
 func update_outline(viewer: Vector3) -> void:
 	if rig != null:
 		rig.set_outline(RemotePlayerSync.outline_at(global_position.distance_to(viewer)))
+
+
+## Baked body of a named NPC (WORLD_DESIGN §2.3): `npc.robo_ben` → chr_npc_robo_ben_a.res.
+static func look_path(id: String) -> String:
+	return "%s/chr_npc_%s_a.res" % [KidSkeleton.MODELS_DIR, id.trim_prefix("npc.")]
 
 
 ## Stable variant of `id` among `count` looks (0 when there is nothing to choose).

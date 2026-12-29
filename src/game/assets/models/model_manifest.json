@@ -66,7 +66,7 @@
       "license": "MIT",
       "author": "EduWorld (src/game/tools/blender)",
       "sources": [],
-      "sha256": "e29865c95f3900d9c6a4233cf3316920d39deb943757ccc378093fbea6510153",
+      "sha256": "ca6f9514aa3a6c24f6ea16901a36414477999595543a7dc057735eba74b9a886",
       "generator": {
         "blender": "4.5.10 LTS",
         "recipe": "src/game/tools/blender/chr_recipe.json",

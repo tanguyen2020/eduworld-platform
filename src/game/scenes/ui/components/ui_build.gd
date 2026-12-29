@@ -360,7 +360,7 @@ static func end_on_whole_controls(scroll: ScrollContainer, room: float) -> float
 			if not c.is_visible_in_tree() or c.size.y <= 0.0 or not (text or c is BaseButton or c is LineEdit \
 					or c is TextEdit or c is Slider):
 				continue
-			var top: float = c.global_position.y - content.global_position.y - offset
+			var top: float = top_within(content, c) - offset
 			if top < room - 0.5 and top + c.size.y > room + 0.5 and top > 0.0:
 				keep = minf(keep, top)
 	keep = floorf(keep)
@@ -368,6 +368,17 @@ static func end_on_whole_controls(scroll: ScrollContainer, room: float) -> float
 	scroll.custom_minimum_size.y = keep if cut else 0.0
 	scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if cut else Control.SIZE_EXPAND_FILL
 	return keep if cut else room
+
+
+## Top of `c` in the own pixels of its ancestor `content`, the unit of `size` and of the scroll height. Global positions
+## are not: they carry the scale of a window that still pops in (UiMotion.pop_in).
+static func top_within(content: Control, c: Control) -> float:
+	var top: float = 0.0
+	var node: Control = c
+	while node != null and node != content:
+		top += node.position.y
+		node = node.get_parent() as Control
+	return top
 
 
 ## A one-line horizontal scroller for a long chip row (STUDENT_GAME_UX_SOCIAL §3 "cuộn ngang"): the row never wraps

@@ -23,15 +23,15 @@
 - Q: Presence của ai được hiện? → A: Chỉ bạn bè/party/club theo policy (FR-MP-003 viết lại — không theo lớp); F110 chỉ hiện presence bạn bè do server trả.
 - Q: "Mời party" từ hồ sơ bạn? → A: Giữ nút; điều kiện mời (lớp 1–3 cùng khối với leader, cùng tenant, liên trường theo ADR-0054, party `friend` chỉ mời bạn bè) do server áp theo [PARTY_SYSTEM](../../docs/03-social-multiplayer/PARTY_SYSTEM.md); lỗi hiển thị thân thiện như F102-AC-05.
 
-### Session 2026-12-29
+### Session 2026-12-29 (boss 3D — [Confirmed — owner request 2026-12-29])
 
-- Q: Boss vẽ vector 2D (Session 2026-11-28) có còn phù hợp khi owner yêu cầu "nhân vật phải có animation và model 3D"? → A: Boss trong `BossArena` là model 3D có animation, trong một `SubViewport` ≤ 512×512 vẽ tối đa 30 khung/giây ([CHARACTER_SYSTEM §4.3](../../docs/01-game-design/CHARACTER_SYSTEM.md#43-nhân-vật-sống-idle-npc-boss-xem-trước)); phần còn lại của màn vẫn 2D, vẫn không có zone 3D boss, thẻ chọn boss vẫn là hình vẽ. [Proposed — cách áp dụng cho boss]
+- Q: Boss vẽ vector 2D (Session 2026-11-28) có còn phù hợp khi owner yêu cầu "nhân vật phải có animation và model 3D"? → A: Boss trong `BossArena` là model 3D có animation, trong một `SubViewport` ≤ 512×512 vẽ tối đa 30 khung/giây ([CHARACTER_SYSTEM §4.3](../../docs/01-game-design/CHARACTER_SYSTEM.md#43-nhân-vật-sống-idle-npc-boss-xem-trước)); phần còn lại của màn vẫn 2D, vẫn không có zone 3D boss, thẻ chọn boss vẫn là hình vẽ. Câu trả lời này **thay thế** lựa chọn boss vẽ vector 2D của Session 2026-11-28 bên dưới; hình vẽ vector chỉ còn là dự phòng khi thiếu model. [Confirmed — owner request 2026-12-29]
 
 ### Session 2026-11-28 (triển khai client — [Confirmed — owner "chốt hết"])
 
 Mọi điểm `[Proposed]`/thiếu trong contract được chốt theo phương án an toàn nhất, không mở rộng phạm vi (R34):
 
-- Q: Arena boss là zone 3D riêng (`scenes/world/zones/boss_arena/Zone.tscn`, T016) hay màn 2D? → A: Màn `BossArena` 2D trên thế giới tạm dừng (`QualityManager.suspend_world("boss")`), giống `BattleArena` F109: sân khấu cố định (không camera, joystick bị che), boss vẽ vector bằng token, tia sáng `CPUParticles2D` ≤ 200 hạt (Trung bình 120, Thấp tắt), panel câu hỏi là Control — an toàn nhất cho AC-11/SC-004. Không tạo zone 3D boss.
+- Q: Arena boss là zone 3D riêng (`scenes/world/zones/boss_arena/Zone.tscn`, T016) hay màn 2D? → A: Màn `BossArena` 2D trên thế giới tạm dừng (`QualityManager.suspend_world("boss")`), giống `BattleArena` F109: sân khấu cố định (không camera, joystick bị che), boss vẽ vector bằng token (đã thay bằng model 3D — Session 2026-12-29), tia sáng `CPUParticles2D` ≤ 200 hạt (Trung bình 120, Thấp tắt), panel câu hỏi là Control — an toàn nhất cho AC-11/SC-004. Không tạo zone 3D boss.
 - Q: Boss party vào thế nào khi `party.session.started.scene_ref` của boss là khóa hình (`boss/<code>`), không phải đường scene? → A: `room_type = boss` ⇒ `room_id` là `encounter_id`; `PartyService.enter_session` → `SceneRouter.enter_boss_encounter(encounter_id, visual_ref)` mở màn `boss_arena` (sau đếm ngược 3-2-1 của Party Lobby F102); vào lại sau mất kết nối dùng đường resync F102.
 - Q: Câu thoại boss theo `presentation_ref` từ gói nội dung đã ghim? → A: Client chưa có kho câu thoại boss trong gói nội dung; hiện câu thoại chung song ngữ `ui.boss.line.phase_start`/`phase_cleared` (có tên boss), giữ `presentation_ref` trong `BossStore` để nối khi gói nội dung có mục này (không hardcode nội dung — R2).
 - Q: "Em cần thêm N câu" (Independent Test US2) và số `min_contribution` không có trong contract (chỉ `my_contribution_met`)? → A: Không hiện số: ✓ "Em đã góp đủ phần" / đồng hồ "Em góp thêm phần của mình nhé"; yêu cầu nói bằng lời `ui.boss.need_contribution`. Không suy số ở client (R5).

@@ -100,7 +100,7 @@ Cách đo: `tools/capture_anim.gd` quay nhân vật của mình, một người 
 | Người chơi khác, ≤ 30 m | Có (cùng model, gộp mesh) | Nhịp chân cố định nên trượt khi tốc độ ở giữa đi và chạy; không có `land` | Nhịp chân theo tốc độ thật; có `land` | Như trên |
 | Người chơi khác, > 30 m | Có | Cập nhật mỗi 4 khung hình | Không đổi (ngân sách) | Không thấy ở khoảng cách này |
 | Người chơi khác, impostor | Có, MultiMesh | Tĩnh theo thiết kế F138-4 | Không đổi | Tĩnh |
-| NPC (14 vị trí: Hub 3, Đấu trường 2, 9 khu còn lại mỗi khu 1; Núi Thử thách không có) | Có (3 kiểu thân dùng chung) | Chỉ thở (đầu ≤ 6°); đứng một mình, có người đến gần hay nói chuyện đều như nhau; các NPC thở cùng nhịp vì bước lệch pha không có tác dụng | Xoay về phía học sinh, vẫy chào, nói với miệng mở khép và cử chỉ tay, nhìn quanh, lệch pha thật | Thêm miệng nói |
+| NPC (14 vị trí: Hub 3, Đấu trường 2, 9 khu còn lại mỗi khu 1; Núi Thử thách không có) | Có (lúc đo: 3 kiểu thân dùng chung; mỗi NPC một thân từ §5.6) | Chỉ thở (đầu ≤ 6°); đứng một mình, có người đến gần hay nói chuyện đều như nhau; các NPC thở cùng nhịp vì bước lệch pha không có tác dụng | Xoay về phía học sinh, vẫy chào, nói với miệng mở khép và cử chỉ tay, nhìn quanh, lệch pha thật | Thêm miệng nói |
 | Boss (đấu trường) | Trước: không, hình vẽ 2D | Đứng yên giữa hai lần trả lời | Rồng con 3D: thở, nhìn quanh, phản ứng khi trúng / đánh trả / sang hiệp / hết năng lượng | Chớp mắt, đổi theo clip |
 | Boss (thẻ chọn, thông tin) | Không, hình vẽ 2D | Tĩnh | Không đổi (một viewport 3D mỗi màn) | — |
 | Tạo nhân vật (S02) | Có | Bàn xoay, tư thế đứng im; cắt mất chân, sáng từ dưới lên | Thấy cả người, thở, sáng từ trên | Chớp mắt |
@@ -112,4 +112,16 @@ Cách đo: `tools/capture_anim.gd` quay nhân vật của mình, một người 
 
 Đứng im ở các màn xem trước có một nguyên nhân chung: `AnimationTree` chờ ở nút `Start` cho tới khi có lệnh chuyển trạng thái, nên nhân vật không ai điều khiển thì không bao giờ vào `idle`. Đã sửa trong `AnimDriver.build_state_machine`.
 
-**Khuỷu tay và đầu gối.** `kid_base` có 8 xương, tay và chân là đoạn thẳng. Đi và chạy đọc được với dáng chibi, hơi cứng; vẫy tay yếu nhất vì tay ngắn chỉ lên tới má và bị tóc che một phần. Nâng rig là việc ngoài phạm vi ở đây (đề xuất trong báo cáo).
+**Khuỷu tay và đầu gối.** `kid_base` có 8 xương, tay và chân là đoạn thẳng. Đi và chạy đọc được với dáng chibi, hơi cứng; vẫy tay yếu nhất vì tay ngắn chỉ lên tới má và bị tóc che một phần (đã dựng lại, §5.6). Nâng rig là việc ngoài phạm vi ở đây (đề xuất trong báo cáo).
+
+### 5.6 Ngoại hình riêng từng NPC, vẫy tay, ngồi ghế (2026-12-30)
+
+Quay bằng `tools/capture_anim.gd --only=lineup` (cả 13 NPC một ảnh và từng NPC bốn phía), `--only=player,seat,npc`. Fixture, Compatibility, máy dev; chưa xem trên thiết bị thật.
+
+| Mục | Trước | Sau | Kiểm tra |
+|---|---|---|---|
+| NPC có tên | 13 NPC dùng chung 3 thân (Robo Ben giống hệt Bưu tá Nhím) | 13 thân riêng, 1.660–2.972 tam giác, một surface; `npc_id` lạ → thân dân làng | `test_npc_looks.gd`: mỗi `npc_id` đặt trong 11 khu có thân riêng, hai thân bất kỳ khác màu trên hơn 30 % bề mặt, ≤ 10k tam giác |
+| Vẫy tay | Tay giơ chéo lên, bàn tay nằm sau đầu và tóc | Tay ra bên ngang vai, người và đầu nghiêng về phía kia; clip phát hành và clip dự phòng F068 | `test_f068_kit_clips.gd` `test_wave_hand_stays_clear_of_head_and_hair` (đỏ với clip cũ) |
+| Người chơi khác ngồi | Tư thế ngồi lơ lửng ở chỗ họ đứng trước khi ngồi | Trên ghế gần nhất trong tầm với, tên theo cùng | `test_remote_players.gd` `test_remote_student_sits_on_the_seat_not_beside_it` (đỏ trước khi sửa) |
+
+Clip `wave` trong `anim_kid_a.glb`: trang của pack từ chối tải tự động (HTTP 403) nên không chạy lại toàn bộ `build_characters.py`. Clip không lấy gì từ pack: ba track xoay (tay phải, ngực, đầu) được tính lại bằng chính hàm `Clips.pose` của `chr_anim.py` trong Blender 4.5.10 và ghi vào file. Cùng cách đó với công thức cũ cho lại đúng file cũ (sai khác lớn nhất 1,2e-7). Lần dựng đầy đủ tiếp theo sẽ cho cùng clip.

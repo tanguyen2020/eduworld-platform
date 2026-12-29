@@ -1,13 +1,13 @@
 extends GdUnitTestSuite
 ## F138-AC-28 (US6, T037) under the hybrid decision (spec Clarifications 2026-12-04 [Confirmed — owner "chốt hết"]):
-## the main NPCs (Bưu tá, Nông dân, Học giả) share the release look of the students — the F068 code character on the
+## the main NPCs share the release look of the students — the F068 code character on the
 ## `kid_base` rig, animated by the release clip set `anim_kid_a` (adapted to the F068 rest), the F068 face meshes
 ## with their blink — and keep their cultural accessories (nón lá, mũ bưu tá + túi thư, khăn đóng + áo dài) built by
 ## script, bound 100 % to their anchor bone. The textured kit (not adopted) never takes over an NPC; without the clip
 ## set the NPC plays the baked F068 clips.
 
 const NPC: String = "res://scenes/npc/NPC.tscn"
-const CharacterArt := preload("res://tools/art/character_art.gd")
+const NpcArt := preload("res://tools/art/npc_art.gd")
 const ArtCatalog := preload("res://tools/art/art_catalog.gd")
 ## PERFORMANCE_BUDGET §8 "NPC chính": ≤ 10k triangles at LOD0 (same row as test_baked_art.gd).
 const BUDGET_NPC: int = 10000
@@ -48,7 +48,7 @@ static func _main_bone(bones: PackedInt32Array, weights: PackedFloat32Array, v: 
 
 
 func test_npc_meshes_are_skinned_to_kid_base_with_their_accessories_on_the_head() -> void:
-	for look: String in CharacterArt.NPC_LOOKS:
+	for look: String in NpcArt.looks():
 		var mesh: ArrayMesh = load(npc_mesh_path(look)) as ArrayMesh
 		assert_object(mesh).override_failure_message(look).is_not_null()
 		assert_bool(AvatarBuilder.is_skinned(mesh)).override_failure_message("%s skinned" % look).is_true()
@@ -76,7 +76,7 @@ func test_npc_meshes_carry_no_baked_face() -> void:
 	var face_slots: Array[int] = []
 	for color: String in ["eye_white", "eye_iris", "eye_light", "cheek"]:
 		face_slots.append(Art3dTokens.ART_PALETTE.find(color))
-	for look: String in CharacterArt.NPC_LOOKS:
+	for look: String in NpcArt.looks():
 		var mesh: ArrayMesh = load(npc_mesh_path(look)) as ArrayMesh
 		var uvs: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] as PackedVector2Array
 		for uv: Vector2 in uvs:
@@ -91,8 +91,7 @@ func test_npc_scene_uses_the_hybrid_rig_and_the_release_clips() -> void:
 	assert_object(rig).is_not_null()
 	# The textured kit (debug only, not adopted) never takes over an NPC.
 	assert_bool(rig.textured).is_false()
-	var look: String = CharacterArt.NPC_LOOKS[NpcAnchor.variant_index("npc.postie", CharacterArt.NPC_LOOKS.size())]
-	assert_str(rig.body_mesh.mesh.resource_path).is_equal(npc_mesh_path(look))
+	assert_str(rig.body_mesh.mesh.resource_path).is_equal(npc_mesh_path("postie"))
 	assert_bool(rig.body_mesh.visible).is_true()
 	assert_object(rig.body_mesh.get_node_or_null(rig.body_mesh.skeleton)).is_same(rig.skeleton)
 	# Same clip set as the release students (F138 hybrid), F068 face with its blink.
@@ -111,16 +110,6 @@ func test_npc_scene_uses_the_hybrid_rig_and_the_release_clips() -> void:
 	var blobs: Array[Node] = npc.find_children("*", "MeshInstance3D", true, false).filter(
 			func(n: Node) -> bool: return n is BlobShadow)
 	assert_int(blobs.size()).is_equal(1)
-
-
-func test_every_look_is_reachable_and_stable_per_npc() -> void:
-	var seen: Dictionary = {}
-	for id: String in ["npc.cloudy", "npc.postie", "npc.cotton", "npc.mr_numbers", "npc.breeze", "npc.lumi"]:
-		var npc: NpcAnchor = await _npc(id)
-		var again: NpcAnchor = await _npc(id)
-		assert_object(npc.rig.body_mesh.mesh).is_same(again.rig.body_mesh.mesh)
-		seen[npc.rig.body_mesh.mesh.resource_path] = true
-	assert_int(seen.size()).is_equal(CharacterArt.NPC_LOOKS.size())
 
 
 func test_npcs_do_not_idle_in_step() -> void:

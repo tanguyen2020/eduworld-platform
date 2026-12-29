@@ -106,15 +106,15 @@ static func _keys(clip_name: String, l: float) -> Dictionary:
 			c["rot_%d" % K.ARM_R] = [[0.0, Vector3(0, 0, 40)], [l * 0.3, Vector3(10, 0, 110)], [l, Vector3(0, 0, 85)]]
 			c["rot_%d" % K.CHEST] = [[0.0, Vector3(5, 0, 0)], [l * 0.4, Vector3(-5, 0, 0)], [l, Vector3(-3, 0, 0)]]
 			c["rot_%d" % K.HEAD] = [[0.0, Vector3(8, 0, 0)], [l, Vector3(2, 0, 0)]]
-		"wave":  # right arm up, waving, head tilted
-			var arm: Array = [[0.0, Vector3(0, 0, 8)], [0.25, Vector3(0, -10, 132)]]
+		"wave":  # right arm out to the side, waving clear of the head and the hair, head tilted away
+			var arm: Array = [[0.0, Vector3(0, 0, 8)], [0.25, Vector3(6, 0, 108)]]
 			for i: int in 5:
-				arm.append([0.45 + i * 0.22, Vector3(0, -10, 105 if i % 2 == 0 else 132)])
+				arm.append([0.45 + i * 0.22, Vector3(6, 0, 72 if i % 2 == 0 else 108)])
 			arm.append([l, Vector3(0, 0, 8)])
 			c["rot_%d" % K.ARM_R] = arm
 			c["rot_%d" % K.ARM_L] = [[0.0, Vector3(0, 0, -6)], [0.3, Vector3(0, 0, -12)], [l, Vector3(0, 0, -6)]]
-			c["rot_%d" % K.HEAD] = [[0.0, Vector3.ZERO], [0.3, Vector3(0, -6, -9)], [l - 0.2, Vector3(0, -6, -9)], [l, Vector3.ZERO]]
-			c["rot_%d" % K.CHEST] = [[0.0, Vector3.ZERO], [0.3, Vector3(0, -8, -3)], [l - 0.2, Vector3(0, -8, -3)], [l, Vector3.ZERO]]
+			c["rot_%d" % K.HEAD] = [[0.0, Vector3.ZERO], [0.3, Vector3(0, -4, 6)], [l - 0.2, Vector3(0, -4, 6)], [l, Vector3.ZERO]]
+			c["rot_%d" % K.CHEST] = [[0.0, Vector3.ZERO], [0.3, Vector3(0, 6, 4)], [l - 0.2, Vector3(0, 6, 4)], [l, Vector3.ZERO]]
 			c["root_squash"] = [[0.0, 0.0], [0.12, -0.04], [0.3, 0.03], [0.5, 0.0], [l, 0.0]]
 		"celebrate":  # both arms up, two hops with squash and stretch
 			c["rot_%d" % K.ARM_L] = [[0.0, Vector3(0, 0, -8)], [0.2, Vector3(0, 0, -130)], [0.6, Vector3(0, 0, -115)],

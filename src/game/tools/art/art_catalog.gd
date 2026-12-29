@@ -7,6 +7,7 @@ extends RefCounted
 
 const HubArt := preload("res://tools/art/hub_art.gd")
 const CharacterArt := preload("res://tools/art/character_art.gd")
+const NpcArt := preload("res://tools/art/npc_art.gd")
 const CharacterAnim := preload("res://tools/art/character_anim.gd")
 const ZoneMathArt := preload("res://tools/art/zone_math_art.gd")
 const ZoneVietnameseArt := preload("res://tools/art/zone_vietnamese_art.gd")
@@ -132,8 +133,8 @@ static func meshes() -> Dictionary:
 	for code: String in ACCESSORIES:
 		out["%s/chr/chr_%s_a.res" % [MODELS_DIR, code]] = CharacterArt.accessory.bind(code)
 	out[MODELS_DIR + "/chr/chr_boss_a.res"] = CharacterArt.boss
-	for look: String in CharacterArt.NPC_LOOKS:
-		out["%s/chr/chr_npc_%s_a.res" % [MODELS_DIR, look]] = CharacterArt.npc.bind(look)
+	for look: String in NpcArt.looks():
+		out["%s/chr/chr_npc_%s_a.res" % [MODELS_DIR, look]] = NpcArt.npc.bind(look)
 	for slug: String in ZONES:
 		var zone: Dictionary = (ZONES[slug] as GDScript).call("meshes") as Dictionary
 		for key: String in zone:

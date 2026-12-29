@@ -16,6 +16,8 @@ const KINDS: PackedStringArray = [
 ]
 ## Group of the local player's body (PlayerController).
 const PLAYER_GROUP: StringName = &"local_player"
+## Group of the anchors of kind `seat` (RemotePlayer looks for the seat of another student in it).
+const SEAT_GROUP: StringName = &"world_seat"
 
 @export var interactable_id: String = ""
 @export_enum("npc", "quest_board", "portal", "quest_object", "discovery", "collectible", "info_sign",
@@ -33,6 +35,8 @@ var _place_label_found: bool = false
 
 
 func _ready() -> void:
+	if kind == "seat":
+		add_to_group(SEAT_GROUP)
 	monitoring = true
 	monitorable = false
 	body_entered.connect(_on_body_entered)

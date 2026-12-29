@@ -21,6 +21,10 @@ const FAR_ANIM_EVERY: int = 4
 const MAX_STRIDE_SPEED: float = CharacterDefaults.RUN_SPEED * 1.6
 ## Seconds the shown speed takes to follow the real one (snapshots arrive in steps).
 const SPEED_SMOOTH: float = 0.12
+## F140-AC-06: a student sits from inside the area of the seat, so the body the server relays is at most this far from it
+## (radius of the seat areas 0.9 m + the body, on the ground plane).
+const SEAT_REACH: float = 1.3
+const SIT: String = "sit"
 
 enum Lod { FULL, FAR, IMPOSTOR }
 
@@ -34,6 +38,9 @@ var _fade_left: float = 0.0
 var _anim_frame: int = 0
 var _far_delta: float = 0.0
 var _speed: float = 0.0
+var _seated: bool = false
+var _avatar_home: Vector3 = Vector3.ZERO
+var _nickname_home: Vector3 = Vector3.ZERO
 
 @onready var avatar: AvatarBuilder = $AvatarRig as AvatarBuilder
 @onready var anim_driver: AnimDriver = $AnimDriver as AnimDriver
@@ -43,6 +50,8 @@ var _speed: float = 0.0
 
 
 func _ready() -> void:
+	_avatar_home = avatar.position
+	_nickname_home = nickname_label.position
 	# A nickname is never a translation key.
 	nickname_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	# Font, size and colours from the generated Theme/tokens (R32), never literals in the scene.
@@ -67,6 +76,7 @@ func setup(entity_id: int, who: PublicPlayerModel, catalog: CharacterCatalogMode
 	fading = false
 	_fade_left = 0.0
 	_speed = 0.0
+	_leave_seat()
 	_set_transparency(0.0)
 	nickname_label.text = who.nickname
 	apply_avatar(catalog)
@@ -93,8 +103,46 @@ func apply_state(state: Dictionary, delta: float = 0.0) -> void:
 			anim_driver.set_ground_speed(_speed)
 	position = to
 	avatar.rotation.y = float(state["yaw"])
+	if String(state["anim"]) == SIT:
+		_take_seat()
+	else:
+		_leave_seat()
 	if lod != Lod.IMPOSTOR:
 		anim_driver.set_locomotion(String(state["anim"]))
+
+
+## Sitting is local display (F140-AC-06, no seat in the messages): the relayed position is where the student stood when
+## they sat down. The avatar and its name move onto the nearest seat within reach, like `PlayerController.sit_at`.
+func _take_seat() -> void:
+	var seat: Interactable = _seat_near()
+	if seat == null:
+		_leave_seat()
+		return
+	_seated = true
+	avatar.global_position = PlayerController.seat_pivot(seat, avatar)
+	var shift: Vector3 = avatar.position - _avatar_home
+	nickname_label.position = _nickname_home + shift
+
+
+func _leave_seat() -> void:
+	if not _seated:
+		return
+	_seated = false
+	avatar.position = _avatar_home
+	nickname_label.position = _nickname_home
+
+
+func _seat_near() -> Interactable:
+	var best: Interactable = null
+	var reach: float = SEAT_REACH * SEAT_REACH
+	for node: Node in get_tree().get_nodes_in_group(Interactable.SEAT_GROUP):
+		var seat: Interactable = node as Interactable
+		var away: Vector3 = seat.global_position - global_position
+		var d: float = away.x * away.x + away.z * away.z
+		if d <= reach:
+			reach = d
+			best = seat
+	return best
 
 
 func play_emote(emote_id: String) -> void:

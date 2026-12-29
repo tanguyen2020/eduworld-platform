@@ -343,9 +343,11 @@ class Clips:
         p = Pose()
         up = curve([(0, 0.0), (0.18, -0.12), (0.4, 1.0), (L - 0.35, 1.0), (L - 0.12, -0.06), (L, 0.0)], t)
         wig = math.sin((t - 0.4) * 2 * math.pi * 2.5) if 0.4 < t < L - 0.35 else 0.0
-        p.e("arm_r", 10 * up, 0, 4 + 100 * up + 14 * wig * up)
+        # the arm goes out to the side (about level, swinging up and down): the short chibi arm raised any higher ends
+        # behind the big head and the hair; the body and the head lean away from it
+        p.e("arm_r", 6 * up, 0, 4 + 80 * up + 18 * wig * up)
         p.e("arm_l", 0, 0, -(2 + 4 * up))
-        p.e("chest", 0, -8 * up, -4 * up).e("head", 2 * up, -8 * up, -10 * up + 2 * wig * up)
+        p.e("chest", 0, 6 * up, 4 * up).e("head", 2 * up, -4 * up, 6 * up + 2 * wig * up)
         p.root_sq = curve([(0, 0.0), (0.18, -0.05), (0.4, 0.03), (0.6, 0.0), (L, 0.0)], t)
         p.e("hips", 0, 0, 2 * up)
         return p

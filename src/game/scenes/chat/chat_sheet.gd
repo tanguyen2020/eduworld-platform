@@ -143,7 +143,8 @@ func _reveal(c: Control) -> void:
 func _end_on_whole_controls(height: float) -> void:
 	# The body is laid out at its final width first (wrapped chips and texts settle in the frame after the fit).
 	await get_tree().process_frame
-	if not visible or _scroll.scroll_vertical != 0 or is_instance_valid(_revealed) 			or not is_equal_approx(_scroll.custom_minimum_size.y, height):
+	if not visible or _scroll.scroll_vertical != 0 or is_instance_valid(_revealed) \
+			or not is_equal_approx(_scroll.custom_minimum_size.y, height):
 		return
 	var keep: float = height
 	for node: Node in _body.find_children("*", "Control", true, false):
@@ -151,7 +152,7 @@ func _end_on_whole_controls(height: float) -> void:
 		var text: bool = c is Label and not (c as Label).text.is_empty()
 		if not c.is_visible_in_tree() or c.size.y <= 0.0 or not (text or c is BaseButton or c is LineEdit or c is TextEdit):
 			continue
-		var top: float = c.global_position.y - _body.global_position.y
+		var top: float = UiBuild.top_within(_body, c)
 		if top > 0.0 and top < height - 0.5 and top + c.size.y > height + 0.5:
 			keep = minf(keep, top)
 	if keep < height - 0.5:

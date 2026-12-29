@@ -256,3 +256,47 @@ func _outline_passes(rig: AvatarBuilder) -> int:
 		if mat != null and mat.next_pass != null:
 			n += 1
 	return n
+
+
+## Owner round 2026-12-30: the wave goes out to the side. The short arm raised higher ended behind the big head and the
+## hair, so from the game camera nobody saw it. Checked on the clip of this rig and on the baked F068 fallback: while the
+## arm is up, the hand stays outside the head and any hair, seen from the front, and swings visibly.
+func test_wave_hand_stays_clear_of_head_and_hair() -> void:
+	# Widest hair beside the head, with room for the hand itself.
+	const HAIR_SCALE: float = 1.2
+	const HAND_RADIUS: float = 0.05
+	var side: float = KidSkeleton.HEAD_RADII.x * HAIR_SCALE
+	var clips: Dictionary = {
+		"kit": TexturedKit.clips_for_rig(KidSkeleton.BONE_REST, KidSkeleton.ARM_REST_SPREAD_DEG)[&"wave"],
+		"baked": load(KidSkeleton.clip_path("wave")),
+	}
+	for which: String in clips:
+		var clip: Animation = clips[which] as Animation
+		var low: float = INF
+		var high: float = -INF
+		var at: float = 0.45
+		while at < clip.length - 0.45:
+			var chest: Transform3D = _pose(clip, KidSkeleton.HIPS, at, KidSkeleton.rest_local(KidSkeleton.HIPS)) \
+					* _pose(clip, KidSkeleton.CHEST, at, KidSkeleton.rest_local(KidSkeleton.CHEST))
+			var hand: Vector3 = chest * _pose(clip, KidSkeleton.ARM_R, at, KidSkeleton.rest_local(KidSkeleton.ARM_R)) \
+					* (KidSkeleton.ANCHORS["hand"][1] as Vector3)
+			var head: Vector3 = chest * _pose(clip, KidSkeleton.HEAD, at, KidSkeleton.rest_local(KidSkeleton.HEAD)) \
+					* (KidSkeleton.HEAD_CENTER - KidSkeleton.BONE_REST[KidSkeleton.HEAD])
+			var away: Vector2 = Vector2((hand.x - head.x) / (side + HAND_RADIUS),
+					(hand.y - head.y) / (KidSkeleton.HEAD_RADII.y * HAIR_SCALE + HAND_RADIUS))
+			assert_float(away.length()).override_failure_message("%s at %.2f s: hand %s, head %s" % [which, at, hand, head]) \
+					.is_greater(1.0)
+			low = minf(low, hand.y)
+			high = maxf(high, hand.y)
+			at += 0.02
+		assert_float(high).override_failure_message("%s: the hand rises to the shoulder" % which) \
+				.is_greater(KidSkeleton.BONE_REST[KidSkeleton.ARM_R].y)
+		assert_float(high - low).override_failure_message("%s: the wave is visible" % which).is_greater(0.12)
+
+
+func _pose(clip: Animation, bone: int, at: float, rest: Transform3D) -> Transform3D:
+	for t: int in clip.get_track_count():
+		if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D \
+				and String(clip.track_get_path(t).get_concatenated_subnames()) == KidSkeleton.BONE_NAMES[bone]:
+			return Transform3D(Basis(clip.rotation_track_interpolate(t, at)), rest.origin)
+	return rest

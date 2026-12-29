@@ -19,7 +19,6 @@ const HEAD_CENTER: Vector3 = KidSkeleton.HEAD_CENTER
 const HEAD_RADII: Vector3 = KidSkeleton.HEAD_RADII
 const HAIR_STYLES: PackedStringArray = ["short", "bob", "ponytail", "braids", "curly", "spiky"]
 const OUTFIT_STYLES: PackedStringArray = ["school", "casual", "sport", "star", "rain", "explorer"]
-const NPC_LOOKS: PackedStringArray = ["farmer", "postie", "scholar"]
 ## Face features in face coordinates (u = body X, v = height from the head centre).
 const EYE_U: float = 0.108
 const EYE_V: float = -0.02
@@ -40,11 +39,11 @@ static func body(skin: String = A, shirt: String = "shirt_white", pants: String 
 	return m.build()
 
 
-static func _body(m: LowPoly, skin: String, shirt: String, pants: String) -> void:
+static func _body(m: LowPoly, skin: String, shirt: String, pants: String, shoe: String = "shoe") -> void:
 	for side: int in [K.LEG_L, K.LEG_R]:
 		var x: float = K.BONE_REST[side].x
 		m.bone = side
-		m.box(Vector3(x, 0.045, -0.03), Vector3(0.125, 0.09, 0.19), "shoe", "shoe")
+		m.box(Vector3(x, 0.045, -0.03), Vector3(0.125, 0.09, 0.19), shoe, shoe)
 		m.cylinder(Vector3(x, 0.08, 0), 0.058, 0.064, 0.24, 8, pants, "", false)
 	m.bone = K.HIPS
 	m.skin_fn = _torso_weights
@@ -484,53 +483,7 @@ static func _ring_xy(m: LowPoly, big: float, small: float, segs: int, col: Strin
 		m.quad(d0 * (big + small), d1 * (big + small), d1 * (big - small), d0 * (big - small), col)
 
 
-# ---------- NPC bodies (F138 hybrid: skinned to kid_base, whole look in the palette, face from the rig) ----------
-
-## NPC body of `look` (NPC_LOOKS) skinned to the `kid_base` rig like the avatar (F138-AC-28, hybrid decision
-## 2026-12-04): the chibi body, a dark hair cap and the cultural accessories of the look — nón lá (farmer), postal cap +
-## letter bag (postie), khăn đóng + long áo dài-style robe (scholar) — bound 100 % to their anchor bone (head, chest,
-## hips) or blended along the torso like the shirt. No face: the NPC rig shows the F068 expression meshes (blink, clip
-## face timeline). Colours are palette slots (no per-NPC tint).
-static func npc(look: String) -> ArrayMesh:
-	var m: LowPoly = LowPoly.new()
-	m.skinned = true
-	# NPCs stand around the hub (several per zone): base blob detail keeps them in the NPC budget (F068).
-	m.blob_detail = 0
-	var c: Vector3 = HEAD_CENTER
-	match look:
-		"farmer":  # áo bà ba + nón lá
-			_body(m, "skin_npc", "cloth_blue", "wood_dark")
-			m.bone = K.HEAD
-			_hair_cap(m, "eye")
-			m.push(Transform3D(Basis.IDENTITY, c + Vector3(0, 0.21, 0)))
-			m.cylinder(Vector3.ZERO, 0.56, 0.0, 0.3, 18, "basket", "", false)
-			m.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0.56, -0.012), Vector2(0.56, 0.004)]), 18, "wood")
-			m.pop()
-			_limb(m, Vector3(-0.31, c.y + 0.2, -0.02), Vector3(-0.27, c.y - 0.15, -0.08), 0.008, 0.008, "wood_dark")
-		"postie":  # postal cap and letter bag
-			_body(m, "skin_npc", "cloth_green", "pants")
-			m.bone = K.HEAD
-			_hair_cap(m, "eye")
-			m.lathe(c + Vector3(0, 0.19, 0), PackedVector2Array([Vector2(0.33, 0.0), Vector2(0.31, 0.08),
-				Vector2(0.18, 0.13), Vector2(0.0, 0.14)]), 14, "cloth_green")
-			m.box(c + Vector3(0, 0.19, -0.33), Vector3(0.32, 0.035, 0.17), "wood_dark")
-			m.bone = K.HIPS
-			m.box(Vector3(0.22, 0.36, 0.05), Vector3(0.1, 0.2, 0.25), "wood")
-			m.bone = K.CHEST
-			_limb(m, Vector3(-0.15, 0.6, -0.02), Vector3(0.22, 0.42, 0.0), 0.014, 0.014, "wood_dark")
-		"scholar":  # áo dài-style long robe and khăn đóng
-			_body(m, "skin_npc", "cloth_violet", "cloth_violet")
-			m.skin_fn = _torso_weights
-			m.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0.25, 0.08), Vector2(0.22, 0.3), Vector2(0.2, 0.46),
-				Vector2(0.16, 0.56)]), 12, "cloth_violet")
-			m.blob(Vector3(0, 0.42, -0.2), Vector3(0.12, 0.13, 0.03), "flower_white", 1)
-			m.skin_fn = Callable()
-			m.bone = K.HEAD
-			_hair_cap(m, "eye")
-			m.lathe(c + Vector3(0, 0.12, 0.02), PackedVector2Array([Vector2(0.325, 0.0), Vector2(0.335, 0.07),
-				Vector2(0.29, 0.15), Vector2(0.0, 0.17)]), 16, "eye")
-	return m.build()
-
+# ---------- boss (skinned to kid_base; NPC bodies: tools/art/npc_art.gd) ----------
 
 ## The boss of the arena (F110, CHARACTER_SYSTEM §4.3): a round, friendly little dragon on the `kid_base` rig, so it plays
 ## the clips and shows the faces of every other character. The body is `ALBEDO` (the phase colour), belly, horns, spikes

@@ -77,13 +77,18 @@ func face(yaw: float) -> void:
 func sit_at(seat: Node3D) -> void:
 	if avatar == null or seat == null:
 		return
-	var builder: AvatarBuilder = avatar as AvatarBuilder
-	var ratio: float = 1.0 if builder == null or builder.textured else TexturedKit.rig_ratio(KidSkeleton.BONE_REST)
 	seated = true
-	avatar.global_position = seat.global_position - Vector3(0.0, SEAT_PIVOT_DROP * ratio, 0.0)
+	avatar.global_position = seat_pivot(seat, avatar)
 	avatar.rotation.y = seat.global_rotation.y
 	if anim_driver != null:
 		anim_driver.set_locomotion("sit")
+
+
+## Global position of the pivot of `who` (an avatar) sitting on `seat`, shared with the remote players (RemotePlayer).
+static func seat_pivot(seat: Node3D, who: Node3D) -> Vector3:
+	var builder: AvatarBuilder = who as AvatarBuilder
+	var ratio: float = 1.0 if builder == null or builder.textured else TexturedKit.rig_ratio(KidSkeleton.BONE_REST)
+	return seat.global_position - Vector3(0.0, SEAT_PIVOT_DROP * ratio, 0.0)
 
 
 func stand_up() -> void:

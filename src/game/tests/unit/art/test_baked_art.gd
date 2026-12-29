@@ -90,7 +90,7 @@ func test_assets_are_within_the_asset_budgets() -> void:
 	# F068: the character total also counts the expression face mesh.
 	assert_int(_triangles(models + "/chr/chr_body_kid_a.res") + heaviest_face + heaviest_hair + heaviest_outfit
 			+ accessories).is_less_equal(BUDGET_CHARACTER)
-	for look: String in CharacterArt.NPC_LOOKS:
+	for look: String in (preload("res://tools/art/npc_art.gd")).looks():
 		assert_int(_triangles("%s/chr/chr_npc_%s_a.res" % [models, look])).is_less_equal(BUDGET_NPC)
 	for target: String in ArtCatalog.GATE_TARGETS:
 		assert_int(_triangles(ArtCatalog.gate_path(target))).is_less_equal(BUDGET_LARGE_PROP)
