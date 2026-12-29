@@ -8,6 +8,9 @@ extends RefCounted
 
 ## Frame cap of `frames` (FakeHttp, deferred calls and scene signals settle within a few frames).
 const MAX_FRAMES: int = 120
+## Physics ticks in which a moved body is reported by every Area3D it entered or left (the step after the move finds the
+## overlap, the next tick emits the signals), with room for scripts that follow in their own `_physics_process`.
+const OVERLAP_TICKS: int = 5
 
 
 ## Awaits frames until `done` returns true or `max_frames` frames went by; returns whether `done` held. For results that
@@ -31,4 +34,12 @@ static func wall(done: Callable, timeout_ms: int) -> bool:
 			return false
 		await tree.process_frame
 	return true
+
+
+## Awaits `count` physics ticks. For results of the physics step (Area3D enter/exit, `_physics_process`, SpringArm3D): a
+## headless run does not cap its process frames, so on a fast machine ten of them can end before one physics tick.
+static func physics_ticks(count: int) -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	for i: int in count:
+		await tree.physics_frame
 

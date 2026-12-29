@@ -45,3 +45,28 @@ func test_frames_waits_for_a_reply_after_a_slow_frame() -> void:
 	get_tree().process_frame.connect(func() -> void: replied[0] = true, CONNECT_ONE_SHOT)
 	var held: bool = await AwaitUntil.frames(func() -> bool: return replied[0])
 	assert_bool(held).is_true()
+
+
+func test_physics_ticks_waits_for_the_overlap_however_many_frames_pass() -> void:
+	# Ten process frames fit between two ticks at this rate (a fast headless run does the same at 60 Hz).
+	var rate: int = Engine.physics_ticks_per_second
+	Engine.physics_ticks_per_second = 5
+	var area: Area3D = auto_free(Area3D.new()) as Area3D
+	var body: CharacterBody3D = auto_free(CharacterBody3D.new()) as CharacterBody3D
+	for node: CollisionObject3D in [area, body] as Array[CollisionObject3D]:
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		shape.shape = SphereShape3D.new()
+		node.add_child(shape)
+	add_child(area)
+	add_child(body)
+	body.global_position = Vector3(50.0, 0.0, 0.0)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
+	assert_bool(area.overlaps_body(body)).is_false()
+	var entered: Array[Node3D] = []
+	area.body_entered.connect(func(b: Node3D) -> void: entered.append(b))
+	body.global_position = area.global_position
+	var start: int = Engine.get_physics_frames()
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
+	Engine.physics_ticks_per_second = rate
+	assert_int(Engine.get_physics_frames() - start).is_between(AwaitUntil.OVERLAP_TICKS - 1, AwaitUntil.OVERLAP_TICKS + 1)
+	assert_array(entered).contains_exactly([body])

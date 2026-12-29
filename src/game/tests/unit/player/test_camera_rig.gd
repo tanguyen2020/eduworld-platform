@@ -22,8 +22,8 @@ func _player_in_tree() -> PlayerController:
 	var player: PlayerController = (load(PLAYER) as PackedScene).instantiate() as PlayerController
 	world.add_child(player)
 	player.global_position = Vector3(0.0, 0.0, 9.0)
-	await await_idle_frame()
-	await await_idle_frame()
+	# The SpringArm3D puts the camera behind the player on a physics tick.
+	await AwaitUntil.physics_ticks(2)
 	return player
 
 

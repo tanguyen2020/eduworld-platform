@@ -39,7 +39,7 @@ func test_entering_the_area_focuses_and_interacting_emits_only_the_id() -> void:
 	var zone: ZoneRoot = runner.scene() as ZoneRoot
 	# Start from a free point: the default spawn (radius 1.5) can overlap the reach of quest.hub.welcome_sign (F094, F093-1).
 	zone.player.global_position = WALK_OFF
-	await runner.simulate_frames(5)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	var board: Interactable = zone.get_node("Interactables/SchoolAssignmentsBoard") as Interactable
 	var focus: Array[Array] = []
 	zone.interaction_focus_changed.connect(func(id: String, key: String) -> void: focus.append([id, key]))
@@ -47,7 +47,7 @@ func test_entering_the_area_focuses_and_interacting_emits_only_the_id() -> void:
 	board.interacted.connect(func(id: String) -> void: emitted.append(id))
 	# Walk the player into the board's trigger area and let physics report the overlap.
 	zone.player.global_position = board.global_position + Vector3(0.0, 0.2, 0.0)
-	await runner.simulate_frames(10)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	assert_bool(board.player_inside).is_true()
 	assert_array(focus).contains([["board.school_assignments", "ui.hub.action.read"]])
 	assert_object(zone.focused).is_same(board)
@@ -59,7 +59,7 @@ func test_entering_the_area_focuses_and_interacting_emits_only_the_id() -> void:
 	# Leaving clears the focus (the HUD hides the button). The walk-off point is on the south lane, out of reach of every
 	# anchor: (0, 0, 12) is the F072 quest object quest.hub.welcome_sign of the world seed (F094, F093-1).
 	zone.player.global_position = WALK_OFF
-	await runner.simulate_frames(10)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	assert_bool(board.player_inside).is_false()
 	assert_array(focus.back() as Array).is_equal(["", ""])
 	for node: Node in zone.find_children("*", "Interactable", true, false):

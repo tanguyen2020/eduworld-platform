@@ -39,7 +39,7 @@ func test_suspend_stops_the_world_and_shows_a_snapshot_until_resumed() -> void:
 	# Physics stopped: the player does not fall while suspended.
 	var y: float = zone.player.global_position.y
 	zone.player.global_position.y = 50.0
-	await runner.simulate_frames(5)
+	await AwaitUntil.physics_ticks(5)
 	assert_float(zone.player.global_position.y).is_equal_approx(50.0, 0.001)
 	zone.player.global_position.y = y
 	QualityManager.resume_world(&"activity_host")

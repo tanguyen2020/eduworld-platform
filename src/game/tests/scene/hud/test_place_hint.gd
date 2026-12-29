@@ -52,7 +52,7 @@ func _zone() -> Array:
 	var zone: ZoneRoot = runner.scene() as ZoneRoot
 	zone.place_hint_changed.connect(func(key: String, icon: Texture2D) -> void: _hints.append([key, icon]))
 	zone.player.global_position = WALK_OFF
-	await runner.simulate_frames(5)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	return [runner, zone]
 
 
@@ -65,14 +65,14 @@ func test_hint_appears_near_a_board_and_hides_far_away() -> void:
 	# Same key as the world label of the board (one string for both).
 	assert_str(exam.place_name_key()).is_equal((exam.get_node("Board/Title") as Label3D).text)
 	zone.player.global_position = exam.global_position + Vector3(0.0, 0.2, 0.5)
-	await runner.simulate_frames(10)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	assert_bool(exam.player_inside).is_true()
 	assert_array(_hints).is_not_empty()
 	assert_str(String(_hints.back()[0])).is_equal("ui.hub.board.exam_sessions")
 	assert_object(_hints.back()[1]).is_not_null()
 	assert_object(zone.hinted).is_same(exam)
 	zone.player.global_position = WALK_OFF
-	await runner.simulate_frames(10)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	assert_bool(exam.player_inside).is_false()
 	assert_str(String(_hints.back()[0])).is_equal("")
 	assert_object(_hints.back()[1]).is_null()
@@ -97,14 +97,14 @@ func test_nearest_named_place_wins_where_two_areas_overlap() -> void:
 	var events: Interactable = zone.get_node("Interactables/EventBoard") as Interactable
 	# The event board stands 2.5 m east of the exam board: their 4 m areas overlap between them.
 	events.global_position = exam.global_position + Vector3(2.5, 0.0, 0.0)
-	await runner.simulate_frames(3)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	zone.player.global_position = exam.global_position + Vector3(0.8, 0.2, 0.6)
-	await runner.simulate_frames(10)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	assert_bool(exam.player_inside and events.player_inside).override_failure_message("in both areas").is_true()
 	assert_str(String(_hints.back()[0])).is_equal("ui.hub.board.exam_sessions")
 	assert_object(zone.focused).is_same(exam)
 	zone.player.global_position = exam.global_position + Vector3(1.7, 0.2, 0.6)
-	await runner.simulate_frames(10)
+	await AwaitUntil.physics_ticks(AwaitUntil.OVERLAP_TICKS)
 	assert_bool(exam.player_inside and events.player_inside).override_failure_message("still in both").is_true()
 	assert_str(String(_hints.back()[0])).is_equal("ui.hub.board.events")
 	assert_object(zone.hinted).is_same(events)
