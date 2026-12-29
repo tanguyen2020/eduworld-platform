@@ -10,8 +10,9 @@
 //         cannot approve (four eyes, 422 INVALID_STATE_TRANSITION), `sa.admin` with TH Demo A as target approves via
 //         the API, the author is offered "Xuất bản" (not pressed: the "missing yccd" list applies only to GDPT2018);
 //   tenant isolation: `ad.truong.b` (pgd-demo) does not see the th-demo-a curriculum and the server answers 404/403.
-// Setup through the API (the UI creates the draft without subject × grade — finding recorded in tasks.md T049): the
-// draft gets one subject × grade pair (Toán, khối 3) with updateCurriculumVersionDraft. The curriculum is named
+// The create dialog requires the subject and grade(s) (fix of the T049 finding, spec Clarifications 2026-12-10): the
+// draft is created with one subject × grade pair (Toán, khối 3) saved by updateCurriculumVersionDraft. The author sees
+// "Duyệt" disabled with the four-eyes reason (UI mirror of the server rule). The curriculum is named
 // `E2E_F053_<STAMP>` / `e2e-f053-<stamp>` and soft-deleted at the end. Needs EW_E2E_PORTAL_URL, EW_E2E_PASSWORD;
 // skipped otherwise. No secret is written anywhere (AGENTS R4).
 import { expect, test, type Page } from '@playwright/test';
@@ -112,28 +113,34 @@ test.describe('@F053 curriculum tree (real stack)', () => {
     const dialog = page.getByRole('dialog', { name: 'Tạo chương trình riêng' });
     await dialog.getByLabel('Mã chương trình').or(dialog.getByRole('textbox').first()).first().fill(CODE);
     await dialog.getByRole('textbox').nth(1).fill(NAME);
+    // subject and grade are required (no POST without them)
+    await dialog.getByRole('button', { name: 'Tạo', exact: true }).click();
+    await expect(dialog.getByText('Trường này bắt buộc.').first()).toBeVisible({ timeout: 15_000 });
+    await dialog.getByRole('combobox', { name: 'Môn học' }).click({ force: true });
+    await openOptions(page).filter({ hasText: /^Toán/ }).first().click();
+    await dialog.getByRole('combobox', { name: 'Khối lớp' }).click({ force: true });
+    await openOptions(page).filter({ hasText: /^Khối 3$/ }).first().click();
+    await page.keyboard.press('Escape');
+    const pairs = page.waitForResponse((r) => /\/api\/v1\/cms\/learning\/curricula\/[^/]+\/versions\/1$/.test(r.url()) && r.request().method() === 'PATCH', { timeout: 60_000 });
     const created = page.waitForResponse((r) => /\/api\/v1\/cms\/learning\/curricula$/.test(r.url()) && r.request().method() === 'POST', { timeout: 60_000 });
     await dialog.getByRole('button', { name: 'Tạo', exact: true }).click();
     const res = await created;
     expect(res.status(), 'createCurriculum').toBe(201);
     expect(res.request().headers()['x-tenant-id'], 'created in the session tenant').toBe(api.tenant());
     own = (await res.json()) as Curriculum;
+    const saved = await pairs;
+    expect(saved.status(), `updateCurriculumVersionDraft (subject × grade) ${saved.status() < 300 ? '' : await saved.text()}`).toBeLessThan(300);
+    expect(saved.request().postDataJSON()).toMatchObject({ subject_grades: [{ grade_level: 3 }] });
     await expect(page.getByRole('combobox', { name: 'Chương trình', exact: true }).locator('xpath=ancestor::div[contains(concat(" ", @class, " "), " ant-select ")][1]')).toContainText(CODE, { timeout: 30_000 });
   });
 
   test('AC-27/28/30: own draft — topics, drag with If-Match, prerequisite cycle refused, four-eyes workflow', async ({ browser }) => {
     test.setTimeout(6 * 60_000);
     const { page } = manager;
-    // setup: one subject × grade pair on the draft (no UI for it — see the header)
-    const subjects = ((await (await api.call('GET', '/cms/learning/subjects?limit=100')).json()) as { data: { subject_id: string; code?: string; name: { vi?: string } }[] }).data;
-    const math = subjects.find((x) => /^Toán/.test(x.name.vi ?? '')) ?? subjects[0]!;
+    // the draft holds the subject × grade pair chosen in the create dialog (AC-29 test)
     const v = await api.call('GET', `/cms/learning/curricula/${own!.curriculum_id}/versions/1`);
     expect(v.status()).toBe(200);
-    const patch = await api.call('PATCH', `/cms/learning/curricula/${own!.curriculum_id}/versions/1`, {
-      headers: { 'if-match': v.headers()['etag'] ?? '', 'content-type': 'application/merge-patch+json' },
-      body: { subject_grades: [{ subject_id: math.subject_id, grade_level: 3 }] },
-    });
-    expect(patch.status(), 'updateCurriculumVersionDraft (setup)').toBeLessThan(300);
+    expect(((await v.json()) as { subject_grades?: { grade_level: number }[] }).subject_grades?.map((x) => x.grade_level)).toEqual([3]);
     // reload the screen on the own curriculum
     await spaGoto(page, '/content-studio');
     await spaGoto(page, PAGE);
@@ -204,8 +211,9 @@ test.describe('@F053 curriculum tree (real stack)', () => {
     await expect(loForm.getByText(/LO tiên quyết tạo thành vòng lặp/)).toBeVisible({ timeout: 30_000 });
 
     // AC-30 (partly): workflow buttons call the curriculum workflow API. The author submits; the
-    // reviewer must differ from the author (INVALID_STATE_TRANSITION otherwise, checked below). In th-demo-a only
-    // qlcm.truong.a holds curriculum.publish (ad.truong.a sees no "Duyệt"), so System Admin approves through the API
+    // reviewer must differ from the author (INVALID_STATE_TRANSITION otherwise, checked below). The dev seed gives
+    // ad.truong.a the dev-only role dev_curriculum_approver (curriculum.publish) for a UI approval, but a stack seeded
+    // before 2026-12-10 lacks it, so System Admin approves through the API
     // with TH Demo A as the one target tenant (AGENTS R20); the author then presses "Xuất bản" in the UI.
     const step = async (pg: Page, name: string): Promise<number | null> => {
       const b = pg.getByRole('button', { name, exact: true }).first();
@@ -218,6 +226,9 @@ test.describe('@F053 curriculum tree (real stack)', () => {
       return r.status();
     };
     expect(await step(page, 'Gửi duyệt'), 'submit by the author').toBe(200);
+    // four eyes in the UI: the author's "Duyệt" is disabled and says why (the server stays the authority, below)
+    await expect(page.getByTestId('curriculum-approve').getByRole('button', { name: 'Duyệt', exact: true })).toBeDisabled({ timeout: 30_000 });
+    await expect(page.getByText(/Bạn là tác giả của phiên bản này/).first()).toBeVisible();
     const tenantA = api.tenant();
     expect(tenantA, 'X-Tenant-Id of th-demo-a').toBeTruthy();
     const versionEtag = async (a: DirectApi, tenant?: string | null) => (await a.call('GET', `/cms/learning/curricula/${own!.curriculum_id}/versions/1`, tenant === undefined ? {} : { tenant })).headers()['etag'] ?? '';

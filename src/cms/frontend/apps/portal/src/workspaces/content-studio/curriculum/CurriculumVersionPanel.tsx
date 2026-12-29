@@ -1,8 +1,10 @@
 // CurriculumVersionPanel (F053-AC-30, CURRICULUM_MODEL §10): status of the selected curriculum version and its
 // workflow — Gửi duyệt (curriculum.write), Duyệt / Từ chối (curriculum.publish, reason required to reject), Xuất bản
 // (curriculum.publish). When the server refuses because LOs lack `yccd_ref` (422 VALIDATION_FAILED on `yccd_ref`,
-// F021-AC-14) the LO codes are listed.
-import { Alert, Button, Space, Typography } from 'antd';
+// F021-AC-14) the LO codes are listed. Four-eyes rule (CURRICULUM_MODEL §10, same as the server: approver ≠ author of
+// the version): the author sees Duyệt disabled with the reason; while the signed-in user is unknown it stays disabled.
+// Display only — the server refuses a self-approval anyway (422, AGENTS R7).
+import { Alert, Button, Space, Tooltip, Typography } from 'antd';
 import { DomainTag } from '@eduworld/ops-ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +12,7 @@ import { ActionGate } from '../../../permissions/ActionGate';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { ReasonDialog } from '../../../shell/ReasonDialog';
+import type { Authorship } from '../shared/authorship';
 import { LIMITS } from '../shared/config';
 import type { CurriculumVersion } from './useCurriculum';
 
@@ -17,6 +20,8 @@ export interface CurriculumVersionPanelProps {
   version: CurriculumVersion;
   can: { write: boolean; publish: boolean };
   readOnly: boolean;
+  /** Authorship of the version for the signed-in user (useAuthorship(version.author_id)). */
+  authorship: Authorship;
   onTransition: (action: 'submit_review' | 'approve' | 'reject', note?: string) => Promise<unknown>;
   onPublish: () => Promise<unknown>;
 }
@@ -33,7 +38,7 @@ export function missingYccd(err: unknown): string[] | null {
     .filter(Boolean);
 }
 
-export function CurriculumVersionPanel({ version, can, readOnly, onTransition, onPublish }: CurriculumVersionPanelProps) {
+export function CurriculumVersionPanel({ version, can, readOnly, authorship, onTransition, onPublish }: CurriculumVersionPanelProps) {
   const { t } = useTranslation();
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -60,11 +65,20 @@ export function CurriculumVersionPanel({ version, can, readOnly, onTransition, o
         )}
         {!readOnly && version.status === 'in_review' && can.publish && (
           <>
-            <ActionGate actionKey="action.content_studio.curriculum.edit" mode="disable">
-              <Button type="primary" loading={busy === 'approve'} onClick={() => run('approve', () => onTransition('approve'))}>
-                {t('content_studio.curriculum.approve')}
-              </Button>
-            </ActionGate>
+            <Tooltip title={authorship.isAuthor ? t('content_studio.curriculum.approveOwnVersion') : undefined}>
+              <span data-testid="curriculum-approve">
+                <ActionGate actionKey="action.content_studio.curriculum.edit" mode="disable">
+                  <Button type="primary" loading={busy === 'approve'} disabled={!authorship.mayReview} aria-describedby={authorship.isAuthor ? 'ew-cs-approve-own' : undefined} onClick={() => run('approve', () => onTransition('approve'))}>
+                    {t('content_studio.curriculum.approve')}
+                  </Button>
+                </ActionGate>
+              </span>
+            </Tooltip>
+            {authorship.isAuthor && (
+              <Typography.Text type="secondary" id="ew-cs-approve-own">
+                {t('content_studio.curriculum.approveOwnVersion')}
+              </Typography.Text>
+            )}
             <ActionGate actionKey="action.content_studio.curriculum.edit" mode="disable">
               <Button danger onClick={() => setRejecting(true)}>
                 {t('content_studio.curriculum.reject')}

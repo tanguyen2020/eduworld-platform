@@ -513,6 +513,7 @@
       "version": "Version {{label}}",
       "submit": "Submit for review",
       "approve": "Approve",
+      "approveOwnVersion": "You authored this version. Under the four-eyes rule another person who can publish curricula must approve it.",
       "reject": "Reject",
       "publish": "Publish",
       "missingYccd": "Cannot publish yet: these LOs have no required outcome code",
@@ -526,7 +527,10 @@
       "topicCode": "Topic code",
       "topicName": "Topic name",
       "code": "Curriculum code",
-      "name": "Curriculum name"
+      "name": "Curriculum name",
+      "subject": "Subject",
+      "grades": "Grades",
+      "subjectGradesHelp": "A curriculum is written per subject × grade; topics can only be added to these subject × grade pairs."
     },
     "loadMore": "Load more",
     "notFound": "Content not found",
@@ -548,7 +552,10 @@
     },
     "translation": { "complete": "Translated", "partial": "Translation missing", "outdated": "Translation outdated" },
     "builder": {
-      "title": "Title"
+      "title": "Title",
+      "issue": {
+        "objectivesSpanVersions": "The selected learning objectives belong to more than one curriculum version. Pick a topic, or only objectives of the same curriculum version."
+      }
     },
     "release": {
       "tabs": { "versions": "Versions", "releases": "Releases", "usages": "Usages", "preview": "Preview" },

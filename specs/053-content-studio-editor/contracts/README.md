@@ -10,7 +10,7 @@ Nguồn: [`specs/openapi/eduworld-api.v1.yaml`](../../openapi/eduworld-api.v1.ya
 |---|---|---|---|---|
 | `createQuestion` | `POST /api/v1/cms/learning/questions` (Idempotency-Key) | `eduworld-api.v1.yaml` | `learning_content.write` | Cần sửa (`QuestionAuthoringInput`) |
 | `getCmsQuestion` | `GET /api/v1/cms/learning/questions/{question_id}` | như trên | `learning_content.read` | Có sẵn |
-| `updateQuestionDraft` | `PATCH /api/v1/cms/learning/questions/{question_id}/versions/{version}` (`If-Match`) | như trên | `learning_content.write` | Cần sửa (`QuestionAuthoringInput`) |
+| `updateQuestionDraft` | `PATCH /api/v1/cms/learning/questions/{question_id}/versions/{version}` (`If-Match`) | như trên | `learning_content.write` | Cần sửa (`QuestionAuthoringInput`); **2026-12-10:** request là `QuestionAuthoringPatch` (Merge Patch, `null` xóa 6 trường tùy chọn — spec Clarifications 2026-12-10) |
 | `createQuestionVersion` | `POST /api/v1/cms/learning/questions/{question_id}/versions` (Idempotency-Key) | như trên | `learning_content.write` | Có sẵn |
 | `transitionContentVersion` | `POST /api/v1/cms/learning/content/{content_type}/{content_id}/versions/{version}:transition` (`If-Match`, Idempotency-Key) | như trên | `learning_content.write` (submit_review), `learning_content.review` (approve/reject) | Có sẵn |
 | `publishContentVersion` | `POST /api/v1/cms/learning/content/{content_type}/{content_id}/versions/{version}:publish` (`If-Match`, Idempotency-Key) | như trên | `learning_content.publish` | Có sẵn |

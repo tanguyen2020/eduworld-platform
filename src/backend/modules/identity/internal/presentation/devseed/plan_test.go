@@ -206,6 +206,19 @@ func TestValidateRejectsInconsistentPlans(t *testing.T) {
 		"common tenant in plan": {func(p *Plan) { p.Tenants[1].Type = "common" }, "school or unit"},
 		"unknown locked tenant": {func(p *Plan) { p.LockedStudents = []LockedPlan{{Username: "hs.x", Tenant: "t-z"}} }, "known tenant"},
 		"grades out of range":   {func(p *Plan) { p.Tenants[0].Schools[0].GradeMax = 12 }, "1–9"},
+		"custom role of an unknown tenant": {func(p *Plan) {
+			p.TenantRoles = []CustomRolePlan{{Tenant: "t-z", Code: "dev_x", NameVi: "X", Permissions: []string{"curriculum.read"}}}
+		}, "known tenant"},
+		"custom role with a system role code": {func(p *Plan) {
+			p.TenantRoles = []CustomRolePlan{{Tenant: "t-a", Code: "academic_manager", NameVi: "X", Permissions: []string{"curriculum.read"}}}
+		}, "system role code"},
+		"custom role with a platform permission": {func(p *Plan) {
+			p.TenantRoles = []CustomRolePlan{{Tenant: "t-a", Code: "dev_x", NameVi: "X", Permissions: []string{"curriculum.read", "platform.tenant.manage"}}}
+		}, "not a tenant permission"},
+		"custom role granted in another tenant": {func(p *Plan) {
+			p.TenantRoles = []CustomRolePlan{{Tenant: "t-b", Code: "dev_x", NameVi: "X", Permissions: []string{"curriculum.read"}}}
+			p.TenantStaff[0].Roles = append(p.TenantStaff[0].Roles, RolePlan{Role: "dev_x"})
+		}, "not a tenant role"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -216,6 +229,38 @@ func TestValidateRejectsInconsistentPlans(t *testing.T) {
 				t.Fatalf("Validate = %v, want %q", err, c.want)
 			}
 		})
+	}
+}
+
+// F053 Clarifications 2026-12-10: th-demo-a has a second curriculum approver besides qlcm.truong.a (four-eyes rule)
+// through a dev-only custom role that holds only curriculum.read + curriculum.publish.
+func TestPlanHasSecondCurriculumApproverInThDemoA(t *testing.T) {
+	p, err := Load(seedDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	publish := map[string]bool{}
+	for _, r := range authz.SystemRoles() {
+		publish[r.Name] = slices.Contains(r.Permissions, authz.PermCurriculumPublish)
+	}
+	for _, c := range p.TenantRoles {
+		if c.Tenant == "th-demo-a" {
+			publish[c.Code] = slices.Contains(c.Permissions, string(authz.PermCurriculumPublish))
+			if !slices.Equal(c.Permissions, []string{"curriculum.read", "curriculum.publish"}) {
+				t.Errorf("custom role %s holds %v, want only curriculum.read and curriculum.publish", c.Code, c.Permissions)
+			}
+		}
+	}
+	var approvers []string
+	for _, s := range p.TenantStaff {
+		for _, r := range s.Roles {
+			if ((r.Tenant == "" && s.Tenant == "th-demo-a") || r.Tenant == "th-demo-a") && publish[r.Role] && !slices.Contains(approvers, s.Username) {
+				approvers = append(approvers, s.Username)
+			}
+		}
+	}
+	if len(approvers) < 2 {
+		t.Fatalf("th-demo-a staff with curriculum.publish: %v, want at least two", approvers)
 	}
 }
 

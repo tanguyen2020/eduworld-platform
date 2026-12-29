@@ -15,10 +15,11 @@ const BucketExports = "ew-exports"
 // ExportDownloadTTL is the validity of a presigned export download (media_signed_url_ttl, CONFIG_DEFAULTS: 10 min).
 const ExportDownloadTTL = 10 * time.Minute
 
-// PresignGet returns a presigned GET URL of an object valid for ttl from at.
+// PresignGet returns a presigned GET URL of an object valid for ttl from at, on the public endpoint (a browser
+// downloads it).
 func (s *S3) PresignGet(bucket, key string, at time.Time, ttl time.Duration) string {
 	uri := s.objectURI(bucket, key)
-	return s.base.Scheme + "://" + s.base.Host + uri + "?" + presign(s.cfg, http.MethodGet, s.base.Host, uri, nil, at.UTC(), ttl)
+	return s.pub.Scheme + "://" + s.pub.Host + uri + "?" + presign(s.cfg, http.MethodGet, s.pub.Host, uri, nil, at.UTC(), ttl)
 }
 
 // ExportBucket implements port.ExportFiles on the S3-compatible object storage (floci in every environment, ADR-0071).

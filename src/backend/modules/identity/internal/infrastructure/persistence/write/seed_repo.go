@@ -136,6 +136,17 @@ func (SeedLookupRepo) SchoolByCode(ctx context.Context, tenantID uuid.UUID, code
 		tenantID, code))
 }
 
+// TenantRoleByCode implements write.SeedLookupRepository.
+func (SeedLookupRepo) TenantRoleByCode(ctx context.Context, tenantID uuid.UUID, code string) (*uuid.UUID, error) {
+	tx, err := txOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// tenancyguard:ok explicit tenant_id and deleted_at conditions (RLS applies as well)
+	return optionalID(tx.QueryRowContext(ctx, `SELECT role_id FROM identity.roles WHERE tenant_id = $1 AND code = $2 AND deleted_at IS NULL`,
+		tenantID, code))
+}
+
 // CsvConnection implements write.SeedLookupRepository.
 func (SeedLookupRepo) CsvConnection(ctx context.Context, tenantID uuid.UUID) (*uuid.UUID, error) {
 	tx, err := txOf(ctx)

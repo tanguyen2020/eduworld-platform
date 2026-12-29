@@ -7368,7 +7368,7 @@ paths:
         content:
           application/merge-patch+json:
             schema:
-              $ref: '#/components/schemas/QuestionAuthoringInput'
+              $ref: '#/components/schemas/QuestionAuthoringPatch'
       responses:
         '200':
           description: OK
@@ -26108,6 +26108,91 @@ components:
           $ref: '#/components/schemas/ContentLanguage'
           description: Ngôn ngữ gốc của câu hỏi; stem/explanation dùng khóa vi/en (specs/schemas/question.schema.json)
         change_note: { type: string, maxLength: 500 }
+        exam_only: { type: boolean, default: false, description: Chỉ dùng trong đề kiểm tra (QUESTION_BANK) }
+        efficacy_instrument:
+          type: boolean
+          default: false
+          description: Câu đo hiệu quả (F035) — chỉ owner_scope = platform, exam_only = true, không tham số hóa (ngược lại 422 VALIDATION_FAILED); bị loại khỏi mọi lần chọn câu; chỉ đổi bằng version mới
+    QuestionAuthoringPatch:
+      type: object
+      description: |
+        JSON Merge Patch (RFC 7396, API_DESIGN §2) của bản nháp câu hỏi — thân của updateQuestionDraft. Thành viên vắng = giữ
+        nguyên; thành viên có giá trị theo đúng ràng buộc của QuestionAuthoringInput (cùng tập trường, cùng giới hạn); `null`
+        chỉ nhận ở các trường tùy chọn explanation, hints, worked_example_ref, audio_exempt_reason, min_response_ms,
+        change_note và xóa trường đó khỏi bản nháp (F053 Clarifications 2026-12-10). Trường bắt buộc của câu hỏi (subject_id,
+        topic_id, curriculum_version_id, difficulty, grade_levels…) không xóa được (`null` → 422 VALIDATION_FAILED). Server
+        gộp rồi kiểm lại cả version (F022-AC-08). createQuestion và phản hồi vẫn dùng QuestionAuthoringInput (không có null).
+      properties:
+        tenant_id:
+          description: Tenant đích — bắt buộc khi người gọi là System Admin và owner_scope = tenant; người dùng tenant bỏ trống (khác tenant phiên → TENANT_MISMATCH)
+          $ref: '#/components/schemas/Uuid'
+        owner_scope: { type: string, enum: [platform, tenant], default: tenant }
+        type: { $ref: '#/components/schemas/QuestionType' }
+        stem: { type: object, additionalProperties: true, maxProperties: 4, description: 'richContent (question.schema.json#/$defs/richContent)' }
+        render_payload: { type: object, additionalProperties: true, maxProperties: 16 }
+        answer_key: { type: object, additionalProperties: true, maxProperties: 16 }
+        scoring_rule: { type: object, additionalProperties: true, maxProperties: 8 }
+        explanation: { type: [object, 'null'], additionalProperties: true, maxProperties: 4, description: 'richContent; null xóa' }
+        hints:
+          type: [array, 'null']
+          maxItems: 5
+          description: Gợi ý theo cấp (richContent), chỉ server
+          items: { type: object, additionalProperties: true, maxProperties: 4 }
+        worked_example_ref:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [content_item_id, block_id]
+          description: 'Khối worked_example trong lesson/learning material cùng LO (CONTENT_MODEL §9.2); kiểm tồn tại ở F024'
+          properties:
+            content_item_id: { $ref: '#/components/schemas/Uuid' }
+            block_id: { type: string, minLength: 1, maxLength: 64 }
+        audio_exempt_reason:
+          type: [string, 'null']
+          maxLength: 255
+          description: 'Lý do miễn lồng tiếng đề cho khối 1–3 (CONTENT_MODEL §8.1); có lý do thì submit_review không đòi stem.audio_ref, reviewer phải xác nhận khi approve (F025)'
+        min_response_ms: { type: [integer, 'null'], minimum: 0, maximum: 600000 }
+        max_score: { type: number, exclusiveMinimum: 0, maximum: 99999.99, default: 1 }
+        math_assets:
+          type: array
+          maxItems: 50
+          description: 'Công thức đã render (ADR-0055, question.schema.json#/$defs/mathDisplay). Portal gửi svg (MathJax 4) — server kiểm LaTeX, sanitize, lưu math/<sha256>.svg và trả svg_asset; svg_asset không kèm svg phải là SVG đã lưu; thiếu cả hai → 422 MATH_RENDER_FAILED (F027)'
+          items:
+            type: object
+            additionalProperties: false
+            required: [latex, speech_text]
+            properties:
+              latex: { type: string, minLength: 1, maxLength: 2000 }
+              svg: { type: string, maxLength: 262144, description: 'SVG ≤ 256 KB (math_svg_max), chỉ gửi lên' }
+              svg_asset: { type: string, maxLength: 128, pattern: '^math/[0-9a-f]{64}\.svg$' }
+              speech_text: { type: string, maxLength: 1000 }
+        tags:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { type: string, minLength: 1, maxLength: 50 }
+        difficulty: { type: integer, minimum: 1, maximum: 5 }
+        grade_levels:
+          type: array
+          minItems: 1
+          maxItems: 9
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/GradeLevel' }
+        subject_id: { $ref: '#/components/schemas/Uuid' }
+        topic_id: { $ref: '#/components/schemas/Uuid' }
+        curriculum_version_id: { $ref: '#/components/schemas/Uuid' }
+        objective_ids:
+          type: array
+          maxItems: 50
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Uuid' }
+        media_refs:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/Uuid' }
+        content_language:
+          $ref: '#/components/schemas/ContentLanguage'
+          description: Ngôn ngữ gốc của câu hỏi; stem/explanation dùng khóa vi/en (specs/schemas/question.schema.json)
+        change_note: { type: [string, 'null'], maxLength: 500 }
         exam_only: { type: boolean, default: false, description: Chỉ dùng trong đề kiểm tra (QUESTION_BANK) }
         efficacy_instrument:
           type: boolean

@@ -162,12 +162,14 @@ export function uniqueMedia(kind: 'image' | 'audio'): { name: string; mimeType: 
 }
 
 /**
- * DEV HARNESS ONLY (not a mock — the bytes reach the real object storage): the local compose presigns uploads with
- * the docker service host (EW_S3_ENDPOINT, e.g. `floci:4566`; no public endpoint setting), which a browser on the host
- * cannot resolve. With EW_E2E_S3_INTERNAL_ORIGIN (that origin) and EW_E2E_S3_PUBLIC_ORIGIN (its published port on
- * the host) set, requests to it go to the public origin with the signed Host header kept, and the browser gets the
- * CORS answer the storage would give the portal origin. Unset: nothing is routed. Staging/production presign a public
- * endpoint (ADR-0075), so nothing of this applies there.
+ * DEV HARNESS ONLY, for a stack started before 2026-12-10 (not a mock — the bytes reach the real object storage).
+ * Since F053 (spec Clarifications 2026-12-10) the local compose signs presigned URLs for EW_S3_PUBLIC_ENDPOINT
+ * (`http://localhost:4566`) and s3-init sets the bucket CORS for EW_S3_CORS_ALLOWED_ORIGINS, so nothing needs routing
+ * and these variables stay unset. An older stack presigns with the docker service host (`floci:4566`), which a browser
+ * on the host cannot resolve: with EW_E2E_S3_INTERNAL_ORIGIN (that origin) and EW_E2E_S3_PUBLIC_ORIGIN (its published
+ * port on the host) set, requests to it go to the public origin with the signed Host header kept, and the browser gets
+ * the CORS answer the storage would give the portal origin. Unset: nothing is routed. Staging/production presign a
+ * public endpoint (ADR-0075), so nothing of this applies there.
  */
 export async function routeDevObjectStorage(page: Page): Promise<void> {
   const internal = process.env.EW_E2E_S3_INTERNAL_ORIGIN;

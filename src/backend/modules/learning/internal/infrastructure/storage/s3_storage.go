@@ -28,20 +28,26 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/observability"
 )
 
-// Config of the adapter (EW_S3_ENDPOINT, EW_S3_REGION, EW_S3_ACCESS_KEY, EW_S3_SECRET_KEY). Buckets are named per
-// call (ew-media-quarantine, ew-media-public, ew-media-private).
+// Config of the adapter (EW_S3_ENDPOINT, EW_S3_PUBLIC_ENDPOINT, EW_S3_REGION, EW_S3_ACCESS_KEY, EW_S3_SECRET_KEY).
+// Buckets are named per call (ew-media-quarantine, ew-media-public, ew-media-private).
 type Config struct {
-	Endpoint  string // e.g. http://floci:4566
-	Region    string
-	AccessKey string
-	SecretKey string
-	Timeout   time.Duration // per request (default 30 s)
+	Endpoint string // e.g. http://floci:4566 — every call of the backend
+	// PublicEndpoint is the origin a browser reaches the same storage on, used only to sign the presigned URLs handed to
+	// clients (upload PUT, export GET); empty = Endpoint (staging/production presign a public endpoint already). Local
+	// compose: the host port of floci, since its service name does not resolve on the host (F053 Clarifications
+	// 2026-12-10). Internal traffic always goes to Endpoint.
+	PublicEndpoint string
+	Region         string
+	AccessKey      string
+	SecretKey      string
+	Timeout        time.Duration // per request (default 30 s)
 }
 
 // S3 implements port.ObjectStorage.
 type S3 struct {
 	cfg   Config
 	base  *url.URL
+	pub   *url.URL // origin of the presigned URLs (PublicEndpoint, else base)
 	http  *http.Client
 	exec  failsafe.Executor[result]
 	clock func() time.Time
@@ -57,6 +63,14 @@ func New(cfg Config, client *http.Client) (*S3, error) {
 	if err != nil || u.Host == "" || cfg.AccessKey == "" || cfg.SecretKey == "" {
 		return nil, fmt.Errorf("s3: endpoint and credentials are required")
 	}
+	pub := u
+	if strings.TrimSpace(cfg.PublicEndpoint) != "" {
+		p, err := url.Parse(strings.TrimRight(strings.TrimSpace(cfg.PublicEndpoint), "/"))
+		if err != nil || p.Host == "" || (p.Scheme != "http" && p.Scheme != "https") || p.Path != u.Path {
+			return nil, fmt.Errorf("s3: public endpoint must be an http(s) origin with the path of the endpoint")
+		}
+		pub = p
+	}
 	if cfg.Region == "" {
 		cfg.Region = "us-east-1"
 	}
@@ -71,19 +85,20 @@ func New(cfg Config, client *http.Client) (*S3, error) {
 		WithDelay(30 * time.Second).Build()
 	rp := observability.ObserveRetry(retrypolicy.NewBuilder[result](), "learning", observability.IntegrationS3).HandleIf(transient).WithMaxRetries(2).
 		WithBackoff(100*time.Millisecond, time.Second).ReturnLastFailure().Build()
-	return &S3{cfg: cfg, base: u, http: client, exec: failsafe.With[result](rp, cb), clock: time.Now}, nil
+	return &S3{cfg: cfg, base: u, pub: pub, http: client, exec: failsafe.With[result](rp, cb), clock: time.Now}, nil
 }
 
 func (s *S3) objectURI(bucket, key string) string {
 	return s.base.Path + "/" + uriEncode(bucket, false) + "/" + uriEncode(key, true)
 }
 
-// PresignPut implements port.ObjectStorage: the signature covers Content-Length (the size limit) and Content-Type.
+// PresignPut implements port.ObjectStorage: the signature covers Content-Length (the size limit) and Content-Type. The
+// URL (and the signed Host) is the public endpoint: the browser uploads, not the backend.
 func (s *S3) PresignPut(_ context.Context, bucket, key string, size int64, mime string, ttl time.Duration) (string, map[string]string, error) {
 	uri := s.objectURI(bucket, key)
-	q := presign(s.cfg, http.MethodPut, s.base.Host, uri, map[string]string{"content-length": strconv.FormatInt(size, 10), "content-type": mime},
+	q := presign(s.cfg, http.MethodPut, s.pub.Host, uri, map[string]string{"content-length": strconv.FormatInt(size, 10), "content-type": mime},
 		s.clock().UTC(), ttl)
-	return s.base.Scheme + "://" + s.base.Host + uri + "?" + q, map[string]string{"Content-Type": mime}, nil
+	return s.pub.Scheme + "://" + s.pub.Host + uri + "?" + q, map[string]string{"Content-Type": mime}, nil
 }
 
 // Head implements port.ObjectStorage.

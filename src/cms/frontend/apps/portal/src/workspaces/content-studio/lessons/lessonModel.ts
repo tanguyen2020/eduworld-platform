@@ -2,6 +2,7 @@
 // body, block list operations (add ≤ maxItems, move for drag & drop / keyboard, remove), local blockers, and the
 // formulas of the rich_text / worked_example blocks sent as `math_assets` (ADR-0055).
 import { newWorkedExample, type EditorBlocker, type RichContent, type WorkedExample } from '@eduworld/ops-ui/content';
+import { curriculumPinIssues } from '../builders/curriculumPin';
 import type { LessonAuthoring } from '../builders/useDocument';
 
 export type BlockKind = 'rich_text' | 'media' | 'worked_example' | 'activity';
@@ -32,6 +33,8 @@ export interface LessonState {
   topic_ids: string[];
   curriculum_version_id?: string;
   objective_ids: string[];
+  /** Client only (never sent): curriculum versions of the picked LOs (DocMetaFields, curriculumPin). */
+  objective_versions?: string[];
   estimated_minutes?: number;
   completion_rule: CompletionRule;
   blocks: LessonBlock[];
@@ -163,5 +166,7 @@ export function lessonIssues(s: LessonState, t: (k: string, o?: Record<string, u
     if (b.kind === 'activity' && !UUID.test(b.activity_id ?? '')) out.push({ field: `blocks.${i}`, message: t('content_studio.lesson.issue.activity', { n: i + 1 }) });
   });
   if (s.completion_rule === 'all_required_activities' && !s.blocks.some((b) => b.kind === 'activity' && b.required)) out.push({ field: 'completion_rule', message: t('content_studio.lesson.issue.requiredActivity') });
+  // LOs of several curriculum versions without a topic: no single curriculum_version_id to pin (F053 Clarifications 2026-12-10)
+  out.push(...curriculumPinIssues(s, t));
   return out;
 }

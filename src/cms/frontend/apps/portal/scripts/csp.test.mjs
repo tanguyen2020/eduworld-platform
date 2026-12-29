@@ -1,5 +1,5 @@
 // Content-Security-Policy of the Admin Portal (SECURITY_ARCHITECTURE §13.3, DEPLOYMENT §9): exactly the sources the
-// portal needs, built from the deploy configuration (config.json + EW_CDN_BASE_URL + EW_S3_ENDPOINT, AGENTS R3) —
+// portal needs, built from the deploy configuration (config.json + EW_CDN_BASE_URL + EW_S3_PUBLIC_ENDPOINT | EW_S3_ENDPOINT, AGENTS R3) —
 // media from the CDN and blob: (hls.js light attaches a MediaSource), no worker (hls.js runs with enableWorker false),
 // no wildcard, no inline script, no 'unsafe-eval' (content editor validators are precompiled, gen-validators.mjs).
 import fs from 'node:fs';
@@ -43,6 +43,14 @@ describe('portalCsp', () => {
     expect(csp['media-src']).toEqual(["'self'", 'blob:']);
     expect(csp['img-src']).toEqual(["'self'", 'data:']);
     expect(csp['frame-src']).toEqual(["'none'"]);
+  });
+
+  it('connect-src takes the public presign endpoint over the internal one (F053: compose signs for localhost:4566)', () => {
+    const PUBLIC = origin('localhost:4566');
+    const csp = parseCsp(portalCsp(CONFIG, { ...ENV, EW_S3_ENDPOINT: origin('floci:4566'), EW_S3_PUBLIC_ENDPOINT: `${PUBLIC}/` }));
+    expect(csp['connect-src']).toEqual(["'self'", API, INTERNAL, CDN, PUBLIC]);
+    expect(parseCsp(portalCsp(CONFIG, { ...ENV, EW_S3_PUBLIC_ENDPOINT: ' ' }))['connect-src']).toContain(STORAGE);
+    expect(() => portalCsp(CONFIG, { ...ENV, EW_S3_PUBLIC_ENDPOINT: 'ftp://x' })).toThrow(/EW_S3_PUBLIC_ENDPOINT/);
   });
 
   it('never a wildcard, a scheme-only source or an inline script', () => {

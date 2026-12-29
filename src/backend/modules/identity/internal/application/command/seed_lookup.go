@@ -88,6 +88,15 @@ func (h SeedLookup) HasGrant(ctx context.Context, k write.RoleGrantKey) (ok bool
 	return ok, h.tenant(ctx, *k.TenantID, fn)
 }
 
+// TenantRole returns the id of the live custom role of the tenant with the code (nil when absent).
+func (h SeedLookup) TenantRole(ctx context.Context, tenantID uuid.UUID, code string) (id *uuid.UUID, err error) {
+	err = h.tenant(ctx, tenantID, func(ctx context.Context) error {
+		id, err = h.Repo.TenantRoleByCode(ctx, tenantID, code)
+		return err
+	})
+	return id, err
+}
+
 // ConnectionSchools lists the schools of a csv connection of the tenant.
 func (h SeedLookup) ConnectionSchools(ctx context.Context, tenantID, connectionID uuid.UUID) (out []write.SisConnectionSchool, err error) {
 	err = h.tenant(ctx, tenantID, func(ctx context.Context) error {

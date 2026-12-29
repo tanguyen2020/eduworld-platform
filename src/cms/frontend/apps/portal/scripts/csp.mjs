@@ -5,7 +5,8 @@
 //   - config.json of the environment: apiBaseUrl, apiInternalBaseUrl (connect-src), gamePreviewUrl (frame-src);
 //   - EW_CDN_BASE_URL (the CDN of the signed media URLs, same value as core-api): img-src, media-src, connect-src
 //     (hls.js light fetches the playlist and the segments with XHR);
-//   - EW_S3_ENDPOINT (the endpoint the presigned PUT URLs are signed for, same value as core-api): connect-src.
+//   - EW_S3_PUBLIC_ENDPOINT, else EW_S3_ENDPOINT (the endpoint the presigned PUT URLs are signed for, same value as
+//     core-api): connect-src.
 // Fixed parts: media-src blob: (hls.js attaches a MediaSource object URL), worker-src 'none' (hls.js runs with
 // enableWorker false, MathJax renders without a worker), script-src 'self' only — no 'unsafe-eval': the JSON Schema
 // validators of the content editors are precompiled at build time (gen-validators.mjs) and check-no-eval.mjs fails the
@@ -13,7 +14,7 @@
 // Design CSS-in-JS inserts <style> elements and a static CDN cannot nonce them; styles only, never scripts), img-src data: (inline SVG images of the renderers),
 // font-src data: (the MathLive math keyboard embeds its fonts in its stylesheet), no inline
 // script, frame-ancestors 'none'.
-//   node apps/portal/scripts/csp.mjs --config <config.json>   (env EW_CDN_BASE_URL, EW_S3_ENDPOINT) → the header value
+//   node apps/portal/scripts/csp.mjs --config <config.json>   (env EW_CDN_BASE_URL, EW_S3_PUBLIC_ENDPOINT | EW_S3_ENDPOINT) → the header value
 
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -44,13 +45,13 @@ const uniq = (xs) => [...new Set(xs)];
 
 /**
  * @param {{ apiBaseUrl: string, apiInternalBaseUrl: string, gamePreviewUrl?: string }} config config.json of the environment
- * @param {Record<string, string | undefined>} env EW_CDN_BASE_URL, EW_S3_ENDPOINT
+ * @param {Record<string, string | undefined>} env EW_CDN_BASE_URL, EW_S3_PUBLIC_ENDPOINT (else EW_S3_ENDPOINT)
  * @returns {string} the Content-Security-Policy header value
  */
 export function portalCsp(config, env) {
   const api = [...cspSources(config.apiBaseUrl, 'apiBaseUrl'), ...cspSources(config.apiInternalBaseUrl, 'apiInternalBaseUrl')];
   const cdn = cspSources(env.EW_CDN_BASE_URL, 'EW_CDN_BASE_URL');
-  const storage = cspSources(env.EW_S3_ENDPOINT, 'EW_S3_ENDPOINT');
+  const storage = env.EW_S3_PUBLIC_ENDPOINT?.trim() ? cspSources(env.EW_S3_PUBLIC_ENDPOINT, 'EW_S3_PUBLIC_ENDPOINT') : cspSources(env.EW_S3_ENDPOINT, 'EW_S3_ENDPOINT');
   const game = cspSources(config.gamePreviewUrl, 'gamePreviewUrl');
   const d = {
     'default-src': ["'self'"],

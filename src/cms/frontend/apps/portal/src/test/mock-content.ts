@@ -158,14 +158,25 @@ export class MockContentBackend {
     if (p === '/cms/learning/subjects') return json(200, { data: [{ subject_id: U(10), code: 'MATH', name: { vi: 'Toán', en: 'Math' } }], page: { has_more: false } });
     if (p === '/cms/learning/curricula' && r.method === 'GET') return json(200, { data: this.curricula, page: { has_more: false } });
     if (p === '/cms/learning/curricula' && r.method === 'POST') {
+      // createCurriculum: version 1 in draft, no subject × grade yet (set by updateCurriculumVersionDraft)
       const c = { curriculum_id: U(this.n++), code: body.code, name: body.name, owner_scope: 'tenant', latest_version_no: 1 };
-      this.curricula.push(c);
-      return json(201, c);
+      const v = { curriculum_version_id: U(this.n++), curriculum_id: c.curriculum_id, version: 1, version_label: '1.0', status: 'draft', subject_grades: [], row: 1 };
+      this.curricula.push({ ...c, latest_version: { curriculum_version_id: v.curriculum_version_id, version: 1, version_label: '1.0', status: 'draft' } });
+      this.versions.push(v);
+      return json(201, this.curricula[this.curricula.length - 1]);
     }
     if ((m = p.match(/^\/cms\/learning\/curricula\/([^/]+)\/versions$/))) return json(200, { data: this.versions.filter((v) => v.curriculum_id === m![1]), page: { has_more: false } });
     if ((m = p.match(/^\/cms\/learning\/curricula\/([^/]+)\/versions\/(\d+)$/))) {
       const v = this.versions.find((x) => x.curriculum_id === m![1] && x.version === Number(m![2]));
-      return v ? json(200, v, { ETag: 'W/"3"' }) : problem(404, 'NOT_FOUND');
+      if (!v) return problem(404, 'NOT_FOUND');
+      const row = (v.row as number | undefined) ?? 3;
+      if (r.method === 'PATCH') {
+        // updateCurriculumVersionDraft: merge patch with If-Match of the version
+        if (r.headers['if-match'] !== `W/"${row}"`) return problem(412, 'VERSION_MISMATCH');
+        Object.assign(v, body, { row: row + 1 });
+        return json(200, v, { ETag: `W/"${row + 1}"` });
+      }
+      return json(200, v, { ETag: `W/"${row}"` });
     }
     if ((m = p.match(/^\/cms\/learning\/curricula\/([^/]+)\/versions\/(\d+):(transition|publish)$/))) {
       const v = this.versions.find((x) => x.curriculum_id === m![1] && x.version === Number(m![2]))!;

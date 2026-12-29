@@ -56,6 +56,8 @@ type SeedLookupRepository interface {
 	SchoolByCode(ctx context.Context, tenantID uuid.UUID, code string) (*uuid.UUID, error)
 	// CsvConnection returns the id of the live csv_import connection of the tenant; nil when absent.
 	CsvConnection(ctx context.Context, tenantID uuid.UUID) (*uuid.UUID, error)
+	// TenantRoleByCode returns the id of the live custom role of the tenant with the code; nil when absent.
+	TenantRoleByCode(ctx context.Context, tenantID uuid.UUID, code string) (*uuid.UUID, error)
 }
 
 // SeedSchoolsRepository lists the schools of a connection in the scope of its tenant (no System Admin bypass, so a

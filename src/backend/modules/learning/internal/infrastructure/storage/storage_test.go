@@ -1,6 +1,8 @@
 package storage
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -52,6 +54,59 @@ func TestPresignPutSignsSizeAndType(t *testing.T) {
 	if u.Path != "/ew-media-quarantine/quarantine/x" || u.Query().Get("X-Amz-SignedHeaders") != "content-length;content-type;host" ||
 		u.Query().Get("X-Amz-Expires") != "900" || hdr["Content-Type"] != "image/png" {
 		t.Fatalf("presign %s %v", raw, hdr)
+	}
+}
+
+// F053 (Clarifications 2026-12-10): presigned URLs handed to a browser use the public endpoint (EW_S3_PUBLIC_ENDPOINT,
+// e.g. the host port of floci locally) and sign its Host; the backend's own calls stay on the internal endpoint; no
+// public endpoint = the endpoint (unchanged behaviour).
+func TestPresignUsesPublicEndpoint(t *testing.T) {
+	var hosts []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hosts = append(hosts, r.Host)
+		w.Header().Set("Content-Length", "3")
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+	s, err := New(Config{Endpoint: srv.URL, PublicEndpoint: "http://localhost:4566/", AccessKey: "ak", SecretKey: "sk"}, srv.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.clock = func() time.Time { return time.Unix(1_800_000_000, 0) }
+	at := time.Unix(1_800_000_000, 0)
+	put, _, err := s.PresignPut(t.Context(), "ew-media-quarantine", "quarantine/x", 42, "image/png", 15*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := s.PresignGet("ew-exports", "exports/a.csv", at, time.Minute)
+	for _, raw := range []string{put, get} {
+		u, _ := url.Parse(raw)
+		if u.Scheme != "http" || u.Host != "localhost:4566" || !strings.Contains(u.Query().Get("X-Amz-SignedHeaders"), "host") {
+			t.Fatalf("presigned %s", raw)
+		}
+	}
+	// the signature covers the public Host: the same request signed for the internal host differs
+	internal, err := New(Config{Endpoint: srv.URL, AccessKey: "ak", SecretKey: "sk"}, srv.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	internal.clock = s.clock
+	ip, _, _ := internal.PresignPut(t.Context(), "ew-media-quarantine", "quarantine/x", 42, "image/png", 15*time.Minute)
+	iu, _ := url.Parse(ip)
+	pu, _ := url.Parse(put)
+	if iu.Host != strings.TrimPrefix(srv.URL, "http://") || iu.Query().Get("X-Amz-Signature") == pu.Query().Get("X-Amz-Signature") {
+		t.Fatalf("internal %s / public %s", ip, put)
+	}
+	if _, err := s.Head(t.Context(), "ew-media-quarantine", "quarantine/x"); err != nil {
+		t.Fatal(err)
+	}
+	if len(hosts) != 1 || hosts[0] != strings.TrimPrefix(srv.URL, "http://") {
+		t.Fatalf("backend call went to %v", hosts)
+	}
+	for _, bad := range []string{"localhost:4566", "ftp://localhost:4566", "http://localhost:4566/s3"} {
+		if _, err := New(Config{Endpoint: srv.URL, PublicEndpoint: bad, AccessKey: "ak", SecretKey: "sk"}, nil); err == nil {
+			t.Errorf("public endpoint %q accepted", bad)
+		}
 	}
 }
 

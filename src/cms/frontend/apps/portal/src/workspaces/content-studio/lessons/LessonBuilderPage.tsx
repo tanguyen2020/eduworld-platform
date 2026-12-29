@@ -25,7 +25,7 @@ function LessonBody({ state, onChange, readOnly, errors, id }: BuilderArgs<Lesso
   const { t } = useTranslation();
   return (
     <Flex vertical gap="middle">
-      <DocMetaFields value={state} onChange={onChange} readOnly={readOnly} languageLocked={!!id} singleGrade singleTopic errors={errors} />
+      <DocMetaFields value={state} onChange={onChange} readOnly={readOnly} languageLocked={!!id} singleGrade singleTopic pinVersion errors={errors} />
       <Form layout="vertical" component="div" disabled={readOnly}>
         <Flex gap="middle" wrap>
           <Form.Item label={t('content_studio.lesson.minutes')}>

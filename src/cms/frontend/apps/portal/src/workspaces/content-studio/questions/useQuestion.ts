@@ -12,6 +12,7 @@ import type { IntentHeaders } from '../../../shared/api/useIdempotentMutation';
 
 export type QuestionAuthoring = components['schemas']['QuestionAuthoring'];
 export type QuestionAuthoringInput = components['schemas']['QuestionAuthoringInput'];
+export type QuestionAuthoringPatch = components['schemas']['QuestionAuthoringPatch'];
 
 export interface Loaded<T> {
   data: T;
@@ -76,9 +77,9 @@ export function fromAuthoring(q: QuestionAuthoring): { draft: QuestionDraft; met
 }
 
 /**
- * Editor state → authoring body. Optional fields the author cleared are `null` here and dropped by withoutNulls
- * before sending (the contract has no nullable field, so a cleared field cannot be removed from a saved draft yet —
- * F053 open item); `math_assets` are the formulas rendered in the browser (ADR-0055).
+ * Editor state → authoring body. Optional fields the author cleared are `null` here: the draft merge patch sends the
+ * null of a clearable field (toDraftPatch — it removes the field from the saved draft), createQuestion drops every null
+ * (withoutNulls); `math_assets` are the formulas rendered in the browser (ADR-0055).
  */
 export function toAuthoringBody(draft: QuestionDraft, meta: QuestionMeta, mathAssets: QuestionAuthoringInput['math_assets'], mediaRefs: string[]): Record<string, unknown> {
   return {
@@ -107,9 +108,21 @@ export function toAuthoringBody(draft: QuestionDraft, meta: QuestionMeta, mathAs
   };
 }
 
-/** Top-level `null` fields removed: createQuestion / updateQuestionDraft refuse `null` (no nullable field in the contract). */
+/** Top-level `null` fields removed: createQuestion takes QuestionAuthoringInput, which has no nullable field. */
 export function withoutNulls(body: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(body).filter(([, v]) => v !== null));
+}
+
+/**
+ * Optional fields a draft merge patch clears with `null` (QuestionAuthoringPatch, RFC 7396; F053 Clarifications
+ * 2026-12-10). Every other field is required for a question and refuses `null`.
+ */
+export const DRAFT_CLEARABLE_FIELDS = ['explanation', 'hints', 'worked_example_ref', 'audio_exempt_reason', 'min_response_ms', 'change_note'] as const;
+
+/** Draft merge patch: `null` kept on the clearable fields (the server removes them), dropped everywhere else. */
+export function toDraftPatch(body: Record<string, unknown>): QuestionAuthoringPatch {
+  const clearable: readonly string[] = DRAFT_CLEARABLE_FIELDS;
+  return Object.fromEntries(Object.entries(body).filter(([k, v]) => v !== null || clearable.includes(k))) as QuestionAuthoringPatch;
 }
 
 export function useCmsQuestion(id: string | undefined) {
@@ -133,8 +146,8 @@ export function useQuestionApi() {
   const { scopeKey } = useSession();
   const qc = useQueryClient();
   return {
-    // QuestionAuthoringInput has no nullable field: the API refuses `null` (422 INVALID) on create and on the merge
-    // patch alike, so a cleared optional field is left out (see withoutNulls)
+    // createQuestion: no nullable field (withoutNulls); updateQuestionDraft: merge patch whose null clears an optional
+    // field of the saved draft (toDraftPatch)
     create: (body: Record<string, unknown>, headers: IntentHeaders & Record<string, string>) =>
       withEtag<QuestionAuthoring>(api, api.client.POST('/cms/learning/questions', { body: withoutNulls(body) as QuestionAuthoringInput, headers: headers as never })),
     saveDraft: (id: string, version: number, body: Record<string, unknown>, etag: string | null) =>
@@ -142,7 +155,7 @@ export function useQuestionApi() {
         api,
         api.client.PATCH('/cms/learning/questions/{question_id}/versions/{version}', {
           params: { path: { question_id: id, version } },
-          body: withoutNulls(body) as QuestionAuthoringInput,
+          body: toDraftPatch(body),
           headers: { 'Content-Type': 'application/merge-patch+json', ...(etag ? { 'If-Match': etag } : {}) } as never,
         }),
       ),

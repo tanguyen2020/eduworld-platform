@@ -26,10 +26,11 @@ var SisFiles = []string{"students"}
 
 // Plan is the dev seed of module identity.
 type Plan struct {
-	Tenants        []TenantPlan `yaml:"tenants"`
-	PlatformStaff  []StaffPlan  `yaml:"platform_staff"`
-	TenantStaff    []StaffPlan  `yaml:"tenant_staff"`
-	LockedStudents []LockedPlan `yaml:"locked_students"`
+	Tenants        []TenantPlan     `yaml:"tenants"`
+	PlatformStaff  []StaffPlan      `yaml:"platform_staff"`
+	TenantRoles    []CustomRolePlan `yaml:"tenant_roles"`
+	TenantStaff    []StaffPlan      `yaml:"tenant_staff"`
+	LockedStudents []LockedPlan     `yaml:"locked_students"`
 	dir            string
 }
 
@@ -63,6 +64,17 @@ type StaffPlan struct {
 	DisplayName string     `yaml:"display_name"`
 	Tenant      string     `yaml:"tenant"`
 	Roles       []RolePlan `yaml:"roles"`
+}
+
+// CustomRolePlan is a custom role of one tenant (createRole on the tenant, F012 US4), created by the dev seed only —
+// e.g. a demo second approver of the tenant's curricula (F053 Clarifications 2026-12-10). Tenant staff grant it by
+// its code like a system role; a code of a system role is refused.
+type CustomRolePlan struct {
+	Tenant      string   `yaml:"tenant"`
+	Code        string   `yaml:"code"`
+	NameVi      string   `yaml:"name_vi"`
+	Description string   `yaml:"description"`
+	Permissions []string `yaml:"permissions"`
 }
 
 // RolePlan is one grant: Tenant defaults to the home tenant; School limits the grant to one school (by code).
@@ -176,6 +188,21 @@ func (p Plan) Validate() error {
 			}
 		}
 	}
+	custom := map[string]bool{} // tenant/code
+	for _, c := range p.TenantRoles {
+		if _, ok := tenants[c.Tenant]; !ok || c.Code == "" || c.NameVi == "" || len(c.Permissions) == 0 {
+			return fmt.Errorf("tenant role %q: a known tenant, code, name_vi and permissions are required", c.Code)
+		}
+		if _, system := kinds[c.Code]; system || custom[c.Tenant+"/"+c.Code] {
+			return fmt.Errorf("tenant role %s of %s: duplicate or a system role code", c.Code, c.Tenant)
+		}
+		custom[c.Tenant+"/"+c.Code] = true
+		for _, perm := range c.Permissions {
+			if pp := authz.Permission(perm); !pp.Known() || pp.PlatformOnly() {
+				return fmt.Errorf("tenant role %s: %s is not a tenant permission (AGENTS R20)", c.Code, perm)
+			}
+		}
+	}
 	for _, s := range p.TenantStaff {
 		if err := unique(s.Username); err != nil {
 			return err
@@ -192,7 +219,7 @@ func (p Plan) Validate() error {
 			if _, ok := tenants[t]; !ok {
 				return fmt.Errorf("tenant staff %s: unknown tenant %s", s.Username, t)
 			}
-			if kinds[r.Role] != authz.RoleScopeTenant || r.Training {
+			if (kinds[r.Role] != authz.RoleScopeTenant && !custom[t+"/"+r.Role]) || r.Training {
 				return fmt.Errorf("tenant staff %s: %s is not a tenant role", s.Username, r.Role)
 			}
 			if r.School != "" && schools[r.School] != t {

@@ -63,7 +63,7 @@ export default defineConfig(({ mode }) => {
       proxy: internalProxy ?? undefined,
     },
     // vite preview serves the built portal with the CSP of SECURITY_ARCHITECTURE §13.3, from the same builder as the CDN of
-    // portal.<domain> (scripts/csp.mjs: origins of the runtime config + EW_CDN_BASE_URL, EW_S3_ENDPOINT). Not the dev
+    // portal.<domain> (scripts/csp.mjs: origins of the runtime config + EW_CDN_BASE_URL, EW_S3_PUBLIC_ENDPOINT | EW_S3_ENDPOINT). Not the dev
     // server: its HMR client needs inline scripts.
     preview: {
       port: 5173,

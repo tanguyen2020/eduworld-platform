@@ -1,7 +1,8 @@
 // useCurriculum (F053 T050, F053-AC-26…AC-30): curriculum API of the tree — listCmsSubjects, listCmsCurricula,
 // listCurriculumVersions, listCmsTopics, listCmsObjectives (reads, cache keys with the session scope); updateTopic and
 // update/createObjective with If-Match (`W/"<row_version>"` of the list item, contract delta of F053); createTopic,
-// createObjective, createCurriculum (Idempotency-Key); curriculum version workflow (transitionCurriculumVersion,
+// createObjective, createCurriculum (Idempotency-Key) then the subject × grade pairs of its first version
+// (updateCurriculumVersionDraft, If-Match of getCurriculumVersion); curriculum version workflow (transitionCurriculumVersion,
 // publishCurriculumVersion — If-Match + Idempotency-Key). Lists feed dropdowns and the tree: every cursor page is read
 // (fetchAllPages, owner rule 2026-11-22), never a single page.
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -19,6 +20,7 @@ export type Topic = components['schemas']['Topic'];
 export type LearningObjective = components['schemas']['LearningObjective'];
 export type LearningObjectiveInput = components['schemas']['LearningObjectiveInput'];
 export type TopicPatch = components['schemas']['TopicPatch'];
+export type SubjectGrade = components['schemas']['SubjectGrade'];
 
 
 /** If-Match of a list item (row_version, F053 contract delta); none when the server does not send it yet. */
@@ -145,6 +147,18 @@ export function useCurriculumApi() {
   );
   const loadVersion = (curriculumId: string, version: number) =>
     withEtag<CurriculumVersion>(api, api.client.GET('/cms/learning/curricula/{curriculum_id}/versions/{version}', { params: { path: { curriculum_id: curriculumId, version } } }));
+  /** Subject × grade pairs of a draft version (updateCurriculumVersionDraft replaces the list; If-Match of the version). */
+  const setSubjectGrades = async (curriculumId: string, version: number, subjectGrades: SubjectGrade[], headers: Record<string, string> = {}) => {
+    const cur = await withEtag<CurriculumVersion>(api, api.client.GET('/cms/learning/curricula/{curriculum_id}/versions/{version}', { params: { path: { curriculum_id: curriculumId, version } }, headers: headers as never }));
+    return withEtag<CurriculumVersion>(
+      api,
+      api.client.PATCH('/cms/learning/curricula/{curriculum_id}/versions/{version}', {
+        params: { path: { curriculum_id: curriculumId, version } },
+        body: { subject_grades: subjectGrades },
+        headers: { ...headers, 'Content-Type': 'application/merge-patch+json', ...(cur.etag ? { 'If-Match': cur.etag } : {}) } as never,
+      }),
+    );
+  };
   const transitionVersion = useIdempotentMutation((v: { curriculumId: string; version: number; action: 'submit_review' | 'approve' | 'reject'; note?: string; etag: string | null }, intent) =>
     api.call<CurriculumVersion>(
       api.client.POST('/cms/learning/curricula/{curriculum_id}/versions/{version}:transition', {
@@ -162,5 +176,5 @@ export function useCurriculumApi() {
       }),
     ),
   );
-  return { updateTopic, createTopic, createObjective, updateObjective, createCurriculum, loadVersion, transitionVersion, publishVersion };
+  return { updateTopic, createTopic, createObjective, updateObjective, createCurriculum, setSubjectGrades, loadVersion, transitionVersion, publishVersion };
 }

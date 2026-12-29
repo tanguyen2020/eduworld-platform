@@ -319,7 +319,7 @@ func build(r *module.Registry) (*wiring, error) {
 	if err := cfg.Require("EW_S3_ENDPOINT", "EW_S3_ACCESS_KEY", "EW_S3_SECRET_KEY", "EW_CDN_BASE_URL", "EW_CDN_SIGNING_KEY", "EW_MEDIA_SCAN"); err != nil {
 		return nil, err
 	}
-	s3, err := storage.New(storage.Config{Endpoint: cfg.String("EW_S3_ENDPOINT"), Region: cfg.String("EW_S3_REGION"),
+	s3, err := storage.New(storage.Config{Endpoint: cfg.String("EW_S3_ENDPOINT"), PublicEndpoint: cfg.String("EW_S3_PUBLIC_ENDPOINT"), Region: cfg.String("EW_S3_REGION"),
 		AccessKey: cfg.String("EW_S3_ACCESS_KEY"), SecretKey: cfg.String("EW_S3_SECRET_KEY"),
 		Timeout: cfg.Duration("EW_S3_TIMEOUT", 0)}, nil)
 	if err != nil {

@@ -210,6 +210,29 @@ func TestQuestionVersioning(t *testing.T) {
 	if p.str("difficulty") != "3" || !strings.Contains(p.raw, "Chia đôi 25") || p.header.Get("ETag") != `W/"2"` {
 		t.Fatalf("patched %v %s", p.header, p.raw)
 	}
+	// F053 (Clarifications 2026-12-10): the merge patch clears a saved optional field with null
+	// (QuestionAuthoringPatch); a field required for a question refuses null at the contract.
+	p = must(t, c.do(t, http.MethodPatch, path, qlcmA, ifm(p.header.Get("ETag")), map[string]any{"change_note": "nháp", "min_response_ms": 1500}),
+		http.StatusOK, "patch note")
+	if p.str("change_note") != "nháp" || p.str("min_response_ms") != "1500" {
+		t.Fatalf("note %s", p.raw)
+	}
+	p = must(t, c.do(t, http.MethodPatch, path, qlcmA, ifm(p.header.Get("ETag")), map[string]any{"hints": nil, "change_note": nil, "min_response_ms": nil,
+		"explanation": nil, "worked_example_ref": nil, "audio_exempt_reason": nil}), http.StatusOK, "patch clear")
+	if strings.Contains(p.raw, "Chia đôi 25") || strings.Contains(p.raw, `"change_note"`) || strings.Contains(p.raw, `"min_response_ms"`) || p.str("difficulty") != "3" {
+		t.Fatalf("cleared %s", p.raw)
+	}
+	var hintsNull, noteNull bool
+	if err := c.platform.QueryRowContext(ctx, `SELECT hints IS NULL, change_note IS NULL FROM content.question_versions WHERE question_id = $1 AND version_no = 1`,
+		id).Scan(&hintsNull, &noteNull); err != nil || !hintsNull || !noteNull {
+		t.Fatalf("stored hints null %v note null %v %v", hintsNull, noteNull, err)
+	}
+	for _, f := range []string{"difficulty", "topic_id", "curriculum_version_id"} {
+		r := c.do(t, http.MethodPatch, path, qlcmA, ifm(p.header.Get("ETag")), map[string]any{f: nil})
+		if must(t, r, http.StatusUnprocessableEntity, "null "+f); r.str("code") != "VALIDATION_FAILED" {
+			t.Fatalf("null %s: %s", f, r.raw)
+		}
+	}
 	bad := map[string]any{"answer_key": map[string]any{"value": "abc"}}
 	must(t, c.do(t, http.MethodPatch, path, qlcmA, ifm(p.header.Get("ETag")), bad), http.StatusUnprocessableEntity, "patch revalidated")
 	c.publishQuestion(ctx, t, id, 1)

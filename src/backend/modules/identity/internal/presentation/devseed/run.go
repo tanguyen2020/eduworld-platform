@@ -37,6 +37,7 @@ type (
 		CsvConnection(ctx context.Context, tenantID uuid.UUID) (*uuid.UUID, error)
 		Account(ctx context.Context, username string) (*write.SeedAccount, error)
 		HasGrant(ctx context.Context, k write.RoleGrantKey) (bool, error)
+		TenantRole(ctx context.Context, tenantID uuid.UUID, code string) (*uuid.UUID, error)
 		ConnectionSchools(ctx context.Context, tenantID, connectionID uuid.UUID) ([]write.SisConnectionSchool, error)
 	}
 	// PlatformStaff is command.PlatformStaffEnsure.
@@ -55,6 +56,10 @@ type (
 	// StaffCreator is command.Staff.
 	StaffCreator interface {
 		Create(ctx context.Context, in command.CreateStaffInput) (write.StaffRow, error)
+	}
+	// RoleCreator is command.Roles (custom roles of a tenant).
+	RoleCreator interface {
+		Create(ctx context.Context, in command.RoleInput) (write.RoleRow, error)
 	}
 	// RoleGranter is command.UserRoles.
 	RoleGranter interface {
@@ -82,6 +87,7 @@ type Seeder struct {
 	Provision    command.ProvisionStudentAccountHandler
 	Staff        StaffCreator
 	Roles        RoleGranter
+	CustomRoles  RoleCreator
 	Lifecycle    Lifecycle
 	Principal    PrincipalOf
 	RoleID       func(code string) uuid.UUID // id of a system role (deterministic, cmd/migrate seed)
@@ -90,7 +96,7 @@ type Seeder struct {
 
 // Report counts what a run created; a second run reports zeros.
 type Report struct {
-	Tenants, Schools, Connections, Imports, Students, PlatformStaff, TenantStaff, Grants, Locked int
+	Tenants, Schools, Connections, Imports, Students, PlatformStaff, TenantRoles, TenantStaff, Grants, Locked int
 }
 
 // Changed reports whether the run wrote anything.
@@ -111,16 +117,18 @@ type run struct {
 	tenants map[string]uuid.UUID
 	schools map[string]uuid.UUID // school code → id
 	actAs   map[string]context.Context
+	custom  map[string]uuid.UUID // "tenant/code" → id of a custom role of the plan
 }
 
 // Run applies the plan: bootstrap System Admin → platform staff → tenants and schools → SIS csv import and student
-// accounts → tenant staff and roles → locked students.
+// accounts → custom tenant roles → tenant staff and roles → locked students.
 func (s Seeder) Run(ctx context.Context, plan Plan) (Report, error) {
-	r := &run{Seeder: s, plan: plan, tenants: map[string]uuid.UUID{}, schools: map[string]uuid.UUID{}, actAs: map[string]context.Context{}}
+	r := &run{Seeder: s, plan: plan, tenants: map[string]uuid.UUID{}, schools: map[string]uuid.UUID{}, actAs: map[string]context.Context{},
+		custom: map[string]uuid.UUID{}}
 	for _, step := range []struct {
 		name string
 		fn   func(context.Context) error
-	}{{"platform staff", r.platformStaff}, {"tenants", r.orgs}, {"sis", r.students}, {"tenant staff", r.tenantStaff}, {"locked", r.locked}} {
+	}{{"platform staff", r.platformStaff}, {"tenants", r.orgs}, {"sis", r.students}, {"tenant roles", r.tenantRoles}, {"tenant staff", r.tenantStaff}, {"locked", r.locked}} {
 		if err := step.fn(ctx); err != nil {
 			return r.rep, fmt.Errorf("identity seed: %s: %w", step.name, err)
 		}
@@ -384,6 +392,49 @@ func (r *run) read(dir string) ([]command.SisFile, []string, error) {
 	return files, usernames, nil
 }
 
+// tenantRoles creates the missing custom roles of the plan in their tenant, as the System Admin with that tenant
+// (createRole, platform route with X-Tenant-Id: a custom role of the tenant, audited).
+func (r *run) tenantRoles(ctx context.Context) error {
+	for _, c := range r.plan.TenantRoles {
+		tid := r.tenants[c.Tenant]
+		id, err := r.Lookup.TenantRole(ctx, tid, c.Code)
+		if err != nil {
+			return err
+		}
+		if id == nil {
+			if r.CustomRoles == nil {
+				return fmt.Errorf("tenant role %s: no role use case wired", c.Code)
+			}
+			tctx, err := r.as(ctx, c.Tenant)
+			if err != nil {
+				return err
+			}
+			var desc *string
+			if c.Description != "" {
+				d := c.Description
+				desc = &d
+			}
+			row, err := r.CustomRoles.Create(tctx, command.RoleInput{Route: command.RoleRoutePlatform, Code: c.Code, NameVi: c.NameVi, Description: desc,
+				Permissions: c.Permissions, Reason: Reason})
+			if err != nil {
+				return fmt.Errorf("tenant role %s of %s: %w", c.Code, c.Tenant, err)
+			}
+			id = &row.ID
+			r.rep.TenantRoles++
+		}
+		r.custom[c.Tenant+"/"+c.Code] = *id
+	}
+	return nil
+}
+
+// roleID is the id of a custom role of the plan in tenant, else of the system role with that code.
+func (r *run) roleID(tenant, code string) uuid.UUID {
+	if id, ok := r.custom[tenant+"/"+code]; ok {
+		return id
+	}
+	return r.RoleID(code)
+}
+
 func (r *run) tenantStaff(ctx context.Context) error {
 	for _, st := range r.plan.TenantStaff {
 		home := r.tenants[st.Tenant]
@@ -401,7 +452,7 @@ func (r *run) tenantStaff(ctx context.Context) error {
 			var initial []command.InitialRole
 			for _, role := range st.Roles {
 				if role.Tenant == "" || role.Tenant == st.Tenant {
-					initial = append(initial, r.initial(role))
+					initial = append(initial, r.initial(st.Tenant, role))
 				}
 			}
 			row, err := r.Staff.Create(hctx, command.CreateStaffInput{Username: st.Username, Email: st.Email, DisplayName: st.DisplayName,
@@ -426,8 +477,8 @@ func (r *run) tenantStaff(ctx context.Context) error {
 	return nil
 }
 
-func (r *run) initial(role RolePlan) command.InitialRole {
-	in := command.InitialRole{RoleID: r.RoleID(role.Role), ScopeType: role.ScopeOf()}
+func (r *run) initial(tenant string, role RolePlan) command.InitialRole {
+	in := command.InitialRole{RoleID: r.roleID(tenant, role.Role), ScopeType: role.ScopeOf()}
 	if role.School != "" {
 		id := r.schools[role.School]
 		in.ScopeID = &id
@@ -441,7 +492,7 @@ func (r *run) grant(ctx context.Context, st StaffPlan, userID uuid.UUID, role Ro
 		tenant = st.Tenant
 	}
 	tid := r.tenants[tenant]
-	in := r.initial(role)
+	in := r.initial(tenant, role)
 	held, err := r.Lookup.HasGrant(ctx, write.RoleGrantKey{UserID: userID, RoleID: in.RoleID, TenantID: &tid, ScopeType: in.ScopeType, ScopeID: in.ScopeID})
 	if err != nil || held {
 		return err

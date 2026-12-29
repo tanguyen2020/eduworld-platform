@@ -2,16 +2,19 @@
 // ADMIN_PORTAL §3.1): pick a curriculum and one of its versions, see Môn → môn × khối → chủ đề → LO, drag topics,
 // add topics and LOs, edit an LO, run the version workflow. Platform curricula assigned to a tenant are read only for
 // tenant users ("Từ EduWorld"); only `curriculum.write` in a tenant scope (Academic Manager) creates the tenant's own
-// curriculum. Editing needs a draft version. Display only: the backend authorizes (AGENTS R20).
+// curriculum. A new curriculum asks its subject and grade(s) (US4 "curriculum theo môn × khối", F053-AC-26; the pairs
+// go to its first version through updateCurriculumVersionDraft, F053 Clarifications 2026-12-10). Editing needs a draft
+// version. Display only: the backend authorizes (AGENTS R20).
 import { Button, Card, Col, Empty, Flex, Form, Input, Modal, Row, theme, Typography } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
 import { useTenantSource } from '../../../shared/auth/TenantContext';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useSession } from '../../../session/SessionProvider';
 import { useContentAccess } from '../shared/access';
+import { useAuthorship } from '../shared/authorship';
 import { AssignedBadge } from '../shared/AssignedBadge';
 import { LIMITS } from '../shared/config';
 import { OWNER_FIELD, ownerOf, OwnerScopeField } from '../shared/OwnerScopeField';
@@ -19,7 +22,7 @@ import { CurriculumVersionPanel } from './CurriculumVersionPanel';
 import { ObjectiveForm } from './ObjectiveForm';
 import { TopicTree } from './TopicTree';
 import type { TreeNode } from './treeModel';
-import { useCurricula, useCurriculumApi, useCurriculumVersions, useObjectives, useSubjects, useTopics, type Curriculum, type CurriculumVersion } from './useCurriculum';
+import { useCurricula, useCurriculumApi, useCurriculumVersions, useObjectives, useSubjects, useTopics, type Curriculum, type CurriculumVersion, type Subject } from './useCurriculum';
 import { ListToolbar, PageHeader, SearchSelect } from '@eduworld/ops-ui';
 
 const nameOf = (n: { vi?: string; en?: string } | undefined, lang: string) => (lang.startsWith('en') ? (n?.en ?? n?.vi) : (n?.vi ?? n?.en)) ?? '';
@@ -41,6 +44,8 @@ export function CurriculumTreePage({ title, description }: { title: string; desc
   const [loadError, setLoadError] = useState<unknown>(null);
   const [selected, setSelected] = useState<TreeNode | null>(null);
   const [creating, setCreating] = useState<'curriculum' | 'topic' | null>(null);
+  // curriculum created whose subject × grade pairs are not saved yet (a retry only saves the pairs, no second create)
+  const pendingCurriculum = useRef<{ id: string; version: number; headers: Record<string, string> } | null>(null);
 
   const curriculum: Curriculum | undefined = curricula.data?.data.find((c) => c.curriculum_id === curriculumId);
   useEffect(() => {
@@ -65,6 +70,7 @@ export function CurriculumTreePage({ title, description }: { title: string; desc
   }, [curriculumId, versionNo]);
 
   const version = loaded?.data.curriculum_id === curriculumId ? loaded?.data : undefined;
+  const authorship = useAuthorship(version?.author_id);
   const vid = version?.curriculum_version_id;
   const topics = useTopics({ curriculum_version_id: vid }, !!vid);
   const objectives = useObjectives({ curriculum_version_id: vid }, !!vid);
@@ -138,6 +144,7 @@ export function CurriculumTreePage({ title, description }: { title: string; desc
             version={version}
             can={{ write: access.curriculum.write, publish: access.curriculum.publish }}
             readOnly={assigned}
+            authorship={authorship}
             onTransition={async (action, note) => {
               await api.transitionVersion.mutateAsync({ curriculumId: version.curriculum_id, version: version.version, action, note, etag: loaded?.etag ?? null });
               await reloadVersion();
@@ -224,12 +231,27 @@ export function CurriculumTreePage({ title, description }: { title: string; desc
       <CreateCurriculumDialog
         open={creating === 'curriculum'}
         crossTenant={access.crossTenant}
-        onClose={() => setCreating(null)}
-        onCreate={async (code, name, owner) => {
-          const o = ownerOf(owner);
-          const created = await api.createCurriculum.mutateAsync({ body: { code, name: { vi: name }, ...(o.body.tenant_id ? { tenant_id: o.body.tenant_id } : {}) }, headers: o.headers });
-          await qc.invalidateQueries({ queryKey: ['content-studio', 'curricula', scopeKey] });
-          setCurriculumId(created.curriculum_id);
+        subjects={subjects.data?.data ?? []}
+        subjectsLoading={subjects.isFetching}
+        subjectName={subjectName}
+        onClose={() => {
+          pendingCurriculum.current = null;
+          setCreating(null);
+        }}
+        onCreate={async ({ code, name, owner, subjectId, grades }) => {
+          if (!pendingCurriculum.current) {
+            const o = ownerOf(owner);
+            const created = await api.createCurriculum.mutateAsync({ body: { code, name: { vi: name }, ...(o.body.tenant_id ? { tenant_id: o.body.tenant_id } : {}) }, headers: o.headers });
+            pendingCurriculum.current = { id: created.curriculum_id, version: created.latest_version?.version ?? 1, headers: o.headers };
+            await qc.invalidateQueries({ queryKey: ['content-studio', 'curricula', scopeKey] });
+            setCurriculumId(created.curriculum_id);
+          }
+          const p = pendingCurriculum.current;
+          const saved = await api.setSubjectGrades(p.id, p.version, grades.map((g) => ({ subject_id: subjectId, grade_level: g })), p.headers);
+          pendingCurriculum.current = null;
+          setVersionNo(p.version);
+          setLoaded(saved);
+          void qc.invalidateQueries({ queryKey: ['content-studio', 'curriculum-versions', scopeKey] });
         }}
       />
     </section>
@@ -272,9 +294,19 @@ function CreateTopicDialog({ open, onClose, onCreate }: { open: boolean; onClose
   );
 }
 
-function CreateCurriculumDialog({ open, crossTenant, onClose, onCreate }: { open: boolean; crossTenant: boolean; onClose: () => void; onCreate: (code: string, name: string, owner?: string) => Promise<unknown> }) {
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+interface NewCurriculum {
+  code: string;
+  name: string;
+  owner?: string;
+  subjectId: string;
+  grades: number[];
+}
+
+function CreateCurriculumDialog({ open, crossTenant, subjects, subjectsLoading, subjectName, onClose, onCreate }: { open: boolean; crossTenant: boolean; subjects: readonly Subject[]; subjectsLoading: boolean; subjectName: (id: string) => string; onClose: () => void; onCreate: (v: NewCurriculum) => Promise<unknown> }) {
   const { t } = useTranslation();
-  const [form] = Form.useForm<{ code: string; name: string; [OWNER_FIELD]?: string }>();
+  const [form] = Form.useForm<{ code: string; name: string; subject_id: string; grades: number[]; [OWNER_FIELD]?: string }>();
   const [error, setError] = useState<unknown>(null);
   return (
     <Modal
@@ -288,7 +320,7 @@ function CreateCurriculumDialog({ open, crossTenant, onClose, onCreate }: { open
         const v = await form.validateFields().catch(() => null);
         if (!v) return;
         try {
-          await onCreate(v.code.trim(), v.name.trim(), v[OWNER_FIELD]);
+          await onCreate({ code: v.code.trim(), name: v.name.trim(), owner: v[OWNER_FIELD], subjectId: v.subject_id, grades: [...v.grades].sort((a, b) => a - b) });
           onClose();
         } catch (e) {
           setError(e);
@@ -302,6 +334,12 @@ function CreateCurriculumDialog({ open, crossTenant, onClose, onCreate }: { open
         </Form.Item>
         <Form.Item name="name" label={t('content_studio.curriculum.name')} rules={[{ required: true, whitespace: true, message: t('content_studio.validation.required') }]}>
           <Input maxLength={LIMITS.topicName} showCount />
+        </Form.Item>
+        <Form.Item name="subject_id" label={t('content_studio.curriculum.subject')} rules={[{ required: true, message: t('content_studio.validation.required') }]}>
+          <SearchSelect aria-label={t('content_studio.curriculum.subject')} loading={subjectsLoading} options={subjects.map((s) => ({ value: s.subject_id, label: subjectName(s.subject_id) }))} />
+        </Form.Item>
+        <Form.Item name="grades" label={t('content_studio.curriculum.grades')} extra={t('content_studio.curriculum.subjectGradesHelp')} rules={[{ required: true, type: 'array', min: 1, message: t('content_studio.validation.required') }]}>
+          <SearchSelect mode="multiple" aria-label={t('content_studio.curriculum.grades')} options={GRADES.map((g) => ({ value: g, label: t('content_studio.curriculum.grade', { grade: g }) }))} />
         </Form.Item>
       </Form>
       {error ? <ProblemMessage error={error} /> : null}

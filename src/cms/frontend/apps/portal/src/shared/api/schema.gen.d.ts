@@ -16985,6 +16985,84 @@ export interface components {
                 content_item_id: components["schemas"]["Uuid"];
             };
         };
+        /**
+         * @description JSON Merge Patch (RFC 7396, API_DESIGN §2) của bản nháp câu hỏi — thân của updateQuestionDraft. Thành viên vắng = giữ
+         *     nguyên; thành viên có giá trị theo đúng ràng buộc của QuestionAuthoringInput (cùng tập trường, cùng giới hạn); `null`
+         *     chỉ nhận ở các trường tùy chọn explanation, hints, worked_example_ref, audio_exempt_reason, min_response_ms,
+         *     change_note và xóa trường đó khỏi bản nháp (F053 Clarifications 2026-12-10). Trường bắt buộc của câu hỏi (subject_id,
+         *     topic_id, curriculum_version_id, difficulty, grade_levels…) không xóa được (`null` → 422 VALIDATION_FAILED). Server
+         *     gộp rồi kiểm lại cả version (F022-AC-08). createQuestion và phản hồi vẫn dùng QuestionAuthoringInput (không có null).
+         */
+        QuestionAuthoringPatch: {
+            answer_key?: {
+                [key: string]: unknown;
+            };
+            /** @description Lý do miễn lồng tiếng đề cho khối 1–3 (CONTENT_MODEL §8.1); có lý do thì submit_review không đòi stem.audio_ref, reviewer phải xác nhận khi approve (F025) */
+            audio_exempt_reason?: string | null;
+            change_note?: string | null;
+            /** @description Ngôn ngữ gốc của câu hỏi; stem/explanation dùng khóa vi/en (specs/schemas/question.schema.json) */
+            content_language?: components["schemas"]["ContentLanguage"];
+            curriculum_version_id?: components["schemas"]["Uuid"];
+            difficulty?: number;
+            /**
+             * @description Câu đo hiệu quả (F035) — chỉ owner_scope = platform, exam_only = true, không tham số hóa (ngược lại 422 VALIDATION_FAILED); bị loại khỏi mọi lần chọn câu; chỉ đổi bằng version mới
+             * @default false
+             */
+            efficacy_instrument: boolean;
+            /**
+             * @description Chỉ dùng trong đề kiểm tra (QUESTION_BANK)
+             * @default false
+             */
+            exam_only: boolean;
+            /** @description richContent; null xóa */
+            explanation?: {
+                [key: string]: unknown;
+            } | null;
+            grade_levels?: components["schemas"]["GradeLevel"][];
+            /** @description Gợi ý theo cấp (richContent), chỉ server */
+            hints?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** @description Công thức đã render (ADR-0055, question.schema.json#/$defs/mathDisplay). Portal gửi svg (MathJax 4) — server kiểm LaTeX, sanitize, lưu math/<sha256>.svg và trả svg_asset; svg_asset không kèm svg phải là SVG đã lưu; thiếu cả hai → 422 MATH_RENDER_FAILED (F027) */
+            math_assets?: {
+                latex: string;
+                speech_text: string;
+                /** @description SVG ≤ 256 KB (math_svg_max), chỉ gửi lên */
+                svg?: string;
+                svg_asset?: string;
+            }[];
+            /** @default 1 */
+            max_score: number;
+            media_refs?: components["schemas"]["Uuid"][];
+            min_response_ms?: number | null;
+            objective_ids?: components["schemas"]["Uuid"][];
+            /**
+             * @default tenant
+             * @enum {string}
+             */
+            owner_scope: "platform" | "tenant";
+            render_payload?: {
+                [key: string]: unknown;
+            };
+            scoring_rule?: {
+                [key: string]: unknown;
+            };
+            /** @description richContent (question.schema.json#/$defs/richContent) */
+            stem?: {
+                [key: string]: unknown;
+            };
+            subject_id?: components["schemas"]["Uuid"];
+            tags?: string[];
+            /** @description Tenant đích — bắt buộc khi người gọi là System Admin và owner_scope = tenant; người dùng tenant bỏ trống (khác tenant phiên → TENANT_MISMATCH) */
+            tenant_id?: components["schemas"]["Uuid"];
+            topic_id?: components["schemas"]["Uuid"];
+            type?: components["schemas"]["QuestionType"];
+            /** @description Khối worked_example trong lesson/learning material cùng LO (CONTENT_MODEL §9.2); kiểm tồn tại ở F024 */
+            worked_example_ref?: {
+                block_id: string;
+                content_item_id: components["schemas"]["Uuid"];
+            } | null;
+        };
         /** @description Render payload — KHÔNG chứa đáp án, scoring rule hay giải thích (ADR-0016) */
         QuestionRender: {
             /** @description Số cấp gợi ý của item (`hints[]` của version đã ghim) — không lộ nội dung gợi ý; client hiện nút Gợi ý khi > 0 (GODOT_ARCHITECTURE §6.2, F063) */
@@ -30903,7 +30981,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/merge-patch+json": components["schemas"]["QuestionAuthoringInput"];
+                "application/merge-patch+json": components["schemas"]["QuestionAuthoringPatch"];
             };
         };
         responses: {

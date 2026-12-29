@@ -555,7 +555,7 @@ Các chương trọng tâm: V2 Authentication (do Keycloak, cấu hình theo KEY
 | `img-src` | `'self' data:` + origin `EW_CDN_BASE_URL` | Ảnh SVG inline của renderer; media ký trên CDN |
 | `font-src` | `'self' data:` | Font nhúng trong stylesheet của bàn phím công thức MathLive |
 | `media-src` | `'self'` + origin CDN + `blob:` | Video/phụ đề trên CDN; `hls.js` gắn `MediaSource` qua URL `blob:` |
-| `connect-src` | `'self'` + origin `apiBaseUrl`, `apiInternalBaseUrl` (config.json) + origin CDN + origin `EW_S3_ENDPOINT` | API public/nội bộ (portal không gọi Keycloak từ trình duyệt — ADR-0091); `hls.js` tải playlist/segment bằng XHR; PUT presigned lên object storage |
+| `connect-src` | `'self'` + origin `apiBaseUrl`, `apiInternalBaseUrl` (config.json) + origin CDN + origin `EW_S3_PUBLIC_ENDPOINT` (không đặt → `EW_S3_ENDPOINT`) | API public/nội bộ (portal không gọi Keycloak từ trình duyệt — ADR-0091); `hls.js` tải playlist/segment bằng XHR; PUT presigned lên object storage |
 | `worker-src` | `'none'` | `hls.js` chạy `enableWorker: false`, MathJax không dùng worker |
 | `frame-src` | origin `gamePreviewUrl` (không có → `'none'`) | Preview bản Web Godot của Game Operations Console |
 | `object-src` | `'none'` | |

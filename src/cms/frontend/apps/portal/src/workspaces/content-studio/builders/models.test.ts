@@ -11,6 +11,7 @@ import { checkMediaFile, kindOfFile } from '../media/mediaRules';
 import { buildResponse, canTryOut, emptyAnswer, moveItem } from '../preview/tryOutResponse';
 import { emptyQuestionSet, fromQuestionSet, questionSetIssues, toQuestionSetBody } from '../question-sets/questionSetModel';
 import { bulkAllowed, isOverdue, toFieldComments } from '../review/reviewRules';
+import { curriculumPinIssues, objectiveVersions, pinnedVersion } from './curriculumPin';
 import type { BlueprintAuthoring, LessonAuthoring, QuestionSetAuthoring } from './useDocument';
 
 const t = (k: string, o?: Record<string, unknown>) => (o ? `${k} ${JSON.stringify(o)}` : k);
@@ -61,6 +62,31 @@ describe('lesson model (F054-AC-21)', () => {
     expect(body.blocks[1]!.objective_ids).toEqual([U(5)]);
     expect(fromLesson({ ...(body as unknown as LessonAuthoring), title: { vi: 'Bài' } }).curriculum_version_id).toBe(U(9));
     expect(toLessonBody({ ...s, curriculum_version_id: undefined }, [])).not.toHaveProperty('curriculum_version_id');
+  });
+
+  it('F053 Clarifications 2026-12-10: LOs without a topic pin their curriculum version; LOs of several versions block', () => {
+    const list = [
+      { objective_id: U(5), curriculum_version_id: U(9) },
+      { objective_id: U(6), curriculum_version_id: U(9) },
+      { objective_id: U(7), curriculum_version_id: U(8) },
+      { objective_id: U(4) },
+    ];
+    expect(objectiveVersions([U(5), U(6)], list)).toEqual([U(9)]);
+    expect(objectiveVersions([U(5), U(7), U(4), U(99)], list)).toEqual([U(9), U(8)]);
+    expect(pinnedVersion(undefined, false, [U(9)])).toBe(U(9));
+    expect(pinnedVersion(undefined, false, [U(9), U(8)])).toBeUndefined();
+    expect(pinnedVersion(U(3), true, [U(9), U(8)])).toBe(U(3)); // a topic wins
+    const base = { ...emptyLesson(), title: { vi: 'Bài' }, subject_id: U(1), grade_levels: [4], completion_rule: 'view_only' as const };
+    const one = { ...base, objective_ids: [U(5), U(6)], objective_versions: [U(9)], curriculum_version_id: U(9) };
+    expect(lessonIssues(one, t)).toEqual([]);
+    const body = toLessonBody(one, []);
+    expect(body).toMatchObject({ curriculum_version_id: U(9), objective_ids: [U(5), U(6)] });
+    expect(body).not.toHaveProperty('topic_id');
+    expect(body).not.toHaveProperty('objective_versions');
+    const two = { ...base, objective_ids: [U(5), U(7)], objective_versions: [U(9), U(8)] };
+    expect(lessonIssues(two, t)).toEqual([{ field: 'objective_ids', message: 'content_studio.builder.issue.objectivesSpanVersions' }]);
+    expect(curriculumPinIssues({ ...two, topic_ids: [U(2)] }, t)).toEqual([]);
+    expect(curriculumPinIssues({ ...two, objective_ids: [] }, t)).toEqual([]);
   });
 
   it('blockers: title, media without asset, invalid activity id, required activity for the completion rule', () => {

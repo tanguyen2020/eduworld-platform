@@ -87,11 +87,11 @@ func TestDevSeedIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first run: %v (report %+v)", err, first)
 	}
-	want := devseed.Report{Tenants: 2, Schools: 3, Connections: 2, Imports: 3, Students: 19, PlatformStaff: 9, TenantStaff: 6, Locked: 1}
+	want := devseed.Report{Tenants: 2, Schools: 3, Connections: 2, Imports: 3, Students: 19, PlatformStaff: 9, TenantRoles: 1, TenantStaff: 6, Locked: 1}
 	got := first
 	got.Grants = 0
-	if got != want || first.Grants != 16 {
-		t.Fatalf("first run = %+v, want %+v and 16 grants", first, want)
+	if got != want || first.Grants != 17 {
+		t.Fatalf("first run = %+v, want %+v and 17 grants", first, want)
 	}
 	n := func(q string, args ...any) int { return count(ctx, t, e.platform, q, args...) }
 	// Game login path (F013): every SIS student is linked to its realm-import subject and placed in its school and grade
@@ -123,6 +123,18 @@ func TestDevSeedIsIdempotent(t *testing.T) {
 		WHERE u.username = 'ad.truong.a' AND ur.scope_type = 'school'`); c != 1 {
 		t.Fatal("ad.truong.a is not School Admin of DEMOA1")
 	}
+	// F053 Clarifications 2026-12-10: ad.truong.a is the second th-demo-a curriculum approver through the dev-only custom
+	// role dev_curriculum_approver (curriculum.read + curriculum.publish only), a role of th-demo-a.
+	if c := n(`SELECT count(*) FROM identity.users u JOIN identity.user_roles ur ON ur.user_id = u.user_id AND ur.deleted_at IS NULL
+		JOIN identity.roles r ON r.role_id = ur.role_id AND r.code = 'dev_curriculum_approver' AND r.tenant_id = ur.tenant_id AND r.deleted_at IS NULL
+		JOIN platform.tenants t ON t.tenant_id = r.tenant_id AND t.code = 'th-demo-a'
+		WHERE u.username = 'ad.truong.a' AND ur.scope_type = 'tenant'`); c != 1 {
+		t.Fatal("ad.truong.a does not hold dev_curriculum_approver in th-demo-a")
+	}
+	if c := n(`SELECT count(*) FROM identity.role_permissions rp JOIN identity.roles r ON r.role_id = rp.role_id
+		WHERE r.code = 'dev_curriculum_approver' AND r.deleted_at IS NULL AND rp.deleted_at IS NULL`); c != 2 {
+		t.Fatalf("dev_curriculum_approver holds %d permissions, want 2", c)
+	}
 	if c := n(`SELECT count(DISTINCT ur.tenant_id) FROM identity.users u JOIN identity.user_roles ur ON ur.user_id = u.user_id
 		AND ur.deleted_at IS NULL WHERE u.username = 'qlcm.truong.a'`); c != 2 {
 		t.Fatalf("qlcm.truong.a holds roles in %d tenants, want 2", c)
@@ -132,6 +144,7 @@ func TestDevSeedIsIdempotent(t *testing.T) {
 	rows := func() int {
 		return n(`SELECT (SELECT count(*) FROM platform.tenants) + (SELECT count(*) FROM org.schools)
 			+ (SELECT count(*) FROM identity.users) + (SELECT count(*) FROM identity.external_identities) + (SELECT count(*) FROM identity.user_roles)
+			+ (SELECT count(*) FROM identity.roles)
 			+ (SELECT count(*) FROM sis.sync_runs) + (SELECT count(*) FROM sis.sis_connections)`)
 	}
 	beforeEvents, beforeRows := events(), rows()

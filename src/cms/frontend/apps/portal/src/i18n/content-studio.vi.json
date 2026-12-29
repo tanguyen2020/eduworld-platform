@@ -513,6 +513,7 @@
       "version": "Phiên bản {{label}}",
       "submit": "Gửi duyệt",
       "approve": "Duyệt",
+      "approveOwnVersion": "Bạn là tác giả của phiên bản này. Theo quy tắc bốn mắt, một người khác có quyền xuất bản chương trình phải duyệt.",
       "reject": "Từ chối",
       "publish": "Xuất bản",
       "missingYccd": "Chưa thể xuất bản: các LO sau thiếu mã yêu cầu cần đạt",
@@ -526,7 +527,10 @@
       "topicCode": "Mã chủ đề",
       "topicName": "Tên chủ đề",
       "code": "Mã chương trình",
-      "name": "Tên chương trình"
+      "name": "Tên chương trình",
+      "subject": "Môn học",
+      "grades": "Khối lớp",
+      "subjectGradesHelp": "Chương trình được soạn theo môn × khối; chủ đề chỉ thêm được vào các cặp môn × khối này."
     },
     "loadMore": "Xem thêm",
     "notFound": "Không tìm thấy nội dung",
@@ -548,7 +552,10 @@
     },
     "translation": { "complete": "Đủ bản dịch", "partial": "Thiếu bản dịch", "outdated": "Bản dịch lỗi thời" },
     "builder": {
-      "title": "Tiêu đề"
+      "title": "Tiêu đề",
+      "issue": {
+        "objectivesSpanVersions": "Các mục tiêu học tập đã chọn thuộc nhiều phiên bản chương trình. Chọn một chủ đề, hoặc chỉ chọn mục tiêu của cùng một phiên bản chương trình."
+      }
     },
     "release": {
       "tabs": { "versions": "Phiên bản", "releases": "Phát hành", "usages": "Sử dụng", "preview": "Xem trước" },

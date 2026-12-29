@@ -4,6 +4,8 @@
 //         3), optional self-explanation, a block id unique in the version; the save sends it in `blocks[]`;
 //   AC-32 a new question with the same LO lists that lesson under "Bài học cùng mục tiêu" and its block under "Khối ví
 //         dụ mẫu"; the save sends `worked_example_ref` = {content_item_id, block_id}.
+//   F053 Clarifications 2026-12-10: a lesson with LOs and no topic pins the curriculum version of its LOs (the same
+//         version the topic of AC-31 pins), createLesson 201.
 // Curriculum: Toán, khối 4, MATH.G4.T02 / MATH.G4.NUM.FRACTION_BASIC of the seeded platform curriculum. Needs
 // EW_E2E_PORTAL_URL, EW_E2E_PASSWORD; skipped otherwise. No secret is written anywhere (AGENTS R4).
 import { expect, test, type Page } from '@playwright/test';
@@ -40,6 +42,8 @@ test.describe('@F053 worked example block and worked_example_ref (real stack)', 
   let lessonId: string | undefined;
   let blockId: string | undefined;
   let questionId: string | undefined;
+  let topicVersion: string | undefined;
+  let noTopicLessonId: string | undefined;
   const title = runName('Bài học phân số');
 
   test.beforeAll(async ({ browser }) => {
@@ -50,11 +54,12 @@ test.describe('@F053 worked example block and worked_example_ref (real stack)', 
   test.afterAll(async () => {
     if (api?.ready()) {
       if (questionId) test.info().annotations.push({ type: 'cleanup', description: `soft-delete question ${questionId}: ${await softDeleteQuestion(api, questionId, null)}` });
-      if (lessonId) {
-        const got = await api.call('GET', `/cms/learning/lessons/${lessonId}`, { tenant: null });
+      for (const id of [lessonId, noTopicLessonId]) {
+        if (!id) continue;
+        const got = await api.call('GET', `/cms/learning/lessons/${id}`, { tenant: null });
         const etag = got.headers()['etag'];
-        const del = await api.call('DELETE', `/cms/learning/lessons/${lessonId}`, { tenant: null, headers: etag ? { 'if-match': etag } : {} });
-        test.info().annotations.push({ type: 'cleanup', description: `soft-delete lesson ${lessonId}: ${del.status()}` });
+        const del = await api.call('DELETE', `/cms/learning/lessons/${id}`, { tenant: null, headers: etag ? { 'if-match': etag } : {} });
+        test.info().annotations.push({ type: 'cleanup', description: `soft-delete lesson ${id}: ${del.status()}` });
       }
     }
     await s?.close();
@@ -90,7 +95,9 @@ test.describe('@F053 worked example block and worked_example_ref (real stack)', 
     await page.getByRole('region', { name: 'Trạng thái và thao tác' }).getByRole('button', { name: 'Lưu', exact: true }).click();
     const res = await created;
     expect(res.status(), `createLesson ${res.status() === 201 ? '' : `${await res.text()} <= title ${JSON.stringify((res.request().postDataJSON() as { title?: unknown }).title)}`}`).toBe(201);
-    const body = res.request().postDataJSON() as { blocks?: LessonBlock[] };
+    const body = res.request().postDataJSON() as { blocks?: LessonBlock[]; curriculum_version_id?: string };
+    topicVersion = body.curriculum_version_id;
+    expect(topicVersion, 'curriculum_version_id of the topic').toBeTruthy();
     const worked = (body.blocks ?? []).filter((b) => b.kind === 'worked_example');
     expect(worked, 'one worked_example block').toHaveLength(1);
     const w = worked[0]!;
@@ -115,5 +122,27 @@ test.describe('@F053 worked example block and worked_example_ref (real stack)', 
     expect(sent).toContain('worked_example_ref');
     expect(sent).toContain(lessonId!);
     expect(sent).toContain(blockId!);
+  });
+
+  test('a lesson with LOs and no topic pins the curriculum version of its LOs (F053 Clarifications 2026-12-10)', async () => {
+    test.setTimeout(4 * 60_000);
+    const { page } = s;
+    await spaGoto(page, '/content-studio/lessons/new');
+    await expect(page.getByRole('heading', { name: 'Tạo bài học', level: 1 })).toBeVisible({ timeout: 60_000 });
+    await page.getByRole('textbox', { name: 'Tiêu đề (Tiếng Việt)' }).fill(runName('Bài học LO không chủ đề'));
+    await choose(page, 'Môn học', /^Toán/);
+    await choose(page, 'Khối lớp', /(^|\D)4$/);
+    await pickMulti(page, 'Mục tiêu học tập (LO)', LO);
+    await expect(page.getByText(/thuộc nhiều phiên bản chương trình/)).toHaveCount(0);
+    const created = page.waitForResponse((r) => CREATE_LESSON.test(r.url()) && r.request().method() === 'POST', { timeout: 60_000 });
+    await page.getByRole('region', { name: 'Trạng thái và thao tác' }).getByRole('button', { name: 'Lưu', exact: true }).click();
+    const res = await created;
+    const body = res.request().postDataJSON() as { topic_id?: string; curriculum_version_id?: string; objective_ids?: string[] };
+    expect(res.status(), `createLesson ${res.status() === 201 ? '' : await res.text()}`).toBe(201);
+    expect(body.topic_id, 'no topic picked').toBeUndefined();
+    expect(body.objective_ids?.length, 'one LO').toBe(1);
+    expect(body.curriculum_version_id, 'version of the LO = version of the topic of AC-31').toBe(topicVersion);
+    const lesson = (await res.json()) as { content_id?: string; lesson_id?: string };
+    noTopicLessonId = lesson.content_id ?? lesson.lesson_id;
   });
 });

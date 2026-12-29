@@ -523,7 +523,7 @@ Tenant chung chứa học sinh không thuộc tenant nào (ADR-0026). Không có
 
 ### 3.1. Curriculum Management (Master Prompt §8.1)
 
-Quản lý chương trình, khối lớp, môn, chủ đề (cây kéo-thả), LO (mã chuẩn, prerequisite graph), mapping bộ sách, import/export YAML/CSV, so sánh hai version + bảng mapping LO. Chi tiết: [CURRICULUM_MODEL](../02-learning/CURRICULUM_MODEL.md). Curriculum chuẩn là dữ liệu platform được gán cho tenant (ADR-0029); tenant có thể có curriculum riêng (Academic Manager).
+Quản lý chương trình, khối lớp, môn, chủ đề (cây kéo-thả), LO (mã chuẩn, prerequisite graph), mapping bộ sách, import/export YAML/CSV, so sánh hai version + bảng mapping LO. Chi tiết: [CURRICULUM_MODEL](../02-learning/CURRICULUM_MODEL.md). Curriculum chuẩn là dữ liệu platform được gán cho tenant (ADR-0029); tenant có thể có curriculum riêng (Academic Manager). Hộp thoại "Tạo chương trình riêng" bắt buộc chọn môn và (các) khối — cặp môn × khối lưu vào bản nháp v1; nút "Duyệt" của version bị vô hiệu với chính tác giả, kèm lý do bốn mắt (server vẫn từ chối `INVALID_STATE_TRANSITION`) — F053 Clarifications 2026-12-10.
 
 ### 3.2. Content Management (§8.2)
 
