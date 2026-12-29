@@ -351,8 +351,8 @@ func (SchoolAssignmentModel) Release(ctx context.Context, id uuid.UUID) (string,
 	return release, status, err == nil, err
 }
 
-// GameActivities implements read.SchoolAssignmentReadModel: the published quests and mini-games of the tenant (projection of the
-// events of module game), by objective and grade.
+// GameActivities implements read.SchoolAssignmentReadModel: the quests and mini-games module game released and assigned to
+// the tenant (projections of the events of modules game and identity, F041 T049), by objective and grade.
 func (SchoolAssignmentModel) GameActivities(ctx context.Context, f read.GameActivityFilter) ([]dto.GameActivityView, error) {
 	q, err := sqlTx(ctx)
 	if err != nil {
@@ -362,12 +362,15 @@ func (SchoolAssignmentModel) GameActivities(ctx context.Context, f read.GameActi
 	if len(f.ObjectiveIDs) > 0 {
 		los = uuidArray(f.ObjectiveIDs)
 	}
-	// tenancyguard:ok projection ref.game_activities (no deleted_at) of the session tenant (RLS + infra.current_tenant_id())
-	rows, err := q.QueryContext(ctx, `SELECT item_type, item_id, current_version_id, title_i18n, array_to_string(grade_levels, ','),
-		array_to_string(objective_ids, ',') FROM ref.game_activities
-		WHERE tenant_id = infra.current_tenant_id() AND status = 'published' AND ($1::uuid[] IS NULL OR objective_ids && $1::uuid[])
-			AND ($2::smallint IS NULL OR $2::smallint = ANY(grade_levels)) AND ($3::uuid IS NULL OR item_id > $3::uuid)
-		ORDER BY item_id LIMIT $4`, los, f.Grade, f.After, f.Limit)
+	// Joined to the platform catalog ref.game_activity_catalog (G: no tenant_id, no deleted_at) — F041 T049.
+	// tenancyguard:ok projection ref.game_activities (assignment, no deleted_at) of the session tenant (RLS + infra.current_tenant_id())
+	rows, err := q.QueryContext(ctx, `SELECT a.item_type, a.item_id, c.current_version_id, c.title_i18n, array_to_string(c.grade_levels, ','),
+		array_to_string(c.objective_ids, ',') FROM ref.game_activities a
+		JOIN ref.game_activity_catalog c ON c.item_type = a.item_type AND c.item_id = a.item_id
+		WHERE a.tenant_id = infra.current_tenant_id() AND a.status = 'published' AND c.status = 'published'
+			AND ($1::uuid[] IS NULL OR c.objective_ids && $1::uuid[])
+			AND ($2::smallint IS NULL OR $2::smallint = ANY(c.grade_levels)) AND ($3::uuid IS NULL OR a.item_id > $3::uuid)
+		ORDER BY a.item_id LIMIT $4`, los, f.Grade, f.After, f.Limit)
 	if err != nil {
 		return nil, fmt.Errorf("game activities: %w", err)
 	}

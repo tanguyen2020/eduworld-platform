@@ -211,6 +211,15 @@ func Register(r *module.Registry) (*Module, error) {
 		return consumer.ExternalUsagesCompetitionOptions(consumer.ExternalUsagesCompetition{Project: command.ProjectExternalUsages{
 			Store: write.RefRepo{}}}, core.UoW, core.App, js)
 	})
+	// F041 T049 (OQ F041-2): the school catalog of the quests and mini-games (released by game, assigned by identity).
+	r.Consumer(messaging.GameActivityCatalogName, func(js jetstream.JetStream) outbox.ConsumerOptions {
+		return consumer.GameActivityCatalogOptions(consumer.GameActivityCatalog{Project: command.ProjectGameCatalog{Store: write.RefRepo{}}},
+			core.UoW, core.App, js)
+	})
+	r.Consumer(messaging.GameActivityAssignmentsName, func(js jetstream.JetStream) outbox.ConsumerOptions {
+		return consumer.GameActivityAssignmentsOptions(consumer.GameActivityAssignments{Project: command.ProjectGameCatalog{
+			Store: write.RefRepo{}}}, core.UoW, core.App, js)
+	})
 	r.Consumer(messaging.LessonCompletionName, func(js jetstream.JetStream) outbox.ConsumerOptions {
 		return consumer.LessonCompletionOptions(consumer.LessonCompletion{Lessons: w.lessons}, core.UoW, core.App, js)
 	})

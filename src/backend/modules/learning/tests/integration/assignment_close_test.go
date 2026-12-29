@@ -4,15 +4,22 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/command"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/infrastructure/persistence/write"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/presentation/consumer"
 	learninghttp "github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/presentation/http"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/authz/authztest"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/ids"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/natsx"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/outbox"
 )
 
 // runScheduler runs the job assignment-scheduler once with the test clock.
@@ -247,9 +254,11 @@ func TestAssignmentQuestionSet(t *testing.T) {
 	}
 }
 
-// F041-AC-30 (US6, TC-CMS-ASG-01): the catalog lists the quests and mini-games published and assigned to the tenant by
-// module game (empty projection → empty list), filtered by objectives; an item not published for the tenant is 403 when
-// assigned; /lms has no route changing a game configuration.
+// F041-AC-30 (US6, TC-CMS-ASG-01; T049): the catalog lists the quests and mini-games module game released (content.published
+// catalog block) and assigned to the tenant (tenant_data.assigned of module identity), through the consumers
+// learning.game_activity_catalog and learning.game_activity_assignments (empty projection → empty list), filtered by
+// objectives and grade; an item withdrawn (content.unpublished) or unassigned leaves the list and is 403 when assigned;
+// another tenant's assignment is not listed; /lms has no route changing a game configuration.
 func TestAssignmentGameCatalog(t *testing.T) {
 	ctx := context.Background()
 	c := newCurEnv(ctx, t)
@@ -259,28 +268,108 @@ func TestAssignmentGameCatalog(t *testing.T) {
 	if r := must(t, c.do(t, http.MethodGet, path, qlcmA, nil, nil), http.StatusOK, "empty"); len(r.items("data")) != 0 {
 		t.Fatalf("empty projection: %s", r.raw)
 	}
-	quest, hidden := ids.New(), ids.New()
-	// tenancyguard:ok TEST fixture under learning_platform: the projection module game feeds (F078)
-	if _, err := c.platform.ExecContext(ctx, `INSERT INTO ref.game_activities (item_type, item_id, tenant_id, current_version_id, title_i18n,
-		objective_ids, grade_levels, status, source_version) VALUES ('quest', $1, $3, $4, '{"vi":"Rừng phép nhân"}', ARRAY[$5::uuid], '{3}', 'published', 1),
-		('minigame_config', $2, $3, $4, '{"vi":"Ẩn"}', '{}', '{3}', 'unpublished', 1)`, quest, hidden, c.tenantA, ids.New(), k.s.qc.lo); err != nil {
+	js := jetStream(ctx, t)
+	if err := natsx.EnsureStreams(ctx, js, "game", natsx.StreamOptions{}); err != nil {
 		t.Fatal(err)
 	}
+	proj := command.ProjectGameCatalog{Store: write.RefRepo{}}
+	for _, o := range []outbox.ConsumerOptions{
+		consumer.GameActivityCatalogOptions(consumer.GameActivityCatalog{Project: proj}, c.uow, c.app, js),
+		consumer.GameActivityAssignmentsOptions(consumer.GameActivityAssignments{Project: proj}, c.uow, c.app, js),
+	} {
+		o.BackOff, o.MaxDeliver = []time.Duration{200 * time.Millisecond}, 3
+		cons, err := outbox.NewConsumer(ctx, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		runCtx, cancel := context.WithCancel(ctx)
+		done := make(chan struct{})
+		go func() { defer close(done); _ = cons.Run(runCtx) }()
+		t.Cleanup(func() { cancel(); <-done })
+	}
+	send := func(producer, consumerName, typ string, tenant *uuid.UUID, payload map[string]any, at time.Time) {
+		t.Helper()
+		w, err := outbox.NewWriter(producer, "test", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		env, err := w.Envelope(ctx, outbox.Message{Type: typ, Subject: outbox.Subject{Type: "item", ID: uuid.NewString()}, Platform: tenant == nil,
+			TenantID: tenant, OccurredAt: at, Payload: payload})
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := json.Marshal(env)
+		if _, err := js.Publish(ctx, natsx.EventSubject(producer, typ), raw); err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, 15*time.Second, "processed "+typ, func() bool {
+			return count(ctx, t, c.migrator, `SELECT count(*) FROM infra.processed_events WHERE consumer = $1 AND event_id = $2`,
+				consumerName, env.EventID) == 1
+		})
+	}
+	const catC, asgC = "learning.game_activity_catalog", "learning.game_activity_assignments"
+	t0 := time.Now().UTC().Truncate(time.Second)
+	published := func(itemType string, id, vid uuid.UUID, title string, objectives []string, at time.Time) map[string]any {
+		return map[string]any{"item_type": itemType, "item_id": id, "from_version_id": nil, "to_version_id": vid, "to_version": 1,
+			"release_id": uuid.New(), "owner_scope": "platform", "tenant_id": nil, "scheduled": false, "published_by": uuid.New(),
+			"released_at": at, "config_id": id, "catalog": map[string]any{"title": map[string]any{"vi": title, "en": title + " (en)"},
+				"grade_levels": []int{3}, "subject_id": nil, "objective_ids": objectives, "estimated_minutes": 10, "thumbnail_url": nil}}
+	}
+	assigned := func(typ, resourceType string, id, tenant uuid.UUID, at time.Time) {
+		t.Helper()
+		send("identity", asgC, typ, &tenant, map[string]any{"resource_type": resourceType, "resource_id": id, "tenant_id": tenant,
+			"assignment_id": uuid.New(), "owner_module": "game"}, at)
+	}
+	quest, qv, mini, mv, questB := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+	send("game", catC, "content.published", nil, published("quest", quest, qv, "Rừng phép nhân", []string{k.s.qc.lo}, t0), t0)
+	send("game", catC, "content.published", nil, published("minigame_config", mini, mv, "Ghép số", []string{}, t0), t0)
+	send("game", catC, "content.published", nil, published("quest", questB, ids.New(), "Chỉ trường B", []string{k.s.qc.lo}, t0), t0)
+	assigned("tenant_data.assigned", "quest", quest, c.tenantA, t0)
+	assigned("tenant_data.assigned", "minigame_config", mini, c.tenantA, t0)
+	assigned("tenant_data.assigned", "quest", questB, c.tenantB, t0)
+	// A learning resource assignment is ignored by the catalog.
+	send("identity", asgC, "tenant_data.assigned", &c.tenantA, map[string]any{"resource_type": "question_set", "resource_id": uuid.New(),
+		"tenant_id": c.tenantA, "assignment_id": uuid.New(), "owner_module": "learning"}, t0)
 	r := must(t, c.do(t, http.MethodGet, path+"?objective_ids="+k.s.qc.lo+"&grade_level=3", qlcmA, nil, nil), http.StatusOK, "by objective")
-	if items := r.items("data"); len(items) != 1 || items[0]["content_id"] != quest.String() || items[0]["title"] != "Rừng phép nhân" {
+	if items := r.items("data"); len(items) != 1 || items[0]["content_id"] != quest.String() || items[0]["title"] != "Rừng phép nhân" ||
+		items[0]["content_version_id"] != qv.String() {
 		t.Fatalf("catalog: %s", r.raw)
+	}
+	if r := must(t, c.do(t, http.MethodGet, path, qlcmA, nil, nil), http.StatusOK, "all"); len(r.items("data")) != 2 {
+		t.Fatalf("tenant A catalog: %s", r.raw)
 	}
 	if r := must(t, c.do(t, http.MethodGet, path+"?objective_ids="+ids.New().String(), qlcmA, nil, nil), http.StatusOK, "other objective"); len(r.items("data")) != 0 {
 		t.Fatalf("other objective: %s", r.raw)
 	}
-	if r := must(t, c.do(t, http.MethodGet, path, adB, nil, nil), http.StatusOK, "tenant B"); len(r.items("data")) != 0 {
+	// Tenant isolation: tenant B sees its own assignment only.
+	if r := must(t, c.do(t, http.MethodGet, path, adB, nil, nil), http.StatusOK, "tenant B"); len(r.items("data")) != 1 ||
+		r.items("data")[0]["content_id"] != questB.String() {
 		t.Fatalf("tenant B: %s", r.raw)
 	}
 	must(t, c.createAsg(t, adA, c.asgBody(k, map[string]any{"content_ref": map[string]any{"content_type": "quest", "content_id": quest.String()}})),
 		http.StatusCreated, "assign the quest")
-	if r := c.createAsg(t, adA, c.asgBody(k, map[string]any{"content_ref": map[string]any{"content_type": "minigame_config", "content_id": hidden.String()}})); r.status != http.StatusForbidden ||
+	if r := c.createAsg(t, adA, c.asgBody(k, map[string]any{"content_ref": map[string]any{"content_type": "quest", "content_id": questB.String()}})); r.status != http.StatusForbidden ||
+		r.str("code") != "RESOURCE_NOT_ASSIGNED" {
+		t.Fatalf("quest of tenant B: %d %s", r.status, r.raw)
+	}
+	// The mini-game is withdrawn by module game: it leaves the catalog and cannot be assigned; a stale publish changes nothing.
+	send("game", catC, "content.unpublished", nil, map[string]any{"item_type": "minigame_config", "item_id": mini, "release_id": uuid.New(),
+		"owner_scope": "platform", "tenant_id": nil, "from_version_id": mv, "to_version_id": nil, "reason": "Gỡ", "released_by": uuid.New(),
+		"released_at": t0.Add(time.Minute)}, t0.Add(time.Minute))
+	send("game", catC, "content.published", nil, published("minigame_config", mini, mv, "Ghép số", []string{}, t0), t0)
+	if r := c.createAsg(t, adA, c.asgBody(k, map[string]any{"content_ref": map[string]any{"content_type": "minigame_config", "content_id": mini.String()}})); r.status != http.StatusForbidden ||
 		r.str("code") != "RESOURCE_NOT_ASSIGNED" {
 		t.Fatalf("unpublished mini-game: %d %s", r.status, r.raw)
+	}
+	// The quest is unassigned from tenant A: it leaves the list (a replayed older assignment does not bring it back).
+	assigned("tenant_data.unassigned", "quest", quest, c.tenantA, t0.Add(2*time.Minute))
+	assigned("tenant_data.assigned", "quest", quest, c.tenantA, t0)
+	if r := must(t, c.do(t, http.MethodGet, path, qlcmA, nil, nil), http.StatusOK, "after unassign"); len(r.items("data")) != 0 {
+		t.Fatalf("after unassign and unpublish: %s", r.raw)
+	}
+	// learning_app never writes the platform catalog.
+	if _, err := c.app.ExecContext(ctx, `UPDATE ref.game_activity_catalog SET status = 'published'`); err == nil {
+		t.Fatal("learning_app updated ref.game_activity_catalog")
 	}
 	for id, o := range learninghttp.Operations {
 		if strings.HasPrefix(o.Pattern, "/lms/") && strings.Contains(o.Pattern, "game") && o.Method != http.MethodGet {

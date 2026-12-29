@@ -174,3 +174,23 @@ var CompetitionStream = natsx.EventStream("competition")
 func ExternalUsagesCompetitionSubjects() []string {
 	return []string{natsx.EventSubject("competition", "competition_config.published")}
 }
+
+// GameActivityCatalogName is the durable consumer that keeps ref.game_activity_catalog, the released quests and
+// mini-game configs of module game with their catalog block (F041 T049, OQ F041-2).
+const GameActivityCatalogName = "learning.game_activity_catalog"
+
+// GameActivityCatalogSubjects are the filter subjects of learning.game_activity_catalog.
+func GameActivityCatalogSubjects() []string {
+	return []string{natsx.EventSubject("game", "content.published"), natsx.EventSubject("game", "content.rolled_back"),
+		natsx.EventSubject("game", "content.unpublished")}
+}
+
+// GameActivityAssignmentsName is the durable consumer that keeps ref.game_activities, the assignment of the quests and
+// mini-game configs of module game to a tenant (tenant_data.assigned / tenant_data.unassigned of module identity,
+// F041 T049).
+const GameActivityAssignmentsName = "learning.game_activity_assignments"
+
+// GameActivityAssignmentsSubjects are the filter subjects of learning.game_activity_assignments.
+func GameActivityAssignmentsSubjects() []string {
+	return []string{natsx.EventSubject("identity", "tenant_data.assigned"), natsx.EventSubject("identity", "tenant_data.unassigned")}
+}

@@ -117,4 +117,8 @@ func TestOnlyProjectionConsumerWritesRef(t *testing.T) {
 	uses("ExternalUsageProjector", "internal/application/port/write/", "internal/application/command/external_usages.go",
 		"internal/infrastructure/persistence/write/ref_repo.go")
 	uses("ProjectExternalUsages", "internal/application/command/external_usages.go", "internal/presentation/consumer/", "module.go")
+	// F041 T049: the school catalog of the quests and mini-games (consumers learning.game_activity_catalog/_assignments).
+	uses("GameCatalogProjector", "internal/application/port/write/", "internal/application/command/game_catalog.go",
+		"internal/infrastructure/persistence/write/ref_repo.go")
+	uses("ProjectGameCatalog", "internal/application/command/game_catalog.go", "internal/presentation/consumer/", "module.go")
 }

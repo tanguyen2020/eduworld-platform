@@ -91,7 +91,27 @@ Database `eduworld_learning`. Bảng T dùng mixin `Base` (`tenant_id`, `created
 | `recipients` | `int` | NOT NULL | |
 | `created_by` | uuid | NOT NULL | |
 
-### GameActivityCatalogEntry — `ref.game_activities` (Mới, projection)
+### GameActivityCatalog — `ref.game_activity_catalog` (Mới 2026-12-29, projection G — T049)
+
+| Trường | Kiểu (SQL) | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| `item_type` | `varchar(64)` | CHECK `IN ('quest','minigame_config')` | PK `(item_type, item_id)` |
+| `item_id` | uuid | NOT NULL | |
+| `current_version_id`, `current_version` | uuid, int | NULL khi `unpublished`; CHECK `published` ⇒ có version | |
+| `title_i18n` | `jsonb` | CHECK `octet_length ≤ 2048` | `{vi,en}` cắt 255 ký tự |
+| `objective_ids` | `uuid[]` | CHECK `cardinality ≤ 50` | |
+| `grade_levels` | `smallint[]` | CHECK `cardinality ≤ 9` | |
+| `subject_id` | uuid | NULL | |
+| `estimated_minutes` | int | NULL, CHECK 1..600 | |
+| `thumbnail_url` | `varchar(2048)` | NULL | |
+| `status` | `varchar(64)` | `published`/`unpublished` | |
+| `source_version` | `bigint` | NOT NULL | chỉ ghi khi mới hơn |
+
+Ghi: consumer `learning.game_activity_catalog` (role `learning_platform`); `learning_app` chỉ SELECT.
+
+### GameActivityCatalogEntry — `ref.game_activities` (Mới, projection; từ 2026-12-29 là dòng gán tenant — T049)
+
+> Từ T049 bảng này chỉ còn là dòng gán: `status` `published` (được gán) / `unassigned`; các cột danh mục (`title_i18n`, `objective_ids`, `grade_levels`, `thumbnail_key`) không còn được ghi — dữ liệu hiển thị đọc từ `ref.game_activity_catalog`; `current_version_id` thôi NOT NULL.
 
 | Trường | Kiểu (ent / SQL) | Ràng buộc | Ghi chú |
 |---|---|---|---|
@@ -115,7 +135,7 @@ Submission: `not_started → in_progress → submitted|late`; `not_started|in_pr
 
 - `feedback_timing` không sớm hơn `result_release` (ACTIVITY_ENGINE §8.1); graded mặc định `graded_assignment_release_default`.
 - Đối tượng và học sinh trong cùng `school_id`; course thuộc scope môn của Academic Manager.
-- Nội dung `published`, khả dụng cho tenant; `activity_type` trong Release; `quest`/`minigame_config` có dòng `ref.game_activities` `published` cho tenant.
+- Nội dung `published`, khả dụng cho tenant; `activity_type` trong Release; `quest`/`minigame_config` có dòng `ref.game_activities` `published` cho tenant và dòng `ref.game_activity_catalog` `published`.
 - Sửa ở `open` chỉ `due_at`, `instructions`, `late_window_hours`.
 
 ## 4. Event / outbox

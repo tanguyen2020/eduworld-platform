@@ -1,4 +1,4 @@
-h1:OF10SnN70MmQ9kM7/D+NLyICq3VRL9clPK8apRe/YVg=
+h1:YzeobOdxSTxIwu4xCLSDQduTM6ck9goG7wKHiGMVdFk=
 00000000000001_baseline.sql h1:V+RVDz3UEtGF7iZgjrvxor6e/BKQrfoOtRtOiI3rPRg=
 20261118000001_infra.sql h1:UYIO1YaVfAbTd0wW/x+b2X72bbf64ReWEsVYVT2aJ1M=
 20261119000010_infra_platform_grants.sql h1:7/0pq0LI7ubjoqTTP3umbcLxCUX0+IobbmQVQXbcwzM=
@@ -45,3 +45,4 @@ h1:OF10SnN70MmQ9kM7/D+NLyICq3VRL9clPK8apRe/YVg=
 20270203000044_f110_learning_material_assignment.sql h1:M59rphLwIL4okXVc81JQhb9kEIxRKvXZFcqMasFXUyg=
 20270208000001_f024_search_candidates.sql h1:3fWpGnplzZVMZzFlcvH6M09JCy9tty8Ruaa6hwZUW9U=
 20270210000001_f108_external_usages.sql h1:1qszIiiQyheKEVt5MqBUpP7bhyx7fXo+0W67KhjGoHc=
+20270210000002_f041_game_activity_catalog.sql h1:l3/LTNYmQr0JpAUnK3pHRFSu7F0c5FE+XvqIHOysFm0=

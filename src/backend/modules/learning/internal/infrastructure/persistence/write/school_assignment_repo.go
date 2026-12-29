@@ -707,9 +707,13 @@ func (SchoolAssignmentRepo) GameActivity(ctx context.Context, itemType string, i
 	}
 	var g write.GameActivityRow
 	var los string
-	// tenancyguard:ok projection ref.game_activities (no deleted_at) of the session tenant (RLS + infra.current_tenant_id())
-	err = tx.QueryRowContext(ctx, `SELECT item_type, item_id, current_version_id, status, array_to_string(objective_ids, ',')
-		FROM ref.game_activities WHERE item_type = $1 AND item_id = $2 AND tenant_id = infra.current_tenant_id()`, itemType, itemID).
+	// Joined to the platform catalog ref.game_activity_catalog (G) — F041 T049: published = released and assigned.
+	// tenancyguard:ok projection ref.game_activities (assignment, no deleted_at) of the session tenant (RLS + infra.current_tenant_id())
+	err = tx.QueryRowContext(ctx, `SELECT a.item_type, a.item_id, COALESCE(c.current_version_id, '00000000-0000-0000-0000-000000000000'::uuid),
+			CASE WHEN a.status <> 'published' THEN a.status WHEN c.status = 'published' THEN 'published' ELSE 'unpublished' END,
+			array_to_string(COALESCE(c.objective_ids, '{}'), ',')
+		FROM ref.game_activities a LEFT JOIN ref.game_activity_catalog c ON c.item_type = a.item_type AND c.item_id = a.item_id
+		WHERE a.item_type = $1 AND a.item_id = $2 AND a.tenant_id = infra.current_tenant_id()`, itemType, itemID).
 		Scan(&g.ItemType, &g.ItemID, &g.CurrentVersionID, &g.Status, &los)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil

@@ -5,6 +5,7 @@ package write
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -16,6 +17,7 @@ import (
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/write"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/externalusage"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/gamecatalog"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 )
 
@@ -208,4 +210,67 @@ func (RefRepo) SetExternalUsageHead(ctx context.Context, h write.ExternalUsageHe
 			title = EXCLUDED.title, source_version = EXCLUDED.source_version, updated_at = EXCLUDED.updated_at
 		WHERE content.external_usage_heads.source_version < EXCLUDED.source_version`, h.RefType, h.RefID, h.VersionID, h.Version, h.Title,
 		h.SourceVersion, h.At.UTC())
+}
+
+var _ write.GameCatalogProjector = RefRepo{}
+
+// SetGameCatalogEntry implements write.GameCatalogProjector (F041 T049): the released state and catalog block of a quest
+// or mini-game config of module game; an older event (source_version) changes nothing. A withdrawn item keeps its last
+// catalog block with status unpublished and no version.
+func (RefRepo) SetGameCatalogEntry(ctx context.Context, e gamecatalog.Entry, sourceVersion int64) (bool, error) {
+	status := "unpublished"
+	if e.Published {
+		status = "published"
+	}
+	title, err := json.Marshal(e.Title())
+	if err != nil {
+		return false, err
+	}
+	grades := make([]string, len(e.GradeLevels))
+	for i, g := range e.GradeLevels {
+		grades[i] = strconv.Itoa(g)
+	}
+	objectives := make([]string, len(e.ObjectiveIDs))
+	for i, o := range e.ObjectiveIDs {
+		objectives[i] = o.String()
+	}
+	if !e.Published {
+		// tenancyguard:ok projection of platform content (no tenant_id, no deleted_at: DATABASE_DESIGN §2.17 rule 2), learning_platform only
+		return exec(ctx, `INSERT INTO ref.game_activity_catalog (item_type, item_id, status, source_version, updated_at)
+			VALUES ($1, $2, 'unpublished', $3, now())
+			ON CONFLICT (item_type, item_id) DO UPDATE SET status = 'unpublished', current_version_id = NULL, current_version = NULL,
+				source_version = EXCLUDED.source_version, updated_at = EXCLUDED.updated_at
+			WHERE ref.game_activity_catalog.source_version < EXCLUDED.source_version`, e.ItemType, e.ItemID, sourceVersion)
+	}
+	var thumb any
+	if e.ThumbnailURL != "" {
+		thumb = e.ThumbnailURL
+	}
+	// tenancyguard:ok projection of platform content (no tenant_id, no deleted_at: DATABASE_DESIGN §2.17 rule 2), learning_platform only
+	return exec(ctx, `INSERT INTO ref.game_activity_catalog (item_type, item_id, current_version_id, current_version, title_i18n,
+			objective_ids, grade_levels, subject_id, estimated_minutes, thumbnail_url, status, source_version, updated_at)
+		VALUES ($1, $2, $3, $4, $5::jsonb, $6::uuid[], $7::smallint[], $8, $9, $10, $11, $12, now())
+		ON CONFLICT (item_type, item_id) DO UPDATE SET current_version_id = EXCLUDED.current_version_id,
+			current_version = EXCLUDED.current_version, title_i18n = EXCLUDED.title_i18n, objective_ids = EXCLUDED.objective_ids,
+			grade_levels = EXCLUDED.grade_levels, subject_id = EXCLUDED.subject_id, estimated_minutes = EXCLUDED.estimated_minutes,
+			thumbnail_url = EXCLUDED.thumbnail_url, status = EXCLUDED.status, source_version = EXCLUDED.source_version,
+			updated_at = EXCLUDED.updated_at
+		WHERE ref.game_activity_catalog.source_version < EXCLUDED.source_version`, e.ItemType, e.ItemID, e.VersionID, e.Version,
+		string(title), "{"+strings.Join(objectives, ",")+"}", "{"+strings.Join(grades, ",")+"}", e.SubjectID, e.Minutes, thumb, status,
+		sourceVersion)
+}
+
+// SetGameActivityAssignment implements write.GameCatalogProjector (F041 T049): the assignment of a catalog item to the
+// tenant of the scope (RLS of ref.game_activities: tenant = infra.current_tenant_id()); an older event changes nothing.
+// The catalog columns of the row are no longer written (ref.game_activity_catalog holds them).
+func (RefRepo) SetGameActivityAssignment(ctx context.Context, a gamecatalog.Assignment, sourceVersion int64) (bool, error) {
+	status := "unassigned"
+	if a.Assigned {
+		status = "published"
+	}
+	// tenancyguard:ok projection ref.game_activities of the session tenant (RLS + infra.current_tenant_id()), no deleted_at (projection)
+	return exec(ctx, `INSERT INTO ref.game_activities (item_type, item_id, tenant_id, status, source_version)
+		VALUES ($1, $2, infra.current_tenant_id(), $3, $4)
+		ON CONFLICT (item_type, item_id, tenant_id) DO UPDATE SET status = EXCLUDED.status, source_version = EXCLUDED.source_version
+		WHERE ref.game_activities.source_version < EXCLUDED.source_version`, a.ItemType, a.ItemID, status, sourceVersion)
 }

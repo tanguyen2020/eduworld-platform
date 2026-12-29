@@ -178,7 +178,8 @@ type StudentPlacement struct {
 	Grade    int
 }
 
-// GameActivityRow is a row of ref.game_activities.
+// GameActivityRow is a catalog item for the session tenant: the assignment row of ref.game_activities with the released
+// state of ref.game_activity_catalog (F041 T049); Status published = released and assigned.
 type GameActivityRow struct {
 	ItemType         string
 	ItemID           uuid.UUID
