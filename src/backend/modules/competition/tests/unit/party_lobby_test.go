@@ -225,3 +225,19 @@ func TestSweepSession(t *testing.T) {
 		t.Fatal("presence mapping")
 	}
 }
+
+// F101-AC-14 (found by the E2E of T032): a member who is gone before the sweeper ever saw them online is announced too;
+// the others would keep them online on their screens.
+func TestSweepAnnouncesMemberGoneBeforeFirstSweep(t *testing.T) {
+	p, ids := lobbyParty(t, 3, party.TypeFriend)
+	now := time.Date(2026, 11, 21, 4, 0, 0, 0, time.UTC)
+	online := map[uuid.UUID]string{ids[0]: party.MemberOnline, ids[1]: party.MemberInActivity}
+	out := party.Sweep(party.SweepInput{Party: p, Presence: online, Now: now}, sweepCfg)
+	if len(out.Changes) != 1 || out.Changes[0] != (party.StatusChange{StudentID: ids[2], Status: party.MemberDisconnected}) {
+		t.Fatalf("first sweep: %+v", out.Changes)
+	}
+	again := party.Sweep(party.SweepInput{Party: p, Lobby: out.Lobby, Presence: online, Now: now.Add(5 * time.Second)}, sweepCfg)
+	if len(again.Changes) != 0 {
+		t.Fatalf("announced twice: %+v", again.Changes)
+	}
+}

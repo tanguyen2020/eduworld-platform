@@ -185,7 +185,8 @@ func Sweep(in SweepInput, cfg SweepConfig) SweepOutcome {
 		}
 		if prev.Status != st {
 			out.Dirty = true
-			if prev.Status != "" {
+			// The first status seen is pushed only when the member is gone: whoever joins is taken as online by the others.
+			if prev.Status != "" || !Connected(st) {
 				out.Changes = append(out.Changes, StatusChange{StudentID: id, Status: st})
 			}
 		}
