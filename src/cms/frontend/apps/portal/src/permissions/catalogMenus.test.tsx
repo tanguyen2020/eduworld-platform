@@ -95,6 +95,32 @@ describe('menus from getMyPermissions (F051-AC-09, F051-AC-35)', () => {
     await waitFor(() => expect(backend.calls('GET', '/me/permissions').length).toBeGreaterThan(before));
   });
 
+  it('a failed background refresh keeps the open screen mounted (unsaved input is not lost); the next one applies (F051-AC-12)', async () => {
+    const backend = new MockPortalBackend().withSession('ad.truong.a');
+    const { runtime } = await renderPortal({ url: '/school-lms/students', backend });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Học sinh theo khối' });
+    const failing = (r: { path: string }) => (r.path === '/me/permissions' ? problem(503, 'UNAVAILABLE') : undefined);
+    backend.overrides.push(failing);
+    await runtime.queryClient.refetchQueries({ queryKey: ['me', 'permissions'] });
+    const failed = runtime.queryClient.getQueryCache().findAll({ queryKey: ['me', 'permissions'] }).some((q) => q.state.status === 'error');
+    expect(failed).toBe(true);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(heading.isConnected).toBe(true);
+    backend.overrides.splice(backend.overrides.indexOf(failing), 1);
+    backend.disabledMenus = ['menu.school_lms.students'];
+    await runtime.queryClient.refetchQueries({ queryKey: ['me', 'permissions'] });
+    expect(await screen.findByTestId('feature-disabled')).toBeInTheDocument();
+  });
+
+  it('a refresh refused with 403 still replaces the page (F051-AC-12)', async () => {
+    const backend = new MockPortalBackend().withSession('ad.truong.a');
+    const { runtime } = await renderPortal({ url: '/school-lms/students', backend });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Học sinh theo khối' });
+    backend.overrides.push((r) => (r.path === '/me/permissions' ? problem(403, 'TENANT_ACCESS_DENIED') : undefined));
+    await runtime.queryClient.refetchQueries({ queryKey: ['me', 'permissions'] });
+    await waitFor(() => expect(heading.isConnected).toBe(false));
+  });
+
   it('refresh period = principal_cache_ttl from the runtime config, always on window focus (F051-AC-12)', () => {
     expect(permissionsQueryTiming(TEST_CONFIG.principalCacheTtlSeconds)).toEqual({ staleTime: 60_000, refetchInterval: 60_000, refetchOnWindowFocus: 'always' });
     expect(permissionsQueryTiming(30).refetchInterval).toBe(30_000);

@@ -74,6 +74,10 @@ Các điểm thiếu/mâu thuẫn gặp khi triển khai; lấy mặc định [C
 
 - Q: Màn đăng nhập hiển thị ngôn ngữ nào, còn chọn ngôn ngữ không? → A: [Confirmed] Owner 2026-11-23: "Màn hình login luôn luôn là tiếng anh". Trang `/login` luôn render tiếng Anh (`en-US`) bất kể ngôn ngữ trình duyệt hay lựa chọn đã lưu; bỏ điều khiển chọn ngôn ngữ trên trang. Chuỗi vẫn lấy từ catalog i18n (ép catalog `en` trên route đăng nhập — R2); thông điệp lỗi (ánh xạ Problem Details) và thông báo trên trang cũng tiếng Anh; `portalLogin` gửi `locale: en-US` + `Accept-Language: en-US`. Sau đăng nhập, ngôn ngữ đã lưu áp dụng như trước (nút nhanh VI/EN trên header giữ nguyên); các màn quên/đặt lại mật khẩu, thiết lập tài khoản, chọn đơn vị giữ ngôn ngữ đã lưu và nút nhanh ngôn ngữ. Sửa F051-AC-01, F051-AC-16, F051-AC-30. Cùng đợt: `Select` còn lại của header (chọn workspace, đổi đơn vị làm việc, lọc tenant, tenant đích) chuyển sang `SearchSelect`, bỏ ngoại lệ ESLint `no-restricted-imports` (CODE_PLAN §4.3).
 
+### Session 2026-12-30 ([Confirmed — owner "chốt hết", 2026-12-30])
+
+- Q: Lượt làm mới `getMyPermissions` chạy nền (AC-12) lỗi thì trang đang mở ra sao? → A: Lỗi tạm thời (mạng, 429, 5xx): giữ quyền đã tải và giữ nguyên màn đang mở, lượt sau tự thử lại; backend vẫn kiểm tra quyền từng request (R20). 401/403: xử lý như cũ (thay trang). Lần tải đầu chưa có quyền: vẫn hiện màn báo lỗi có nút thử lại.
+
 ## User Scenarios & Testing *(bắt buộc)*
 
 ### User Story 1 — Đăng nhập portal và vào đúng phạm vi (Priority: P1)
