@@ -657,7 +657,11 @@
         "assessment_blueprint": "Assessment blueprint",
         "activity": "Activity",
         "assignment": "Assignment",
-        "exam_session": "Exam session"
+        "exam_session": "Exam session",
+        "quest": "Game quest",
+        "minigame": "Mini-game",
+        "challenge": "Game challenge",
+        "competition": "Competition config"
       }
     },
     "review": {

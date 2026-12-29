@@ -26,4 +26,14 @@ type ReleaseReadModel interface {
 	// id order after `after`, at most limit items read (items outside the scope are skipped); returns the id of the last
 	// item read and whether more items follow (API_DESIGN §5).
 	QuestionUsages(ctx context.Context, questionID uuid.UUID, after *uuid.UUID, limit int) (usages []dto.ContentUsageView, last *uuid.UUID, more bool, err error)
+	// ExternalUsages is one keyset page of the game and competition configs whose released version references the item
+	// (content.external_usages, F108 T034/F078 T040), in (ref_type, ref_id) order after the position after (nil = first
+	// page); limit+1 rows are read so the caller knows whether more follow.
+	ExternalUsages(ctx context.Context, t contentmodel.ContentType, itemID uuid.UUID, after *ExternalUsageSeek, limit int) ([]dto.ContentUsageView, error)
+}
+
+// ExternalUsageSeek is the keyset position of ExternalUsages: the last (ref_type, ref_id) returned.
+type ExternalUsageSeek struct {
+	RefType string
+	RefID   uuid.UUID
 }

@@ -152,3 +152,25 @@ func MinigameConfigProjectionSubjects() []string {
 	return []string{natsx.EventSubject("game", "content.published"), natsx.EventSubject("game", "content.rolled_back"),
 		natsx.EventSubject("game", "content.unpublished")}
 }
+
+// ExternalUsagesGameName is the durable consumer that keeps the projection content.external_usages from the release
+// events of module game (F078 T040 learning side, OQ F054-3): content_refs[] of quests, mini-games and challenges.
+const ExternalUsagesGameName = "learning.external_usages_game"
+
+// ExternalUsagesGameSubjects are the filter subjects of learning.external_usages_game.
+func ExternalUsagesGameSubjects() []string {
+	return []string{natsx.EventSubject("game", "content.published"), natsx.EventSubject("game", "content.rolled_back"),
+		natsx.EventSubject("game", "content.unpublished")}
+}
+
+// ExternalUsagesCompetitionName is the durable consumer that keeps the projection content.external_usages from the
+// release events of the competition configs (F108 T034, OQ F054-3): content_refs[] of competition_config.published.
+const ExternalUsagesCompetitionName = "learning.external_usages_competition"
+
+// CompetitionStream is the stream of module competition (EVT_COMPETITION).
+var CompetitionStream = natsx.EventStream("competition")
+
+// ExternalUsagesCompetitionSubjects are the filter subjects of learning.external_usages_competition.
+func ExternalUsagesCompetitionSubjects() []string {
+	return []string{natsx.EventSubject("competition", "competition_config.published")}
+}

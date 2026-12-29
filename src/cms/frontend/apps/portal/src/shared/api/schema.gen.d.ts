@@ -3325,7 +3325,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Nơi sử dụng một item trong module learning theo version, kèm số lượt đang ghim (F026-AC-27) */
+        /**
+         * Nơi sử dụng một item theo version, kèm số lượt đang ghim (F026-AC-27); activity, bộ câu hỏi, bài học thêm quest/mini-game/challenge của module game và cấu hình thi đấu (F108 T034, F078 T040)
+         * @description Trong module learning: bộ câu hỏi chứa câu hỏi. Activity, bộ câu hỏi và bài học thêm nơi dùng ngoài module learning: version đang phát hành của quest (ref_type quest), cấu hình mini-game (minigame), challenge (challenge) của module game và cấu hình thi đấu (competition), đọc từ projection content.external_usages dựng từ content_refs[] của event content.published (game) và competition_config.published (OQ F054-3) — không gọi đồng bộ module khác (R29). used_version vắng khi tham chiếu đi theo version mới nhất.
+         */
         get: operations["getContentUsages"];
         put?: never;
         post?: never;
@@ -12915,8 +12918,11 @@ export interface components {
         ContentUsage: {
             pinned_sessions: number;
             ref_id: components["schemas"]["Uuid"];
-            /** @enum {string} */
-            ref_type: "question_set" | "lesson" | "learning_material" | "assessment_blueprint" | "activity" | "assignment" | "exam_session";
+            /**
+             * @description quest, minigame, challenge: item game đang phát hành tham chiếu nội dung (F078 T040); competition: cấu hình thi đấu (F108 T034) — projection content.external_usages
+             * @enum {string}
+             */
+            ref_type: "question_set" | "lesson" | "learning_material" | "assessment_blueprint" | "activity" | "assignment" | "exam_session" | "quest" | "minigame" | "challenge" | "competition";
             ref_version?: number;
             ref_version_id?: components["schemas"]["Uuid"];
             title?: string;

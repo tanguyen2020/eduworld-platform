@@ -657,7 +657,11 @@
         "assessment_blueprint": "Ma trận đề",
         "activity": "Hoạt động",
         "assignment": "Bài giao",
-        "exam_session": "Kỳ thi"
+        "exam_session": "Kỳ thi",
+        "quest": "Nhiệm vụ game",
+        "minigame": "Mini-game",
+        "challenge": "Thử thách game",
+        "competition": "Cấu hình thi đấu"
       }
     },
     "review": {

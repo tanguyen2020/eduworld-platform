@@ -1,6 +1,6 @@
 # Content Model
 
-> Trạng thái: Draft · Phiên bản: 0.4 · Owner: Backend Architect + EdTech Specialist · Cập nhật: 2026-12-07 (§9.1: công thức viết trong văn bản giao bằng chỗ giữ chỗ tại đúng vị trí, ADR-0111) · 2026-12-06 (§9.2: học sinh nhận ví dụ mẫu từng bước qua `getLesson.worked_examples`, F149) · 2026-11-28 (§7: media platform dùng ở tenant qua gán `resource_type = media`) · 2026-11-16
+> Trạng thái: Draft · Phiên bản: 0.4 · Owner: Backend Architect + EdTech Specialist · Cập nhật: 2026-12-29 (§6: nơi dùng nội dung gồm quest/mini-game/challenge/cấu hình thi đấu, projection `content.external_usages`, F108 T034 + F078 T040) · 2026-12-07 (§9.1: công thức viết trong văn bản giao bằng chỗ giữ chỗ tại đúng vị trí, ADR-0111) · 2026-12-06 (§9.2: học sinh nhận ví dụ mẫu từng bước qua `getLesson.worked_examples`, F149) · 2026-11-28 (§7: media platform dùng ở tenant qua gán `resource_type = media`) · 2026-11-16
 > Liên quan: [CURRICULUM_MODEL](CURRICULUM_MODEL.md) · [QUESTION_BANK](QUESTION_BANK.md) · [ADMIN_PORTAL](../04-admin-portal/ADMIN_PORTAL.md) · [ADR-0015](../adr/ADR-0015-content-versioning-bat-bien-sau-publish.md) · [ADR-0016](../adr/ADR-0016-server-authoritative-scoring-answer-key-khong-bao-gio-roi-se.md) · [ADR-0043](../adr/ADR-0043-phat-hanh-noi-dung-draft-publish-con-tro-phien-ban-giu-phien.md) · [ADR-0044](../adr/ADR-0044-luu-tru-hinh-anh-va-media-object-storage-s3-compatible-cdn.md) · [ADR-0072](../adr/ADR-0072-bo-vai-tro-giao-vien-hoc-sinh-tu-hoc-kiem-duyet-tap-trung.md) · [CONTENT_PRODUCTION_PLAN](CONTENT_PRODUCTION_PLAN.md)
 
 ## 1. Phạm vi
@@ -197,6 +197,8 @@ stateDiagram-v2
 | (sau mọi thao tác đổi con trỏ) | manifest tenant dựng lại | `content.manifest_updated` |
 
 Cấu hình tenant nhỏ có thể bật `self_approve_allowed` (người biên tập nội dung của tenant tự duyệt câu hỏi riêng của tenant, có audit) [Confirmed].
+
+**Nơi dùng nội dung (FR-CNT-008, `getContentUsages`)** [Confirmed — OQ F054-3, 2026-11-20; triển khai F108 T034 + F078 T040, 2026-12-29]: trong module learning — bộ câu hỏi chứa câu hỏi; với activity, bộ câu hỏi, bài học thêm nơi dùng ngoài module learning: quest (`ref_type = quest`), cấu hình mini-game (`minigame`), challenge (`challenge`) của module game và cấu hình thi đấu (`competition`) **ở version đang phát hành** của item tham chiếu. Nguồn là projection `content.external_usages` (DATABASE_DESIGN §2.17) dựng từ `content_refs[]` của event `content.published` (game) và `competition_config.published` — không gọi đồng bộ module khác (R29); rollback đưa lại tham chiếu của version đích, unpublish làm item tham chiếu biến khỏi danh sách; `used_version` vắng khi tham chiếu đi theo version mới nhất.
 
 ## 7. Media asset pipeline (ADR-0044)
 

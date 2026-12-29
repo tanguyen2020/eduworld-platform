@@ -104,7 +104,7 @@
 
 Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Clarifications "Session 2026-11-20 (owner chốt)" của feature này hoặc feature ghi trong ngoặc).
 
-- [x] T040 (phía game xong: `content_refs[]`; consumer/projection `content.external_usages` + `ref_type` của learning chuyển F041/F054 — Clarifications 2026-11-24) **OQ chốt 2026-11-20** (OQ F054-3) `content.published` của cấu hình game mang `content_refs[]`; phía learning: consumer + projection `content.external_usages` + `getContentUsages` thêm `ref_type` `quest`/`minigame`/`challenge` (contract) + nhãn portal — file: `specs/events/payloads/game/`, `src/backend/modules/game/internal/application/command/`, `src/backend/modules/learning/internal/presentation/consumer/`, `specs/openapi/modules/learning.v1.yaml` — kiểm: `make specs-lint`, integration hai module — cỡ M
+- [x] T040 (phía game xong: `content_refs[]`; consumer/projection `content.external_usages` + `ref_type` của learning chuyển F041/F054 — Clarifications 2026-11-24; phía learning xong 2026-12-29 cùng F108 T034: consumer `learning.external_usages_game`, `getContentUsages` `ref_type` `quest`/`minigame`/`challenge`, `TestExternalUsagesProjection`) **OQ chốt 2026-11-20** (OQ F054-3) `content.published` của cấu hình game mang `content_refs[]`; phía learning: consumer + projection `content.external_usages` + `getContentUsages` thêm `ref_type` `quest`/`minigame`/`challenge` (contract) + nhãn portal — file: `specs/events/payloads/game/`, `src/backend/modules/game/internal/application/command/`, `src/backend/modules/learning/internal/presentation/consumer/`, `specs/openapi/modules/learning.v1.yaml` — kiểm: `make specs-lint`, integration hai module — cỡ M
 
 ## Dependencies & Execution Order
 

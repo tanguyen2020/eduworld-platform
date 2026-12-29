@@ -2,7 +2,9 @@ package read
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	entactv "github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/ent/activityversion"
 	"time"
 
@@ -245,4 +247,40 @@ func (ReleaseModel) QuestionUsages(ctx context.Context, questionID uuid.UUID, af
 		out = append(out, u)
 	}
 	return out, last, more, nil
+}
+
+// ExternalUsages implements read.ReleaseReadModel: the game and competition configs whose released version (head)
+// references the item (content.external_usages, F108 T034/F078 T040), keyset after (ref_type, ref_id), limit+1 rows.
+// The caller has checked the item is visible in its scope; the rows are platform data of other modules.
+func (ReleaseModel) ExternalUsages(ctx context.Context, t contentmodel.ContentType, itemID uuid.UUID, after *read.ExternalUsageSeek, limit int) ([]dto.ContentUsageView, error) {
+	q, err := sqlTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var afterType, afterID any
+	if after != nil {
+		afterType, afterID = after.RefType, after.RefID
+	}
+	// tenancyguard:ok projection of platform content of modules game/competition (G: no tenant_id, no deleted_at, DATABASE_DESIGN §2.17 rule 2)
+	rows, err := q.QueryContext(ctx, `SELECT u.ref_type, u.ref_id, h.ref_version, h.ref_version_id, u.content_version, COALESCE(h.title, '')
+		FROM content.external_usages u
+		JOIN content.external_usage_heads h ON h.ref_type = u.ref_type AND h.ref_id = u.ref_id AND h.ref_version_id = u.ref_version_id
+		WHERE u.content_type = $1 AND u.content_id = $2 AND ($3::varchar IS NULL OR (u.ref_type, u.ref_id) > ($3::varchar, $4::uuid))
+		ORDER BY u.ref_type, u.ref_id LIMIT $5`, string(t), itemID, afterType, afterID, limit+1)
+	if err != nil {
+		return nil, fmt.Errorf("external usages: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := []dto.ContentUsageView{}
+	for rows.Next() {
+		var u dto.ContentUsageView
+		var refVersion, used sql.NullInt32
+		var versionID uuid.UUID
+		if err := rows.Scan(&u.RefType, &u.RefID, &refVersion, &versionID, &used, &u.Title); err != nil {
+			return nil, err
+		}
+		u.RefVersion, u.UsedVersion, u.RefVersionID = int(refVersion.Int32), int(used.Int32), &versionID
+		out = append(out, u)
+	}
+	return out, rows.Err()
 }

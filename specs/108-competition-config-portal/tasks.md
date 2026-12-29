@@ -92,7 +92,7 @@
 
 Việc phát sinh khi owner chốt câu hỏi mở ngày 2026-11-20 (nguồn: Clarifications "Session 2026-11-20 (owner chốt)" của feature này hoặc feature ghi trong ngoặc).
 
-- [ ] T034 **OQ chốt 2026-11-20** (OQ F054-3, F045-3) `content_refs[]` trong event publish cấu hình thi đấu + `ref_type = competition` ở learning; facade platform-ops của module competition — file: `specs/events/payloads/competition/`, `src/backend/modules/competition/`, `src/backend/modules/learning/internal/presentation/consumer/` — kiểm: `make specs-lint`, `make test-contract` — cỡ M — một phần: `content_refs[]` luôn có trong event (rỗng với các loại hiện có); consumer learning `ref_type = competition` cùng phần learning còn chờ của F078 (T040); platform-ops clone/trash của competition giữ `503` (Clarifications 2026-11-25)
+- [x] T034 **OQ chốt 2026-11-20** (OQ F054-3, F045-3) `content_refs[]` trong event publish cấu hình thi đấu + `ref_type = competition` ở learning; facade platform-ops của module competition — file: `specs/events/payloads/competition/`, `src/backend/modules/competition/`, `src/backend/modules/learning/internal/presentation/consumer/` — kiểm: `make specs-lint`, `make test-contract` — cỡ M — một phần: `content_refs[]` luôn có trong event (rỗng với các loại hiện có); consumer learning `ref_type = competition` cùng phần learning còn chờ của F078 (T040); platform-ops clone/trash của competition giữ `503` (Clarifications 2026-11-25) — xong 2026-12-29: consumer `learning.external_usages_competition` (và `learning.external_usages_game` — phần learning của F078 T040) dựng projection `content.external_usages`/`content.external_usage_heads` (migration learning `20270210000001_f108_external_usages.sql`), `getContentUsages` trả `ref_type` `quest`/`minigame`/`challenge`/`competition` cho activity/bộ câu hỏi/bài học, nhãn portal vi/en; test: unit `externalusage`, contract `TestExternalUsagesGameEventContract`, `TestExternalUsagesCompetitionEventContract` (payload khớp schema event), integration `TestExternalUsagesProjection` (publish/rollback/unpublish/event cũ/phân trang/tenant B 404/`learning_app` không ghi)
 
 ## Dependencies & Execution Order
 
@@ -131,4 +131,4 @@ Quyết định triển khai ở [spec.md](spec.md) Clarifications "Session 2026
 | F108-AC-16 | `tenant_scope.test.tsx` |
 | F108-AC-17 | `menu_toggle.test.tsx`, `Competition.test.tsx` (menu `menu.game_ops.competition` tắt) |
 
-Còn: Playwright E2E/axe/visual (T018, T020, T023) và quickstart tay (T031) trên stack compose; consumer learning `ref_type = competition` (T034, cùng F078 T040).
+Còn: Playwright E2E/axe/visual (T018, T020, T023) và quickstart tay (T031) trên stack compose. T034 xong 2026-12-29 (consumer learning `ref_type = competition`, cùng phần learning của F078 T040).

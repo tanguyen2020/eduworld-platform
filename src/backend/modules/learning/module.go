@@ -202,6 +202,15 @@ func Register(r *module.Registry) (*Module, error) {
 		return consumer.MinigameConfigProjectionOptions(consumer.MinigameConfigProjection{Upsert: command.UpsertMiniGameConfigSnapshot{
 			Store: write.RefRepo{}}}, core.UoW, core.App, js)
 	})
+	// F108 T034, F078 T040 (OQ F054-3): where learning content is used by game and competition configs (getContentUsages).
+	r.Consumer(messaging.ExternalUsagesGameName, func(js jetstream.JetStream) outbox.ConsumerOptions {
+		return consumer.ExternalUsagesGameOptions(consumer.ExternalUsagesGame{Project: command.ProjectExternalUsages{Store: write.RefRepo{}}},
+			core.UoW, core.App, js)
+	})
+	r.Consumer(messaging.ExternalUsagesCompetitionName, func(js jetstream.JetStream) outbox.ConsumerOptions {
+		return consumer.ExternalUsagesCompetitionOptions(consumer.ExternalUsagesCompetition{Project: command.ProjectExternalUsages{
+			Store: write.RefRepo{}}}, core.UoW, core.App, js)
+	})
 	r.Consumer(messaging.LessonCompletionName, func(js jetstream.JetStream) outbox.ConsumerOptions {
 		return consumer.LessonCompletionOptions(consumer.LessonCompletion{Lessons: w.lessons}, core.UoW, core.App, js)
 	})

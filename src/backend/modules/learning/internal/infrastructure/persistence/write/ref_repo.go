@@ -15,6 +15,7 @@ import (
 
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/dto"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/application/port/write"
+	"github.com/tanguyen2020/eduworld-platform/src/backend/modules/learning/internal/domain/externalusage"
 	"github.com/tanguyen2020/eduworld-platform/src/backend/pkg/entx"
 )
 
@@ -171,4 +172,40 @@ func (RefRepo) SetMinigamePointer(ctx context.Context, configID uuid.UUID, versi
 		ON CONFLICT (minigame_config_id) DO UPDATE SET minigame_config_version_id = EXCLUDED.minigame_config_version_id,
 			source_version = EXCLUDED.source_version, updated_at = EXCLUDED.updated_at
 		WHERE ref.minigame_config_pointers.source_version < EXCLUDED.source_version`, configID, versionID, sourceVersion, at.UTC())
+}
+
+var _ write.ExternalUsageProjector = RefRepo{}
+
+// InsertExternalUsages implements write.ExternalUsageProjector (F108 T034, F078 T040): the references of one referrer
+// version, stored once (ON CONFLICT DO NOTHING keeps the first projection of a version).
+func (RefRepo) InsertExternalUsages(ctx context.Context, refType string, refID, versionID uuid.UUID, refs []externalusage.ContentRef, at time.Time) error {
+	if len(refs) == 0 {
+		return nil
+	}
+	types, ids, versions := make([]string, len(refs)), make([]string, len(refs)), make([]string, len(refs))
+	for i, r := range refs {
+		types[i], ids[i], versions[i] = r.ContentType, r.ContentID.String(), "NULL"
+		if r.Version != nil {
+			versions[i] = strconv.Itoa(*r.Version)
+		}
+	}
+	// tenancyguard:ok projection of platform content of modules game/competition (no tenant_id, no deleted_at: DATABASE_DESIGN §2.17 rule 2), learning_platform only
+	_, err := exec(ctx, `INSERT INTO content.external_usages (ref_type, ref_id, ref_version_id, content_type, content_id, content_version, recorded_at)
+		SELECT $1, $2, $3, x.content_type, x.content_id, x.content_version, $7
+		FROM unnest($4::varchar[], $5::uuid[], $6::integer[]) AS x(content_type, content_id, content_version)
+		ON CONFLICT DO NOTHING`, refType, refID, versionID, "{"+strings.Join(types, ",")+"}", "{"+strings.Join(ids, ",")+"}",
+		"{"+strings.Join(versions, ",")+"}", at.UTC())
+	return err
+}
+
+// SetExternalUsageHead implements write.ExternalUsageProjector: the head follows the release pointer of the referrer
+// (publish, rollback, unpublish); an older event (source_version) changes nothing.
+func (RefRepo) SetExternalUsageHead(ctx context.Context, h write.ExternalUsageHead) (bool, error) {
+	// tenancyguard:ok projection of platform content of modules game/competition (no tenant_id, no deleted_at: DATABASE_DESIGN §2.17 rule 2), learning_platform only
+	return exec(ctx, `INSERT INTO content.external_usage_heads (ref_type, ref_id, ref_version_id, ref_version, title, source_version, updated_at)
+		VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $7)
+		ON CONFLICT (ref_type, ref_id) DO UPDATE SET ref_version_id = EXCLUDED.ref_version_id, ref_version = EXCLUDED.ref_version,
+			title = EXCLUDED.title, source_version = EXCLUDED.source_version, updated_at = EXCLUDED.updated_at
+		WHERE content.external_usage_heads.source_version < EXCLUDED.source_version`, h.RefType, h.RefID, h.VersionID, h.Version, h.Title,
+		h.SourceVersion, h.At.UTC())
 }

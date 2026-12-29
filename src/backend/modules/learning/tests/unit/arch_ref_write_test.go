@@ -113,4 +113,8 @@ func TestOnlyProjectionConsumerWritesRef(t *testing.T) {
 	uses("MinigameConfigProjector", "internal/application/port/write/", "internal/application/command/minigame_projection.go",
 		"internal/infrastructure/persistence/write/ref_repo.go")
 	uses("UpsertMiniGameConfigSnapshot", "internal/application/command/minigame_projection.go", "internal/presentation/consumer/", "module.go")
+	// F108 T034, F078 T040: the projection content.external_usages (consumers learning.external_usages_game/_competition).
+	uses("ExternalUsageProjector", "internal/application/port/write/", "internal/application/command/external_usages.go",
+		"internal/infrastructure/persistence/write/ref_repo.go")
+	uses("ProjectExternalUsages", "internal/application/command/external_usages.go", "internal/presentation/consumer/", "module.go")
 }

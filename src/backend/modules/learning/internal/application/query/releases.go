@@ -370,8 +370,9 @@ func (q Releases) ListReleases(ctx context.Context, typ string, id uuid.UUID, in
 }
 
 // Usages lists where an item is referenced in module learning in the caller's scope (F026-AC-27): question sets for a
-// question; activities, assignments and exam sessions are added by F030, F041, F042 [Proposed]. pinned_sessions is 0
-// until F030 counts the attempts.
+// question; activities, assignments and exam sessions are added by F030, F041, F042 [Proposed]. For an activity, question
+// set or lesson: the game quests, mini-games, challenges and competition configs whose released version references it
+// (projection content.external_usages, F108 T034, F078 T040). pinned_sessions is 0 until F030 counts the attempts.
 func (q Releases) Usages(ctx context.Context, typ string, id uuid.UUID, in PageInput) (out Page[dto.ContentUsageView], err error) {
 	ctx, done := observability.UseCase(ctx, "learning.query.GetContentUsages")
 	defer func() { done(err) }()
@@ -393,6 +394,9 @@ func (q Releases) Usages(ctx context.Context, typ string, id uuid.UUID, in PageI
 		if _, err := q.Reader.item(ctx, t, id); err != nil {
 			return err
 		}
+		if externalUsageTypes[t] {
+			return q.externalUsages(ctx, t, id, cur, limit, &out)
+		}
 		if t != contentmodel.TypeQuestion {
 			return nil
 		}
@@ -412,6 +416,32 @@ func (q Releases) Usages(ctx context.Context, typ string, id uuid.UUID, in PageI
 		err = nil
 	}
 	return out, err
+}
+
+// externalUsageTypes are the learning types module game and module competition reference in content_refs[] (OQ F054-3).
+var externalUsageTypes = map[contentmodel.ContentType]bool{contentmodel.TypeActivity: true, contentmodel.TypeQuestionSet: true,
+	contentmodel.TypeLesson: true}
+
+// externalUsages appends one page of the game and competition configs whose released version references the item
+// (F108 T034, F078 T040: ref_type quest, minigame, challenge, competition), keyset on (ref_type, ref_id).
+func (q Releases) externalUsages(ctx context.Context, t contentmodel.ContentType, id uuid.UUID, cur *page.Cursor, limit int,
+	out *Page[dto.ContentUsageView]) error {
+	var after *read.ExternalUsageSeek
+	if cur != nil {
+		after = &read.ExternalUsageSeek{RefType: cur.Key, RefID: cur.ID}
+	}
+	us, err := q.Model.ExternalUsages(ctx, t, id, after, limit)
+	if err != nil {
+		return err
+	}
+	if len(us) > limit {
+		us = us[:limit]
+		last := us[limit-1]
+		s := q.Cursors.Encode(page.Cursor{Key: last.RefType, ID: last.RefID})
+		out.HasMore, out.NextCursor = true, &s
+	}
+	out.Data = append(out.Data, us...)
+	return nil
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
