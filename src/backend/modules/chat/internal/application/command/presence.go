@@ -99,25 +99,21 @@ func (h PresenceFanout) Handle(ctx context.Context, s PresenceSignal) (int, erro
 
 // friends returns the friend ids of user (cache, else the read model under the tenant of the signal).
 func (h PresenceFanout) friends(ctx context.Context, tenant, user uuid.UUID) ([]uuid.UUID, error) {
-	if h.Cache != nil {
-		if ids, ok, err := h.Cache.Get(ctx, user); err == nil && ok {
-			return ids, nil
+	load := func(ctx context.Context) ([]uuid.UUID, error) {
+		scope, err := authz.EventScope(tenant)
+		if err != nil {
+			return nil, err
 		}
+		var ids []uuid.UUID
+		err = h.Read.InTenantRead(ctx, scope, func(ctx context.Context) error {
+			var err error
+			ids, err = h.Relations.FriendIDs(ctx, tenant, user)
+			return err
+		})
+		return ids, err
 	}
-	scope, err := authz.EventScope(tenant)
-	if err != nil {
-		return nil, err
+	if h.Cache == nil {
+		return load(ctx)
 	}
-	var ids []uuid.UUID
-	if err := h.Read.InTenantRead(ctx, scope, func(ctx context.Context) error {
-		var err error
-		ids, err = h.Relations.FriendIDs(ctx, tenant, user)
-		return err
-	}); err != nil {
-		return nil, err
-	}
-	if h.Cache != nil {
-		_ = h.Cache.Set(ctx, user, ids)
-	}
-	return ids, nil
+	return h.Cache.Load(ctx, user, load)
 }

@@ -53,8 +53,9 @@ func (s Sanction) Refusal(channel uuid.UUID, kind, channelType string, now time.
 
 // SanctionCache is ew:chat:sanction:<user_id> (TTL = ends_at): the active mutes of a user, rebuilt from PostgreSQL.
 type SanctionCache interface {
-	// Get returns the cached list (ok false: not cached).
-	Get(ctx context.Context, user uuid.UUID) (list []Sanction, ok bool, err error)
+	// Load returns the cached list, else what load returns, cached for its duration unless Invalidate came in between.
+	Load(ctx context.Context, user uuid.UUID, load func(ctx context.Context) ([]Sanction, time.Duration, error)) ([]Sanction, error)
+	// Set replaces whatever is cached (a mute PostgreSQL could not store).
 	Set(ctx context.Context, user uuid.UUID, list []Sanction, ttl time.Duration) error
 	Invalidate(ctx context.Context, user uuid.UUID) error
 }

@@ -87,25 +87,37 @@ type Sanctions struct{ C valkey.Client }
 
 var _ port.SanctionCache = Sanctions{}
 
-// Get implements port.SanctionCache.
-func (s Sanctions) Get(ctx context.Context, user uuid.UUID) ([]port.Sanction, bool, error) {
-	raw, err := s.C.Do(ctx, s.C.B().Get().Key(sanctionKey(user)).Build()).ToString()
-	if err != nil {
-		if valkey.IsValkeyNil(err) {
-			return nil, false, nil
+// Load implements port.SanctionCache.
+func (s Sanctions) Load(ctx context.Context, user uuid.UUID, load func(ctx context.Context) ([]port.Sanction, time.Duration, error)) ([]port.Sanction, error) {
+	found, getErr := s.C.Do(ctx, s.C.B().Get().Key(sanctionKey(user)).Build()).ToString()
+	if getErr == nil && !isMark(found) {
+		var list []port.Sanction
+		if json.Unmarshal([]byte(found), &list) == nil { // a corrupt entry is a miss: PostgreSQL answers
+			return list, nil
 		}
-		return nil, false, unavailable(err)
 	}
-	var list []port.Sanction
-	ok := json.Unmarshal([]byte(raw), &list) == nil // a corrupt entry is a miss: PostgreSQL answers
-	return list, ok, nil
+	list, ttl, err := load(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if list == nil {
+		list = []port.Sanction{}
+	}
+	if getErr != nil && !valkey.IsValkeyNil(getErr) {
+		return list, nil
+	}
+	b, err := json.Marshal(list)
+	if err != nil {
+		return nil, err
+	}
+	if err := fillString(ctx, s.C, sanctionKey(user), found, string(b), max(ttl, time.Second)); err != nil {
+		slog.WarnContext(ctx, "chat: sanction cache not written", "error", err)
+	}
+	return list, nil
 }
 
 // Set implements port.SanctionCache.
 func (s Sanctions) Set(ctx context.Context, user uuid.UUID, list []port.Sanction, ttl time.Duration) error {
-	if list == nil {
-		list = []port.Sanction{}
-	}
 	b, err := json.Marshal(list)
 	if err != nil {
 		return err
@@ -115,7 +127,7 @@ func (s Sanctions) Set(ctx context.Context, user uuid.UUID, list []port.Sanction
 
 // Invalidate implements port.SanctionCache.
 func (s Sanctions) Invalidate(ctx context.Context, user uuid.UUID) error {
-	return s.C.Do(ctx, s.C.B().Del().Key(sanctionKey(user)).Build()).Error()
+	return markString(ctx, s.C, sanctionKey(user))
 }
 
 // Notifier publishes the configuration changes on Valkey Pub/Sub (best effort: the instances also reconcile every

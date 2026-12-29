@@ -117,57 +117,70 @@ var _ port.FriendCache = Friends{}
 // FriendsTTL is the TTL of the friend ids cache (VALKEY_DESIGN §3.1).
 const FriendsTTL = 10 * time.Minute
 
-// Get implements port.FriendCache.
-func (f Friends) Get(ctx context.Context, user uuid.UUID) ([]uuid.UUID, bool, error) {
-	members, err := f.C.Do(ctx, f.C.B().Smembers().Key(friendsKey(user)).Build()).AsStrSlice()
-	if err != nil || len(members) == 0 {
-		return nil, false, err
+// friendsFill: KEYS key; ARGV the mark the reader found ("": no key), ttl_s, members…: see fill.
+var friendsFill = valkey.NewLuaScript(`
+if redis.call('EXISTS', KEYS[1]) == 1 and (ARGV[1] == '' or redis.call('SISMEMBER', KEYS[1], ARGV[1]) == 0) then return 0 end
+redis.call('DEL', KEYS[1])
+redis.call('SADD', KEYS[1], unpack(ARGV, 3))
+redis.call('EXPIRE', KEYS[1], ARGV[2])
+return 1`)
+
+// friendsMark: KEYS key; ARGV mark, ttl_s.
+var friendsMark = valkey.NewLuaScript(`
+redis.call('DEL', KEYS[1])
+redis.call('SADD', KEYS[1], ARGV[1])
+redis.call('EXPIRE', KEYS[1], ARGV[2])
+return 1`)
+
+func seconds(d time.Duration) string { return strconv.FormatInt(int64(d/time.Second), 10) }
+
+// Load implements port.FriendCache. When Valkey itself fails the loader still answers.
+func (f Friends) Load(ctx context.Context, user uuid.UUID, load func(ctx context.Context) ([]uuid.UUID, error)) ([]uuid.UUID, error) {
+	members, getErr := f.C.Do(ctx, f.C.B().Smembers().Key(friendsKey(user)).Build()).AsStrSlice()
+	if ids, ok := friendIDs(members); ok {
+		return ids, nil
 	}
-	out := make([]uuid.UUID, 0, len(members))
+	found := ""
+	for _, m := range members {
+		if isMark(m) {
+			found = m
+		}
+	}
+	out, err := load(ctx)
+	if err != nil || getErr != nil {
+		return out, err
+	}
+	ttl := f.TTL
+	if ttl <= 0 {
+		ttl = FriendsTTL
+	}
+	args := []string{found, seconds(ttl), friendsEmpty}
+	for _, id := range out {
+		args = append(args, id.String())
+	}
+	_ = friendsFill.Exec(ctx, f.C, []string{friendsKey(user)}, args).Error()
+	return out, nil
+}
+
+// friendIDs reads a cached list; ok false: nothing cached (no key, or the mark of an invalidation).
+func friendIDs(members []string) (out []uuid.UUID, ok bool) {
 	for _, m := range members {
 		if m == friendsEmpty {
 			continue
 		}
 		id, err := uuid.Parse(m)
 		if err != nil {
-			return nil, false, fmt.Errorf("chat friends cache: member: %w", err)
+			return nil, false
 		}
 		out = append(out, id)
 	}
-	return out, true, nil
-}
-
-// Set implements port.FriendCache.
-func (f Friends) Set(ctx context.Context, user uuid.UUID, ids []uuid.UUID) error {
-	ttl := f.TTL
-	if ttl <= 0 {
-		ttl = FriendsTTL
-	}
-	members := []string{friendsEmpty}
-	for _, id := range ids {
-		members = append(members, id.String())
-	}
-	key := friendsKey(user)
-	for _, r := range f.C.DoMulti(ctx, f.C.B().Del().Key(key).Build(), f.C.B().Sadd().Key(key).Member(members...).Build(),
-		f.C.B().Expire().Key(key).Seconds(int64(ttl/time.Second)).Build()) {
-		if err := r.Error(); err != nil {
-			return fmt.Errorf("chat friends cache: %w", err)
-		}
-	}
-	return nil
+	return out, len(members) > 0
 }
 
 // Invalidate implements port.FriendCache.
 func (f Friends) Invalidate(ctx context.Context, users ...uuid.UUID) error {
-	if len(users) == 0 {
-		return nil
-	}
-	cmds := make(valkey.Commands, len(users)) // one key per command: no cross-slot DEL in a cluster
-	for i, u := range users {
-		cmds[i] = f.C.B().Del().Key(friendsKey(u)).Build()
-	}
-	for _, r := range f.C.DoMulti(ctx, cmds...) {
-		if err := r.Error(); err != nil {
+	for _, u := range users {
+		if err := friendsMark.Exec(ctx, f.C, []string{friendsKey(u)}, []string{newMark(), seconds(markTTL)}).Error(); err != nil {
 			return fmt.Errorf("chat friends cache: %w", err)
 		}
 	}

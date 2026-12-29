@@ -26,9 +26,8 @@ type PresenceStore interface {
 // FriendCache caches the friend ids of a student (Valkey ew:chat:social:friends:<id>, 10 min, invalidated when a
 // relation changes).
 type FriendCache interface {
-	// Get returns the cached ids and whether the cache held them.
-	Get(ctx context.Context, user uuid.UUID) ([]uuid.UUID, bool, error)
-	Set(ctx context.Context, user uuid.UUID, ids []uuid.UUID) error
+	// Load returns the cached ids, else what load returns, cached unless Invalidate came in between.
+	Load(ctx context.Context, user uuid.UUID, load func(ctx context.Context) ([]uuid.UUID, error)) ([]uuid.UUID, error)
 	Invalidate(ctx context.Context, users ...uuid.UUID) error
 }
 

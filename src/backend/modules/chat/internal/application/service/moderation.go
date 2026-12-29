@@ -356,36 +356,32 @@ type Sanctions struct {
 
 // Active returns the active sanctions of user in tenant at now.
 func (s Sanctions) Active(ctx context.Context, tenant, user uuid.UUID, now time.Time) ([]port.Sanction, error) {
-	if list, ok, err := s.Cache.Get(ctx, user); err == nil && ok {
-		return list, nil
-	}
-	sc, err := authz.EventScope(tenant)
-	if err != nil {
-		return nil, err
-	}
-	var rows []read.SanctionRow
-	err = s.Read.InTenantRead(ctx, sc, func(ctx context.Context) error {
-		rows, err = s.Reader.ActiveSanctions(ctx, tenant, user, now)
-		return err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", port.ErrUnavailable, err)
-	}
-	ttl := s.CacheTTL
-	if ttl <= 0 {
-		ttl = time.Hour
-	}
-	list := make([]port.Sanction, 0, len(rows))
-	for _, r := range rows {
-		list = append(list, port.Sanction{ID: r.ID, Type: r.Type, Scope: r.Scope, ChannelID: r.ChannelID, EndsAt: r.EndsAt})
-		if r.EndsAt != nil && r.EndsAt.Sub(now) < ttl {
-			ttl = max(r.EndsAt.Sub(now), time.Second)
+	return s.Cache.Load(ctx, user, func(ctx context.Context) ([]port.Sanction, time.Duration, error) {
+		sc, err := authz.EventScope(tenant)
+		if err != nil {
+			return nil, 0, err
 		}
-	}
-	if err := s.Cache.Set(ctx, user, list, ttl); err != nil {
-		slog.WarnContext(ctx, "chat: sanction cache not written", "error", err)
-	}
-	return list, nil
+		var rows []read.SanctionRow
+		err = s.Read.InTenantRead(ctx, sc, func(ctx context.Context) error {
+			rows, err = s.Reader.ActiveSanctions(ctx, tenant, user, now)
+			return err
+		})
+		if err != nil {
+			return nil, 0, fmt.Errorf("%w: %w", port.ErrUnavailable, err)
+		}
+		ttl := s.CacheTTL
+		if ttl <= 0 {
+			ttl = time.Hour
+		}
+		list := make([]port.Sanction, 0, len(rows))
+		for _, r := range rows {
+			list = append(list, port.Sanction{ID: r.ID, Type: r.Type, Scope: r.Scope, ChannelID: r.ChannelID, EndsAt: r.EndsAt})
+			if r.EndsAt != nil && r.EndsAt.Sub(now) < ttl {
+				ttl = max(r.EndsAt.Sub(now), time.Second)
+			}
+		}
+		return list, ttl, nil
+	})
 }
 
 // QuickMessages serves the approved quick messages from memory, reloaded every Refresh.

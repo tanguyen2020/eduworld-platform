@@ -260,9 +260,10 @@ func (f Facts) now() time.Time {
 func (f Facts) Get(ctx context.Context, key string, fresh time.Duration, load func(ctx context.Context) ([]byte, error)) ([]byte, error) {
 	k := factsKey(key)
 	var cached *factsEntry
-	if raw, err := f.C.Do(ctx, f.C.B().Get().Key(k).Build()).ToString(); err == nil {
+	found, getErr := f.C.Do(ctx, f.C.B().Get().Key(k).Build()).ToString()
+	if getErr == nil {
 		var e factsEntry
-		if json.Unmarshal([]byte(raw), &e) == nil && len(e.V) > 0 {
+		if json.Unmarshal([]byte(found), &e) == nil && len(e.V) > 0 {
 			cached = &e
 		}
 	}
@@ -281,7 +282,9 @@ func (f Facts) Get(ctx context.Context, key string, fresh time.Duration, load fu
 		return nil, err
 	}
 	b, _ := json.Marshal(factsEntry{At: now.UnixMilli(), V: v})
-	_ = f.C.Do(ctx, f.C.B().Set().Key(k).Value(string(b)).Ex(f.StaleTTL).Build()).Error()
+	if getErr == nil || valkey.IsValkeyNil(getErr) {
+		_ = fillString(ctx, f.C, k, found, string(b), f.StaleTTL)
+	}
 	return v, nil
 }
 
@@ -294,5 +297,5 @@ func (f Facts) Invalidate(ctx context.Context, keys ...string) error {
 	for i, k := range keys {
 		ks[i] = factsKey(k)
 	}
-	return f.C.Do(ctx, f.C.B().Del().Key(ks...).Build()).Error()
+	return markString(ctx, f.C, ks...)
 }
