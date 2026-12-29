@@ -189,7 +189,13 @@ export function installLiveOpsMock(backend: MockPortalBackend, state: LiveOpsSta
     if (r.method === 'GET' && p === '/catalog/schools') {
       return json(200, { items: [unitSchool(LO.schoolU1, 'TH Đơn vị 1')], page: { has_more: false, next_cursor: null, limit: 100 } });
     }
-    if (r.method === 'GET' && p === '/admin/analytics/game/metrics') return analytics(r, () => json(200, { ...meta, data: state.metrics(q.getAll('metric_codes'), q) }));
+    if (r.method === 'GET' && p === '/admin/analytics/game/metrics') 
+      // like the server: a code outside the catalog refuses the whole request (F080 spec, Clarifications: no source yet)
+      return analytics(r, () =>
+        q.getAll('metric_codes').some((c) => ['region_unlock_rate', 'map_completion_p50', 'days_to_level_p50'].includes(c))
+          ? problem(422, 'VALIDATION_FAILED')
+          : json(200, { ...meta, data: state.metrics(q.getAll('metric_codes'), q) }),
+      );
     if (r.method === 'GET' && p === '/admin/analytics/game/retention')
       return analytics(r, () =>
         json(200, { ...meta, cohorts: [{ cohort_date: '2026-11-20', cohort_size: 50, retention: [{ day_offset: 1, rate: 0.5 }, { day_offset: 7, rate: null }] }, { cohort_date: '2026-11-21', cohort_size: null, retention: [{ day_offset: 1, rate: null }] }] }),

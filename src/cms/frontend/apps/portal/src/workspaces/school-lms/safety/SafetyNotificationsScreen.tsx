@@ -7,7 +7,7 @@
 // Below 768 px the list is cards and the detail is its own page with the confirm button.
 import { Alert, Button, Card, Descriptions, Flex, Form, Input, List, Radio, Tag, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
-import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect, SlaBadge } from '@eduworld/ops-ui';
+import { openapiInputProps, openapiRules, OPS_UI_NS, SearchSelect, SlaBadge, RadioGroup } from '@eduworld/ops-ui';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,9 +28,6 @@ type NotifiedStudent = NonNullable<SchoolNotification['students']>[number];
 function StudentName({ s }: { s: NotifiedStudent }) {
   return <>{useStudentName(s.student_id, s.display_name) ?? shortId(s.student_id)}</>;
 }
-
-/** antd forwards `role` (rc-util pickAttrs) but RadioGroupProps does not type it. */
-const RADIOGROUP = { role: 'radiogroup' } as const;
 
 const OUTCOMES = ['parent_contacted', 'unable_to_contact', 'not_needed'] as const;
 const formatTime = (ts?: string | null) => (ts ? dayjs(ts).format('DD/MM/YYYY HH:mm') : '');
@@ -65,8 +62,7 @@ function AckForm({ n, onDone }: { n: SchoolNotification; onDone: () => void }) {
         }
       >
         <Form.Item name="contact_outcome" label={t('chatSafety.ack.outcome')} rules={[{ required: true, message: t('chatSafety.ack.outcomeRequired') }]}>
-          {/* role radiogroup: Form.Item puts aria-required on this div, allowed only on a radiogroup (axe, F122 T047) */}
-          <Radio.Group {...RADIOGROUP} aria-label={t('chatSafety.ack.outcome')}>
+          <RadioGroup aria-label={t('chatSafety.ack.outcome')}>
             <Flex vertical>
               {OUTCOMES.map((o) => (
                 <Radio key={o} value={o}>
@@ -74,7 +70,7 @@ function AckForm({ n, onDone }: { n: SchoolNotification; onDone: () => void }) {
                 </Radio>
               ))}
             </Flex>
-          </Radio.Group>
+          </RadioGroup>
         </Form.Item>
         <Form.Item name="note" label={t('chatSafety.ack.note')} rules={openapiRules(LIMITS.ackNote, { t: ops.t })}>
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} {...openapiInputProps(LIMITS.ackNote)} />

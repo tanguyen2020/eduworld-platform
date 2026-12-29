@@ -470,7 +470,7 @@
       "emptyHelp": "Contact EduWorld to get event templates assigned. Units never set game rules or rewards themselves.",
       "maxDuration": "At most {{days}} days",
       "choose": "Use this template",
-      "chooseNamed": "Use template {{name}}",
+      "chooseNamed": "Use this template: {{name}}",
       "pickTenant": "Pick the target tenant before the template.",
       "kind": {
         "school": "School event",

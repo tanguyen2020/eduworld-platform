@@ -3,11 +3,12 @@
 // `tenant` role, none for a `platform` role), revokePlatformUserRole (reason; X-Tenant-Id = tenant of the UserRole).
 // Account pickers for staff with a home tenant: listTenantUsers and listAdminTenantSchools of the target tenant.
 // The backend validates scope/role/tenant (422/409) — the dialog only narrows what it offers (AGENTS R1, R20).
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIdempotentMutation } from '../../../shared/api/useIdempotentMutation';
+import { useTenantOptions } from '../../../shared/api/hooks/useTenantOptions';
 import { useCrossTenantScope } from '../../../shared/tenancy/useCrossTenantScope';
 import { foldVi } from '@eduworld/ops-ui';
-import { useAllPages } from '../../../shared/api/fetchAllPages';
+import { fetchAllPages, useAllPages } from '../../../shared/api/fetchAllPages';
 import { LIMITS } from '../limits';
 import { useCursorList, usePlatformApi, type CursorPage, type PageInfo, type Schemas } from './common';
 
@@ -15,6 +16,9 @@ export type UserRole = Schemas['UserRole'];
 export type UserRoleGrantRequest = Schemas['UserRoleGrantRequest'];
 export type UserRoleScopeType = Schemas['UserRoleScopeType'];
 export type User = Schemas['User'];
+
+/** maxItems of the contract parameter tenant_ids. */
+const TENANT_IDS_PER_CALL = 100;
 
 export interface UserRoleFilter {
   userId?: string;
@@ -47,12 +51,26 @@ export function useUserRoleList(f: UserRoleFilter, enabled = true) {
 /** Every UserRole of one account across tenants (detail drawer, F059-AC-14): every page (fetchAllPages), all tenants. */
 export function useUserRolesOf(userId: string | undefined) {
   const api = usePlatformApi();
-  const all = useAllPages<UserRole>(
-    ['platform', 'user-roles-of', userId],
-    (page) => api.call(api.client.GET('/admin/user-roles', { params: { query: { ...page, user_id: userId! } } })),
-    { enabled: !!userId },
-  );
-  return { ...all, data: all.items };
+  const tenants = useTenantOptions('', !!userId);
+  // listAllUserRoles without tenant_ids answers the platform user roles only (AGENTS R8): the tenants are named, at most 100 a call.
+  const ids = tenants.items.map((x) => x.tenant_id).sort();
+  const q = useQuery({
+    queryKey: ['platform', 'user-roles-of', userId, ids],
+    enabled: !!userId && !tenants.isPending,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const read = async (tenantIds: string[]) =>
+        (
+          await fetchAllPages<UserRole>((page) =>
+            api.call(api.client.GET('/admin/user-roles', { params: { query: { ...page, user_id: userId!, ...(tenantIds.length ? { tenant_ids: tenantIds } : {}) } } })),
+          )
+        ).items;
+      const rows = await read([]);
+      for (let i = 0; i < ids.length; i += TENANT_IDS_PER_CALL) rows.push(...(await read(ids.slice(i, i + TENANT_IDS_PER_CALL))));
+      return rows;
+    },
+  });
+  return { data: q.data ?? [], error: q.error ?? tenants.error, isFetching: q.isFetching || tenants.isPending };
 }
 
 function useInvalidateUserRoles() {

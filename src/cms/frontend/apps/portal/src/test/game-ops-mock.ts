@@ -243,6 +243,8 @@ export class GameOpsMock {
       if (!v) return problem(404, 'NOT_FOUND');
       if (r.method === 'GET') return json(200, this.view(c, v), etag(v));
       if (r.method === 'PATCH') {
+        // the contract validation of the server: updateGameConfigDraft takes only a merge patch
+        if (!r.headers['content-type']?.includes('application/merge-patch+json')) return problem(400, 'BAD_REQUEST');
         if (r.headers['if-match'] !== `"${v.revision}"`) return problem(412, 'PRECONDITION_FAILED');
         if (v.status !== 'draft' && v.status !== 'rejected') return problem(409, 'CONTENT_NOT_EDITABLE');
         const body = r.body as { title?: string; payload: Record<string, unknown> };

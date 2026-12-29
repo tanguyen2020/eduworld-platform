@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWidgetError } from '../../shared/ui';
 import { useGameMetrics, type GameMetricSeries, type GameMetricsResponse } from '../api';
-import { analyticsQuery, displayValue, PANEL_METRICS, previousRange, unitFormat, type AnalyticsFilters, type PanelKey } from '../model';
+import { analyticsQuery, displayValue, hasSource, PANEL_METRICS, previousRange, requestedMetrics, unitFormat, type AnalyticsFilters, type PanelKey } from '../model';
 
 type Point = GameMetricSeries['points'][number];
 
@@ -60,7 +60,7 @@ export function MetricTiles({ codes, data, previous, partial }: { codes: string[
               value={point?.value == null ? point?.value : displayValue(point.value, series?.unit)}
               format={unitFormat(series?.unit)}
               suppressed={!!point?.suppressed}
-              partial={partial}
+              partial={partial && hasSource(code)}
               testId={`metric-value-${code}`}
             />
             {previous ? (
@@ -124,8 +124,8 @@ export const metaOf = (d: { grain: 'day' | 'week' | 'month'; data_as_of: string;
 export function MetricPanel({ panel, filters, title }: { panel: PanelKey; filters: AnalyticsFilters; title: string }) {
   const { t } = useTranslation();
   const codes = PANEL_METRICS[panel];
-  const q = useGameMetrics(panel, codes, analyticsQuery(filters));
-  const prev = useGameMetrics(`${panel}-prev`, codes, analyticsQuery(filters, { range: previousRange(filters.range) }), filters.compare);
+  const q = useGameMetrics(panel, requestedMetrics(panel), analyticsQuery(filters));
+  const prev = useGameMetrics(`${panel}-prev`, requestedMetrics(panel), analyticsQuery(filters, { range: previousRange(filters.range) }), filters.compare);
   const error = useWidgetError(q.error);
   const d = q.data;
   const cut = !!d?.data.some((s) => s.dims);

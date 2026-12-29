@@ -72,6 +72,7 @@ describe('Người dùng & phân quyền', () => {
     const { backend } = await renderSchoolLms('/school-lms/access-control', { account: unitAdmin() });
     fireEvent.click(await screen.findByRole('button', { name: 'Thêm nhân sự' }));
     const form = await screen.findByTestId('create-staff-form');
+    expect(within(form).getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
     expect(within(form).getByLabelText('Tên đăng nhập')).toHaveAttribute('maxlength', '128');
     expect(within(form).getByLabelText('Email')).toHaveAttribute('maxlength', '320');
     fireEvent.change(within(form).getByLabelText('Họ tên'), { target: { value: 'Cán bộ C' } });
@@ -141,6 +142,7 @@ describe('Người dùng & phân quyền', () => {
     fireEvent.click(within(staff).getByRole('button', { name: 'Phân quyền' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Gán role' }));
     const form = await screen.findByTestId('grant-form');
+    expect(within(form).getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
     expect(within(form).getByRole('radio', { name: 'Đơn vị' })).toBeInTheDocument();
     expect(within(form).getByRole('radio', { name: 'Trường' })).toBeInTheDocument();
     expect(within(form).queryByRole('radio', { name: 'Lớp' })).toBeNull();

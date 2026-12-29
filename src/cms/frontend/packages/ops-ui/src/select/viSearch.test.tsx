@@ -2,6 +2,7 @@
 // searchable by default, shows an empty state and warns when the list was cut.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Form } from 'antd';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { SearchSelect } from './SearchSelect';
 import { foldVi, optionText, viFilterOption } from './viSearch';
@@ -33,6 +34,17 @@ describe('SearchSelect', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'tieng viet' } });
     expect(await screen.findByTitle('Tiếng Việt')).toBeInTheDocument();
     expect(screen.queryByTitle('Toán')).toBeNull();
+  });
+  it('several values with a server-side search: a pick clears the search text for the next one', () => {
+    function Remote() {
+      const [q, setQ] = useState('');
+      return <SearchSelect aria-label="mon" mode="multiple" open filterOption={false} searchValue={q} onSearch={setQ} options={options} />;
+    }
+    render(<Remote />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'toan' } });
+    expect(screen.getByRole('combobox')).toHaveValue('toan');
+    fireEvent.click(screen.getByTitle('Toán'));
+    expect(screen.getByRole('combobox')).toHaveValue('');
   });
   it('required in a Form.Item: aria-required on the combobox only, not on the wrapper div (axe aria-allowed-attr, F122 T047)', () => {
     const { container } = render(

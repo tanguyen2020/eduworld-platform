@@ -4,8 +4,8 @@
 // (Bật / Tắt / Theo mặc định platform → state inherit). Reason mandatory, a confirmation, putFeatureFlag with If-Match
 // (version of the row) and X-Tenant-Id of the target tenant; 412 reloads the row and says "Đã có người sửa". Display
 // only: the backend authorizes (platform.feature_flag.write) and audits every write (AGENTS R7, R20).
-import { Alert, App as AntApp, Button, Card, Descriptions, Flex, Form, Radio, Tag } from 'antd';
-import { LoadingStatus } from '@eduworld/ops-ui';
+import { Alert, App as AntApp, Button, Card, Descriptions, Flex, Form, Tag } from 'antd';
+import { LoadingStatus, RadioGroup } from '@eduworld/ops-ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionGate } from '../../../permissions/ActionGate';
@@ -13,7 +13,7 @@ import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { useFeatureFlags, usePutFeatureFlag, type FeatureFlagState } from '../api/featureFlags';
 import { LIMITS } from '../limits';
-import { applyFieldErrors, RADIOGROUP, ReasonField, TenantSelect } from '../ui';
+import { applyFieldErrors, ReasonField, TenantSelect } from '../ui';
 
 /** The flag key (CONFIG_DEFAULTS `learning.school_assignments_in_game`). */
 const SCHOOL_ASSIGNMENTS_FLAG = 'learning.school_assignments_in_game';
@@ -112,7 +112,7 @@ export function SchoolAssignmentsInGameCard({ canEdit }: { canEdit: boolean }) {
       </Form>
       <Form form={form} name="school_assignments_in_game" layout="vertical" disabled={!canEdit || !flag} onFinish={save}>
         <Form.Item name="state" label={t('platform.settings.schoolTasksState')} rules={[{ required: true }]}>
-          <Radio.Group {...RADIOGROUP} options={states.map((s) => ({ value: s, label: stateLabel(s) }))} />
+          <RadioGroup options={states.map((s) => ({ value: s, label: stateLabel(s) }))} />
         </Form.Item>
         <ReasonField limit={LIMITS.flagReason} />
         {put.error && !stale ? <ProblemMessage error={put.error} /> : null}

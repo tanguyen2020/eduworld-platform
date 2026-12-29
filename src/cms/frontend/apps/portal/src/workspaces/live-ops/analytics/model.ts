@@ -58,6 +58,15 @@ export const PANEL_METRICS: Record<PanelKey, string[]> = {
   performance: [],
 };
 
+/** Shown as "Chưa có số liệu", never requested: module game has no source for them yet and refuses unknown codes with 422
+ * (F080 spec, Clarifications: metric catalog). Remove a code here when it joins `domain/analytics.Catalog`. */
+const WITHOUT_SOURCE = ['days_to_level_p50', 'region_unlock_rate'];
+
+export const hasSource = (code: string): boolean => !WITHOUT_SOURCE.includes(code);
+
+/** The codes of a panel getGameMetrics and the metrics export are asked for. */
+export const requestedMetrics = (panel: PanelKey): string[] => PANEL_METRICS[panel].filter(hasSource);
+
 /** Play-time metrics: only in Chơi lành mạnh, and the median in Tổng quan (F080-AC-23). */
 export const DURATION_METRICS = ['session_duration_p50', 'daily_playtime_p90'] as const;
 
@@ -73,7 +82,7 @@ export function exportOf(panel: PanelKey): { report: 'metrics' | 'retention' | '
     case 'performance':
       return { report: 'performance', params: {} };
     default:
-      return { report: 'metrics', params: { metric_codes: PANEL_METRICS[panel] } };
+      return { report: 'metrics', params: { metric_codes: requestedMetrics(panel) } };
   }
 }
 

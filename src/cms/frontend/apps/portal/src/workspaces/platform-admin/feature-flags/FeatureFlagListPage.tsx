@@ -79,7 +79,7 @@ export function FeatureFlagListPage({ title, description }: { title: string; des
           onChange={setKind}
           options={FLAG_KINDS.map((x) => ({ value: x, label: t(`platform.featureFlags.kindLabel.${x}`) }))}
         />
-        <TenantSelect allowClear ariaLabel={t('platform.featureFlags.tenantView')} value={tenantId} onChange={(v) => setTenantId((v as string | undefined) || undefined)} />
+        <TenantSelect allowClear ariaLabel={t('platform.featureFlags.tenantView')} placeholder={t('platform.featureFlags.tenantView')} value={tenantId} onChange={(v) => setTenantId((v as string | undefined) || undefined)} />
         {large ? null : <Alert type="info" showIcon message={t('platform.common.largeScreenReadOnly')} />}
       </ListToolbar>
       <Typography.Paragraph type="secondary">{t('platform.featureFlags.fromCode')}</Typography.Paragraph>

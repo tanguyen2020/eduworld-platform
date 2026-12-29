@@ -44,7 +44,7 @@ describe('Phiên bản và phát hành (F054 US1)', () => {
   it('AC-01/AC-02/AC-09: versions with status tags and current pointer; timeline; published = read only with "Tạo bản nháp"', async () => {
     const { backend } = await renderPublishing(url, { setup: (m) => seed(m) });
     const h = await history();
-    expect(within(rowOf(h, 2)).getByText('Học sinh đang nhận')).toBeInTheDocument();
+    expect(within(rowOf(h, 2)).getByText('Học sinh đang nhận').closest('.ant-tag')).toHaveClass('ant-tag-success'); // theme status colour: the preset "green" is under 4.5:1
     expect(within(rowOf(h, 1)).getByText('Bản đầu')).toBeInTheDocument();
     expect(within(rowOf(h, 3)).getAllByText('Đã duyệt').length).toBeGreaterThan(0);
     // no edit / delete action on a version row

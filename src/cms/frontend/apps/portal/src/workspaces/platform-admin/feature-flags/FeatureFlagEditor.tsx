@@ -3,14 +3,15 @@
 // description of a `feature` flag, mandatory reason (3–500). putFeatureFlag sends If-Match = version of the row. On
 // `412` the list reloads and the editor shows "Đã có người sửa" with the new values; a protected item
 // (`can_disable = false`) cannot be turned off.
-import { Alert, App as AntApp, Form, Modal, Radio, Typography } from 'antd';
+import { RadioGroup } from '@eduworld/ops-ui';
+import { Alert, App as AntApp, Form, Modal, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { usePutFeatureFlag, type FeatureFlag, type FeatureFlagState, type FeatureFlagWrite } from '../api/featureFlags';
 import { LIMITS } from '../limits';
-import { applyFieldErrors, LimitedField, RADIOGROUP, ReasonField, TenantSelect } from '../ui';
+import { applyFieldErrors, LimitedField, ReasonField, TenantSelect } from '../ui';
 
 interface FormValues {
   scope: FeatureFlagWrite['scope'];
@@ -68,7 +69,7 @@ export function FeatureFlagEditor({ flag, tenantId, onClose }: { flag: FeatureFl
         }}
       >
         <Form.Item name="scope" label={t('platform.featureFlags.scope')}>
-          <Radio.Group options={(['platform', 'tenant'] as const).map((x) => ({ value: x, label: t(`platform.featureFlags.scopeKind.${x}`) }))} />
+          <RadioGroup options={(['platform', 'tenant'] as const).map((x) => ({ value: x, label: t(`platform.featureFlags.scopeKind.${x}`) }))} />
         </Form.Item>
         {scope === 'tenant' ? (
           <Form.Item name="tenant_id" label={t('platform.featureFlags.targetTenant')} rules={[{ required: true, message: t('shell.tenantTarget.required') }]}>
@@ -76,7 +77,7 @@ export function FeatureFlagEditor({ flag, tenantId, onClose }: { flag: FeatureFl
           </Form.Item>
         ) : null}
         <Form.Item name="state" label={t('platform.featureFlags.state')} rules={[{ required: true }]}>
-          <Radio.Group {...RADIOGROUP} options={states.map((x) => ({ value: x, label: t(`platform.featureFlags.stateKind.${x}`), disabled: x === 'disabled' && !flag.can_disable }))} />
+          <RadioGroup options={states.map((x) => ({ value: x, label: t(`platform.featureFlags.stateKind.${x}`), disabled: x === 'disabled' && !flag.can_disable }))} />
         </Form.Item>
         {flag.can_disable ? null : <Alert type="info" showIcon message={t('platform.featureFlags.protectedHelp')} />}
         {flag.flag_kind === 'feature' ? <LimitedField name="description" label={t('platform.featureFlags.description')} limit={LIMITS.flagDescription} textarea /> : null}

@@ -40,6 +40,10 @@ export const lightTheme: ThemeConfig = {
       colorError: "#DC2626",
       dangerColor: "#FFFFFF"
     },
+    Calendar: {
+      colorPrimary: "#2A62F0",
+      colorTextDisabled: "#4B5263"
+    },
     Card: {
       headerFontSize: 18
     },
@@ -72,6 +76,9 @@ export const lightTheme: ThemeConfig = {
     Switch: {
       colorTextQuaternary: "#6B7280",
       colorTextTertiary: "#4B5263"
+    },
+    Table: {
+      colorTextDisabled: "#4B5263"
     },
     Tabs: {
       inkBarColor: "#2A62F0",
@@ -126,6 +133,10 @@ export const darkTheme: ThemeConfig = {
       colorError: "#F87171",
       dangerColor: "#141414"
     },
+    Calendar: {
+      colorPrimary: "#8AB4F8",
+      colorTextDisabled: "#A6A6A6"
+    },
     Card: {
       headerFontSize: 18
     },
@@ -158,6 +169,9 @@ export const darkTheme: ThemeConfig = {
     Switch: {
       colorTextQuaternary: "#666666",
       colorTextTertiary: "#737373"
+    },
+    Table: {
+      colorTextDisabled: "#A6A6A6"
     },
     Tabs: {
       inkBarColor: "#8AB4F8",
@@ -213,6 +227,10 @@ export const compactTheme: ThemeConfig = {
       colorError: "#DC2626",
       dangerColor: "#FFFFFF"
     },
+    Calendar: {
+      colorPrimary: "#2A62F0",
+      colorTextDisabled: "#4B5263"
+    },
     Card: {
       headerFontSize: 18
     },
@@ -245,6 +263,9 @@ export const compactTheme: ThemeConfig = {
     Switch: {
       colorTextQuaternary: "#6B7280",
       colorTextTertiary: "#4B5263"
+    },
+    Table: {
+      colorTextDisabled: "#4B5263"
     },
     Tabs: {
       inkBarColor: "#2A62F0",

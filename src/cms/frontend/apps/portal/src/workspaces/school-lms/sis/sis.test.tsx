@@ -80,6 +80,7 @@ describe('Xung đột đồng bộ', () => {
     expect(screen.getByText('Sửa dữ liệu trong SIS/CSV rồi nhập lại.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Xử lý' }));
     const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Xử lý' }));
     expect(await within(dialog).findByText('Trường này bắt buộc.')).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Đã đổi username trong SIS' } });

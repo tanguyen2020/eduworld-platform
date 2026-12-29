@@ -1,7 +1,7 @@
 // Study detail (F035 US8, F035-AC-35): description, activate/complete, classes and pairs, waves, withdrawals, the
 // efficacy report and the pseudonymised dataset export. The report is computed by the backend job; the page only
 // shows what the API returns (aggregates, small cells already hidden — R1, R16).
-import { Alert, App as AntApp, Button, DatePicker, Descriptions, Form, Modal, Popconfirm, Radio, Space, Table, Tabs, Typography } from 'antd';
+import { Alert, App as AntApp, Button, DatePicker, Descriptions, Form, Modal, Popconfirm, Space, Table, Tabs, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
@@ -35,7 +35,7 @@ import {
 import { RESEARCH_LIMITS as L } from './limits';
 import { ReportView } from './ReportView';
 import { BoundedNumberField, StatusTag, UuidField, UuidListField } from './ResearchForms';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { SearchSelect, RadioGroup } from '@eduworld/ops-ui';
 
 export function StudyDetail() {
   const { t } = useTranslation();
@@ -281,11 +281,11 @@ function ScheduleWaveDialog({ study, onClose }: { study: EfficacyStudy; onClose:
       {schedule.error ? <ProblemMessage error={schedule.error} /> : null}
       <Form form={form} name="efficacy_wave" layout="vertical" initialValues={{ kind: 'pre' }}>
         <Form.Item name="kind" label={t('platform.research.waves.kind')} rules={[{ required: true }]}>
-          <Radio.Group options={WAVE_KINDS.map((k) => ({ value: k, label: t(`platform.research.waveKind.${k}`) }))} />
+          <RadioGroup options={WAVE_KINDS.map((k) => ({ value: k, label: t(`platform.research.waveKind.${k}`) }))} />
         </Form.Item>
         {kind === 'validation' ? (
           <Form.Item name="form" label={t('platform.research.waves.form')} rules={[{ required: true, message: t('platform.research.form.required') }]}>
-            <Radio.Group options={(['a', 'b'] as const).map((f) => ({ value: f, label: t(`platform.research.formName.${f}`) }))} />
+            <RadioGroup options={(['a', 'b'] as const).map((f) => ({ value: f, label: t(`platform.research.formName.${f}`) }))} />
           </Form.Item>
         ) : null}
         <Form.Item name="window" label={t('platform.research.waves.window')} rules={[{ required: true, message: t('platform.research.form.required') }]}>
@@ -331,7 +331,7 @@ function WithdrawTab({ study }: { study: EfficacyStudy }) {
           <TenantSelect ariaLabel={t('platform.research.common.targetTenant')} />
         </Form.Item>
         <Form.Item name="scope" label={t('platform.research.withdraw.scope')} rules={[{ required: true }]}>
-          <Radio.Group options={WITHDRAW_SCOPES.map((s) => ({ value: s, label: t(`platform.research.withdraw.scopeKind.${s}`) }))} />
+          <RadioGroup options={WITHDRAW_SCOPES.map((s) => ({ value: s, label: t(`platform.research.withdraw.scopeKind.${s}`) }))} />
         </Form.Item>
         {scope === 'school' || scope === 'cohort' ? <UuidField name="school_id" label={t('platform.research.withdraw.schoolId')} /> : null}
         {scope === 'students' ? <UuidListField name="student_ids" label={t('platform.research.withdraw.studentIds')} limit={L.withdrawStudents} required /> : null}

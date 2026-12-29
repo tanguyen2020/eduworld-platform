@@ -1,7 +1,8 @@
 // Exclude students from the cleanup or postpone it to a date (F052 T043, F052-AC-21): at most `maxItems` of
 // CleanupExclusionRequest per call, reason required (3–500), createStudentCleanupExclusions with an Idempotency-Key per
 // intent (reused when retried with the same data).
-import { Alert, App, DatePicker, Form, Input, Modal, Radio } from 'antd';
+import { RadioGroup } from '@eduworld/ops-ui';
+import { Alert, App, DatePicker, Form, Input, Modal } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { writeErrorKey } from '../common/errors';
@@ -42,7 +43,7 @@ export function ExcludeDialog({ studentIds, onClose }: { studentIds: string[]; o
       {tooMany ? <Alert type="error" showIcon role="alert" message={t('portal.school_lms.cleanup.tooMany', { max: MAX_EXCLUDE })} /> : null}
       <Form<ExcludeForm> form={form} layout="vertical" preserve={false} initialValues={{ mode: 'exclude' }} data-testid="exclude-form">
         <Form.Item name="mode" label={t('portal.school_lms.cleanup.mode')}>
-          <Radio.Group options={(['exclude', 'postpone'] as const).map((m) => ({ value: m, label: t(`portal.school_lms.cleanup.modes.${m}`) }))} />
+          <RadioGroup options={(['exclude', 'postpone'] as const).map((m) => ({ value: m, label: t(`portal.school_lms.cleanup.modes.${m}`) }))} />
         </Form.Item>
         {mode === 'postpone' ? (
           <Form.Item name="until" label={t('portal.school_lms.cleanup.until')} rules={[{ required: true, message: t('portal.school_lms.cleanup.untilRequired') }]}>

@@ -470,7 +470,7 @@
       "emptyHelp": "Hãy liên hệ EduWorld để được gán mẫu sự kiện. Đơn vị không tự đặt luật chơi hay phần thưởng.",
       "maxDuration": "Tối đa {{days}} ngày",
       "choose": "Dùng mẫu này",
-      "chooseNamed": "Dùng mẫu {{name}}",
+      "chooseNamed": "Dùng mẫu này: {{name}}",
       "pickTenant": "Chọn tenant đích trước khi chọn mẫu.",
       "kind": {
         "school": "Sự kiện trường",

@@ -4,8 +4,8 @@
 // role's `scope_kind` and is reloaded when the editor opens (a new `catalog_version` refreshes it). Server answers are
 // shown by `code` and never clear the form: `422 PERMISSION_NOT_ALLOWED_FOR_SCOPE` lists the rejected codes, `412`,
 // `409`, `403` (system role) show their message; a role deleted meanwhile (`404`) closes the editor.
-import { LoadingStatus } from '@eduworld/ops-ui';
-import { Alert, App as AntApp, Form, Modal, Radio } from 'antd';
+import { LoadingStatus, RadioGroup } from '@eduworld/ops-ui';
+import { Alert, App as AntApp, Form, Modal } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PermissionPicker } from '../../../shared/authz/PermissionPicker';
@@ -13,7 +13,7 @@ import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
 import { rejectedPermissions, SCOPE_KINDS, useCreateRole, usePermissionCatalog, useRole, useUpdateRole, type PermissionScopeKind, type Role, type RoleInput } from '../api/roles';
 import { LIMITS, PRINCIPAL_CACHE_TTL_SECONDS } from '../limits';
-import { applyFieldErrors, LimitedField, RADIOGROUP, ReasonField } from '../ui';
+import { applyFieldErrors, LimitedField, ReasonField } from '../ui';
 
 export type EditorTarget = { mode: 'create' } | { mode: 'edit'; roleId: string } | { mode: 'clone'; source: Role };
 
@@ -100,8 +100,7 @@ export function PlatformRoleEditor({ target, onClose }: { target: EditorTarget; 
           <LimitedField name="name_en" label={t('platform.roles.nameEn')} limit={LIMITS.roleNameEn} />
           <LimitedField name="description" label={t('platform.roles.description')} limit={LIMITS.roleDescription} textarea />
           <Form.Item name="role_scope_kind" label={t('platform.roles.scopeKind')} rules={[{ required: true }]}>
-            <Radio.Group
-              {...RADIOGROUP}
+            <RadioGroup
               disabled={target.mode !== 'create'}
               onChange={() => form.setFieldValue('permission_codes', [])}
               options={SCOPE_KINDS.map((x) => ({ value: x, label: t(`platform.scopeKind.${x}`) }))}

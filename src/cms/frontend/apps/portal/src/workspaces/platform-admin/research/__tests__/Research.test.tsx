@@ -59,6 +59,8 @@ describe('Nghiên cứu hiệu quả (F035-AC-35)', () => {
     // waves tab: no score is ever shown
     await user.click(screen.getByRole('tab', { name: 'Đợt kiểm tra' }));
     expect(await screen.findByText(/Đợt kiểm tra không công bố điểm/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Lập đợt kiểm tra' }));
+    expect(within(await screen.findByRole('dialog')).getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
   });
 
   it('report: aggregates only, hidden cells, descriptive_only; dataset export link', async () => {
@@ -171,6 +173,7 @@ describe('Thử nghiệm A/B (F035-AC-35)', () => {
     await screen.findByRole('heading', { level: 1, name: 'Thử nghiệm A/B' });
     await user.click(screen.getByRole('button', { name: 'Tạo thử nghiệm' }));
     const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getAllByRole('radiogroup')[0]).toHaveAttribute('aria-required', 'true');
     fireEvent.change(within(dialog).getByLabelText('Mã thử nghiệm'), { target: { value: 'rec-fewer' } });
     await user.click(within(dialog).getByLabelText('Luật gợi ý'));
     await user.click(within(dialog).getByRole('combobox', { name: 'Tenant tham gia' }));

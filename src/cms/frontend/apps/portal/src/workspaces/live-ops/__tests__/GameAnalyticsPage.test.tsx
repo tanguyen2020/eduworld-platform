@@ -42,6 +42,15 @@ describe('Game Analytics panels (F080-AC-21)', () => {
     expect(reads.every((r) => r.gateway === 'internal' && !r.headers['x-tenant-id'])).toBe(true);
   });
 
+  it('metrics without a source yet are not asked: the panel shows the others, "Chưa có số liệu" for them', async () => {
+    const { backend } = await renderLiveOps(URL, { account: 'lo.vanhanh' });
+    const panel = await screen.findByTestId('panel-progression');
+    expect(await within(panel).findByTestId('metric-value-xp_cap_hit_rate')).toHaveTextContent('120');
+    expect(within(panel).getByTestId('metric-days_to_level_p50')).toHaveTextContent('Chưa có số liệu');
+    expect(within(panel).getByTestId('metric-region_unlock_rate')).toHaveTextContent('Chưa có số liệu');
+    expect(metricCalls(backend, 'days_to_level_p50')).toEqual([]);
+  });
+
   it('F080-AC-21 compare with the previous period sends a second request with the shifted range', async () => {
     const { backend, user } = await renderLiveOps(URL, { account: 'lo.vanhanh' });
     await waitFor(() => expect(within(screen.getByTestId('panel-overview')).getByTestId('metric-value-dau')).toHaveTextContent('120'));

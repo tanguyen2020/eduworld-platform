@@ -53,26 +53,29 @@ describe('UserRole list (F059-AC-06/09)', () => {
   it('columns, filters user_id / role_id / tenant_ids[] without X-Tenant-Id', async () => {
     const { backend, user } = await renderAccess(URL_UR);
     await findTextInPage('liveops_lead', PAGE_LOAD);
-    expect(screen.getAllByText('tenant_admin').length).toBe(2);
+    const platform = screen.getByText('liveops_lead').closest('tr')!;
+    expect(within(platform).getAllByText('Platform').length).toBe(2); // scope + tenant cell
+    expect(within(platform).getByText(/không thời hạn/)).toBeInTheDocument();
+    expect(screen.queryByText('tenant_admin'), 'no tenant picked: platform user roles only').toBeNull();
+    tenantFilterStore.set([TENANTS.thDemoA.tenant_id, TENANTS.pgdDemo.tenant_id]);
+    await waitFor(() => expect(screen.getAllByText('tenant_admin').length).toBe(2));
+    expect(screen.queryByText('liveops_lead')).toBeNull();
     const sis = screen.getByText('SIS').closest('tr')!;
     expect(within(sis).getByText('TH Demo A')).toBeInTheDocument();
     expect(within(sis).getByText(/30\/06\/2027/)).toBeInTheDocument();
     const school = screen.getByText(AIDS.school).closest('tr')!;
     expect(within(school).getByText('Trường')).toBeInTheDocument();
     expect(within(school).getByText('Phòng GD Demo')).toBeInTheDocument();
-    const platform = screen.getByText('liveops_lead').closest('tr')!;
-    expect(within(platform).getAllByText('Platform').length).toBe(2); // scope + tenant cell
-    expect(within(platform).getByText(/không thời hạn/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Mã người dùng (UUID)'), { target: { value: AIDS.qlcm } });
     await user.click(pageContent().getByRole('button', { name: 'Tìm' }));
     await waitFor(() => expect(backend.calls('GET', '/admin/user-roles').some((r) => new URLSearchParams(r.search).get('user_id') === AIDS.qlcm)).toBe(true));
-    await waitFor(() => expect(screen.queryByText('liveops_lead')).toBeNull());
     tenantFilterStore.set([TENANTS.pgdDemo.tenant_id]);
     await waitFor(() => expect(backend.calls('GET', '/admin/user-roles').some((r) => new URLSearchParams(r.search).getAll('tenant_ids').includes(TENANTS.pgdDemo.tenant_id))).toBe(true));
     for (const r of backend.calls('GET', '/admin/user-roles')) expect(r.headers['x-tenant-id']).toBeUndefined();
   });
 
   it('revoke: confirmation + reason, X-Tenant-Id = tenant of the UserRole; platform UserRole without header', async () => {
+    tenantFilterStore.set([TENANTS.pgdDemo.tenant_id]);
     const { backend, user } = await renderAccess(URL_UR);
     await findTextInPage(AIDS.school, PAGE_LOAD);
     await user.click(within(screen.getByText(AIDS.school).closest('tr')!).getByRole('button', { name: 'Thu hồi' }));
@@ -87,6 +90,8 @@ describe('UserRole list (F059-AC-06/09)', () => {
     expect(del.headers['x-tenant-id']).toBe(TENANTS.pgdDemo.tenant_id);
     expect(new URLSearchParams(del.search).get('reason')).toBe('Chuyển công tác');
     await waitFor(() => expect(screen.queryByText(AIDS.school)).toBeNull());
+    tenantFilterStore.set([]);
+    await findTextInPage('liveops_lead', PAGE_LOAD);
     await user.click(within(screen.getByText('liveops_lead').closest('tr')!).getByRole('button', { name: 'Thu hồi' }));
     dialog = await findDialog();
     fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Hết ca trực' } });

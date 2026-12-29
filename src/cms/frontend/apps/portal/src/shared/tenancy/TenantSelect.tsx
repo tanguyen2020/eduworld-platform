@@ -10,7 +10,7 @@ import { tenantLabel } from '../../shell/TenantControls';
  * Tenant picker (assign: several tenants; clone: one source, one target). `exclude` hides tenants (the clone source
  * from the target list). No "all tenants" entry: a write always names its tenants (ADMIN_PORTAL §2.5).
  */
-export function TenantSelect({ value, onChange, multiple, exclude = [], ariaLabel, maxCount, allowClear }: {
+export function TenantSelect({ value, onChange, multiple, exclude = [], ariaLabel, maxCount, allowClear, placeholder }: {
   value?: string | string[];
   onChange?: (v: string | string[]) => void;
   multiple?: boolean;
@@ -18,6 +18,8 @@ export function TenantSelect({ value, onChange, multiple, exclude = [], ariaLabe
   ariaLabel: string;
   maxCount?: number;
   allowClear?: boolean;
+  /** Shown while nothing is picked (a filter without a visible label). */
+  placeholder?: string;
 }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
@@ -29,6 +31,7 @@ export function TenantSelect({ value, onChange, multiple, exclude = [], ariaLabe
       mode={multiple ? 'multiple' : undefined}
       maxCount={multiple ? maxCount : undefined}
       allowClear={allowClear}
+      placeholder={placeholder}
       value={value}
       onChange={onChange}
       showSearch

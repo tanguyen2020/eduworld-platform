@@ -48,7 +48,7 @@ describe('Tạo sự kiện từ mẫu (F081 US1)', () => {
     expect(within(card).getByText('Sự kiện trường')).toBeInTheDocument();
     expect(within(card).getByText('Cả trường cùng giải toán')).toBeInTheDocument();
     expect(backend.calls('GET', '/lms/event-templates').every((r) => r.headers['x-tenant-id'] === T_A)).toBe(true);
-    fireEvent.click(within(card).getByRole('button', { name: /Dùng mẫu Tuần lễ Toán học/ }));
+    fireEvent.click(within(card).getByRole('button', { name: /Dùng mẫu này: Tuần lễ Toán học/ }));
     // AC-05: vi required (+ counter), en optional, description limits
     const nameVi = await screen.findByLabelText('Tên sự kiện (tiếng Việt)');
     expect(nameVi).toHaveAttribute('maxlength', '255');
@@ -93,7 +93,7 @@ describe('Tạo sự kiện từ mẫu (F081 US1)', () => {
   it('AC-03, AC-04: same Idempotency-Key on retry (503 keeps the form), flagged name on its field without the word, 409 limit', async () => {
     const state = schoolEventsState();
     const { user, backend } = await renderSchoolEvents('/school-lms/school-events/new', { state });
-    fireEvent.click(await screen.findByRole('button', { name: /Dùng mẫu Tuần lễ Toán học/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Dùng mẫu này: Tuần lễ Toán học/ }));
     // flagged text → generic message on the name field, the word never shown
     await fillBasics(user, `Sự kiện ${FLAGGED}`);
     await user.click(screen.getByRole('button', { name: 'Tạo sự kiện' }));
@@ -123,7 +123,7 @@ describe('Tạo sự kiện từ mẫu (F081 US1)', () => {
     const s2 = schoolEventsState();
     s2.tooMany = true;
     const r2 = await renderSchoolEvents('/school-lms/school-events/new', { state: s2 });
-    fireEvent.click(await screen.findByRole('button', { name: /Dùng mẫu Tuần lễ Toán học/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Dùng mẫu này: Tuần lễ Toán học/ }));
     await fillBasics(r2.user);
     await r2.user.click(screen.getByRole('button', { name: 'Tạo sự kiện' }));
     expect(await screen.findByText(/số sự kiện diễn ra đồng thời tối đa/)).toBeInTheDocument();
@@ -272,7 +272,7 @@ describe('Tiến độ (F081 US3) và ràng buộc chung (US4)', () => {
     const { backend, user } = await renderSchoolEvents('/school-lms/school-events/new');
     const before = backend.calls('GET', '/me/permissions').length;
     backend.overrides.unshift((r) => (r.method === 'POST' && r.path === '/lms/school-events' ? problem(403, 'FEATURE_DISABLED', { feature_key: 'action.school_lms.school_events.edit' }) : undefined));
-    fireEvent.click(await screen.findByRole('button', { name: /Dùng mẫu Tuần lễ Toán học/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Dùng mẫu này: Tuần lễ Toán học/ }));
     await fillBasics(user);
     await user.click(screen.getByRole('button', { name: 'Tạo sự kiện' }));
     expect((await screen.findAllByText(/tạm tắt/)).length).toBeGreaterThan(0);

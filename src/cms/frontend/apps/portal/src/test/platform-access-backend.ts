@@ -188,7 +188,8 @@ export function withAccessMock(backend: MockPortalBackend, state: AccessState = 
     if (route === 'GET /admin/user-roles') {
       const user = q.get('user_id');
       const roleId = q.get('role_id');
-      return json(200, page(s.userRoles.filter((u) => (!user || u.user_id === user) && (!roleId || u.role_id === roleId) && (!tenantIds.length || tenantIds.includes(String(u.tenant_id))))));
+      return json(200, page(s.userRoles.filter((u) => (!user || u.user_id === user) && (!roleId || u.role_id === roleId) && // without tenant_ids: the platform user roles only (contract of listAllUserRoles, AGENTS R8)
+        (tenantIds.length ? tenantIds.includes(String(u.tenant_id)) : !u.tenant_id))));
     }
     if (route === 'POST /admin/user-roles') {
       const key = rec.headers['idempotency-key'] ?? '';

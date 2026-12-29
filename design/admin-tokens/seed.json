@@ -674,6 +674,25 @@
           "$description": "Text of the solid danger button on the danger fill."
         }
       },
+      "Table": {
+        "colorTextDisabled": {
+          "$type": "color",
+          "$value": "{ops.color.text.secondary}",
+          "$description": "Empty text of a table (style of .ant-table-placeholder): the derived 25% text base is below 2:1 (axe, F081 T032)."
+        }
+      },
+      "Calendar": {
+        "colorTextDisabled": {
+          "$type": "color",
+          "$value": "{ops.color.text.secondary}",
+          "$description": "Days outside the month shown: they are read and carry events; the derived disabled text is below AA (axe, F079 T039)."
+        },
+        "colorPrimary": {
+          "$type": "color",
+          "$value": "{ops.color.text.accent}",
+          "$description": "Number of the selected day and border of today, exact (the derived primary is below 4.5:1 on the dark selected cell - axe, F079 T039)."
+        }
+      },
       "Switch": {
         "colorTextQuaternary": {
           "$type": "color",

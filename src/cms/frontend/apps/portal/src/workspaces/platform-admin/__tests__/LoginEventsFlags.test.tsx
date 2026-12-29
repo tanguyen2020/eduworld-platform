@@ -47,6 +47,7 @@ describe('Feature flag (F059-AC-20/21)', () => {
     const { backend, user } = await renderAccess('/platform-admin/feature-toggles');
     expect(await screen.findByText('portal_new_dashboard')).toBeInTheDocument();
     expect(within(screen.getByText('menu.platform_admin.audit_logs').closest('tr')!).getByText('Không tắt được')).toBeInTheDocument();
+    expect(screen.getByText('Xem ghi đè của tenant')).toBeInTheDocument(); // the empty tenant picker says what it is for
     for (const name of ['Thêm', 'Tạo', 'Xóa']) expect(screen.queryByRole('button', { name })).toBeNull();
     fireEvent.click(within(screen.getByText('menu.platform_admin.audit_logs').closest('tr')!).getByRole('button', { name: 'Sửa' })); // row may sit under the table's loading overlay (pointer-events: none) under CPU load
     let dialog = await screen.findByRole('dialog');

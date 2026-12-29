@@ -43,6 +43,7 @@ describe('Game Analytics model', () => {
 
   it('F080-AC-23 export of a panel maps to its report', () => {
     expect(exportOf('overview')).toEqual({ report: 'metrics', params: { metric_codes: PANEL_METRICS.overview } });
+    expect(exportOf('progression').params, 'only codes the server knows').toEqual({ metric_codes: ['level_distribution', 'xp_cap_hit_rate'] });
     expect(exportOf('retention').report).toBe('retention');
     expect(exportOf('onboarding')).toEqual({ report: 'funnel', params: { funnel_code: 'onboarding' } });
     expect(exportOf('quests')).toEqual({ report: 'content_stats', params: { kind: 'quest' } });

@@ -2,7 +2,8 @@
 // yet proposed — "Đề nghị gộp tài khoản" (merge_requested, OQ F045-7: the issue stays open, a System Admin merges), reason required
 // (SchoolReconciliationResolve.reason 3–500, counter), resolveSchoolReconciliationIssue with one Idempotency-Key per
 // intent: confirming twice or retrying after a network error with the same choice reuses it.
-import { Alert, App, Form, Input, Modal, Radio } from 'antd';
+import { RadioGroup } from '@eduworld/ops-ui';
+import { Alert, App, Form, Input, Modal } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { applyFormError, writeErrorKey } from '../common/errors';
 import { FIELDS } from '../common/fieldSchemas';
@@ -50,7 +51,7 @@ export function ResolveIssueDialog({ schoolId, issue, onClose }: { schoolId: str
     >
       <Form<ResolveBody> form={form} layout="vertical" initialValues={{ resolution: 'fixed_in_source' }} preserve={false}>
         <Form.Item name="resolution" label={t('portal.school_lms.recon.resolution')} rules={[{ required: true }]}>
-          <Radio.Group
+          <RadioGroup
             options={resolutionsFor(issue).map((r) => ({ value: r, label: t(`portal.school_lms.recon.resolutions.${r}`) }))}
           />
         </Form.Item>

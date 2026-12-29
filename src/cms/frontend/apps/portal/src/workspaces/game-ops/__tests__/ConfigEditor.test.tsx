@@ -31,6 +31,7 @@ describe('Soạn và tự động lưu (F079-AC-02)', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(backend.calls('PATCH', `/game-admin/reward-rules/${id}/versions/1`)).toHaveLength(1));
     const first = backend.calls('PATCH', `/game-admin/reward-rules/${id}/versions/1`)[0]!;
+    expect(first.headers['content-type'], 'the contract takes only a merge patch (400 otherwise)').toContain('application/merge-patch+json');
     expect(first.headers['if-match']).toBe('"1"');
     expect((first.body as { payload: { code: string } }).payload.code).toBe('xp.quiz2');
     // someone else saved meanwhile → 412

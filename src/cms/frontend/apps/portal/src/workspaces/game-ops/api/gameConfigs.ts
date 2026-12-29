@@ -169,7 +169,7 @@ export async function saveDraft(api: ApiClient, r: ItemRef, version: number, inp
     api.client.PATCH(ITEM, {
       params: { path: { config_type: r.configType, config_id: r.configId, version } },
       body: { ...(input.title ? { title: input.title } : {}), payload: input.payload },
-      headers: ifMatch(etag) as never,
+      headers: { ...ifMatch(etag), 'Content-Type': 'application/merge-patch+json' } as never,
     }),
   );
 }

@@ -61,7 +61,7 @@ export function VersionHistoryTab({ item, assigned = false, onDraftCreated }: Ve
       title: t('content_studio.release.col.version'),
       render: (_, v) => (
         <span>
-          {t('content_studio.release.v', { version: v.version })} {v.version === current || v.is_current ? <Tag color="green">{t('content_studio.release.current')}</Tag> : null}
+          {t('content_studio.release.v', { version: v.version })} {v.version === current || v.is_current ? <Tag color="success">{t('content_studio.release.current')}</Tag> : null}
         </span>
       ),
     },

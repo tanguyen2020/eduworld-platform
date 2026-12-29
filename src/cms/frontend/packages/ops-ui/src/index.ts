@@ -9,6 +9,7 @@ export type { DomainKind, DomainTagProps } from './components/DomainTag/DomainTa
 export { openapiRules } from './forms/openapiRules';
 export type { OpenapiStringSchema, OpenapiRuleOptions, Translate } from './forms/openapiRules';
 export { CharCounter, openapiInputProps } from './forms/CharCounter';
+export { RadioGroup } from './forms/RadioGroup';
 export { OPS_UI_NS, opsUiResources } from './i18n';
 export { SearchSelect } from './select/SearchSelect';
 // Page states (F143, DESIGN_SYSTEM §4.3): empty with one next action, load error with retry, skeleton while loading.

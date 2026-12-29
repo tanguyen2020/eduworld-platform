@@ -5,7 +5,7 @@
 // X-Tenant-Id = target. Idempotency-Key per intent (kept on retry), mandatory reason, optional validity
 // (`valid_to` > `valid_from`), training date mandatory for `safety_moderator`. Server answers (422 incl.
 // ROLE_NOT_FOUND, 409) are shown by `code` without clearing the form.
-import { Alert, App as AntApp, DatePicker, Form, Input, Modal, Radio } from 'antd';
+import { Alert, App as AntApp, DatePicker, Form, Input, Modal } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ import { useGrantUserRole, useTenantSchools, useTenantStaff, type UserRoleGrantR
 import { isUuid, LIMITS, PRINCIPAL_CACHE_TTL_SECONDS } from '../limits';
 import { applyFieldErrors, ReasonField } from '../ui';
 import { grantableRoles, grantableScopes, scopeNeedsId, needsTrainingDate, validRange, type AccountKind } from './grantableRoles';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { SearchSelect, RadioGroup } from '@eduworld/ops-ui';
 
 interface FormValues {
   kind: AccountKind;
@@ -114,7 +114,7 @@ export function GrantUserRoleDialog({ preset, onClose }: { preset?: GrantPreset;
         }}
       >
         <Form.Item name="kind" label={t('platform.userRoles.accountKind')}>
-          <Radio.Group disabled={!!preset?.kind} options={(['platform', 'tenant'] as const).map((x) => ({ value: x, label: t(`platform.userRoles.kind.${x}`) }))} />
+          <RadioGroup disabled={!!preset?.kind} options={(['platform', 'tenant'] as const).map((x) => ({ value: x, label: t(`platform.userRoles.kind.${x}`) }))} />
         </Form.Item>
         {kind === 'tenant' ? preset?.tenantIds?.length ? <MemberTenantField tenantIds={preset.tenantIds} /> : <TenantTargetField /> : null}
         {kind === 'platform' ? (

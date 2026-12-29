@@ -2,7 +2,7 @@
 // creation (arms, allocation, mastery model version or rule_params), detail with start shadow/live, stop with a
 // reason and the results by arm (small cells hidden by the backend, guardrail state). Assignment, guardrail and
 // metrics are computed by the backend; the page only calls the API.
-import { Alert, App as AntApp, Button, Checkbox, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Radio, Space, Table, Typography } from 'antd';
+import { Alert, App as AntApp, Button, Checkbox, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Space, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
@@ -28,7 +28,7 @@ import {
 } from './api';
 import { RESEARCH_LIMITS as L } from './limits';
 import { StatusTag, UuidField } from './ResearchForms';
-import { EmptyState, ListToolbar, SearchSelect } from '@eduworld/ops-ui';
+import { EmptyState, ListToolbar, SearchSelect, RadioGroup } from '@eduworld/ops-ui';
 
 export function LearningExperimentsScreen({ title, description }: { title: string; description?: string }) {
   return (
@@ -149,10 +149,10 @@ function CreateExperimentDialog({ onClose }: { onClose: () => void }) {
       <Form form={form} name="learning_experiment" layout="vertical" initialValues={{ kind: 'mastery_model', unit: 'school_grade', arms: initialArms, period: [dayjs().startOf('hour'), dayjs().startOf('hour').add(30, 'day')] }}>
         <LimitedField name="code" label={t('platform.research.experiments.code')} limit={L.experimentCode} required />
         <Form.Item name="kind" label={t('platform.research.experiments.kind')} rules={[{ required: true }]}>
-          <Radio.Group options={EXPERIMENT_KINDS.map((k) => ({ value: k, label: t(`platform.research.experimentKind.${k}`) }))} />
+          <RadioGroup options={EXPERIMENT_KINDS.map((k) => ({ value: k, label: t(`platform.research.experimentKind.${k}`) }))} />
         </Form.Item>
         <Form.Item name="unit" label={t('platform.research.experiments.unit')} extra={t('platform.research.experiments.unitHelp')}>
-          <Radio.Group options={(['school_grade', 'student'] as const).map((u) => ({ value: u, label: t(`platform.research.unit.${u}`) }))} />
+          <RadioGroup options={(['school_grade', 'student'] as const).map((u) => ({ value: u, label: t(`platform.research.unit.${u}`) }))} />
         </Form.Item>
         <Form.Item name="tenant_ids" label={t('platform.research.experiments.tenants')} rules={[{ required: true, message: t('platform.research.form.required') }]}>
           <TenantSelect multiple maxCount={L.experimentTenants.maxItems} ariaLabel={t('platform.research.experiments.tenants')} />

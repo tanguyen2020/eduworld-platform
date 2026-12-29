@@ -2,7 +2,8 @@
 // antd Select with: `showSearch`, client-side filtering that ignores case and Vietnamese diacritics (viFilterOption),
 // a clear empty state, and a visible warning when the option list was cut by the safety cap of `fetchAllPages`
 // (`truncated`). Options are the WHOLE list (portal `fetchAllPages`); never feed it a single API page. Props given by the
-// caller win (e.g. `filterOption={false}` + `onSearch` for a server-side search).
+// caller win (e.g. `filterOption={false}` + `onSearch` for a server-side search). A multiple select with a controlled
+// `searchValue` clears its search text after a pick, as antd does by itself when the text is not controlled.
 import { Alert, Empty, Select, type SelectProps } from 'antd';
 import type { RefSelectProps } from 'antd/es/select';
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type ReactElement, type Ref } from 'react';
@@ -16,7 +17,7 @@ export type SearchSelectProps<V = unknown> = SelectProps<V> & {
 };
 
 function SearchSelectInner<V = unknown>(
-  { truncated, popupRender, dropdownRender, 'aria-required': ariaRequired, ...props }: SearchSelectProps<V>,
+  { truncated, popupRender, dropdownRender, 'aria-required': ariaRequired, onSelect, ...props }: SearchSelectProps<V>,
   ref: Ref<RefSelectProps>,
 ) {
   const { t } = useTranslation(OPS_UI_NS);
@@ -32,6 +33,8 @@ function SearchSelectInner<V = unknown>(
     if (required) input.setAttribute('aria-required', 'true');
     else input.removeAttribute('aria-required');
   });
+  const { mode, searchValue, onSearch, autoClearSearchValue } = props;
+  const clearSearch = mode === 'multiple' && searchValue !== undefined && autoClearSearchValue !== false;
   const render = popupRender ?? dropdownRender;
   const withNotice = (menu: ReactElement): ReactElement => {
     const inner = render ? (render(menu) as ReactElement) : menu;
@@ -51,6 +54,10 @@ function SearchSelectInner<V = unknown>(
       notFoundContent={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('select.empty')} />}
       status={truncated ? 'warning' : undefined}
       {...props}
+      onSelect={(value, option) => {
+        onSelect?.(value, option);
+        if (clearSearch) onSearch?.('');
+      }}
       {...(render || truncated ? { popupRender: withNotice } : {})}
     />
   );

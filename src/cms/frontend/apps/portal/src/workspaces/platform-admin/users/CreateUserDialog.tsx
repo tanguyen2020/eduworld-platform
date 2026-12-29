@@ -5,7 +5,7 @@
 //   scope tenant/school/subject — no `class`, ADR-0072).
 // Email is mandatory for both. `409 USERNAME_TAKEN` / `EMAIL_TAKEN` shows the hint "gán role cho tài khoản sẵn có"
 // (identifier_uniqueness). `kinds` = the kinds the caller's actions allow (display only; the backend authorizes).
-import { Alert, App as AntApp, Form, Input, Modal, Radio } from 'antd';
+import { Alert, App as AntApp, Form, Input, Modal } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../shared/api/middleware/problem';
 import { ProblemMessage } from '../../../shell/ProblemMessage';
@@ -16,7 +16,7 @@ import { useCreatePlatformUser, useCreateTenantUser, type PlatformUserCreateRequ
 import { isUuid, LIMITS } from '../limits';
 import { applyFieldErrors, LimitedField, ReasonField } from '../ui';
 import { grantableRoles, needsTrainingDate } from '../user-roles/grantableRoles';
-import { SearchSelect } from '@eduworld/ops-ui';
+import { SearchSelect, RadioGroup } from '@eduworld/ops-ui';
 
 const LOCALES = ['vi-VN', 'en-US'] as const;
 const TAKEN = ['USERNAME_TAKEN', 'EMAIL_TAKEN'];
@@ -97,7 +97,7 @@ export function CreateUserDialog({ kinds, onClose }: { kinds: readonly CreateKin
         }}
       >
         <Form.Item name="kind" label={t('platform.users.accountKind')}>
-          <Radio.Group
+          <RadioGroup
             options={[
               { value: 'tenant', label: t('platform.userRoles.kind.tenant'), disabled: !kinds.includes('tenant') },
               { value: 'platform', label: t('platform.userRoles.kind.platform'), disabled: !kinds.includes('platform') },
