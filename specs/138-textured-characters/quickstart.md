@@ -89,3 +89,27 @@ Stack compose `bd992c90`, client Godot 4.7.2 thật nối stack (desktop Compati
 | 8, 14 | ⏳ không chạy trong lượt này (cần bản build bỏ file / NPC Bưu tá có test scene `test_npc_hybrid.gd` pass) | — |
 
 Ảnh Tủ đồ (`live-wardrobe-1280x720-vi-g1_3.jpg`): xem trước nhân vật nhỏ so với khung trái — ghi nhận để rà UX, không chặn tiêu chí.
+
+### 5.5 Kiểm kê chuyển động nhân vật (2026-12-30, yêu cầu owner 2026-12-29 "nhân vật phải có animation và model 3D")
+
+Cách đo: `tools/capture_anim.gd` quay nhân vật của mình, một người chơi khác và 14 NPC ở 11 khu (8 khung mỗi cảnh) và in góc quay từng xương; `tools/capture_screens.gd --seq=8` quay các màn. Fixture, Compatibility, máy dev; chưa xem trên thiết bị thật. "Trước" là `main` `fd2e10a43`. Góc = độ lệch lớn nhất so với khung đầu.
+
+| Nhân vật | Model 3D, skinned | Trước | Sau | Mặt |
+|---|---|---|---|---|
+| Nhân vật của mình | Có (`kid_base`, 22 clip) | idle/walk/run/jump/fall/land/sit, 9 hành động, emote; walk: chân 54°, tay 44°; vẫy: tay 110°; chuyển clip 0,15/0,1 s | Thêm nhìn quanh khi đứng lâu | Đổi theo trạng thái, chớp mắt |
+| Người chơi khác, ≤ 30 m | Có (cùng model, gộp mesh) | Nhịp chân cố định nên trượt khi tốc độ ở giữa đi và chạy; không có `land` | Nhịp chân theo tốc độ thật; có `land` | Như trên |
+| Người chơi khác, > 30 m | Có | Cập nhật mỗi 4 khung hình | Không đổi (ngân sách) | Không thấy ở khoảng cách này |
+| Người chơi khác, impostor | Có, MultiMesh | Tĩnh theo thiết kế F138-4 | Không đổi | Tĩnh |
+| NPC (14 vị trí: Hub 3, Đấu trường 2, 9 khu còn lại mỗi khu 1; Núi Thử thách không có) | Có (3 kiểu thân dùng chung) | Chỉ thở (đầu ≤ 6°); đứng một mình, có người đến gần hay nói chuyện đều như nhau; các NPC thở cùng nhịp vì bước lệch pha không có tác dụng | Xoay về phía học sinh, vẫy chào, nói với miệng mở khép và cử chỉ tay, nhìn quanh, lệch pha thật | Thêm miệng nói |
+| Boss (đấu trường) | Trước: không, hình vẽ 2D | Đứng yên giữa hai lần trả lời | Rồng con 3D: thở, nhìn quanh, phản ứng khi trúng / đánh trả / sang hiệp / hết năng lượng | Chớp mắt, đổi theo clip |
+| Boss (thẻ chọn, thông tin) | Không, hình vẽ 2D | Tĩnh | Không đổi (một viewport 3D mỗi màn) | — |
+| Tạo nhân vật (S02) | Có | Bàn xoay, tư thế đứng im; cắt mất chân, sáng từ dưới lên | Thấy cả người, thở, sáng từ trên | Chớp mắt |
+| Tủ đồ, Cửa hàng (`AvatarPreview3D`) | Có | Một ảnh tĩnh mỗi lần đổi đồ, cắt chân | Chuyển động 30 khung/giây | Chớp mắt |
+| Phối đồ (`CustomizationStudio`) | Có | Thấy cả người, tư thế đứng im | Thở, nhìn quanh | Chớp mắt |
+| Sảnh nhóm, bạn bè, hồ sơ, trận đấu, song đấu, chat, lời mời | Không, ảnh 2D `AvatarThumb` theo thiết kế | Tĩnh | Không đổi | Tĩnh |
+| Mây trong màn học | Không, linh vật 2D theo thiết kế | — | Không đổi | — |
+| Người qua đường, thú cưng, bục trao giải 3D | Không có trong game | — | — | — |
+
+Đứng im ở các màn xem trước có một nguyên nhân chung: `AnimationTree` chờ ở nút `Start` cho tới khi có lệnh chuyển trạng thái, nên nhân vật không ai điều khiển thì không bao giờ vào `idle`. Đã sửa trong `AnimDriver.build_state_machine`.
+
+**Khuỷu tay và đầu gối.** `kid_base` có 8 xương, tay và chân là đoạn thẳng. Đi và chạy đọc được với dáng chibi, hơi cứng; vẫy tay yếu nhất vì tay ngắn chỉ lên tới má và bị tóc che một phần. Nâng rig là việc ngoài phạm vi ở đây (đề xuất trong báo cáo).

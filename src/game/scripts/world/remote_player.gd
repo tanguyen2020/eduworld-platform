@@ -17,6 +17,10 @@ signal fade_completed(eid: int)
 const FADE_SEC: float = 0.3
 ## Frames between two animation updates of a far player (> ANIM_LOD_DISTANCE).
 const FAR_ANIM_EVERY: int = 4
+## A faster move between two frames is a correction or a respawn, not a stride (m/s).
+const MAX_STRIDE_SPEED: float = CharacterDefaults.RUN_SPEED * 1.6
+## Seconds the shown speed takes to follow the real one (snapshots arrive in steps).
+const SPEED_SMOOTH: float = 0.12
 
 enum Lod { FULL, FAR, IMPOSTOR }
 
@@ -29,6 +33,7 @@ var fading: bool = false
 var _fade_left: float = 0.0
 var _anim_frame: int = 0
 var _far_delta: float = 0.0
+var _speed: float = 0.0
 
 @onready var avatar: AvatarBuilder = $AvatarRig as AvatarBuilder
 @onready var anim_driver: AnimDriver = $AnimDriver as AnimDriver
@@ -61,6 +66,7 @@ func setup(entity_id: int, who: PublicPlayerModel, catalog: CharacterCatalogMode
 	name = "Remote_%d" % entity_id
 	fading = false
 	_fade_left = 0.0
+	_speed = 0.0
 	_set_transparency(0.0)
 	nickname_label.text = who.nickname
 	apply_avatar(catalog)
@@ -74,11 +80,18 @@ func apply_avatar(catalog: CharacterCatalogModel) -> void:
 		avatar.apply(config, catalog)
 
 
-## Interpolated state of this frame (`Interpolator.sample_at`).
-func apply_state(state: Dictionary) -> void:
+## Interpolated state of this frame (`Interpolator.sample_at`). The walk / run clip plays at the real speed between two
+## frames `delta` apart, so the feet do not slide at a joystick speed between walk and run.
+func apply_state(state: Dictionary, delta: float = 0.0) -> void:
 	if state.is_empty() or fading:
 		return
-	position = state["p"] as Vector3
+	var to: Vector3 = state["p"] as Vector3
+	if delta > 0.0:
+		var moved: float = Vector2(to.x - position.x, to.z - position.z).length() / delta
+		if moved <= MAX_STRIDE_SPEED:
+			_speed = lerpf(_speed, moved, clampf(delta / SPEED_SMOOTH, 0.0, 1.0))
+			anim_driver.set_ground_speed(_speed)
+	position = to
 	avatar.rotation.y = float(state["yaw"])
 	if lod != Lod.IMPOSTOR:
 		anim_driver.set_locomotion(String(state["anim"]))

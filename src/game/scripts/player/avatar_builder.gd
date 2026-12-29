@@ -38,6 +38,8 @@ const ANCHOR_PATHS: Dictionary = {
 ## Blink of the neutral face (display only, CONFIG_DEFAULTS `avatar_blink`): every BLINK_EVERY s for BLINK_TIME s.
 const BLINK_EVERY: float = CharacterDefaults.BLINK_EVERY
 const BLINK_TIME: float = CharacterDefaults.BLINK_TIME
+## Seconds the mouth stays open, then closed, while speaking (about four syllables a second).
+const MOUTH_TIME: float = 0.13
 ## Instance parameters of the textured presets (toon_textured*.gdshader).
 const PARAM_SKIN: StringName = &"skin_tint"
 const PARAM_HAIR: StringName = &"hair_tint"
@@ -89,6 +91,9 @@ var expression: String = KidSkeleton.DEFAULT_EXPRESSION
 var blinking: bool = false
 var _blink_held: bool = false
 var _blink_clock: float = 0.0
+## True while the character speaks: the mouth opens and closes every MOUTH_TIME (CHARACTER_SYSTEM §4.3).
+var speaking: bool = false
+var _mouth_open: bool = false
 var _skin_color: Color = ItemVisual.UNKNOWN_APPEARANCE_COLOR
 var _hair_color: Color = ItemVisual.UNKNOWN_APPEARANCE_COLOR
 var _mode_ready: bool = false
@@ -136,11 +141,28 @@ func hold_blink() -> void:
 	_show_face(KidSkeleton.BLINK)
 
 
+## Starts or stops the talking mouth. The kit face set has no open mouth, so a textured avatar keeps its face.
+func set_speaking(on: bool) -> void:
+	if on == speaking or textured:
+		return
+	speaking = on
+	_mouth_open = false
+	blinking = false
+	_blink_clock = 0.0
+	_show_face(expression)
+
+
 ## Blink clock of the neutral face (called from `_process`; tests call it directly).
 func advance_blink(delta: float) -> void:
 	if expression != KidSkeleton.DEFAULT_EXPRESSION or _blink_held:
 		return
 	_blink_clock += delta
+	if speaking:
+		if _blink_clock >= MOUTH_TIME:
+			_blink_clock = 0.0
+			_mouth_open = not _mouth_open
+			_show_face(KidSkeleton.TALK if _mouth_open else expression)
+		return
 	if blinking and _blink_clock >= BLINK_TIME:
 		blinking = false
 		_blink_clock = 0.0
@@ -369,6 +391,12 @@ func _apply_body(c: AvatarConfigModel) -> void:
 	_skin_color = ItemVisual.appearance_color(c.skin_tone)
 	_skin_material.set_shader_parameter(&"albedo", _skin_color)
 	_hair_color = ItemVisual.appearance_color(c.hair_color)
+
+
+## Colour of the `ALBEDO` faces of a character without a student's config (the boss and its phases): a design token.
+func set_body_color(color: Color) -> void:
+	_skin_color = color
+	_skin_material.set_shader_parameter(&"albedo", color)
 
 
 ## Draws `item_id` on `slot`, or the slot's default when the visual is missing / for another slot.

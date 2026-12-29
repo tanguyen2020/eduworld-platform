@@ -16,6 +16,9 @@ extends Node
 ## that rig keeps the PLACEHOLDER bob clips (AGENTS R17). Each state shows a facial expression on the AvatarBuilder
 ## (EXPRESSION_FOR_STATE; an emote shows its ItemVisual.expression, default happy). Used by the Player, remote players
 ## and the previews.
+## Life (CHARACTER_SYSTEM §4.3): after standing still `chr_idle_fidget` seconds the character looks around once (never
+## with "Giảm chuyển động"); `talk` loops while an NPC speaks (NpcAnchor). Both are baked F068 clips of the `kid_base`
+## rig beside the clip set.
 
 signal emote_started(emote_id: String)
 signal emote_finished(emote_id: String)
@@ -35,6 +38,11 @@ const EXTRA_STATES: Array[StringName] = [&"fall", &"land", &"sit"]
 ## F138 one-shot actions (CHARACTER_SYSTEM §4.2 clip table).
 const ACTIONS: Array[StringName] = [&"interact", &"pick_up", &"open", &"touch_board", &"cheer", &"think", &"sad_gentle",
 	&"nod", &"shake_head"]
+## Life clips of CHARACTER_SYSTEM §4.3 (baked F068 clips, KidSkeleton.clip_path): the loop of a speaking NPC and the
+## one-shot fidget of a long idle.
+const TALK: StringName = &"talk"
+const LOOK_AROUND: StringName = &"look_around"
+const LIFE: Array[StringName] = [&"talk", &"look_around"]
 ## States a remote player may be put in (`set_locomotion`).
 const REMOTE_STATES: Array[StringName] = [&"idle", &"walk", &"run", &"jump", &"fall", &"sit"]
 const LIBRARY: StringName = &"avatar"
@@ -75,6 +83,8 @@ const PLACEHOLDER_EMOTE_HEIGHT: float = 0.12
 @export var animation_tree: AnimationTree = null
 ## Node animated by the placeholder clips (relative to the AnimationPlayer root).
 @export var bob_track: String = "Bob:position:y"
+## A long idle plays `look_around` (off for a character whose owner chooses its gestures).
+@export var fidgets: bool = true
 
 var state: StringName = IDLE
 ## Emote being played ("" when in Locomotion) and the time left of its clip.
@@ -93,9 +103,12 @@ var kit: Dictionary = {}
 var _airborne_frames: int = 0
 var _face_events: Array = []
 var _clip_time: float = 0.0
+var _idle_time: float = 0.0
+var _fidget_at: float = 0.0
 
 
 func _ready() -> void:
+	_fidget_at = next_fidget()
 	if animation_player != null:
 		face = animation_player.get_node_or_null(animation_player.root_node) as AvatarBuilder
 	if animation_player != null and not animation_player.has_animation_library(LIBRARY):
@@ -118,7 +131,25 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	advance(delta)
+
+
+## One frame of the driver (called by `_process`; tests call it directly): the one-shot clock, then the fidget clock.
+func advance(delta: float) -> void:
 	advance_action(delta)
+	if state != IDLE or not fidgets or not rig_clips or Settings.reduce_motion:
+		_idle_time = 0.0
+		return
+	_idle_time += delta
+	if _idle_time >= _fidget_at:
+		_idle_time = 0.0
+		_fidget_at = next_fidget()
+		play_action(LOOK_AROUND)
+
+
+## Seconds of idle before the next fidget: a new value each time, so characters side by side do not move in step.
+static func next_fidget() -> float:
+	return randf_range(CharacterDefaults.IDLE_FIDGET_MIN, CharacterDefaults.IDLE_FIDGET_MAX)
 
 
 ## F062-AC-03: pure mapping velocity → state.
@@ -181,9 +212,30 @@ func set_locomotion(anim_name: String) -> StringName:
 		return state
 	if _is_one_shot(state) and next == IDLE:
 		return state
+	if (state == JUMP or state == FALL) and next == IDLE and kit_clips:
+		next = LAND  # as `update` does for the local player
 	if next != state:
 		_travel(next)
 	return state
+
+
+## Real speed over the ground of a character moved from outside (remote player, turning NPC): the walk / run time scale
+## of the next frames, so its feet do not slide. `update` does it for the local player.
+func set_ground_speed(speed: float) -> void:
+	_set_time_scales(speed)
+
+
+## §4.3: the speaking loop of an NPC; ends with `stop_talking` or any other state.
+func start_talking() -> void:
+	if state == EMOTE:
+		_end_emote(TALK)
+	elif state != TALK:
+		_travel(TALK)
+
+
+func stop_talking() -> void:
+	if state == TALK:
+		_travel(IDLE)
 
 
 ## F070-AC-20: plays the emote `id` once — its kit clip (ItemVisual.textured_clip) when the avatar plays the clip set,
@@ -219,9 +271,9 @@ func play_emote(id: String, clip: Animation = null) -> bool:
 	return true
 
 
-## F138: plays the one-shot action `action` (ACTIONS) once, then Locomotion. False for an unknown action.
+## F138: plays the one-shot action `action` (ACTIONS, the fidget, the landing squash) once, then Locomotion. False for an unknown action.
 func play_action(action: StringName) -> bool:
-	if not action in ACTIONS or _clip(action) == null:
+	if not (action in ACTIONS or action == LOOK_AROUND or action == LAND) or _clip(action) == null:
 		return false
 	if state == EMOTE:
 		_end_emote(action)
@@ -260,7 +312,7 @@ func playback() -> AnimationNodeStateMachinePlayback:
 
 
 func _is_one_shot(s: StringName) -> bool:
-	return s == EMOTE or s == LAND or s in ACTIONS
+	return s == EMOTE or s == LAND or s == LOOK_AROUND or s in ACTIONS
 
 
 func _clip(s: StringName) -> Animation:
@@ -343,6 +395,7 @@ static func build_state_machine() -> AnimationNodeStateMachine:
 	var nodes: Array[StringName] = STATES.duplicate()
 	nodes.append_array(EXTRA_STATES)
 	nodes.append_array(ACTIONS)
+	nodes.append_array(LIFE)
 	nodes.append(EMOTE)
 	for s: StringName in nodes:
 		var clip: AnimationNodeAnimation = AnimationNodeAnimation.new()
@@ -365,6 +418,8 @@ static func build_state_machine() -> AnimationNodeStateMachine:
 				t.xfade_time = CharacterDefaults.ANIM_BLEND_AIR if air else CharacterDefaults.ANIM_BLEND_TIME
 				machine.add_transition(from, to, t)
 	var start: AnimationNodeStateMachineTransition = AnimationNodeStateMachineTransition.new()
+	# By itself: a character nobody moves (preview, boss) would otherwise wait in "Start", frozen in its rest pose.
+	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	machine.add_transition(&"Start", IDLE, start)
 	return machine
 
@@ -379,6 +434,7 @@ static func build_kit_library(clips: Dictionary, track_path: String) -> Animatio
 		if not clips.has(s):
 			return null
 		library.add_animation(s, clips[s] as Animation)
+	_add_life(library)
 	library.add_animation(EMOTE, build_placeholder_emote(track_path))
 	return library
 
@@ -401,8 +457,16 @@ static func build_rig_library(track_path: String) -> AnimationLibrary:
 			anim.loop_mode = Animation.LOOP_NONE
 			anim.length = minf(anim.length, FALLBACK_ONE_SHOT)
 		library.add_animation(s, anim)
+	_add_life(library)
 	library.add_animation(EMOTE, build_placeholder_emote(track_path))
 	return library
+
+
+## The life clips (§4.3) of a rig library; a missing file keeps the idle clip in its place.
+static func _add_life(library: AnimationLibrary) -> void:
+	for s: StringName in LIFE:
+		var path: String = KidSkeleton.clip_path(String(s))
+		library.add_animation(s, load(path) as Animation if ResourceLoader.exists(path) else library.get_animation(IDLE))
 
 
 ## PLACEHOLDER (R17): vertical bob of the greybox body per state, plus the placeholder emote.
@@ -427,6 +491,8 @@ static func build_placeholder_library(track_path: String) -> AnimationLibrary:
 			library.add_animation(s, library.get_animation(JUMP))
 		else:
 			library.add_animation(s, build_placeholder_emote(track_path))
+	for s: StringName in LIFE:
+		library.add_animation(s, library.get_animation(IDLE))
 	library.add_animation(EMOTE, build_placeholder_emote(track_path))
 	return library
 

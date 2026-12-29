@@ -144,7 +144,8 @@ func test_avatar_bounds_hold_the_body() -> void:
 	# Grown to the pivot the camera orbits (above the chibi head): a camera pushed onto it touches the avatar.
 	assert_bool(bounds.grow(0.001).has_point(rig.global_position)).is_true()
 	var body_only: AABB = player.avatar.global_transform * (player.avatar as AvatarBuilder).visual_bounds()
-	assert_bool(bounds.encloses(body_only)).is_true()
+	# The rig measures the body once; the idle breath since then moves it by a few centimetres at most (CHARACTER_SYSTEM §4.3).
+	assert_bool(bounds.grow(0.03).encloses(body_only)).is_true()
 
 
 ## F148-AC-09: zoom stays in camera_distance (4–8 m), default 6; pitch stays in −10°…−55°.

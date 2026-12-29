@@ -36,6 +36,9 @@ const MODELS_DIR: String = "res://assets/models/chr"
 ## the internal `blink` frame of the neutral face.
 const EXPRESSIONS: PackedStringArray = ["neutral", "happy", "surprised", "trying"]
 const BLINK: String = "blink"
+## The neutral face with an open mouth, alternating with the neutral face while a character speaks
+## (`AvatarBuilder.set_speaking`, CHARACTER_SYSTEM §4.3).
+const TALK: String = "talk"
 const DEFAULT_EXPRESSION: String = "neutral"
 ## Item slot anchors: bone they follow and offset from that bone (body-space axes).
 const ANCHORS: Dictionary = {

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Animation clips of the `kid_base` rig (F068, ADR-0103 "3D Animated Cartoon"; CHARACTER_SYSTEM §4, §5.2): idle
-## breathing, walk, bouncy run, jump, and the emote clips wave, celebrate, clap, dance, thank, apologize. Cartoon squash
+## breathing, walk, bouncy run, jump, the emote clips wave, celebrate, clap, dance, thank, apologize, and the life clips
+## (CHARACTER_SYSTEM §4.3) talk (hands and head while speaking) and look_around (fidget of a long idle). Cartoon squash
 ## & stretch is a scale of the root bone (volume kept: x·y·z ≈ 1). Every clip keys the same tracks (rotation of every
 ## bone, position + scale of the root, scale of the chest) so the AnimationTree blends between them without falling
 ## back to other values. Baked to res://assets/models/chr/anim_kid_<clip>_a.res by tools/art/bake_art.gd.
@@ -11,17 +12,20 @@ extends RefCounted
 const K := preload("res://scripts/player/kid_skeleton.gd")
 const LOCOMOTION: PackedStringArray = ["idle", "walk", "run", "jump"]
 const EMOTES: PackedStringArray = ["wave", "celebrate", "clap", "dance", "thank", "apologize"]
+const LIFE: PackedStringArray = ["talk", "look_around"]
 ## Clip → [length s, loop].
 const SPECS: Dictionary = {
 	"idle": [2.4, true], "walk": [0.8, true], "run": [0.5, true], "jump": [0.7, false],
 	"wave": [1.8, false], "celebrate": [1.8, false], "clap": [1.5, false], "dance": [1.6, false],
 	"thank": [1.4, false], "apologize": [1.8, false],
+	"talk": [2.4, true], "look_around": [3.6, false],
 }
 
 
 static func names() -> PackedStringArray:
 	var out: PackedStringArray = LOCOMOTION.duplicate()
 	out.append_array(EMOTES)
+	out.append_array(LIFE)
 	return out
 
 
@@ -178,4 +182,24 @@ static func _keys(clip_name: String, l: float) -> Dictionary:
 			c["rot_%d" % K.ARM_R] = [[0.0, Vector3(0, 0, 6)], [0.5, Vector3(22, 0, -14)], [1.3, Vector3(22, 0, -14)],
 				[l, Vector3(0, 0, 6)]]
 			c["root_squash"] = [[0.0, 0.0], [0.5, -0.04], [1.3, -0.04], [l, 0.0]]
+		"talk":  # explaining: one open hand, then the other, the head nodding along; hips and feet stay planted
+			c["rot_%d" % K.ARM_R] = [[0.0, Vector3(0, 0, 8)], [0.3, Vector3(62, 0, 22)], [0.55, Vector3(48, 0, 30)],
+				[0.8, Vector3(64, 0, 20)], [1.2, Vector3(14, 0, 9)], [l, Vector3(0, 0, 8)]]
+			c["rot_%d" % K.ARM_L] = [[0.0, Vector3(0, 0, -8)], [1.1, Vector3(8, 0, -9)], [1.4, Vector3(60, 0, -22)],
+				[1.7, Vector3(46, 0, -30)], [2.0, Vector3(58, 0, -20)], [l, Vector3(0, 0, -8)]]
+			c["rot_%d" % K.HEAD] = [[0.0, Vector3.ZERO], [0.3, Vector3(-7, 5, 4)], [0.55, Vector3(3, 5, 4)], [0.9, Vector3(-6, 0, 0)],
+				[1.4, Vector3(-6, -6, -4)], [1.7, Vector3(3, -6, -4)], [2.0, Vector3(-5, -2, 0)], [l, Vector3.ZERO]]
+			c["rot_%d" % K.CHEST] = [[0.0, Vector3.ZERO], [0.4, Vector3(-4, 5, 0)], [1.1, Vector3(-1, 0, 0)],
+				[1.6, Vector3(-4, -5, 0)], [l, Vector3.ZERO]]
+			c["chest_breath"] = _swing(l, 0.0, 0.03)
+		"look_around":  # curious: a look to one side, to the other, a small stretch up; hips and feet stay planted
+			c["rot_%d" % K.HEAD] = [[0.0, Vector3.ZERO], [0.5, Vector3(2, 38, 4)], [1.2, Vector3(2, 40, 4)],
+				[1.8, Vector3(4, -34, -4)], [2.5, Vector3(4, -38, -4)], [3.0, Vector3(7, 0, 0)], [l, Vector3.ZERO]]
+			c["rot_%d" % K.CHEST] = [[0.0, Vector3.ZERO], [0.6, Vector3(0, 11, 2)], [1.2, Vector3(0, 12, 2)],
+				[1.9, Vector3(0, -10, -2)], [2.5, Vector3(0, -12, -2)], [3.0, Vector3(3, 0, 0)], [l, Vector3.ZERO]]
+			c["rot_%d" % K.ARM_L] = [[0.0, Vector3(0, 0, -6)], [0.6, Vector3(-10, 0, -10)], [1.9, Vector3(14, 0, -10)],
+				[3.0, Vector3(0, 0, -20)], [l, Vector3(0, 0, -6)]]
+			c["rot_%d" % K.ARM_R] = [[0.0, Vector3(0, 0, 6)], [0.6, Vector3(14, 0, 10)], [1.9, Vector3(-10, 0, 10)],
+				[3.0, Vector3(0, 0, 20)], [l, Vector3(0, 0, 6)]]
+			c["chest_breath"] = [[0.0, 0.0], [1.2, 0.03], [2.0, 0.0], [3.0, 0.05], [l, 0.0]]
 	return c

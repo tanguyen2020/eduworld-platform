@@ -13,7 +13,10 @@ extends RefCounted
 ## - `camera_pitch` (CHARACTER_SYSTEM §3): pitch of the third-person camera, −10° … −55° (never from below);
 ## - `camera_collision_margin` (CHARACTER_SYSTEM §3, F148 [Proposed]): radius of the sphere the SpringArm3D sweeps on
 ##   `camera_block` (the camera centre keeps this distance from every visible surface) and of the touch test that hides
-##   the local avatar — the `margin` the F062 SpringArm already had.
+##   the local avatar — the `margin` the F062 SpringArm already had;
+## - `chr_idle_fidget` (CHARACTER_SYSTEM §4.3): seconds standing still before a character looks around, picked in the range;
+## - `npc_notice_distance`, `npc_turn_speed`, `npc_greet_cooldown` (CHARACTER_SYSTEM §4.3): an NPC turns to and greets
+##   the student within the first distance and goes back to its place past the second.
 
 const WALK_SPEED: float = 3.0
 const RUN_SPEED: float = 5.5
@@ -28,3 +31,9 @@ const CAMERA_DISTANCE_DEFAULT: float = 6.0
 const CAMERA_PITCH_MIN_DEG: float = -55.0
 const CAMERA_PITCH_MAX_DEG: float = -10.0
 const CAMERA_COLLISION_MARGIN: float = 0.2
+const IDLE_FIDGET_MIN: float = 7.0
+const IDLE_FIDGET_MAX: float = 12.0
+const NPC_NOTICE_DISTANCE: float = 4.0
+const NPC_FORGET_DISTANCE: float = 6.0
+const NPC_TURN_SPEED: float = 4.0
+const NPC_GREET_COOLDOWN: float = 30.0

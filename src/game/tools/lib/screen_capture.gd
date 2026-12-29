@@ -217,6 +217,9 @@ func run(args: PackedStringArray) -> int:
 					await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				var image: Image = get_tree().root.get_texture().get_image()
+				var moments: int = clampi(_arg("seq", "1").to_int(), 1, 16)
+				if moments > 1:
+					image = await _sequence(image, moments, maxi(1, _arg("every", "15").to_int()))
 				var file: String = "%s-%s-%s-%s-%s.%s" % [screen, tag, size_name, locale.substr(0, 2), _band, image_format]
 				if image_format == "jpg":
 					image.save_jpg(out_dir.path_join(file), JPG_QUALITY)
@@ -230,6 +233,23 @@ func run(args: PackedStringArray) -> int:
 	_settings.free()
 	DirAccess.remove_absolute(SETTINGS_PATH)
 	return 0
+
+
+## --seq=N --every=F: a contact sheet of N moments F frames apart (four a row), to see what moves on a screen.
+func _sequence(first: Image, moments: int, every: int) -> Image:
+	var cell: Vector2i = Vector2i(first.get_width() / 2, first.get_height() / 2)
+	var sheet: Image = Image.create_empty(cell.x * mini(moments, 4), cell.y * ceili(moments / 4.0), false, Image.FORMAT_RGB8)
+	var image: Image = first
+	for i: int in moments:
+		if i > 0:
+			for f: int in every:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			image = get_tree().root.get_texture().get_image()
+		image.convert(Image.FORMAT_RGB8)
+		image.resize(cell.x, cell.y, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(image, Rect2i(Vector2i.ZERO, cell), Vector2i((i % 4) * cell.x, (i / 4) * cell.y))
+	return sheet
 
 
 func _reset() -> void:

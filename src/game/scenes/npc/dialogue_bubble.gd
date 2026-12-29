@@ -60,12 +60,15 @@ func apply_player_facts() -> void:
 func close() -> void:
 	if visible:
 		hide()
+		NpcAnchor.speak(get_tree(), npc_id, 0)
 		closed.emit()
 
 
 func _render(node: Dictionary) -> void:
 	_speaker.text = L10n.pick(_npc_name) if String(node.get("speaker", "npc")) == "npc" else ""
 	_body.text = DialogueRunner.text_of(node)
+	# The 3D NPC speaks its own lines (display only, CHARACTER_SYSTEM §4.3); a line of the student stops it.
+	NpcAnchor.speak(get_tree(), npc_id, _body.text.length() if not _speaker.text.is_empty() else 0)
 	for child: Node in _choices.get_children():
 		child.queue_free()
 	var choices: Array[Dictionary] = runner.visible_choices()

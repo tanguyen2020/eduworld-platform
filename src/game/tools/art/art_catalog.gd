@@ -58,6 +58,7 @@ static func spark_tree_path(stage: int) -> String:
 static func face_expressions() -> PackedStringArray:
 	var out: PackedStringArray = KidSkeleton.EXPRESSIONS.duplicate()
 	out.append(KidSkeleton.BLINK)
+	out.append(KidSkeleton.TALK)
 	return out
 
 
@@ -130,6 +131,7 @@ static func meshes() -> Dictionary:
 		out["%s/chr/chr_outfit_%s_a.res" % [MODELS_DIR, style]] = CharacterArt.outfit.bind(style)
 	for code: String in ACCESSORIES:
 		out["%s/chr/chr_%s_a.res" % [MODELS_DIR, code]] = CharacterArt.accessory.bind(code)
+	out[MODELS_DIR + "/chr/chr_boss_a.res"] = CharacterArt.boss
 	for look: String in CharacterArt.NPC_LOOKS:
 		out["%s/chr/chr_npc_%s_a.res" % [MODELS_DIR, look]] = CharacterArt.npc.bind(look)
 	for slug: String in ZONES:

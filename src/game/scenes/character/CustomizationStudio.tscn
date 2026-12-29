@@ -88,7 +88,7 @@ fov = 38.0
 current = true
 
 [node name="Light" type="DirectionalLight3D" parent="Window/Box/Body/PreviewBox/Preview/Viewport"]
-transform = Transform3D(1, 0, 0, 0, 0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 3, 3)
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 3, 3)
 
 [node name="AvatarRig" parent="Window/Box/Body/PreviewBox/Preview/Viewport" instance=ExtResource("2_rig")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)

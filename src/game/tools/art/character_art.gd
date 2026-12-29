@@ -132,6 +132,9 @@ static func _face(m: LowPoly, expression: String) -> void:
 		"happy":  # open "D" smile
 			_decal(m, _half_disc(Vector2(0, MOUTH_V + 0.012), Vector2(0.048, 0.042), 12), "mouth", 0.006)
 			_decal(m, _ellipse(Vector2(0, MOUTH_V - 0.012), Vector2(0.022, 0.012), 10), "flower_pink", 0.009)
+		"talk":  # an open, speaking mouth under the neutral eyes
+			_decal(m, _ellipse(Vector2(0, MOUTH_V), Vector2(0.032, 0.022), 12), "mouth", 0.006)
+			_decal(m, _ellipse(Vector2(0, MOUTH_V - 0.01), Vector2(0.018, 0.008), 10), "flower_pink", 0.009)
 		"surprised":
 			_decal(m, _ellipse(Vector2(0, MOUTH_V - 0.005), Vector2(0.02, 0.026), 12), "mouth", 0.006)
 		"trying":
@@ -527,6 +530,58 @@ static func npc(look: String) -> ArrayMesh:
 			m.lathe(c + Vector3(0, 0.12, 0.02), PackedVector2Array([Vector2(0.325, 0.0), Vector2(0.335, 0.07),
 				Vector2(0.29, 0.15), Vector2(0.0, 0.17)]), 16, "eye")
 	return m.build()
+
+
+## The boss of the arena (F110, CHARACTER_SYSTEM §4.3): a round, friendly little dragon on the `kid_base` rig, so it plays
+## the clips and shows the faces of every other character. The body is `ALBEDO` (the phase colour), belly, horns, spikes
+## and wings are palette slots. Never scary: big head, short limbs, no claws or teeth.
+static func boss() -> ArrayMesh:
+	var m: LowPoly = LowPoly.new()
+	m.skinned = true
+	for side: int in [K.LEG_L, K.LEG_R]:
+		var x: float = K.BONE_REST[side].x * 1.6
+		m.bone = side
+		m.blob(Vector3(x, 0.06, -0.05), Vector3(0.105, 0.06, 0.14), A, 0)
+		m.cylinder(Vector3(x, 0.06, 0), 0.1, 0.115, 0.22, 10, A, "", false)
+	m.bone = K.HIPS
+	m.skin_fn = _torso_weights
+	m.lathe(Vector3.ZERO, PackedVector2Array([Vector2(0.08, 0.14), Vector2(0.23, 0.18), Vector2(0.295, 0.28),
+		Vector2(0.29, 0.4), Vector2(0.23, 0.52), Vector2(0.13, 0.62)]), 16, A)
+	m.blob(Vector3(0, 0.36, -0.17), Vector3(0.2, 0.18, 0.155), "flower_white", 1)
+	m.skin_fn = Callable()
+	# Tail with a spike tip, following the hips.
+	for link: Array in [[0.2, 0.27, 0.13], [0.17, 0.4, 0.095], [0.2, 0.51, 0.065]]:
+		m.blob(Vector3(0, float(link[0]), float(link[1])), Vector3.ONE * float(link[2]), A, 0)
+	_spike(m, Vector3(0, 0.22, 0.55), Vector3(0, 0.7, 0.7), 0.05, 0.14)
+	for side: int in [K.ARM_L, K.ARM_R]:
+		m.bone = side
+		var s: float = signf(K.BONE_REST[side].x)
+		var shoulder: Vector3 = K.BONE_REST[side] + Vector3(s * 0.05, -0.02, 0)
+		var hand: Vector3 = shoulder + Vector3(s * 0.1, -0.19, -0.03)
+		m.blob(shoulder, Vector3(0.08, 0.08, 0.08), A, 0)
+		_limb(m, shoulder, hand, 0.075, 0.06, A)
+		m.blob(hand + Vector3(0, -0.02, 0), Vector3(0.078, 0.078, 0.075), A, 0)
+	m.bone = K.CHEST
+	_spike(m, Vector3(0, 0.5, 0.2), Vector3(0, 0.5, 0.9), 0.055, 0.12)
+	for s: float in [-1.0, 1.0]:
+		m.push(Transform3D(Basis.from_euler(Vector3(0, s * 0.5, 0)), Vector3(s * 0.12, 0.44, 0.24)))
+		m.extrude(PackedVector2Array([Vector2(0, 0), Vector2(s * 0.3, 0.05), Vector2(s * 0.36, 0.26), Vector2(s * 0.2, 0.2),
+			Vector2(0, 0.13)]), 0.03, "flower_pink")
+		m.pop()
+	m.bone = K.HEAD
+	m.blob(HEAD_CENTER, HEAD_RADII, A, 2)
+	for s: float in [-1.0, 1.0]:
+		_spike(m, HEAD_CENTER + Vector3(s * 0.15, 0.22, 0.02), Vector3(s * 0.45, 1.0, 0.1), 0.065, 0.2)
+		m.blob(HEAD_CENTER + Vector3(s * 0.3, 0.03, 0.05), Vector3(0.07, 0.05, 0.03), A, 0)
+	for back: Array in [[0.29, 0.06], [0.2, 0.2], [0.04, 0.28]]:
+		var at: Vector3 = Vector3(0, float(back[0]), float(back[1]))
+		_spike(m, HEAD_CENTER + at * 0.94, at, 0.05, 0.11)
+	return m.build()
+
+
+## A soft cone of the boss (horns, back spikes) from `base` along `dir`.
+static func _spike(m: LowPoly, base: Vector3, dir: Vector3, radius: float, length: float) -> void:
+	_limb(m, base, base + dir.normalized() * length, radius, radius * 0.18, "rice_ripe")
 
 
 ## Simple dark hair cap of NPCs under their hats (palette colour).

@@ -129,7 +129,7 @@ func test_npcs_do_not_idle_in_step() -> void:
 	var pa: float = a.anim_driver.playback().get_current_play_position()
 	var pb: float = b.anim_driver.playback().get_current_play_position()
 	assert_str(String(a.anim_driver.playback().get_current_node())).is_equal("idle")
-	assert_float(absf(pa - pb)).override_failure_message("%f vs %f" % [pa, pb]).is_greater(0.05)
+	assert_float(absf(pa - pb)).override_failure_message("%f vs %f" % [pa, pb]).is_greater(0.2)
 
 
 func test_without_the_clip_set_the_npc_plays_the_f068_clips() -> void:

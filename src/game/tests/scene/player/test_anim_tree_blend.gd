@@ -151,8 +151,11 @@ func test_actions_and_emotes_play_the_textured_clips() -> void:
 func test_remote_states_accept_fall_land_and_sit() -> void:
 	var p: PlayerController = await _player()
 	var driver: AnimDriver = p.anim_driver
-	for anim: String in ["fall", "sit", "walk", "run", "jump", "idle"]:
+	for anim: String in ["fall", "sit", "walk", "run", "idle", "jump"]:
 		assert_str(String(driver.set_locomotion(anim))).is_equal(anim)
+	# Standing after the air lands first (CHARACTER_SYSTEM §4.3), as the local player does; the squash then ends in idle.
+	assert_str(String(driver.set_locomotion("idle"))).is_equal("land")
+	driver.advance_action(5.0)
 	assert_str(String(driver.set_locomotion("teleport"))).is_equal("idle")
 
 

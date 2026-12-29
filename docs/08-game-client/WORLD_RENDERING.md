@@ -255,6 +255,7 @@ Quyết định: [ADR-0107](../adr/ADR-0107-asset-do-hoa-nhap-co-texture-cc0-mit
 
 - NPC là scene `NPC.tscn` (`AvatarRig` rig `kid_base` + thân NPC skinned + `AnimationTree`/`AnimDriver` + `Interactable`), thuộc tính `npc_id` gắn với `NPCDialogue` trong CMS; hình dáng và clip theo [CHARACTER_SYSTEM §4.2 "NPC (hybrid)"](../01-game-design/CHARACTER_SYSTEM.md#42-nhân-vật-có-texture-f138).
 - Di chuyển bằng `NavigationAgent3D` theo waypoint đơn giản, chỉ chạy logic khi trong bán kính 25 m của người chơi.
+- Quay mặt, chào và nói với học sinh: [CHARACTER_SYSTEM §4.3](../01-game-design/CHARACTER_SYSTEM.md#43-nhân-vật-sống-idle-npc-boss-xem-trước).
 - NPC là cục bộ trên mỗi client (không đồng bộ vị trí qua mạng) — chỉ hành động nghiệp vụ (giao quest) đi qua server.
 
 ## 10. Kiểm thử & nghiệm thu một zone

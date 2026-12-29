@@ -83,7 +83,7 @@ func shown_count() -> int:
 	return n
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if hub == null or active.is_empty():
 		if impostor_batch != null:
 			impostor_batch.multimesh.visible_instance_count = 0  # nobody left to stand in for
@@ -93,7 +93,7 @@ func _process(_delta: float) -> void:
 		for eid: Variant in active.keys():
 			var rp: RemotePlayer = active[eid] as RemotePlayer
 			if not rp.fading:
-				rp.apply_state(hub.remote_state(int(eid), now))
+				rp.apply_state(hub.remote_state(int(eid), now), delta)
 	update_lod()
 
 

@@ -104,7 +104,7 @@ Tablet: 6 cột, danh sách slot hiển thị đầy đủ như PC thay cho nút
 
 **Trợ năng.** Độ hiếm có cả màu và biểu tượng/chữ; focus bàn phím đi theo lưới (mũi tên); đọc tên + giá khi focus (lớp 1–3 bật giọng đọc).
 
-**Hiệu năng máy tầm trung.** Chỉ **một** `AvatarPreview3D` (SubViewport ≤ 512×512, cập nhật khi đổi đồ hoặc kéo xoay, không render liên tục). Lưới dùng **thumbnail 2D** render sẵn từ asset 3D ([WORLD_RENDERING](../08-game-client/WORLD_RENDERING.md), ADR-0047), đóng gói **atlas**, tải lười theo trang; `VirtualItemGrid` chỉ tạo Control cho ô hiển thị + 1 hàng đệm. Không tải mô hình 3D của vật phẩm cho đến khi xem trước.
+**Hiệu năng máy tầm trung.** Chỉ **một** `AvatarPreview3D` (SubViewport ≤ 512×512, nhân vật chuyển động ở tối đa 30 khung/giây, dừng khi màn không hiện — [CHARACTER_SYSTEM §4.3](../01-game-design/CHARACTER_SYSTEM.md#43-nhân-vật-sống-idle-npc-boss-xem-trước)). Lưới dùng **thumbnail 2D** render sẵn từ asset 3D ([WORLD_RENDERING](../08-game-client/WORLD_RENDERING.md), ADR-0047), đóng gói **atlas**, tải lười theo trang; `VirtualItemGrid` chỉ tạo Control cho ô hiển thị + 1 hàng đệm. Không tải mô hình 3D của vật phẩm cho đến khi xem trước.
 
 **An toàn/riêng tư.** Không có trading, tặng quà hay xem tủ đồ người khác ngoài phần trang bị đang mặc. Không có quảng cáo hay gợi ý mua bằng tiền thật.
 
