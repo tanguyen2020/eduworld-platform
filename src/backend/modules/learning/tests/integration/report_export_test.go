@@ -7,6 +7,8 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -69,15 +71,40 @@ func (c *curEnv) runReports(ctx context.Context, t *testing.T) {
 	}
 }
 
-func download(t *testing.T, url string) (int, []byte) {
+func download(t *testing.T, link string) (int, []byte) {
 	t.Helper()
-	res, err := http.Get(url) //nolint:gosec,noctx // presigned URL of the test object storage
+	res, err := http.Get(link) //nolint:gosec,noctx // presigned URL of the test object storage
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = res.Body.Close() }()
 	b, _ := io.ReadAll(res.Body)
 	return res.StatusCode, b
+}
+
+// downloadReport fetches the product link of a report. The kit runs on the fixed clock dashNow, so its link is only valid
+// on the real date of that clock: the link must be exactly the presigned GET of its key signed at the clock, and the object
+// is then fetched with the same link signed now (the object storage checks real time).
+func (c *curEnv) downloadReport(t *testing.T, link string) (int, []byte) {
+	t.Helper()
+	u, err := url.Parse(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at, err := time.Parse("20060102T150405Z", u.Query().Get("X-Amz-Date"))
+	if err != nil || !at.Equal(c.clk.Now().UTC().Truncate(time.Second)) {
+		t.Fatalf("report link signed at %q (%v), want the clock %s", u.Query().Get("X-Amz-Date"), err, c.clk.Now())
+	}
+	secs, err := strconv.Atoi(u.Query().Get("X-Amz-Expires"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bucket, key, _ := strings.Cut(strings.TrimPrefix(u.Path, "/"), "/")
+	ttl := time.Duration(secs) * time.Second
+	if want := c.media.s3.PresignGet(bucket, key, at, ttl); link != want {
+		t.Fatal("report link is not the presigned GET of its key at the clock")
+	}
+	return download(t, c.media.s3.PresignGet(bucket, key, time.Now(), ttl))
 }
 
 // TestReportExportJob checks F044-AC-01…AC-03 (TC-DASH-008): 202 with the same report_id on replay; the worker writes an
@@ -103,7 +130,7 @@ func TestReportExportJob(t *testing.T) {
 	if d := exp.Sub(c.clk.Now()); d != 15*time.Minute {
 		t.Fatalf("link valid for %v, want dashboard_export_link_ttl_minutes = 15 min", d)
 	}
-	status, file := download(t, got.str("download_url"))
+	status, file := c.downloadReport(t, got.str("download_url"))
 	if status != http.StatusOK {
 		t.Fatalf("download = %d", status)
 	}
@@ -313,7 +340,7 @@ func TestPlatformReport(t *testing.T) {
 			t.Fatalf("platform report read as %s = %d %s", sub, r.status, r.raw)
 		}
 	}
-	_, file := download(t, got.str("download_url"))
+	_, file := c.downloadReport(t, got.str("download_url"))
 	s := string(file)
 	if !strings.Contains(s, "tenant_id") || !strings.Contains(s, c.tenantA.String()+","+k.subjM.String()+",12,40,75.0,60") ||
 		!strings.Contains(s, c.tenantB.String()+","+k.subjM.String()+",<5,,,") {
@@ -330,7 +357,7 @@ func TestPlatformReport(t *testing.T) {
 	if got.str("status") != "succeeded" || got.num("row_count") != 1 {
 		t.Fatalf("platform report with QA tenant = %s", got.raw)
 	}
-	if _, file = download(t, got.str("download_url")); strings.Contains(string(file), c.tenantB.String()) {
+	if _, file = c.downloadReport(t, got.str("download_url")); strings.Contains(string(file), c.tenantB.String()) {
 		t.Fatalf("QA tenant in the export: %s", file)
 	}
 	authztest.Cover(t, "createPlatformReport", authztest.CrossTenant, authztest.RoleDenied)
@@ -360,7 +387,7 @@ func TestGradeReports(t *testing.T) {
 		if got.str("status") != "succeeded" {
 			t.Fatalf("%s = %s", path, got.raw)
 		}
-		_, b := download(t, got.str("download_url"))
+		_, b := c.downloadReport(t, got.str("download_url"))
 		return string(b)
 	}
 	// School S, grade 3 (5 students): math 12-07/12-08 = 4 activities, accuracy 19/24 = 79.2 %.

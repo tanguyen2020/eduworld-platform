@@ -41,11 +41,10 @@ func (w *previewWorld) owned(ctx context.Context, ids []uuid.UUID) map[uuid.UUID
 	return out
 }
 
-// previewHandler is one resource type of the world; lists dependencies when deps is true.
+// previewHandler is one resource type of the world.
 type previewHandler struct {
-	w    *previewWorld
-	rt   contentmodel.ResourceType
-	deps bool
+	w  *previewWorld
+	rt contentmodel.ResourceType
 }
 
 func (h previewHandler) ResourceType() contentmodel.ResourceType { return h.rt }

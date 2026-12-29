@@ -139,7 +139,7 @@ func (r QuestionResource) workedExampleDeps(ctx context.Context, raw json.RawMes
 	}
 	var ref WorkedExampleRef
 	if json.Unmarshal(raw, &ref) != nil || ref.ContentItemID == uuid.Nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // a malformed reference is no dependency (refused at authoring)
 	}
 	if r.Docs == nil {
 		return nil, errDocsNotWired
