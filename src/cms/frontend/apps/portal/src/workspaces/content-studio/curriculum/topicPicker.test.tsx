@@ -97,6 +97,12 @@ describe('topic pickers (T066, whole portal)', () => {
       expect(q.get('grade_level'), r.search).toBe('3');
     }
     expect(backend.calls('GET', `/cms/learning/curricula/${P(700)}/versions/2`).length).toBeGreaterThan(0);
+    // no topic picked: the LO picker of DocMetaFields lists the LOs of that version (the server refuses a subject alone
+    // with 422; F053 Clarifications 2026-12-10)
+    const byVersion = () => backend.requests.filter((x) => x.method === 'GET' && x.path === '/cms/learning/objectives' && new URLSearchParams(x.search).get('curriculum_version_id') === P(711));
+    await waitFor(() => expect(byVersion().length).toBeGreaterThan(0));
+    const q = new URLSearchParams(byVersion()[0]!.search);
+    expect([q.get('subject_id'), q.get('grade_level')]).toEqual([MATH, '3']);
   });
 
   it('no current curriculum version for subject × grade → no listCmsTopics, an explanation instead', async () => {
@@ -105,5 +111,6 @@ describe('topic pickers (T066, whole portal)', () => {
     await waitFor(() => expect(screen.getAllByText(/Chưa có chương trình học đã xuất bản cho môn và khối này/).length).toBeGreaterThanOrEqual(2), { timeout: 60_000 });
     await waitFor(() => expect(backend.calls('GET', '/cms/learning/curricula').length).toBeGreaterThan(0));
     expect(backend.calls('GET', '/cms/learning/topics')).toHaveLength(0);
+    expect(backend.calls('GET', '/cms/learning/objectives').filter((r) => new URLSearchParams(r.search).get('curriculum_version_id'))).toHaveLength(0);
   });
 });

@@ -37,7 +37,14 @@ export function DocMetaFields<T extends DocMeta>({ value, onChange, readOnly, la
   const current = useCurrentTopics(value.subject_id, grade);
   const topics = current.topics;
   const topicHelp = topicPickerHelp(t, current, i18n.language);
-  const objectives = useObjectives(value.topic_ids.length === 1 ? { topic_id: value.topic_ids[0] } : { subject_id: value.subject_id }, !!value.subject_id);
+  // listCmsObjectives needs curriculum_version_id, topic_id or textbook_section_id (the server answers 422 to a subject
+  // alone): one topic → its LOs; otherwise the LOs of the current version of subject × grade (T066), none without one
+  const currentVersion = current.pick?.version.curriculum_version_id;
+  const oneTopic = value.topic_ids.length === 1;
+  const objectives = useObjectives(
+    oneTopic ? { topic_id: value.topic_ids[0] } : { curriculum_version_id: currentVersion, subject_id: value.subject_id, grade_level: grade },
+    !!value.subject_id && (oneTopic || !!currentVersion),
+  );
   const label = (n: { vi?: string; en?: string }) => (i18n.language.startsWith('en') ? (n.en ?? n.vi) : (n.vi ?? n.en)) ?? '';
   const set = (patch: Partial<DocMeta>) => onChange({ ...value, ...patch });
   const err = (f: string) => ({ validateStatus: errors[f] || errors[`/${f}`] ? ('error' as const) : undefined, help: errors[f] ?? errors[`/${f}`] });

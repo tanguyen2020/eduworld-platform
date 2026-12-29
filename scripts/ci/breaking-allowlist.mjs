@@ -5,7 +5,10 @@
 
 /** Normalizes a spec for the OpenAPI 3.0 loader of oasdiff: numeric exclusiveMinimum/exclusiveMaximum (OpenAPI 3.1 /
  * JSON Schema 2020-12) become minimum/maximum + boolean flag, which is the same constraint; a boolean `items` (tuples
- * with prefixItems: `items: false`) is dropped, as 3.0 has no tuple. Mutates and returns doc. */
+ * with prefixItems: `items: false`) is dropped, as 3.0 has no tuple; a type list of one type and 'null' (`type: [string,
+ * 'null']`) becomes `type: string` + `nullable: true`, the 3.0 spelling of the same schema — oasdiff then reports a
+ * request field that starts accepting null as `request-property-became-nullable` (not breaking) and a response field as
+ * `response-property-became-nullable` (breaking), instead of a type change. Mutates and returns doc. */
 export function normalizeFor30(doc) {
   const walk = (n) => {
     if (Array.isArray(n)) {
@@ -14,6 +17,13 @@ export function normalizeFor30(doc) {
     }
     if (!n || typeof n !== 'object') return;
     if (typeof n.items === 'boolean') delete n.items;
+    if (Array.isArray(n.type) && n.type.includes('null')) {
+      const rest = n.type.filter((t) => t !== 'null');
+      if (rest.length === 1 && typeof rest[0] === 'string') {
+        n.type = rest[0];
+        n.nullable = true;
+      }
+    }
     for (const [k, b] of [['exclusiveMinimum', 'minimum'], ['exclusiveMaximum', 'maximum']]) {
       if (typeof n[k] === 'number') {
         n[b] = n[k];

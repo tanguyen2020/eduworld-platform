@@ -46,3 +46,11 @@ test('numeric exclusive bounds of OpenAPI 3.1 become the 3.0 form for the oasdif
   assert.deepEqual(doc.b[0], { exclusiveMinimum: true, minimum: 2 });
   assert.deepEqual(normalizeFor30({ type: 'array', prefixItems: [{ type: 'string' }], items: false }), { type: 'array', prefixItems: [{ type: 'string' }] });
 });
+
+test('normalizeFor30: a type list of one type and null becomes the 3.0 nullable form; other lists stay', () => {
+  const doc = normalizeFor30({ properties: { note: { type: ['string', 'null'], maxLength: 500 }, n: { type: ['null', 'integer'] }, both: { type: ['string', 'integer'] }, type: { type: 'string' } } });
+  assert.deepEqual(doc.properties.note, { type: 'string', nullable: true, maxLength: 500 });
+  assert.deepEqual(doc.properties.n, { type: 'integer', nullable: true });
+  assert.deepEqual(doc.properties.both, { type: ['string', 'integer'] });
+  assert.deepEqual(doc.properties.type, { type: 'string' }, 'a property named type is not a type list');
+});
